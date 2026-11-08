@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://ryyjmyeocw4h" path="res://scripts/cinematics/intro_director.gd" id="1_director"]
 [ext_resource type="PackedScene" uid="uid://csadi2jm3k7uf" path="res://assets/environment/house/Models/House.fbx" id="2_house_model"]
-[ext_resource type="PackedScene" uid="uid://cbcydgnb7vlla" path="res://assets/models/vehicles/Suspicious Car.blend" id="3_k032e"]
+[ext_resource type="PackedScene" path="res://assets/models/vehicles/suvinterior.glb" id="3_suv"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_night"]
 sky_top_color = Color(0.015, 0.03, 0.08, 1)
@@ -17,40 +17,18 @@ sky_material = SubResource("ProceduralSkyMaterial_night")
 background_mode = 2
 sky = SubResource("Sky_night")
 ambient_light_source = 3
-ambient_light_color = Color(0.1, 0.12, 0.18, 1)
-ambient_light_energy = 0.45
+ambient_light_color = Color(0.12, 0.14, 0.20, 1)
+ambient_light_energy = 0.5
 fog_enabled = true
 fog_light_color = Color(0.04, 0.06, 0.12, 1)
-fog_density = 0.012
+fog_density = 0.010
 
 [sub_resource type="Curve3D" id="Curve3D_culdesac"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, -5, 12, 0.2, 45, 0, 0, 5, 0, 0, -5, 12, 0.2, 28, 1, 0, 4, -1, 0, -4, 10, 0.2, 16, 2, 0, 3, -2, 0, -3, 6, 0.2, 10, 2, 0, 3, 0, 0, 0, 2, 0.2, 2),
-"tilts": PackedFloat32Array(0, 0, 0, 0, 0)
+"points": PackedVector3Array(0, 0, 0, 0, 0, -8, 12, 0.22, 55, 0, 0, 5, 0, 0, -5, 12, 0.22, 38, 1, 0, 4, -1, 0, -4, 10.5, 0.22, 28, 1.5, 0, 3, 0, 0, 0, 6.82, 0.22, 22.31),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
 }
-point_count = 5
-
-[sub_resource type="Environment" id="Environment_u575v"]
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_shadow"]
-albedo_color = Color(0.01, 0.01, 0.02, 0.95)
-roughness = 0.9
-
-[sub_resource type="CapsuleMesh" id="CapsuleMesh_figure"]
-material = SubResource("StandardMaterial3D_shadow")
-radius = 0.35
-height = 1.75
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_eye_glow"]
-albedo_color = Color(0.9, 0.95, 1, 1)
-emission_enabled = true
-emission = Color(0.8, 0.9, 1, 1)
-emission_energy_multiplier = 4.0
-
-[sub_resource type="SphereMesh" id="SphereMesh_eye"]
-material = SubResource("StandardMaterial3D_eye_glow")
-radius = 0.04
-height = 0.08
+point_count = 4
 
 [node name="IntroPrologue" type="Node3D" unique_id=1892968886]
 script = ExtResource("1_director")
@@ -71,65 +49,48 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56172276, 0)
 curve = SubResource("Curve3D_culdesac")
 
 [node name="PathFollow3D" type="PathFollow3D" parent="RoadPath" unique_id=1381691957]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0.2, 28)
-rotation_mode = 0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0.22, 55)
+rotation_mode = 1
 
 [node name="Car" type="Node3D" parent="RoadPath/PathFollow3D" unique_id=1293833426]
 
+[node name="SuvModel" parent="RoadPath/PathFollow3D/Car" unique_id=701795253 instance=ExtResource("3_suv")]
+transform = Transform3D(-1, 0, 8.74228e-08, 0, 1, 0, -8.74228e-08, 0, -1, 0, 0, 0)
+
 [node name="Headlights" type="Node3D" parent="RoadPath/PathFollow3D/Car" unique_id=1397345095]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, -1.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -1.8)
 
 [node name="LeftLight" type="SpotLight3D" parent="RoadPath/PathFollow3D/Car/Headlights" unique_id=286775873]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.40930176, -0.15651155, 0)
-light_color = Color(1, 0.95, 0.82, 1)
-light_energy = 2.8
-spot_range = 35.0
-spot_angle = 34.0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0, 0)
+light_color = Color(1, 0.95, 0.85, 1)
+light_energy = 3.2
+spot_range = 38.0
+spot_angle = 32.0
+shadow_enabled = true
 
 [node name="RightLight" type="SpotLight3D" parent="RoadPath/PathFollow3D/Car/Headlights" unique_id=1292594775]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.33281708, -0.20065951, -0.03340149)
-light_color = Color(1, 0.95, 0.82, 1)
-light_energy = 2.8
-spot_range = 35.0
-spot_angle = 34.0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0, 0)
+light_color = Color(1, 0.95, 0.85, 1)
+light_energy = 3.2
+spot_range = 38.0
+spot_angle = 32.0
+shadow_enabled = true
 
 [node name="CarCamera" type="Camera3D" parent="RoadPath/PathFollow3D/Car" unique_id=771034251]
-transform = Transform3D(0.96129626, -0.044916913, 0.2718307, 0, 0.98662144, 0.1630279, -0.27551672, -0.1567181, 0.9484355, 0.7594967, 0.88899237, 1.3444004)
-environment = SubResource("Environment_u575v")
-fov = 54.0
+transform = Transform3D(1, 0, 0, 0, 0.997564, 0.0697565, 0, -0.0697565, 0.997564, -0.33, 0.95, -0.15)
+fov = 62.0
+current = true
 
-[node name="CarModel" parent="RoadPath/PathFollow3D/Car" unique_id=701795253 instance=ExtResource("3_k032e")]
-transform = Transform3D(-0.9998766, 0, -0.01570962, 0, 1, 0, 0.01570962, 0, -0.9998766, 0, -0.07143082, -0.66822433)
+[node name="PorchLight" type="OmniLight3D" parent="." unique_id=3001001]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 2.8, -0.5)
+light_color = Color(1, 0.82, 0.55, 1)
+light_energy = 2.4
+omni_range = 8.0
+omni_attenuation = 1.2
+shadow_enabled = true
 
-[node name="FirstPersonRig" type="Node3D" parent="." unique_id=1637985994]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.55, 0, -2.2)
-
-[node name="Camera3D" type="Camera3D" parent="FirstPersonRig" unique_id=1960994855]
-transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, 0, 1.62, 0)
-fov = 65.0
-
-[node name="WindowShadow" type="MeshInstance3D" parent="." unique_id=1028455497]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 3.8, -8.5)
-mesh = SubResource("CapsuleMesh_figure")
-
-[node name="UncleActor" type="Node3D" parent="." unique_id=958037950]
-transform = Transform3D(-1, 0, -8.74228e-08, 0, 1, 0, 8.74228e-08, 0, -1, 2.54, 0.05, -8.8)
-visible = false
-
-[node name="Body" type="MeshInstance3D" parent="UncleActor" unique_id=602507950]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-mesh = SubResource("CapsuleMesh_figure")
-
-[node name="LeftEye" type="MeshInstance3D" parent="UncleActor" unique_id=567738200]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12, 1.45, -0.32)
-mesh = SubResource("SphereMesh_eye")
-
-[node name="RightEye" type="MeshInstance3D" parent="UncleActor" unique_id=444868966]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 1.45, -0.32)
-mesh = SubResource("SphereMesh_eye")
-
-[node name="EyeGlow" type="OmniLight3D" parent="UncleActor" unique_id=220459550]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, -0.4)
-light_color = Color(0.7, 0.85, 1, 1)
-light_energy = 2.5
-omni_range = 1.8
+[node name="LivingRoomGlow" type="OmniLight3D" parent="." unique_id=3001002]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 2.2, -4.5)
+light_color = Color(1, 0.85, 0.6, 1)
+light_energy = 3.0
+omni_range = 10.0
