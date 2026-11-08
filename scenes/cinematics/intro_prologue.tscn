@@ -25,7 +25,7 @@ fog_density = 0.012
 
 [sub_resource type="Curve3D" id="Curve3D_culdesac"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+"points": PackedVector3Array(0, 0, 0, 0, 0, -5, 12, 0.2, 45, 0, 0, 5, 0, 0, -5, 12, 0.2, 28, 1, 0, 4, -1, 0, -4, 10, 0.2, 16, 2, 0, 3, -2, 0, -3, 6, 0.2, 10, 2, 0, 3, 0, 0, 0, 2, 0.2, 2),
 "tilts": PackedFloat32Array(0, 0, 0, 0, 0)
 }
 point_count = 5
@@ -72,7 +72,7 @@ curve = SubResource("Curve3D_culdesac")
 
 [node name="PathFollow3D" type="PathFollow3D" parent="RoadPath" unique_id=1381691957]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0.2, 28)
-rotation_mode = 4
+rotation_mode = 0
 
 [node name="Car" type="Node3D" parent="RoadPath/PathFollow3D" unique_id=1293833426]
 

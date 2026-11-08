@@ -1,30 +1,23 @@
 extends Node3D
 
-## IntroDirector — Granny-style (Chapters 1–5) In-Engine 60 FPS Intro Sequence
+## IntroDirector — Authentic PSX-style Prologue & Arrival Sequence
 ##
-## ARCHITECTURE & ISOLATION GUARANTEE:
-##   - Completely standalone scene (res://scenes/cinematics/intro_prologue.tscn).
-##   - Does NOT touch main gameplay objects, quest states, or enemy AI during the cutscene.
-##   - Once complete (or skipped), cleanly transfers control to res://scenes/environment/house.tscn
-##     via standard get_tree().change_scene_to_file().
-##   - Spawns zero persistent nodes in the main game scene.
-##
-## 5-BEAT SEQUENCE (Cul-de-sac map matching photo):
-##   Beat 1: The Arrival — Car drives along the straight street (Red Line), headlights sweep, voicemail plays.
-##   Beat 2: The Curve & Park — Car navigates the cul-de-sac loop (Blue Line), pulls into driveway.
-##   Beat 3: First-Person Approach — Footsteps on gravel, looking up at window (seeing silhouette/eyes).
-##   Beat 4: The Ambush — Steps inside door, heavy door SLAM behind, Uncle Ravi strikes camera!
-##   Beat 5: "NIGHT 1" — Screen black, bass heartbeat, distressed title card, seamless load into house.
+## 5-BEAT SEQUENCE:
+##   Beat 1: The Drive — Car drives down quiet colony road, headlights sweep,
+##           radio news bulletin reports two missing residents in Shanti Enclave.
+##           Aarav: "That's comforting."
+##   Beat 2: Driveway Arrival — Car navigates cul-de-sac, pulls into Briar Lane driveway,
+##           engine shuts off. Dashboard clock reads: 08:45 PM.
+##   Beat 3: First-Person Approach — Footsteps on driveway gravel, approaching front porch.
+##           Warm light glows through living room curtains.
+##   Beat 4: Porch Welcome — Aarav knocks: "Uncle? It's Aarav."
+##           Uncle Ravi opens door, greets warmly: "Aray, Aarav! You made it. Come in, beta."
+##   Beat 5: Seamless House Load — Smooth domestic transition into res://scenes/environment/house.tscn
 
 const HOUSE_SCENE_PATH := "res://scenes/environment/house.tscn"
 
-# --- Audio streams (cached or procedural) -----------------------------------
+# --- Audio streams -----------------------------------------------------------
 var _car_street_stream: AudioStream = null
-var _bone_crack_stream: AudioStream = null
-var _stinger_stream: AudioStream = null
-var _heartbeat_stream: AudioStream = null
-var _creak_stream: AudioStream = null
-var _gasp_stream: AudioStream = null
 var _slam_stream: AudioStreamWAV = null
 var _voicemail_click: AudioStreamWAV = null
 var _voicemail_tone: AudioStreamWAV = null
@@ -44,7 +37,6 @@ var _voicemail_tone: AudioStreamWAV = null
 var _audio_ambience: AudioStreamPlayer
 var _audio_sfx: AudioStreamPlayer
 var _audio_voice: AudioStreamPlayer
-var _audio_stinger: AudioStreamPlayer
 
 # 2D UI Overlay nodes
 var _canvas: CanvasLayer
@@ -77,7 +69,6 @@ var _camera_base_rotation: Vector3 = Vector3.ZERO
 
 
 func _ready() -> void:
-	# Enforce 60 FPS minimum smoothness
 	if Engine.max_fps < 60 and Engine.max_fps != 0:
 		Engine.max_fps = 60
 
@@ -85,20 +76,17 @@ func _ready() -> void:
 	_load_audio_assets()
 	_setup_audio_players()
 
-	# Start sequence with dark fade-in
 	_black_overlay.color = Color(0, 0, 0, 1.0)
-	uncle_actor.visible = false
+	if uncle_actor:
+		uncle_actor.visible = false
 	if window_shadow:
 		window_shadow.visible = true
 
-	# Switch to car camera initially
 	car_camera.make_current()
-
 	_start_beat_1()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	# Allow player to skip anytime by pressing Space, Enter, Escape, or screen touch
 	if _current_state != State.FINISHED and not _skipped:
 		if event.is_action_pressed("ui_cancel") or event.is_action_pressed("ui_accept"):
 			_skip_to_night_card()
@@ -111,7 +99,6 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	_state_time += delta
 
-	# Camera trauma shake processing
 	if _camera_shake_strength > 0.01:
 		_camera_shake_strength = lerpf(_camera_shake_strength, 0.0, delta * 5.0)
 		var shake := Vector3(
@@ -141,12 +128,14 @@ func _is_curve_valid() -> bool:
 		return curve != null and curve.get_baked_length() > 0.1
 	return false
 
+
 func _set_progress_ratio(ratio: float) -> void:
 	if _is_curve_valid():
 		path_follow.progress_ratio = clampf(ratio, 0.0, 1.0)
 
+
 # =============================================================================
-# BEAT 1: THE ARRIVAL (Straight Street / Red Line)
+# BEAT 1: THE DRIVE (Colony Road / Missing Persons Bulletin)
 # =============================================================================
 func _start_beat_1() -> void:
 	_current_state = State.BEAT1_DRIVE
@@ -154,126 +143,111 @@ func _start_beat_1() -> void:
 	_set_progress_ratio(0.0)
 	_camera_base_rotation = car_camera.rotation
 
-	# Fade in from black
 	var t := create_tween()
 	t.tween_property(_black_overlay, "color:a", 0.0, 1.5)
 
-	# Start engine and wet road ambience
 	if _car_street_stream:
 		_audio_ambience.stream = _car_street_stream
 		_audio_ambience.volume_db = -6.0
 		_audio_ambience.play()
 
-	# Show skip hint
 	_show_skip_hint()
 
-	# Start radio voicemail after 1.8 seconds
-	get_tree().create_timer(1.8).timeout.connect(func() -> void:
+	get_tree().create_timer(1.5).timeout.connect(func() -> void:
 		if _current_state == State.BEAT1_DRIVE:
-			_play_voicemail_sequence()
+			_play_radio_bulletin()
 	)
 
 
 func _process_beat1(delta: float) -> void:
-	# Advance car along straight section (0.0 to 0.45 along Path3D)
-	# Smooth acceleration
 	var target_ratio: float = 0.45
-	var speed: float = 0.05
+	var speed: float = 0.06
 	if _is_curve_valid():
 		_set_progress_ratio(move_toward(path_follow.progress_ratio, target_ratio, speed * delta))
 	else:
 		_state_time += delta
 
-	# Headlight flicker for vintage horror feel
 	if randf() < 0.03:
 		for light in car_headlights.get_children():
 			if light is SpotLight3D:
 				light.light_energy = randf_range(1.8, 3.2)
 
-	# Transition to Beat 2 when approaching the cul-de-sac curve
-	if (_is_curve_valid() and path_follow.progress_ratio >= 0.44) or _state_time > 6.0:
+	if (_is_curve_valid() and path_follow.progress_ratio >= 0.44) or _state_time > 6.5:
 		_start_beat_2()
 
 
-func _play_voicemail_sequence() -> void:
+func _play_radio_bulletin() -> void:
 	if _voicemail_click:
 		_audio_sfx.stream = _voicemail_click
 		_audio_sfx.volume_db = 2.0
 		_audio_sfx.play()
 
-	# Show radio voicemail display
 	_voicemail_panel.modulate.a = 0.0
 	_voicemail_panel.visible = true
 	var t := create_tween()
 	t.tween_property(_voicemail_panel, "modulate:a", 1.0, 0.4)
-	_voicemail_label.text = "RADIO: INCOMING MESSAGE — 2:13 AM"
+	_voicemail_label.text = "RADIO: CITY NEWS BULLETIN — 8:42 PM"
 
 	get_tree().create_timer(0.4).timeout.connect(func() -> void:
 		if _voicemail_tone:
 			_audio_voice.stream = _voicemail_tone
-			_audio_voice.volume_db = 3.0
+			_audio_voice.volume_db = 1.0
 			_audio_voice.play()
-		_set_subtitle("\"Aarav... you shouldn't have stayed away so long...\"", 4.5)
+		_set_subtitle("Newsreader: \"...Police continue searching for two residents who went missing near Shanti Enclave earlier this week. Residents are advised to avoid isolated roads after dark...\"", 5.0)
+		get_tree().create_timer(5.2).timeout.connect(func() -> void:
+			if _current_state == State.BEAT1_DRIVE or _current_state == State.BEAT2_PARK:
+				_set_subtitle("Aarav: \"That's comforting.\"", 2.5)
+		)
 	)
 
 
 # =============================================================================
-# BEAT 2: THE CUL-DE-SAC CURVE & PARK (Blue Line)
+# BEAT 2: DRIVEWAY ARRIVAL & PARK
 # =============================================================================
 func _start_beat_2() -> void:
 	_current_state = State.BEAT2_PARK
 	_state_time = 0.0
 
 	var t := create_tween().set_parallel(true)
-	# Move from 0.45 around loop to 1.0 (Uncle's driveway)
 	if _is_curve_valid():
-		t.tween_property(path_follow, "progress_ratio", 1.0, 5.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		t.tween_property(path_follow, "progress_ratio", 1.0, 4.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	else:
 		t.tween_interval(3.5)
-	# Fade out engine audio gradually as car stops
-	t.tween_property(_audio_ambience, "volume_db", -24.0, 4.5)
 
-	# Car stops in driveway
+	t.tween_property(_audio_ambience, "volume_db", -24.0, 4.0)
+
 	t.chain().tween_callback(func() -> void:
 		_audio_ambience.stop()
 		_set_subtitle("[ Engine shuts off. Dashboard clock reads: 08:45 PM ]", 2.2)
-		# Car door open/close
 		get_tree().create_timer(1.2).timeout.connect(_start_beat_3)
 	)
 
 
 func _process_beat2(_delta: float) -> void:
-	# Subtle camera swing matching turning radius
 	car_camera.rotation.z = lerpf(car_camera.rotation.z, -0.06, 0.05)
 
 
 # =============================================================================
-# BEAT 3: INTERACTIVE / FIRST-PERSON APPROACH
+# BEAT 3: FIRST-PERSON APPROACH
 # =============================================================================
 func _start_beat_3() -> void:
 	_current_state = State.BEAT3_APPROACH
 	_state_time = 0.0
 
-	# Hide radio UI
 	var t_ui := create_tween()
 	t_ui.tween_property(_voicemail_panel, "modulate:a", 0.0, 0.5)
 
-	# Transition camera: Car POV -> First Person Player Rig on driveway
 	fp_camera.make_current()
 	_camera_base_rotation = fp_camera.rotation
 
-	# Start walking forward along porch path
 	var walk_tween := create_tween().set_trans(Tween.TRANS_SINE)
-	# Walk from driveway (Z = -2.0) to front porch (Z = -6.5)
-	walk_tween.tween_property(fp_rig, "position:z", -6.5, 5.0)
+	walk_tween.tween_property(fp_rig, "position:z", -6.5, 4.5)
 
-	# Head bobbing during walk (60 FPS procedural bob)
 	var bob_tween := create_tween().set_loops(5)
-	bob_tween.tween_property(fp_camera, "position:y", 1.68, 0.5).set_trans(Tween.TRANS_SINE)
-	bob_tween.tween_property(fp_camera, "position:y", 1.60, 0.5).set_trans(Tween.TRANS_SINE)
+	bob_tween.tween_property(fp_camera, "position:y", 1.68, 0.45).set_trans(Tween.TRANS_SINE)
+	bob_tween.tween_property(fp_camera, "position:y", 1.60, 0.45).set_trans(Tween.TRANS_SINE)
 
-	# Window sighting: warm lamp light in the window
-	get_tree().create_timer(2.0).timeout.connect(func() -> void:
+	get_tree().create_timer(1.5).timeout.connect(func() -> void:
 		if window_shadow:
 			var look_up := create_tween()
 			look_up.tween_property(fp_camera, "rotation:x", deg_to_rad(10.0), 0.8)
@@ -286,27 +260,34 @@ func _start_beat_3() -> void:
 
 
 func _process_beat3(_delta: float) -> void:
-	# Natural camera breathing
 	fp_camera.rotation.z = sin(_state_time * 2.0) * 0.015
 
 
 # =============================================================================
-# BEAT 4: THE PORCH ARRIVAL (Friendly Domestic Visit)
+# BEAT 4: PORCH WELCOME (Warm Domestic Greeting)
 # =============================================================================
 func _start_beat_4() -> void:
 	_current_state = State.BEAT4_AMBUSH
 	_state_time = 0.0
 
-	_set_subtitle("[ The front door is unlocked. Uncle Ravi is expecting me. ]", 2.5)
+	_set_subtitle("Aarav: \"Uncle? It's Aarav.\"", 2.0)
+	if _slam_stream:
+		_audio_sfx.stream = _slam_stream
+		_audio_sfx.volume_db = -8.0
+		_audio_sfx.play()
 
-	# Smooth gentle approach to the door
-	var step_in := create_tween()
-	step_in.tween_property(fp_rig, "position:z", -7.5, 2.0)
-	step_in.chain().tween_callback(func() -> void:
-		# Smooth cinematic fade into the gameplay scene
-		var fade_black := create_tween()
-		fade_black.tween_property(_black_overlay, "color:a", 1.0, 1.0)
-		fade_black.chain().tween_callback(_start_beat_5)
+	get_tree().create_timer(1.8).timeout.connect(func() -> void:
+		if uncle_actor:
+			uncle_actor.visible = true
+		_set_subtitle("Uncle Ravi: \"Aray, Aarav! You made it. Look at you... Come in, beta. Leave your bag in the foyer.\"", 4.5)
+		
+		var step_in := create_tween()
+		step_in.tween_property(fp_rig, "position:z", -7.5, 2.5)
+		step_in.chain().tween_callback(func() -> void:
+			var fade_black := create_tween()
+			fade_black.tween_property(_black_overlay, "color:a", 1.0, 1.2)
+			fade_black.chain().tween_callback(_start_beat_5)
+		)
 	)
 
 
@@ -315,7 +296,7 @@ func _process_beat4(_delta: float) -> void:
 
 
 # =============================================================================
-# BEAT 5: TITLE CARD & SEAMLESS HOUSE LOAD
+# BEAT 5: CLEAN TRANSITION TO HOUSE
 # =============================================================================
 func _start_beat_5() -> void:
 	_current_state = State.BEAT5_NIGHT_CARD
@@ -327,14 +308,14 @@ func _start_beat_5() -> void:
 	if _night_title:
 		_night_title.text = "BRIAR LANE"
 	if _night_subtitle:
-		_night_subtitle.text = "A Visit with Uncle Ravi"
+		_night_subtitle.text = "8:45 PM • An Ordinary Evening"
 
 	_night_card.visible = true
 	_night_card.modulate.a = 0.0
 
 	var t := create_tween()
-	t.tween_property(_night_card, "modulate:a", 1.0, 0.8)
-	t.tween_interval(2.2)
+	t.tween_property(_night_card, "modulate:a", 1.0, 0.6)
+	t.tween_interval(1.8)
 	t.chain().tween_callback(_finish_and_load_house)
 
 
@@ -357,7 +338,6 @@ func _finish_and_load_house() -> void:
 		return
 	_current_state = State.FINISHED
 
-	# Clean transition to main gameplay scene
 	var err := get_tree().change_scene_to_file(HOUSE_SCENE_PATH)
 	if err != OK:
 		push_error("IntroDirector: Failed to change scene to %s (error %d)" % [HOUSE_SCENE_PATH, err])
@@ -368,117 +348,164 @@ func _finish_and_load_house() -> void:
 # =============================================================================
 func _build_ui() -> void:
 	_canvas = CanvasLayer.new()
-	_canvas.name = "IntroUICanvas"
-	_canvas.layer = 150
+	_canvas.layer = 100
 	add_child(_canvas)
 
-	# Fullscreen Black Overlay
 	_black_overlay = ColorRect.new()
-	_black_overlay.name = "BlackOverlay"
 	_black_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_black_overlay.color = Color(0, 0, 0, 1.0)
 	_black_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.add_child(_black_overlay)
 
-	# Blood Vignette
 	_blood_vignette = ColorRect.new()
-	_blood_vignette.name = "BloodVignette"
 	_blood_vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_blood_vignette.color = Color(0.6, 0.0, 0.0, 0.0)
+	_blood_vignette.color = Color(0.3, 0.02, 0.02, 0.4)
+	_blood_vignette.modulate.a = 0.0
 	_blood_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.add_child(_blood_vignette)
 
-	# Voicemail Box UI (Top Left / Radio Display)
-	_voicemail_panel = PanelContainer.new()
-	_voicemail_panel.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	_voicemail_panel.offset_left = 40.0
-	_voicemail_panel.offset_top = 40.0
-	_voicemail_panel.offset_right = 420.0
-	_voicemail_panel.offset_bottom = 90.0
-	_voicemail_panel.visible = false
-	_canvas.add_child(_voicemail_panel)
-
-	_voicemail_label = Label.new()
-	_voicemail_label.add_theme_font_size_override("font_size", 16)
-	_voicemail_label.add_theme_color_override("font_color", Color(0.9, 0.2, 0.2))
-	_voicemail_panel.add_child(_voicemail_label)
-
-	# Subtitle Label (Bottom Center)
 	_subtitle_label = Label.new()
-	_subtitle_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_subtitle_label.offset_left = -450.0
-	_subtitle_label.offset_right = 450.0
-	_subtitle_label.offset_top = -120.0
-	_subtitle_label.offset_bottom = -70.0
+	_subtitle_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_subtitle_label.offset_top = -90.0
+	_subtitle_label.offset_bottom = -25.0
+	_subtitle_label.offset_left = 60.0
+	_subtitle_label.offset_right = -60.0
 	_subtitle_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_subtitle_label.add_theme_font_size_override("font_size", 22)
-	_subtitle_label.add_theme_color_override("font_color", Color(0.95, 0.92, 0.85))
+	_subtitle_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_subtitle_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_subtitle_label.add_theme_font_size_override("font_size", 16)
+	_subtitle_label.add_theme_color_override("font_color", Color(0.95, 0.93, 0.85, 1.0))
 	_subtitle_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
-	_subtitle_label.add_theme_constant_override("shadow_offset_x", 2)
-	_subtitle_label.add_theme_constant_override("shadow_offset_y", 2)
+	_subtitle_label.add_theme_constant_override("shadow_offset_x", 1)
+	_subtitle_label.add_theme_constant_override("shadow_offset_y", 1)
 	_canvas.add_child(_subtitle_label)
 
-	# "NIGHT 1" Card Container
+	_voicemail_panel = PanelContainer.new()
+	_voicemail_panel.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_voicemail_panel.offset_top = 25.0
+	_voicemail_panel.offset_bottom = 65.0
+	_voicemail_panel.offset_left = 120.0
+	_voicemail_panel.offset_right = -120.0
+	_voicemail_panel.visible = false
+
+	var vm_style := StyleBoxFlat.new()
+	vm_style.bg_color = Color(0.04, 0.05, 0.08, 0.85)
+	vm_style.border_color = Color(0.7, 0.55, 0.2, 0.8)
+	vm_style.set_border_width_all(1)
+	vm_style.set_corner_radius_all(4)
+	_voicemail_panel.add_theme_stylebox_override("panel", vm_style)
+
+	_voicemail_label = Label.new()
+	_voicemail_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_voicemail_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_voicemail_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_voicemail_label.add_theme_font_size_override("font_size", 13)
+	_voicemail_label.add_theme_color_override("font_color", Color(0.85, 0.75, 0.4))
+	_voicemail_panel.add_child(_voicemail_label)
+	_canvas.add_child(_voicemail_panel)
+
 	_night_card = Control.new()
 	_night_card.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_night_card.visible = false
 	_canvas.add_child(_night_card)
 
 	_night_title = Label.new()
-	_night_title.text = "BRIAR LANE"
 	_night_title.set_anchors_preset(Control.PRESET_CENTER)
+	_night_title.offset_top = -45.0
+	_night_title.offset_bottom = 15.0
 	_night_title.offset_left = -300.0
 	_night_title.offset_right = 300.0
-	_night_title.offset_top = -60.0
-	_night_title.offset_bottom = 40.0
+	_night_title.text = "BRIAR LANE"
 	_night_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_night_title.add_theme_font_size_override("font_size", 64)
-	_night_title.add_theme_color_override("font_color", Color(0.92, 0.88, 0.82))
-	_night_title.add_theme_color_override("font_shadow_color", Color(0.02, 0.02, 0.03, 0.95))
-	_night_title.add_theme_constant_override("shadow_offset_x", 3)
-	_night_title.add_theme_constant_override("shadow_offset_y", 3)
+	_night_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_night_title.add_theme_font_size_override("font_size", 36)
+	_night_title.add_theme_color_override("font_color", Color(0.92, 0.90, 0.85, 1.0))
 	_night_card.add_child(_night_title)
 
 	_night_subtitle = Label.new()
-	_night_subtitle.text = "A Visit with Uncle Ravi"
 	_night_subtitle.set_anchors_preset(Control.PRESET_CENTER)
+	_night_subtitle.offset_top = 20.0
+	_night_subtitle.offset_bottom = 50.0
 	_night_subtitle.offset_left = -300.0
 	_night_subtitle.offset_right = 300.0
-	_night_subtitle.offset_top = 50.0
-	_night_subtitle.offset_bottom = 90.0
+	_night_subtitle.text = "8:45 PM • An Ordinary Evening"
 	_night_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_night_subtitle.add_theme_font_size_override("font_size", 18)
-	_night_subtitle.add_theme_color_override("font_color", Color(0.75, 0.68, 0.55))
+	_night_subtitle.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_night_subtitle.add_theme_font_size_override("font_size", 15)
+	_night_subtitle.add_theme_color_override("font_color", Color(0.70, 0.70, 0.75, 0.9))
 	_night_card.add_child(_night_subtitle)
 
-	# Skip Hint (Bottom Right)
 	_skip_button = Label.new()
-	_skip_button.text = "SKIP [SPACE / TAP]"
 	_skip_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_skip_button.offset_left = -220.0
-	_skip_button.offset_top = -50.0
-	_skip_button.offset_right = -30.0
-	_skip_button.offset_bottom = -20.0
+	_skip_button.offset_top = -30.0
+	_skip_button.offset_right = -20.0
+	_skip_button.offset_bottom = -10.0
+	_skip_button.text = "Press SPACE or TAP to skip"
 	_skip_button.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_skip_button.add_theme_font_size_override("font_size", 14)
-	_skip_button.add_theme_color_override("font_color", Color(0.5, 0.5, 0.5, 0.7))
+	_skip_button.add_theme_font_size_override("font_size", 11)
+	_skip_button.add_theme_color_override("font_color", Color(0.6, 0.6, 0.6, 0.5))
+	_skip_button.modulate.a = 0.0
 	_canvas.add_child(_skip_button)
 
 
 func _show_skip_hint() -> void:
-	_skip_button.modulate.a = 0.0
 	var t := create_tween()
-	t.tween_interval(2.0)
-	t.tween_property(_skip_button, "modulate:a", 1.0, 0.8)
+	t.tween_property(_skip_button, "modulate:a", 1.0, 1.0)
+	t.tween_interval(3.5)
+	t.tween_property(_skip_button, "modulate:a", 0.0, 1.5)
 
 
 func _set_subtitle(text: String, duration: float) -> void:
 	_subtitle_label.text = text
 	_subtitle_label.modulate.a = 0.0
 	var t := create_tween()
-	t.tween_property(_subtitle_label, "modulate:a", 1.0, 0.3)
+	t.tween_property(_subtitle_label, "modulate:a", 1.0, 0.25)
 	t.tween_interval(duration)
 	t.tween_property(_subtitle_label, "modulate:a", 0.0, 0.4)
+
+
+func _load_audio_assets() -> void:
+	if ResourceLoader.exists("res://assets/audio/amb_car_street.tres"):
+		_car_street_stream = load("res://assets/audio/amb_car_street.tres")
+	elif ResourceLoader.exists("res://assets/audio/ambient.tres"):
+		_car_street_stream = load("res://assets/audio/ambient.tres")
+
+	_slam_stream = AudioStreamWAV.new()
+	_slam_stream.format = AudioStreamWAV.FORMAT_16_BITS
+	_slam_stream.mix_rate = 22050
+	var knock_frames := PackedByteArray()
+	for i in range(2500):
+		var t := float(i) / 22050.0
+		var env := exp(-t * 22.0)
+		var s := int(sin(t * 140.0 * TAU) * 16000.0 * env)
+		knock_frames.append(s & 0xFF)
+		knock_frames.append((s >> 8) & 0xFF)
+	_slam_stream.data = knock_frames
+
+	_voicemail_click = AudioStreamWAV.new()
+	_voicemail_click.format = AudioStreamWAV.FORMAT_16_BITS
+	_voicemail_click.mix_rate = 22050
+	var click_frames := PackedByteArray()
+	for i in range(600):
+		var t := float(i) / 22050.0
+		var env := exp(-t * 60.0)
+		var s := int(sin(t * 880.0 * TAU) * 14000.0 * env)
+		click_frames.append(s & 0xFF)
+		click_frames.append((s >> 8) & 0xFF)
+	_voicemail_click.data = click_frames
+
+	_voicemail_tone = AudioStreamWAV.new()
+	_voicemail_tone.format = AudioStreamWAV.FORMAT_16_BITS
+	_voicemail_tone.mix_rate = 22050
+	var tone_frames := PackedByteArray()
+	for i in range(1200):
+		var t := float(i) / 22050.0
+		var env := exp(-t * 25.0)
+		var s := int((sin(t * 440.0 * TAU) * 0.5 + sin(t * 350.0 * TAU) * 0.5) * 12000.0 * env)
+		tone_frames.append(s & 0xFF)
+		tone_frames.append((s >> 8) & 0xFF)
+	_voicemail_tone.data = tone_frames
 
 
 func _setup_audio_players() -> void:
@@ -493,103 +520,3 @@ func _setup_audio_players() -> void:
 	_audio_voice = AudioStreamPlayer.new()
 	_audio_voice.bus = "Master"
 	add_child(_audio_voice)
-
-	_audio_stinger = AudioStreamPlayer.new()
-	_audio_stinger.bus = "Master"
-	add_child(_audio_stinger)
-
-
-func _load_audio_assets() -> void:
-	# Load existing project audio assets safely
-	if ResourceLoader.exists("res://assets/audio/amb_car_street.tres"):
-		_car_street_stream = load("res://assets/audio/amb_car_street.tres")
-	if ResourceLoader.exists("res://assets/audio/stinger_bone_crack.tres"):
-		_bone_crack_stream = load("res://assets/audio/stinger_bone_crack.tres")
-	if ResourceLoader.exists("res://assets/audio/stinger.tres"):
-		_stinger_stream = load("res://assets/audio/stinger.tres")
-	if ResourceLoader.exists("res://assets/audio/amb_heartbeat_own.tres"):
-		_heartbeat_stream = load("res://assets/audio/amb_heartbeat_own.tres")
-	if ResourceLoader.exists("res://assets/audio/creak.tres"):
-		_creak_stream = load("res://assets/audio/creak.tres")
-	if ResourceLoader.exists("res://assets/audio/vocal/gasp.tres"):
-		_gasp_stream = load("res://assets/audio/vocal/gasp.tres")
-
-	# Procedural fallbacks for door slam and voicemail
-	_slam_stream = _synth_door_slam()
-	_voicemail_click = _synth_click()
-	_voicemail_tone = _synth_voicemail_tone()
-
-
-func _synth_door_slam() -> AudioStreamWAV:
-	var sr := 22050
-	var dur := 0.7
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	for i in range(n):
-		var t := float(i) / sr
-		var env := exp(-t * 12.0)
-		var s := sin(t * 60.0 * TAU) * 0.7 * env
-		s += (randf() * 2.0 - 1.0) * 0.4 * env
-		s = clampf(s, -0.95, 0.95)
-		var v := int(s * 32767.0)
-		data[i * 2] = v & 0xFF
-		data[i * 2 + 1] = (v >> 8) & 0xFF
-
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = sr
-	w.data = data
-	return w
-
-
-func _synth_click() -> AudioStreamWAV:
-	var sr := 22050
-	var dur := 0.1
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	for i in range(n):
-		var t := float(i) / sr
-		var env := exp(-t * 90.0)
-		var s := (randf() * 2.0 - 1.0) * 0.6 * env
-		var v := int(s * 32767.0)
-		data[i * 2] = v & 0xFF
-		data[i * 2 + 1] = (v >> 8) & 0xFF
-
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = sr
-	w.data = data
-	return w
-
-
-func _synth_voicemail_tone() -> AudioStreamWAV:
-	var sr := 22050
-	var dur := 3.2
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var phase: float = 0.0
-	for i in range(n):
-		var t := float(i) / sr
-		var freq := 115.0 + 8.0 * sin(t * TAU * 1.5)
-		phase += freq / sr
-		var s := sin(phase * TAU) * 0.35 + sin(phase * TAU * 2.0) * 0.15
-		var noise := (randf() * 2.0 - 1.0) * 0.08
-		s += noise
-		var env := 1.0
-		if t < 0.2:
-			env = t / 0.2
-		elif t > dur - 0.5:
-			env = (dur - t) / 0.5
-		s = clampf(s * env, -0.9, 0.9)
-		var v := int(s * 32767.0)
-		data[i * 2] = v & 0xFF
-		data[i * 2 + 1] = (v >> 8) & 0xFF
-
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = sr
-	w.data = data
-	return w

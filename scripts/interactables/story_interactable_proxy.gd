@@ -1,0 +1,43 @@
+class_name StoryInteractableProxy
+extends Interactable
+
+## Dynamic interactable proxy that wraps a callable callback and meta properties.
+## Used by StoryQuestDirector to safely wire domestic story interactions.
+
+func _ready() -> void:
+	super._ready()
+	if has_meta("prompt"):
+		prompt = str(get_meta("prompt"))
+	if has_meta("enabled"):
+		enabled = bool(get_meta("enabled"))
+
+
+func get_prompt() -> String:
+	if has_meta("prompt"):
+		return str(get_meta("prompt"))
+	return prompt
+
+
+func can_interact() -> bool:
+	if has_meta("enabled"):
+		return bool(get_meta("enabled"))
+	return enabled
+
+
+func set_enabled(value: bool) -> void:
+	enabled = value
+	set_meta("enabled", value)
+
+
+func set_prompt(value: String) -> void:
+	prompt = value
+	set_meta("prompt", value)
+
+
+func interact() -> void:
+	if not can_interact():
+		return
+	if has_meta("callback"):
+		var cb: Callable = get_meta("callback")
+		if cb.is_valid():
+			cb.call()
