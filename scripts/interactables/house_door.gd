@@ -86,23 +86,16 @@ func setup(mesh: Node3D, angle_deg: float, p_is_front: bool = false, p_locked: b
 		_closed_basis = _door_mesh.transform.basis
 
 func _process(_delta: float) -> void:
-	if is_front_door and not _has_entered_house:
-		var p := Game.player if is_instance_valid(Game) else null
-		if p != null:
-			# If player walked inside the hallway through the front door (Z < -2.2)
-			if p.global_position.z < -2.2 and p.global_position.x > 0.8 and p.global_position.x < 3.8:
-				_slam_shut_entry()
+	pass
 
-func _slam_shut_entry() -> void:
+func lock_for_blackout() -> void:
+	if not is_front_door:
+		return
 	_has_entered_house = true
 	locked = true
 	if is_open:
 		toggle()
-	Game.show_message("SLAM! The front door locks behind you.", 3.0)
-	Game.emit_noise(global_position, 1.0)
-	var audio_mgr: Node = get_tree().root.get_node_or_null("Audio")
-	if audio_mgr and audio_mgr.has_method("play_door_shut"):
-		audio_mgr.call("play_door_shut")
+	Game.show_message("The front door has been locked from the outside.", 3.5)
 
 func interact() -> void:
 	if is_front_door and _has_entered_house:

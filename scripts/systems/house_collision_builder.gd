@@ -12,15 +12,15 @@ extends Node3D
 @export var house_path: NodePath = ^"House"
 
 const STRUCT_PREFIXES: Array[String] = [
-	"home", "floor", "ceiling", "ladders", "railing_ladders", "frame",
-	"concretebare", "garden_gate", "plasterwhite", "fence", "railing",
+	"home", "floor", "ceiling", "railing_ladders", "frame",
+	"concretebare", "plasterwhite", "fence", "railing",
 	"stairs", "step", "porch", "balcony", "roof", "pillar", "column",
 ]
 const SOLID_PREFIXES: Array[String] = [
 	"armchair_17", "armchair_15", "bed_", "table", "chest_drawers", "cupboard",
 	"kitchen", "refrigerator_001", "stove", "washing_machine", "toilet_01",
 	"bathtub", "washbasin_03", "washbasin_07", "wardrobe", "shelving",
-	"tool_cabinet", "mower", "chair_", "ladder", "basket", "tool_table",
+	"tool_cabinet", "mower", "chair_", "basket", "tool_table",
 	"video_player",
 ]
 const SKIP_EXACT: Array[String] = [
@@ -86,13 +86,21 @@ func _build() -> void:
 			if wb.size.y < 0.05:
 				continue
 			var box := BoxShape3D.new()
-			box.size = wb.size
+			var bsize: Vector3 = wb.size
+			var bpos: Vector3 = wb.get_center()
+			if lname == "kitchen_01":
+				# Kitchen island: trim width so player can easily pass through the walkway on both sides
+				bsize.x = 0.70
+				bpos.x = 6.80
+			box.size = bsize
 			var bcol := CollisionShape3D.new()
 			bcol.shape = box
-			bcol.position = wb.get_center()
+			bcol.position = bpos
 			bcol.name = String(mi.name)
 			body.add_child(bcol)
 			solid_count += 1
+	
+	_add_stair_ramps(body)
 	print("[HouseCollision] %d trimesh structures + %d furniture boxes + boundary" % [struct_count, solid_count])
 	
 	# Ensure all real doors inside HouseModel have interactive hinge swing rigs
@@ -123,6 +131,38 @@ func _add_ground_and_boundary(body: StaticBody3D) -> void:
 		c.shape = b
 		c.position = w[0]
 		body.add_child(c)
+
+func _add_stair_ramps(body: StaticBody3D) -> void:
+	# Flight 1 (Lower flight): climbs from ground floor (4.55, 0.55, -6.05) up to landing (1.35, 2.30, -6.05)
+	# Ramp center: (2.95, 1.42, -6.05), slope angle ~28.2 deg downwards to the right (negative Z rotation)
+	var f1 := CollisionShape3D.new()
+	f1.name = "StairRamp_Flight1"
+	var f1_box := BoxShape3D.new()
+	f1_box.size = Vector3(3.68, 0.15, 1.35)
+	f1.shape = f1_box
+	f1.position = Vector3(2.95, 1.42, -6.05)
+	f1.rotation.z = deg_to_rad(-28.2)
+	body.add_child(f1)
+
+	# Intermediate landing between flights: X in [1.1, 2.7], Z in [-6.8, -4.8], Y = 2.22
+	var landing := CollisionShape3D.new()
+	landing.name = "StairLanding"
+	var l_box := BoxShape3D.new()
+	l_box.size = Vector3(1.60, 0.15, 2.00)
+	landing.shape = l_box
+	landing.position = Vector3(1.90, 2.22, -5.50)
+	body.add_child(landing)
+
+	# Flight 2 (Upper flight): climbs from landing (2.75, 2.25, -5.42) up to 2nd floor (4.75, 3.95, -5.42)
+	# Ramp center: (3.75, 3.10, -5.42), slope angle ~39.7 deg upwards to the right (positive Z rotation)
+	var f2 := CollisionShape3D.new()
+	f2.name = "StairRamp_Flight2"
+	var f2_box := BoxShape3D.new()
+	f2_box.size = Vector3(2.65, 0.15, 1.30)
+	f2.shape = f2_box
+	f2.position = Vector3(3.75, 3.10, -5.42)
+	f2.rotation.z = deg_to_rad(39.7)
+	body.add_child(f2)
 
 static func _matches(lname: String, prefixes: Array[String]) -> bool:
 	for p in prefixes:

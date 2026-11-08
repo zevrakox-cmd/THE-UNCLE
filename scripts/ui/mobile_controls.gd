@@ -55,10 +55,9 @@ var _interact_pulse_tween: Tween = null
 
 
 func _ready() -> void:
-	# Only show on actual touch devices. On a desktop, FEATURE_TOUCHSCREEN
-	# can still return true (some trackpads / Wacom), so also gate on OS name.
-	var is_mobile := OS.get_name() == "Android" or OS.get_name() == "iOS"
-	if not is_mobile and not DisplayServer.is_touchscreen_available():
+	# Only run on genuine mobile platforms (Android/iOS).
+	# Desktop trackpads, touchscreens, or Wacom tablets must never load mobile controls!
+	if OS.get_name() != "Android" and OS.get_name() != "iOS":
 		queue_free()
 		return
 

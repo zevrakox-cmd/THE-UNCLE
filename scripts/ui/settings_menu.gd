@@ -252,7 +252,7 @@ func _build() -> void:
 	title.text = "SETTINGS"
 	title.add_theme_font_size_override("font_size", 22)
 	title.add_theme_color_override("font_color", Color(0.92, 0.88, 0.80))
-	var font_title = load("res://assets/fonts/IMFellEnglishSC-Regular.ttf")
+	var font_title = load("res://assets/ui/fonts/IMFellEnglishSC-Regular.ttf")
 	if font_title:
 		title.add_theme_font_override("font", font_title)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -305,7 +305,7 @@ func _build() -> void:
 	_panel.add_child(tabs_row)
 	for i in TABS.size():
 		var b := Button.new()
-		b.text = "[ CH-%d: %s ]" % [i + 1, TranslationManager.t(TABS[i])]
+		b.text = TranslationManager.t(TABS[i])
 		b.flat = true
 		b.add_theme_font_size_override("font_size", 14)
 		b.add_theme_color_override("font_color", Color(0.7, 0.65, 0.55))
@@ -1103,8 +1103,10 @@ func close_menu() -> void:
 	_waiting_for_action = ""
 	_waiting_button = null
 	visible = false
-	# Reset cursor; main_menu/pause decides what to do.
-	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	if typeof(Game) != TYPE_NIL and Game != null and is_instance_valid(Game.player) and not (Game.has_method("is_paused") and Game.is_paused()):
+		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	else:
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
 func _reset_defaults() -> void:
 	A11y.psx_effects_enabled = true

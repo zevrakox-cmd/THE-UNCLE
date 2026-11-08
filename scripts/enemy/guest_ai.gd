@@ -1121,8 +1121,8 @@ func _physics_process(delta: float) -> void:
 		_gravity_vel -= gravity * delta
 		velocity.y = _gravity_vel
 	else:
-		_gravity_vel = 0.0
-		velocity.y = 0.0
+		_gravity_vel = -0.5
+		velocity.y = -0.5
 
 	# --- Personality + vocalizer (cheap; runs every frame) -------------------
 	# Tick personality smoothing first so reads below see current values.
@@ -1130,7 +1130,7 @@ func _physics_process(delta: float) -> void:
 		_personality.tick(delta)
 	_track_player_stillness(delta)
 	_tick_hunt_modes(delta)
-	if _vocalizer:
+	if _vocalizer and is_blackout_active():
 		var moving_speed_now: float = Vector2(velocity.x, velocity.z).length()
 		_vocalizer.tick(delta, moving_speed_now > 0.1, STATE_NAMES[state])
 
@@ -1265,10 +1265,21 @@ func _physics_process(delta: float) -> void:
 		_tick_guest_visuals(delta)
 
 # --- States -------------------------------------------------------------------
+
+func is_blackout_active() -> bool:
+	var sqd = get_tree().root.find_child("StoryQuestDirector", true, false)
+	if sqd != null and "current_stage" in sqd:
+		return int(sqd.get("current_stage")) >= 6
+	if typeof(Game) != TYPE_NIL and Game != null and Game.has_method("is_blackout_active"):
+		return Game.is_blackout_active()
+	return false
+
 func _do_dormant(delta: float) -> void:
 	velocity.x = 0
 	velocity.z = 0
 	_state_timer -= delta
+	if not is_blackout_active():
+		return
 	# Wake up on noise or when the player is seen
 	if _can_see_player():
 		_enter_chase()
@@ -1554,6 +1565,8 @@ func _end_encounter() -> void:
 ## while chasing/in one. Each type fires at most once per run (mask); a 45 s
 ## cooldown separates consecutive scenes.
 func _maybe_start_encounter(delta: float) -> void:
+	if not is_blackout_active():
+		return
 	if state == State.CHASE or state == State.ENCOUNTER:
 		_encounter_idle_clock = 0.0
 		return
@@ -1749,6 +1762,8 @@ func _can_see_player_through_hide() -> bool:
 	return true
 
 func _enter_chase() -> void:
+	if not is_blackout_active():
+		return
 	if state != State.CHASE:
 		state = State.CHASE
 		_behavior.end_patience()

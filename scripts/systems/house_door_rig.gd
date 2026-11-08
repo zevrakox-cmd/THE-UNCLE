@@ -73,6 +73,20 @@ const DOOR_CONFIGS: Dictionary = {
 		"key": "",
 		"name": "Master Bedroom Door",
 	},
+	"garden_gate": {
+		"angle": -90.0,
+		"front": false,
+		"locked": false,
+		"key": "",
+		"name": "Garden Door Left",
+	},
+	"garden_gate_01": {
+		"angle": 90.0,
+		"front": false,
+		"locked": false,
+		"key": "",
+		"name": "Garden Door Right",
+	},
 }
 
 func _ready() -> void:
@@ -109,13 +123,14 @@ func _rig_doors(explicit_root: Node = null) -> void:
 		body.name = "HouseDoor"
 		body.set_script(load("res://scripts/interactables/house_door.gd"))
 		
-		# Create collision shape that matches the door mesh leaf (20cm thick, symmetric)
+		# Create collision shape that matches the door mesh leaf
 		var col := CollisionShape3D.new()
 		col.name = "DoorCollision"
 		var box := BoxShape3D.new()
-		box.size = Vector3(0.009, 0.002, 0.026)
+		var aabb: AABB = door_mesh.mesh.get_aabb() if door_mesh.mesh != null else AABB(Vector3(-0.0045, 0.0, -0.013), Vector3(0.009, 0.002, 0.026))
+		box.size = Vector3(maxf(aabb.size.x, 0.008), maxf(aabb.size.y, 0.002), maxf(aabb.size.z, 0.020))
 		col.shape = box
-		col.position = Vector3(-0.0045, 0.0, 0.0)
+		col.position = aabb.get_center()
 		body.add_child(col)
 		
 		door_mesh.add_child(body)

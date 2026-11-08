@@ -43,7 +43,7 @@ extends CharacterBody3D
 @export_group("Collision")
 @export var standing_capsule_height: float = 1.8
 @export var crouching_capsule_height: float = 1.0
-@export var capsule_radius: float = 0.4
+@export var capsule_radius: float = 0.28
 
 # ==============================================================================
 # FOOTSTEPS
@@ -371,8 +371,8 @@ func _setup_viewmodel_arms() -> void:
 			arms = packed.instantiate() as Node3D
 			arms.name = "arms_rig"
 			arms.scale = Vector3(0.75, 0.75, 0.75)
-			arms.position = Vector3(0.02, -1.30, -0.12)
-			arms.rotation_degrees = Vector3(15, 180, 0)
+			arms.position = Vector3(0.0, -1.25, -0.35)
+			arms.rotation_degrees = Vector3(0, 0, 0)
 			camera.add_child(arms)
 	
 	if arms != null:
@@ -510,11 +510,12 @@ func _has_line_of_sight(target_global_pos: Vector3) -> bool:
 	var hit_pos: Vector3 = result.get("position", Vector3.ZERO)
 	var hit_dist: float = camera.global_position.distance_to(hit_pos)
 	var target_dist: float = camera.global_position.distance_to(target_global_pos)
-	# Only block if an obstruction is significantly in front of the target (> 0.25m)
-	return hit_dist >= (target_dist - 0.25)
+	# Target is only visible if no wall is between camera and target
+	return hit_dist >= (target_dist - 0.05)
 
 ## Interaction targeting: crosshair raycast primary, sphere probe secondary.
 func _interact_target() -> Object:
+	var ray_hit_wall := false
 	# 1. Primary: precision raycast right at crosshair
 	if interact_ray != null and interact_ray.is_inside_tree():
 		interact_ray.force_raycast_update()
@@ -523,15 +524,20 @@ func _interact_target() -> Object:
 			if hit is Interactable and (hit as Interactable).can_interact():
 				if _has_line_of_sight(interact_ray.get_collision_point()):
 					return hit
+			elif hit is CollisionObject3D and ((hit as CollisionObject3D).collision_layer & 1) != 0:
+				ray_hit_wall = true
 
-	# 2. Secondary: forgiving sphere probe for small pickups / items near reticle
-	if interact_probe != null and interact_probe.is_inside_tree():
+	# 2. Secondary: forgiving sphere probe ONLY for small pickups / items near reticle, NOT through walls or for doors
+	if not ray_hit_wall and interact_probe != null and interact_probe.is_inside_tree():
 		interact_probe.force_shapecast_update()
 		var best: Object = null
 		var best_d: float = INF
 		for i in interact_probe.get_collision_count():
 			var hit: Object = interact_probe.get_collider(i)
 			if hit == null or hit is Area3D:
+				continue
+			# Exclude doors from sphere probe — doors must be aimed at directly with crosshair
+			if hit is HouseDoor:
 				continue
 			if hit is Interactable and (hit as Interactable).can_interact():
 				var hit_point: Vector3 = interact_probe.get_collision_point(i)
@@ -606,14 +612,23 @@ func _play_flashlight_click_sfx() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	# Mouse look rotation
 	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
+		if typeof(Game) != TYPE_NIL and Game != null and Game.has_method("is_ui_open") and Game.is_ui_open():
+			return
+
 		# Look-speed multiplier: sprinting = faster turn, crouching = slower.
 		# immersion.gd owns the smoothed value; falls back to 1.0 if absent.
 		var look_mult: float = 1.0
 		if immersion != null and immersion.has_method("get_look_speed_mult"):
 			look_mult = float(immersion.call("get_look_speed_mult"))
+
+		var invert_y: float = -1.0
+		if typeof(A11y) != TYPE_NIL and A11y != null and "invert_y_axis" in A11y and A11y.invert_y_axis:
+			invert_y = 1.0
+
 		rotate_y(-event.relative.x * mouse_sensitivity * look_mult)
-		head.rotate_x(-event.relative.y * mouse_sensitivity * look_mult)
-		head.rotation.x = clamp(head.rotation.x, deg_to_rad(-85.0), deg_to_rad(85.0))
+		head.rotation.y = 0.0
+		head.rotation.z = 0.0
+		head.rotation.x = clamp(head.rotation.x + event.relative.y * mouse_sensitivity * look_mult * invert_y, deg_to_rad(-85.0), deg_to_rad(85.0))
 		# Track raw mouse-look velocity for arms sway (decayed each _process).
 		_look_delta.x += event.relative.x
 		_look_delta.y += event.relative.y
@@ -1124,6 +1139,7 @@ func _physics_process(delta: float) -> void:
 
 	# 10. Perform Physics Movement & Collision Resolution
 	move_and_slide()
+	_apply_step_up(delta)
 
 	# 10b. Interact with whatever we're looking at
 	if Input.is_action_just_pressed("interact"):
@@ -1181,6 +1197,46 @@ func _handle_footsteps(_delta: float) -> void:
 			step_cycle_distance = 0.0
 			_play_footstep_sound()
 	_last_bob_sin = sin(_bob_time)
+
+const MAX_STEP_HEIGHT: float = 0.28
+
+func _apply_step_up(_delta: float) -> void:
+	if not is_on_floor():
+		return
+	var move_dir := Vector3(velocity.x, 0.0, velocity.z)
+	if move_dir.length_squared() < 0.01:
+		return
+	if get_slide_collision_count() == 0:
+		return
+
+	var space := get_world_3d().direct_space_state
+	var dir_norm := move_dir.normalized()
+
+	# Cast forward from foot level to detect threshold/step
+	var foot_pos := global_position + Vector3(0.0, 0.08, 0.0)
+	var forward_target := foot_pos + dir_norm * (capsule_radius + 0.22)
+	var ray_low := PhysicsRayQueryParameters3D.create(foot_pos, forward_target, 1)
+	var hit_low := space.intersect_ray(ray_low)
+	if hit_low.is_empty():
+		return
+
+	# Cast forward from step clearance height to confirm open space above
+	var top_pos := global_position + Vector3(0.0, MAX_STEP_HEIGHT + 0.05, 0.0)
+	var top_target := top_pos + dir_norm * (capsule_radius + 0.22)
+	var ray_high := PhysicsRayQueryParameters3D.create(top_pos, top_target, 1)
+	var hit_high := space.intersect_ray(ray_high)
+	if not hit_high.is_empty():
+		return # Blocked higher up, it's a full wall
+
+	# Cast downward to find the exact step surface
+	var down_target := top_target - Vector3(0.0, MAX_STEP_HEIGHT + 0.10, 0.0)
+	var ray_down := PhysicsRayQueryParameters3D.create(top_target, down_target, 1)
+	var hit_down := space.intersect_ray(ray_down)
+	if not hit_down.is_empty():
+		var step_h: float = hit_down["position"].y - global_position.y
+		if step_h > 0.02 and step_h <= MAX_STEP_HEIGHT:
+			global_position.y += step_h + 0.02
+			global_position += dir_norm * 0.06
 
 func _play_heavy_breath() -> void:
 	# Procedural breath: low rumble + filtered noise envelope. We build a short

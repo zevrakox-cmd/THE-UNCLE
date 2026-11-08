@@ -65,6 +65,7 @@ light_energy = 0.4
 shadow_enabled = true
 
 [node name="HouseExterior" parent="." unique_id=2000845820 instance=ExtResource("2_house_model")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56172276, 0)
 
 [node name="RoadPath" type="Path3D" parent="." unique_id=2071141083]
 curve = SubResource("Curve3D_culdesac")
@@ -79,26 +80,26 @@ rotation_mode = 4
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, -1.9)
 
 [node name="LeftLight" type="SpotLight3D" parent="RoadPath/PathFollow3D/Car/Headlights" unique_id=286775873]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.40930176, -0.6888343, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.40930176, -0.15651155, 0)
 light_color = Color(1, 0.95, 0.82, 1)
 light_energy = 2.8
 spot_range = 35.0
 spot_angle = 34.0
 
 [node name="RightLight" type="SpotLight3D" parent="RoadPath/PathFollow3D/Car/Headlights" unique_id=1292594775]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.33281708, -0.6709828, -0.03340149)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.33281708, -0.20065951, -0.03340149)
 light_color = Color(1, 0.95, 0.82, 1)
 light_energy = 2.8
 spot_range = 35.0
 spot_angle = 34.0
 
 [node name="CarCamera" type="Camera3D" parent="RoadPath/PathFollow3D/Car" unique_id=771034251]
-transform = Transform3D(0.9995842, 0, 0.028835837, 0, 1, 0, -0.028835837, 0, 0.9995842, 0, 0.091966614, -1.3157845)
+transform = Transform3D(0.96129626, -0.044916913, 0.2718307, 0, 0.98662144, 0.1630279, -0.27551672, -0.1567181, 0.9484355, 0.7594967, 0.88899237, 1.3444004)
 environment = SubResource("Environment_u575v")
 fov = 54.0
 
 [node name="CarModel" parent="RoadPath/PathFollow3D/Car" unique_id=701795253 instance=ExtResource("3_k032e")]
-transform = Transform3D(-0.9998766, 0, -0.01570962, 0, 1, 0, 0.01570962, 0, -0.9998766, 0, -0.6007192, -0.66822433)
+transform = Transform3D(-0.9998766, 0, -0.01570962, 0, 1, 0, 0.01570962, 0, -0.9998766, 0, -0.07143082, -0.66822433)
 
 [node name="FirstPersonRig" type="Node3D" parent="." unique_id=1637985994]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.55, 0, -2.2)

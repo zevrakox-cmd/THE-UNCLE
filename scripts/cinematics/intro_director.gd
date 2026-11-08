@@ -135,13 +135,23 @@ func _process(delta: float) -> void:
 			_process_beat4(delta)
 
 
+func _is_curve_valid() -> bool:
+	if path_follow != null and path_follow.get_parent() is Path3D:
+		var curve: Curve3D = (path_follow.get_parent() as Path3D).curve
+		return curve != null and curve.get_baked_length() > 0.1
+	return false
+
+func _set_progress_ratio(ratio: float) -> void:
+	if _is_curve_valid():
+		path_follow.progress_ratio = clampf(ratio, 0.0, 1.0)
+
 # =============================================================================
 # BEAT 1: THE ARRIVAL (Straight Street / Red Line)
 # =============================================================================
 func _start_beat_1() -> void:
 	_current_state = State.BEAT1_DRIVE
 	_state_time = 0.0
-	path_follow.progress_ratio = 0.0
+	_set_progress_ratio(0.0)
 	_camera_base_rotation = car_camera.rotation
 
 	# Fade in from black
@@ -169,7 +179,10 @@ func _process_beat1(delta: float) -> void:
 	# Smooth acceleration
 	var target_ratio: float = 0.45
 	var speed: float = 0.05
-	path_follow.progress_ratio = move_toward(path_follow.progress_ratio, target_ratio, speed * delta)
+	if _is_curve_valid():
+		_set_progress_ratio(move_toward(path_follow.progress_ratio, target_ratio, speed * delta))
+	else:
+		_state_time += delta
 
 	# Headlight flicker for vintage horror feel
 	if randf() < 0.03:
@@ -178,7 +191,7 @@ func _process_beat1(delta: float) -> void:
 				light.light_energy = randf_range(1.8, 3.2)
 
 	# Transition to Beat 2 when approaching the cul-de-sac curve
-	if path_follow.progress_ratio >= 0.44:
+	if (_is_curve_valid() and path_follow.progress_ratio >= 0.44) or _state_time > 6.0:
 		_start_beat_2()
 
 
@@ -213,14 +226,17 @@ func _start_beat_2() -> void:
 
 	var t := create_tween().set_parallel(true)
 	# Move from 0.45 around loop to 1.0 (Uncle's driveway)
-	t.tween_property(path_follow, "progress_ratio", 1.0, 5.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if _is_curve_valid():
+		t.tween_property(path_follow, "progress_ratio", 1.0, 5.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	else:
+		t.tween_interval(3.5)
 	# Fade out engine audio gradually as car stops
 	t.tween_property(_audio_ambience, "volume_db", -24.0, 4.5)
 
 	# Car stops in driveway
 	t.chain().tween_callback(func() -> void:
 		_audio_ambience.stop()
-		_set_subtitle("[ Engine shuts off. Dashboard flickers: 02:13 AM ]", 2.2)
+		_set_subtitle("[ Engine shuts off. Dashboard clock reads: 08:45 PM ]", 2.2)
 		# Car door open/close
 		get_tree().create_timer(1.2).timeout.connect(_start_beat_3)
 	)
@@ -248,86 +264,49 @@ func _start_beat_3() -> void:
 
 	# Start walking forward along porch path
 	var walk_tween := create_tween().set_trans(Tween.TRANS_SINE)
-	# Walk from driveway (Z = -2.0) to front porch (Z = -6.8)
-	walk_tween.tween_property(fp_rig, "position:z", -6.5, 5.5)
+	# Walk from driveway (Z = -2.0) to front porch (Z = -6.5)
+	walk_tween.tween_property(fp_rig, "position:z", -6.5, 5.0)
 
 	# Head bobbing during walk (60 FPS procedural bob)
-	var bob_tween := create_tween().set_loops(6)
-	bob_tween.tween_property(fp_camera, "position:y", 1.68, 0.45).set_trans(Tween.TRANS_SINE)
-	bob_tween.tween_property(fp_camera, "position:y", 1.60, 0.45).set_trans(Tween.TRANS_SINE)
+	var bob_tween := create_tween().set_loops(5)
+	bob_tween.tween_property(fp_camera, "position:y", 1.68, 0.5).set_trans(Tween.TRANS_SINE)
+	bob_tween.tween_property(fp_camera, "position:y", 1.60, 0.5).set_trans(Tween.TRANS_SINE)
 
-	# Spooky window sighting: Blinds twitch, shadow looks down, then disappears
+	# Window sighting: warm lamp light in the window
 	get_tree().create_timer(2.0).timeout.connect(func() -> void:
 		if window_shadow:
-			# Tilt camera slightly up toward 2nd floor window
 			var look_up := create_tween()
-			look_up.tween_property(fp_camera, "rotation:x", deg_to_rad(14.0), 0.8)
+			look_up.tween_property(fp_camera, "rotation:x", deg_to_rad(10.0), 0.8)
 			look_up.tween_interval(1.2)
 			look_up.tween_property(fp_camera, "rotation:x", 0.0, 0.6)
-			# Fade shadow away
-			var fade_shad := create_tween()
-			fade_shad.tween_property(window_shadow, "transparency", 1.0, 1.4)
-			_set_subtitle("[ Someone stepped away from the upstairs window... ]", 2.0)
+			_set_subtitle("[ A warm light glows through the living room curtains. ]", 2.5)
 	)
 
 	walk_tween.chain().tween_callback(_start_beat_4)
 
 
-func _process_beat3(delta: float) -> void:
+func _process_beat3(_delta: float) -> void:
 	# Natural camera breathing
 	fp_camera.rotation.z = sin(_state_time * 2.0) * 0.015
 
 
 # =============================================================================
-# BEAT 4: THE DOOR SLAM & UNCLE AMBUSH (Classic Granny Strike)
+# BEAT 4: THE PORCH ARRIVAL (Friendly Domestic Visit)
 # =============================================================================
 func _start_beat_4() -> void:
 	_current_state = State.BEAT4_AMBUSH
 	_state_time = 0.0
 
-	# 1. Door creaks open
-	if _creak_stream:
-		_audio_sfx.stream = _creak_stream
-		_audio_sfx.volume_db = 0.0
-		_audio_sfx.play()
+	_set_subtitle("[ The front door is unlocked. Uncle Ravi is expecting me. ]", 2.5)
 
-	_set_subtitle("[ Front door unlatches slowly... ]", 1.5)
-
-	# Step 1 foot into entryway
+	# Smooth gentle approach to the door
 	var step_in := create_tween()
-	step_in.tween_property(fp_rig, "position:z", -7.6, 1.4)
+	step_in.tween_property(fp_rig, "position:z", -7.5, 2.0)
 	step_in.chain().tween_callback(func() -> void:
-		# 2. SLAM! Front door bangs shut behind player
-		if _slam_stream:
-			_audio_sfx.stream = _slam_stream
-			_audio_sfx.volume_db = 8.0
-			_audio_sfx.play()
-		_camera_shake_strength = 0.25
-
-		# 3. Panic 180-degree turn
-		var turn_tween := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		turn_tween.tween_property(fp_camera, "rotation:y", deg_to_rad(175.0), 0.35)
-
-		turn_tween.chain().tween_callback(func() -> void:
-			# 4. Uncle is standing right there in the pitch darkness!
-			uncle_actor.visible = true
-			if _stinger_stream:
-				_audio_stinger.stream = _stinger_stream
-				_audio_stinger.volume_db = 6.0
-				_audio_stinger.play()
-
-			if _gasp_stream:
-				_audio_voice.stream = _gasp_stream
-				_audio_voice.volume_db = 4.0
-				_audio_voice.play()
-
-			# 5. Violent Swing / Bat Strike directly into camera!
-			var strike_tween := create_tween()
-			strike_tween.tween_interval(0.4)
-			strike_tween.tween_callback(func() -> void:
-				_execute_camera_knockout()
-			)
-		)
+		# Smooth cinematic fade into the gameplay scene
+		var fade_black := create_tween()
+		fade_black.tween_property(_black_overlay, "color:a", 1.0, 1.0)
+		fade_black.chain().tween_callback(_start_beat_5)
 	)
 
 
@@ -335,34 +314,8 @@ func _process_beat4(_delta: float) -> void:
 	pass
 
 
-func _execute_camera_knockout() -> void:
-	# Heavy skull impact sound
-	if _bone_crack_stream:
-		_audio_sfx.stream = _bone_crack_stream
-		_audio_sfx.volume_db = 10.0
-		_audio_sfx.play()
-
-	# Violent camera trauma
-	_camera_shake_strength = 0.85
-
-	# Blood flash & red vignette
-	_blood_vignette.modulate = Color(1, 0, 0, 0.85)
-
-	# Camera rolls sideways and drops to the floor
-	var drop_tween := create_tween().set_parallel(true).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-	drop_tween.tween_property(fp_camera, "position:y", 0.25, 0.4)
-	drop_tween.tween_property(fp_camera, "rotation:z", deg_to_rad(75.0), 0.35)
-	drop_tween.tween_property(fp_camera, "rotation:x", deg_to_rad(-20.0), 0.35)
-
-	# Fast fade to black
-	var fade_black := create_tween()
-	fade_black.tween_interval(0.2)
-	fade_black.tween_property(_black_overlay, "color:a", 1.0, 0.6)
-	fade_black.chain().tween_callback(_start_beat_5)
-
-
 # =============================================================================
-# BEAT 5: THE ICONIC "NIGHT 1" TITLE CARD
+# BEAT 5: TITLE CARD & SEAMLESS HOUSE LOAD
 # =============================================================================
 func _start_beat_5() -> void:
 	_current_state = State.BEAT5_NIGHT_CARD
@@ -371,19 +324,17 @@ func _start_beat_5() -> void:
 	_blood_vignette.modulate.a = 0.0
 	_subtitle_label.text = ""
 
-	# Play low heartbeat
-	if _heartbeat_stream:
-		_audio_ambience.stream = _heartbeat_stream
-		_audio_ambience.volume_db = 4.0
-		_audio_ambience.play()
+	if _night_title:
+		_night_title.text = "BRIAR LANE"
+	if _night_subtitle:
+		_night_subtitle.text = "A Visit with Uncle Ravi"
 
-	# Show Distressed "NIGHT 1" Card
 	_night_card.visible = true
 	_night_card.modulate.a = 0.0
 
 	var t := create_tween()
 	t.tween_property(_night_card, "modulate:a", 1.0, 0.8)
-	t.tween_interval(2.8)
+	t.tween_interval(2.2)
 	t.chain().tween_callback(_finish_and_load_house)
 
 
@@ -474,22 +425,22 @@ func _build_ui() -> void:
 	_canvas.add_child(_night_card)
 
 	_night_title = Label.new()
-	_night_title.text = "N I G H T   1"
+	_night_title.text = "BRIAR LANE"
 	_night_title.set_anchors_preset(Control.PRESET_CENTER)
 	_night_title.offset_left = -300.0
 	_night_title.offset_right = 300.0
 	_night_title.offset_top = -60.0
 	_night_title.offset_bottom = 40.0
 	_night_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_night_title.add_theme_font_size_override("font_size", 76)
+	_night_title.add_theme_font_size_override("font_size", 64)
 	_night_title.add_theme_color_override("font_color", Color(0.92, 0.88, 0.82))
-	_night_title.add_theme_color_override("font_shadow_color", Color(0.1, 0, 0, 0.95))
-	_night_title.add_theme_constant_override("shadow_offset_x", 4)
-	_night_title.add_theme_constant_override("shadow_offset_y", 4)
+	_night_title.add_theme_color_override("font_shadow_color", Color(0.02, 0.02, 0.03, 0.95))
+	_night_title.add_theme_constant_override("shadow_offset_x", 3)
+	_night_title.add_theme_constant_override("shadow_offset_y", 3)
 	_night_card.add_child(_night_title)
 
 	_night_subtitle = Label.new()
-	_night_subtitle.text = "HE SET TWO PLATES TONIGHT"
+	_night_subtitle.text = "A Visit with Uncle Ravi"
 	_night_subtitle.set_anchors_preset(Control.PRESET_CENTER)
 	_night_subtitle.offset_left = -300.0
 	_night_subtitle.offset_right = 300.0
@@ -497,7 +448,7 @@ func _build_ui() -> void:
 	_night_subtitle.offset_bottom = 90.0
 	_night_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_night_subtitle.add_theme_font_size_override("font_size", 18)
-	_night_subtitle.add_theme_color_override("font_color", Color(0.65, 0.2, 0.2))
+	_night_subtitle.add_theme_color_override("font_color", Color(0.75, 0.68, 0.55))
 	_night_card.add_child(_night_subtitle)
 
 	# Skip Hint (Bottom Right)

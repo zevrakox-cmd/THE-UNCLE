@@ -146,7 +146,7 @@ environment = SubResource("Environment_qnlvm")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.05, 0.45, 0.8)
 
 [node name="Guest" parent="." unique_id=185736289 instance=ExtResource("4_guest")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 1, 2)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 8.5, 0.45, -6.8)
 
 [node name="CollisionBuilder" type="Node3D" parent="." unique_id=1274373805]
 script = ExtResource("5_hcb")

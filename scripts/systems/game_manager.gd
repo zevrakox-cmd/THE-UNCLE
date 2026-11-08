@@ -2315,19 +2315,9 @@ var _choice_buttons: Array[Button] = []
 var _choice_options: Array = []
 
 func tick_flashlight_battery(_is_on: bool, _delta: float) -> void:
-	# Flashlight battery drain — only drains when the light is ON.
-	if not _is_on:
-		return
-	if _flashlight_depleted:
-		return
-	var drain: float = 0.04  # ~25 seconds of continuous light from full
-	_flashlight_energy = clampf(_flashlight_energy - drain * _delta, 0.0, 1.0)
-	if _flashlight_energy <= 0.0:
-		_flashlight_depleted = true
-		_flashlight_energy = 0.0
-		# Notify player controller to turn the light off.
-		if Game and Game.player and Game.player.has_method("flashlight_depleted"):
-			Game.player.call("flashlight_depleted")
+	# Unlimited flashlight battery — no artificial drain or depletion
+	_flashlight_energy = 1.0
+	_flashlight_depleted = false
 
 func record_hiding_time(_seconds: float) -> void:
 	pass
@@ -3507,24 +3497,11 @@ func _tick_hud_polish(delta: float) -> void:
 	if not _recent_unlocks_init_done:
 		_recent_unlocks_init_done = true
 		pass # show_recent_unlocks_widget() disabled during gameplay
-	# --- Clean HUD: Battery hidden when full, time icon hidden ---
+	# --- Clean HUD: Battery icon permanently hidden (unlimited flashlight) ---
 	if _time_of_day_icon:
 		_time_of_day_icon.visible = false
-	var energy: float = _flashlight_energy
-	var show_battery: bool = (energy < 0.95)
 	if _battery_icon:
-		_battery_icon.visible = show_battery
-	if show_battery and _battery_fill:
-		var w: float = clampf(energy, 0.0, 1.0) * 56.0
-		_battery_fill.size.x = w
-		if energy > 0.6:
-			_battery_fill.color = Color(0.6, 0.9, 0.4, 1.0)
-		elif energy > 0.3:
-			_battery_fill.color = Color(0.95, 0.78, 0.35, 1.0)
-		else:
-			_battery_fill.color = Color(0.9, 0.3, 0.25, 1.0)
-		if _battery_label:
-			_battery_label.text = "%d%%" % int(round(energy * 100.0))
+		_battery_icon.visible = false
 
 	# --- Stamina bar -----------------------------------------------------------
 	var show_stamina: bool = false

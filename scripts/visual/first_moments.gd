@@ -269,11 +269,12 @@ func _run_flashlight_sweep() -> void:
 	var head: Node3D = player.get_node_or_null("Head") as Node3D
 	if head == null:
 		return
-	var yaw_initial: float = head.rotation.y
 	var t := create_tween()
-	t.tween_property(head, "rotation:y", yaw_initial - 0.22, FLASHLIGHT_SWEEP_DURATION * 0.5) \
+	t.tween_property(head, "rotation:y", -0.18, FLASHLIGHT_SWEEP_DURATION * 0.33) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	t.tween_property(head, "rotation:y", yaw_initial + 0.22, FLASHLIGHT_SWEEP_DURATION * 0.5) \
+	t.tween_property(head, "rotation:y", 0.18, FLASHLIGHT_SWEEP_DURATION * 0.33) \
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	t.tween_property(head, "rotation:y", 0.0, FLASHLIGHT_SWEEP_DURATION * 0.34) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	# A tiny heartbeat-style audio cue so the player *hears* the light
 	# click into the dark — 0.08s low thump on the SFX bus.
