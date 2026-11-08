@@ -25,11 +25,13 @@ const DOOR_CONFIGS: Dictionary = {
 		"name": "Bathroom Door",
 	},
 	"Door_009": {
-		"angle": 90.0,
+		"angle": 0.0,
 		"front": false,
 		"locked": true,
 		"key": "house_key",
 		"name": "Back Door",
+		"sliding": true,
+		"slide_offset": Vector3(-0.85, 0, 0),
 	},
 	"Door_001": {
 		"angle": 90.0,
@@ -136,7 +138,9 @@ func _rig_doors(explicit_root: Node = null) -> void:
 		door_mesh.add_child(body)
 		
 		# Initialize setup
-		body.call("setup", door_mesh, float(cfg["angle"]), bool(cfg["front"]), bool(cfg["locked"]), String(cfg["key"]))
+		var is_slid: bool = bool(cfg.get("sliding", false))
+		var slid_off: Vector3 = cfg.get("slide_offset", Vector3.ZERO)
+		body.call("setup", door_mesh, float(cfg["angle"]), bool(cfg["front"]), bool(cfg["locked"]), String(cfg["key"]), is_slid, slid_off)
 		if door_name == "Door_008":
 			body.add_to_group("bathroom_door")
 		count += 1

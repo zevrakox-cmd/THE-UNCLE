@@ -1249,6 +1249,8 @@ func _toggle_objective_display() -> void:
 # =============================================================================
 func _spawn_uncle_ravi() -> void:
 	if uncle_actor == null and get_parent():
+		uncle_actor = get_parent().get_node_or_null("UncleNadeemActor")
+	if uncle_actor == null:
 		uncle_actor = get_parent().get_node_or_null("UncleRaviActor")
 
 	if uncle_actor == null:

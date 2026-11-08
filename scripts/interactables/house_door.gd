@@ -16,6 +16,8 @@ extends Interactable
 @export var swing_speed: float = 0.55
 @export var is_front_door: bool = false
 @export var door_name: String = "Door"
+@export var is_sliding: bool = false
+@export var slide_offset: Vector3 = Vector3.ZERO
 
 # Front Door escape puzzle state
 @export var door_code: String = "2513"
@@ -27,6 +29,7 @@ var _chain_cinematic: Node = null
 
 var _door_mesh: Node3D = null
 var _closed_basis: Basis
+var _closed_pos: Vector3 = Vector3.ZERO
 var _swing_tween: Tween = null
 var _open_ratio: float = 0.0
 
@@ -46,9 +49,13 @@ func _ready() -> void:
 	
 	if _door_mesh != null:
 		_closed_basis = _door_mesh.transform.basis
+		_closed_pos = _door_mesh.transform.origin
 		if is_open:
 			_open_ratio = 1.0
-			_door_mesh.transform.basis = _closed_basis.rotated(Vector3.UP, deg_to_rad(open_angle_deg))
+			if is_sliding:
+				_door_mesh.transform.origin = _closed_pos + slide_offset
+			else:
+				_door_mesh.transform.basis = _closed_basis.rotated(Vector3.UP, deg_to_rad(open_angle_deg))
 
 func get_prompt() -> String:
 	if is_front_door:
@@ -74,12 +81,14 @@ func get_prompt() -> String:
 	
 	return "Close Door" if is_open else "Open Door"
 
-func setup(mesh: Node3D, angle_deg: float, p_is_front: bool = false, p_locked: bool = false, p_key_id: String = "") -> void:
+func setup(mesh: Node3D, angle_deg: float, p_is_front: bool = false, p_locked: bool = false, p_key_id: String = "", p_is_sliding: bool = false, p_slide_offset: Vector3 = Vector3.ZERO) -> void:
 	_door_mesh = mesh
 	open_angle_deg = angle_deg
 	is_front_door = p_is_front
 	locked = p_locked
 	required_key_id = p_key_id
+	is_sliding = p_is_sliding
+	slide_offset = p_slide_offset
 	if is_front_door:
 		add_to_group("front_door")
 		prompt = "Front Door"
@@ -87,6 +96,7 @@ func setup(mesh: Node3D, angle_deg: float, p_is_front: bool = false, p_locked: b
 		prompt = "Open Door"
 	if _door_mesh != null:
 		_closed_basis = _door_mesh.transform.basis
+		_closed_pos = _door_mesh.transform.origin
 
 func _process(_delta: float) -> void:
 	pass
@@ -255,8 +265,11 @@ func toggle() -> void:
 func _set_open_ratio(r: float) -> void:
 	_open_ratio = r
 	if _door_mesh != null:
-		var current_angle: float = deg_to_rad(open_angle_deg) * _open_ratio
-		_door_mesh.transform.basis = _closed_basis.rotated(Vector3.UP, current_angle)
+		if is_sliding:
+			_door_mesh.transform.origin = _closed_pos + slide_offset * _open_ratio
+		else:
+			var current_angle: float = deg_to_rad(open_angle_deg) * _open_ratio
+			_door_mesh.transform.basis = _closed_basis.rotated(Vector3.UP, current_angle)
 
 func _rattle_animation() -> void:
 	if _door_mesh == null:

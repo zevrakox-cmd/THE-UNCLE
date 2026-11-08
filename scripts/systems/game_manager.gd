@@ -21,6 +21,9 @@ var player: Node3D = null
 var _spawn_transform: Transform3D = Transform3D.IDENTITY
 var _spawn_stored: bool = false
 
+func is_player_active() -> bool:
+	return player != null and is_instance_valid(player) and player.is_inside_tree()
+
 # --- Tutorial -----------------------------------------------------------------
 # Tracks which contextual-tutorial hints have been shown this run.
 # The tutorial overlay reads this to suppress already-seen hints.
@@ -478,7 +481,7 @@ func one_handed_axis(raw: String) -> String:
 ## tap-to-interact is enabled. Returns true if a target was found.
 func request_tap_interact() -> bool:
 	if typeof(A11y) != TYPE_NIL and A11y != null and A11y.has_method("request_tap_interact"):
-		if player == null:
+		if not is_player_active():
 			return false
 		return A11y.request_tap_interact(player.global_position)
 	return false
@@ -5490,7 +5493,7 @@ func trigger_variation_walk() -> void:
 func _tick_watcher_stillness(delta: float) -> void:
 	if _variation_w_fired:
 		return
-	if player == null or not is_instance_valid(player):
+	if not is_player_active():
 		return
 	var pos := player.global_position
 	if _stillness_last_position == Vector3.INF:
@@ -5513,7 +5516,7 @@ func _tick_watcher_stillness(delta: float) -> void:
 func _tick_flashlight_on(delta: float) -> void:
 	if _variation_y_fired:
 		return
-	if player == null or not is_instance_valid(player) or not player.has_method("is_flashlight_on"):
+	if not is_player_active() or not player.has_method("is_flashlight_on"):
 		return
 	var fl_on: bool = bool(player.is_flashlight_on())
 	if fl_on:
@@ -5532,7 +5535,7 @@ func _tick_flashlight_on(delta: float) -> void:
 func _tick_sprint_tracking(_delta: float) -> void:
 	if _player_ever_sprinted:
 		return
-	if player == null or not is_instance_valid(player):
+	if not is_player_active():
 		return
 	var sprinting: bool = false
 	if "is_sprinting" in player:
@@ -5551,7 +5554,7 @@ func _tick_sprint_tracking(_delta: float) -> void:
 func _tick_walk_distance(_delta: float) -> void:
 	if _variation_aa_fired:
 		return
-	if player == null or not is_instance_valid(player):
+	if not is_player_active():
 		return
 	var pos := player.global_position
 	if _walk_last_position == Vector3.INF:
@@ -5667,14 +5670,14 @@ func reset_specialized_endings() -> void:
 
 # Distance to the nearest Guest, or INF if no guest exists.
 func _distance_to_nearest_guest() -> float:
-	if player == null or not is_instance_valid(player):
+	if not is_player_active():
 		return INF
 	var tree_node := get_tree()
 	if tree_node == null:
 		return INF
 	var nearest: float = INF
 	for g in tree_node.get_nodes_in_group(GUEST_GROUP):
-		if g is Node3D and is_instance_valid(g):
+		if g is Node3D and is_instance_valid(g) and (g as Node3D).is_inside_tree():
 			var d: float = (g as Node3D).global_position.distance_to(player.global_position)
 			if d < nearest:
 				nearest = d
@@ -5682,14 +5685,14 @@ func _distance_to_nearest_guest() -> float:
 
 # Camera-forward vector (the player's look direction).
 func _camera_forward() -> Vector3:
-	if player == null or not is_instance_valid(player):
+	if not is_player_active():
 		return Vector3.FORWARD
 	if player is Camera3D:
 		return -(player as Camera3D).global_transform.basis.z
 	return -player.global_transform.basis.z
 
 func _is_looking_at_guest(dot_threshold: float = 0.92) -> bool:
-	if player == null or not is_instance_valid(player):
+	if not is_player_active():
 		return false
 	var tree_node := get_tree()
 	if tree_node == null:
@@ -5697,7 +5700,7 @@ func _is_looking_at_guest(dot_threshold: float = 0.92) -> bool:
 	var fwd: Vector3 = _camera_forward()
 	var ppos: Vector3 = player.global_position
 	for g in tree_node.get_nodes_in_group(GUEST_GROUP):
-		if g is Node3D and is_instance_valid(g):
+		if g is Node3D and is_instance_valid(g) and (g as Node3D).is_inside_tree():
 			var to_guest: Vector3 = ((g as Node3D).global_position - ppos)
 			var dist: float = to_guest.length()
 			if dist <= 0.001:
@@ -5720,7 +5723,7 @@ func _is_player_in_hiding_spot() -> bool:
 
 # Per-frame ticker — called from _process().
 func _tick_specialized_endings(delta: float) -> void:
-	if player == null or not is_instance_valid(player):
+	if not is_player_active():
 		return
 	if is_ui_open():
 		_breath_hold_seconds = 0.0

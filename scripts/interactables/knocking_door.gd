@@ -47,7 +47,8 @@ const HANDLE_TURN_BACK_S := 0.22
 
 func _ready() -> void:
 	super._ready()
-	prompt = "Front Door"
+	prompt = ""
+	enabled = false
 
 func _process(delta: float) -> void:
 	if not Game.player:
@@ -65,9 +66,13 @@ func _process(delta: float) -> void:
 		if _knocking_active:
 			# Player walked away mid-sequence — drop back to idle.
 			_knocking_active = false
+			prompt = ""
+			enabled = false
 
 func _trigger_knocking() -> void:
 	_knocking_active = true
+	prompt = "Front Door"
+	enabled = true
 	_sequence_count += 1
 	# Cutscenes: notify the orchestrator that the FIRST knock sequence has
 	# just started so it can run the slow camera pan beat.

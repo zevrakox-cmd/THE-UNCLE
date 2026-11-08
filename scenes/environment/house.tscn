@@ -57,7 +57,7 @@ size = Vector3(0.25, 0.06, 0.4)
 size = Vector3(0.2, 0.02, 0.3)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_car_interact"]
-size = Vector3(5.152295, 1.8, 45.522766)
+size = Vector3(2.4, 1.8, 4.8)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_pickup"]
 size = Vector3(0.4, 0.2, 0.2)
@@ -170,7 +170,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.8, 0.8, 18)
 script = ExtResource("20_car")
 
 [node name="Collision" type="CollisionShape3D" parent="CarEscape" unique_id=1018157393]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.9761486, 0, 10.104645)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 shape = SubResource("BoxShape3D_car_interact")
 
 [node name="Landline" type="StaticBody3D" parent="." unique_id=634045401]
@@ -181,7 +181,7 @@ script = ExtResource("21_landline")
 shape = SubResource("BoxShape3D_pickup")
 
 [node name="KnockingDoor" type="StaticBody3D" parent="." unique_id=2012617490]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 1.05, 0.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.05, 1.7, -1.66)
 script = ExtResource("23_knock")
 
 [node name="Collision" type="CollisionShape3D" parent="KnockingDoor" unique_id=838171752]
@@ -221,7 +221,7 @@ area_size = Vector2(0.22213316, 0.14779484)
 transform = Transform3D(-0.98113143, 0.027600586, 0.19136187, 0.023388581, 0.99943274, -0.02423499, -0.1919222, -0.01930203, -0.98122036, -0.3719988, 0.37168515, 1.402504)
 area_size = Vector2(0.22213316, 0.14779484)
 
-[node name="UncleRaviActor" parent="." unique_id=999888777 instance=ExtResource("39_guest_idle")]
+[node name="UncleNadeemActor" parent="." unique_id=999888777 instance=ExtResource("39_guest_idle")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 2.04, 0.45, -2.4)
 
 [node name="FoyerCeilingLight" type="OmniLight3D" parent="." unique_id=999888778]

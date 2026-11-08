@@ -431,10 +431,10 @@ func _viewpoint_origin() -> Vector3:
 	var vp: Viewport = get_viewport()
 	if vp != null:
 		var cam: Camera3D = vp.get_camera_3d()
-		if cam != null:
+		if cam != null and is_instance_valid(cam) and cam.is_inside_tree():
 			return cam.global_transform.origin
 	var g_node: Node = _get_game()
-	if g_node != null and "player" in g_node and g_node.player != null and g_node.player is Node3D:
+	if g_node != null and "player" in g_node and g_node.player != null and g_node.player is Node3D and is_instance_valid(g_node.player) and (g_node.player as Node3D).is_inside_tree():
 		return (g_node.player as Node3D).global_transform.origin
 	return Vector3.ZERO
 

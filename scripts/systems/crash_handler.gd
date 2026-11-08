@@ -72,7 +72,7 @@ func _capture_process_sample() -> void:
 	if Night != null:
 		phase = String(Night.phase_name()) + " (%d)" % int(Night.phase)
 	var pos := Vector3.ZERO
-	if Game != null and Game.player != null and Game.player is Node3D:
+	if Game != null and Game.player != null and Game.player is Node3D and is_instance_valid(Game.player) and (Game.player as Node3D).is_inside_tree():
 		pos = (Game.player as Node3D).global_transform.origin
 	var audio_busy: bool = false
 	if Audio != null and Audio.has_method("is_any_busy"):

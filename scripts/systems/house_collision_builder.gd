@@ -17,11 +17,11 @@ const STRUCT_PREFIXES: Array[String] = [
 	"stairs", "step", "porch", "balcony", "roof", "pillar", "column",
 ]
 const SOLID_PREFIXES: Array[String] = [
-	"armchair_17", "armchair_15", "bed_", "table", "chest_drawers", "cupboard",
-	"kitchen", "refrigerator_001", "stove", "washing_machine", "toilet_01",
-	"bathtub", "washbasin_03", "washbasin_07", "wardrobe", "shelving",
-	"tool_cabinet", "mower", "chair_", "basket", "tool_table",
-	"video_player",
+	"armchair", "bed", "table", "chest_drawers", "cupboard",
+	"kitchen", "refrigerator", "stove", "washing_machine", "toilet",
+	"bathtub", "washbasin", "wardrobe", "shelving", "shelf",
+	"tool_cabinet", "mower", "chair", "basket", "tool_table",
+	"video_player", "sofa", "couch", "desk", "television", "tv", "stand", "piano",
 ]
 const SKIP_EXACT: Array[String] = [
 	"refrigerator_door_001", "refrigerator_door_01_001", "microwave_door_02",
@@ -90,8 +90,8 @@ func _build() -> void:
 			var bpos: Vector3 = wb.get_center()
 			if lname == "kitchen_01":
 				# Kitchen island: trim width so player can easily pass through the walkway on both sides
-				bsize.x = 0.70
-				bpos.x = 6.80
+				bsize.x = 0.60
+				bpos.x = 6.75
 			box.size = bsize
 			var bcol := CollisionShape3D.new()
 			bcol.shape = box
@@ -133,32 +133,71 @@ func _add_ground_and_boundary(body: StaticBody3D) -> void:
 		body.add_child(c)
 
 func _add_stair_ramps(body: StaticBody3D) -> void:
-	# Flight 1 (Lower flight): climbs from ground floor (4.55, 0.55, -6.05) up to landing (1.35, 2.30, -6.05)
-	# Ramp center: (2.95, 1.42, -6.05), slope angle ~28.2 deg downwards to the right (negative Z rotation)
+	# Porch entrance steps (front of house): climbs from driveway ground (Y=0.35, Z=2.4) to porch (Y=1.05, Z=0.45)
+	# Ramp center: (2.2, 0.70, 1.40), size: (2.2, 0.15, 2.1), sloped ~19.7 deg around X axis (+X tilts +Z down, -Z up)
+	var porch_ramp := CollisionShape3D.new()
+	porch_ramp.name = "StairRamp_Porch"
+	var p_box := BoxShape3D.new()
+	p_box.size = Vector3(2.2, 0.15, 2.1)
+	porch_ramp.shape = p_box
+	porch_ramp.position = Vector3(2.2, 0.70, 1.40)
+	porch_ramp.rotation.x = deg_to_rad(19.7)
+	body.add_child(porch_ramp)
+
+	# Garage front door threshold ramp
+	var g_front := CollisionShape3D.new()
+	g_front.name = "GarageFrontThreshold"
+	var gf_box := BoxShape3D.new()
+	gf_box.size = Vector3(3.4, 0.10, 0.6)
+	g_front.shape = gf_box
+	g_front.position = Vector3(-1.6, 0.22, -1.75)
+	body.add_child(g_front)
+
+	# Garage rear door threshold ramp
+	var g_rear := CollisionShape3D.new()
+	g_rear.name = "GarageRearThreshold"
+	var gr_box := BoxShape3D.new()
+	gr_box.size = Vector3(2.2, 0.10, 0.6)
+	g_rear.shape = gr_box
+	g_rear.position = Vector3(-2.1, 0.15, -13.72)
+	body.add_child(g_rear)
+
+	# Flight 1 (Lower flight): climbs from ground floor (4.55, 0.55, -6.65) up to landing (1.35, 2.30, -6.65)
+	# Ladders mesh is centered at Z=-6.58 (separated from Flight 2 by Home_010 dividing wall at Z=-6.05)
 	var f1 := CollisionShape3D.new()
 	f1.name = "StairRamp_Flight1"
 	var f1_box := BoxShape3D.new()
-	f1_box.size = Vector3(3.68, 0.15, 1.35)
+	f1_box.size = Vector3(3.68, 0.15, 1.15)
 	f1.shape = f1_box
-	f1.position = Vector3(2.95, 1.42, -6.05)
+	f1.position = Vector3(2.95, 1.45, -6.65)
 	f1.rotation.z = deg_to_rad(-28.2)
 	body.add_child(f1)
 
-	# Intermediate landing between flights: X in [1.1, 2.7], Z in [-6.8, -4.8], Y = 2.22
+	# Intermediate landing between flights:
+	# 1. Turn landing at western end: X in [0.9, 1.8], Z spanning both flights [-7.2, -4.8], Y = 2.22
 	var landing := CollisionShape3D.new()
-	landing.name = "StairLanding"
+	landing.name = "StairLanding_Turn"
 	var l_box := BoxShape3D.new()
-	l_box.size = Vector3(1.60, 0.15, 2.00)
+	l_box.size = Vector3(1.0, 0.15, 2.30)
 	landing.shape = l_box
-	landing.position = Vector3(1.90, 2.22, -5.50)
+	landing.position = Vector3(1.40, 2.22, -6.05)
 	body.add_child(landing)
+
+	# 2. Flight 2 approach flat: on north side ONLY (Z = -5.42), X in [1.8, 2.75]
+	var l_f2 := CollisionShape3D.new()
+	l_f2.name = "StairLanding_F2Approach"
+	var lf2_box := BoxShape3D.new()
+	lf2_box.size = Vector3(1.20, 0.15, 1.15)
+	l_f2.shape = lf2_box
+	l_f2.position = Vector3(2.30, 2.22, -5.42)
+	body.add_child(l_f2)
 
 	# Flight 2 (Upper flight): climbs from landing (2.75, 2.25, -5.42) up to 2nd floor (4.75, 3.95, -5.42)
 	# Ramp center: (3.75, 3.10, -5.42), slope angle ~39.7 deg upwards to the right (positive Z rotation)
 	var f2 := CollisionShape3D.new()
 	f2.name = "StairRamp_Flight2"
 	var f2_box := BoxShape3D.new()
-	f2_box.size = Vector3(2.65, 0.15, 1.30)
+	f2_box.size = Vector3(2.65, 0.15, 1.15)
 	f2.shape = f2_box
 	f2.position = Vector3(3.75, 3.10, -5.42)
 	f2.rotation.z = deg_to_rad(39.7)

@@ -13,9 +13,9 @@ extends CharacterBody3D
 # MOVEMENT PARAMETERS
 # ==============================================================================
 @export_group("Movement")
-@export var walk_speed: float = 4.0
-@export var sprint_multiplier: float = 1.8  # ~7.2 m/s sprint
-@export var crouch_multiplier: float = 0.5  # ~2.0 m/s crouch
+@export var walk_speed: float = 2.8
+@export var sprint_multiplier: float = 1.7  # ~4.76 m/s sprint
+@export var crouch_multiplier: float = 0.55  # ~1.54 m/s crouch
 ## Slightly heavier accel/decel so the player feels like a person, not a camera.
 @export var acceleration: float = 8.0
 @export var deceleration: float = 8.0
@@ -168,6 +168,7 @@ var flashlight: SpotLight3D
 var interact_ray: RayCast3D
 var interact_probe: ShapeCast3D
 var _mobile_input: Vector2 = Vector2.ZERO
+var _pitch: float = 0.0
 
 # --- Animation: head bob, arms sway, flashlight flicker --------------------
 # Base head Y is written by the crouch system; we add bob on top in _process.
@@ -182,14 +183,10 @@ var _flashlight_model_base_pos: Vector3 = Vector3.ZERO
 var _flashlight_base_energy: float = 0.0
 
 # --- Viewmodel (arms + flashlight) animation wiring -------------------------
-# Kit clip names in arms_rig.glb (18 animations verified in the GLB JSON
-# chunk): finger_gun_broken/fire/fix/idle, grab.L/R, guard_draw/idle, jab.L/R,
-# knife_draw/hit_01/hit_02/idle, push.L/R, relax, rest. Clips freeze on their
-# final frame after play() ends, so one-shot clips double as held poses.
-# (.R/.L names come from the kit rig; swap here if handedness reads mirrored.)
-const VM_HOLD_CLIP := "grab.R"        # flashlight raised + gripped
+# Kit clip names in arms_rig.glb: grab_R, grab_L, relax, rest, guard_idle...
+const VM_HOLD_CLIP := "grab_R"        # flashlight raised + gripped
 const VM_LOWER_CLIP := "relax"        # flashlight lowered/off
-const VM_FREE_HAND_CLIP := "grab.L"   # other-hand reach on "Pick up"
+const VM_FREE_HAND_CLIP := "grab_L"   # other-hand reach on "Pick up"
 var _arms_anim: AnimationPlayer = null
 var _flashlight_model_base_rot: Vector3 = Vector3.ZERO
 var _vm_idle_t: float = 0.0
@@ -275,8 +272,8 @@ func _ready() -> void:
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
 	# Configure floor step and slope snapping
-	floor_snap_length = 0.1  # Reduced from 0.4 — prevents snapping to house walls
-	floor_max_angle = deg_to_rad(45.0)
+	floor_snap_length = 0.35
+	floor_max_angle = deg_to_rad(48.0)
 	floor_constant_speed = true
 
 	# WORLD-SOLIDITY PASS: closed doors + big furniture must stop the player.
@@ -366,8 +363,8 @@ func _setup_viewmodel_arms() -> void:
 			arms = packed.instantiate() as Node3D
 			arms.name = "arms_rig"
 			arms.visible = false
-			arms.scale = Vector3(0.75, 0.75, 0.75)
-			arms.position = Vector3(0.0, -1.25, -0.35)
+			arms.scale = Vector3(0.85, 0.85, 0.85)
+			arms.position = Vector3(0.0, -0.40, -0.45)
 			arms.rotation_degrees = Vector3(0, 0, 0)
 			camera.add_child(arms)
 	
@@ -399,12 +396,8 @@ func _setup_flashlight() -> void:
 	flashlight.spot_attenuation = 1.2        # Inverse-square realistic decay
 	flashlight.light_energy = flashlight_energy if flashlight_on else 0.0
 	flashlight.light_color = Color(1.0, 0.94, 0.82) # Incandescent 90s bulb tint
-	flashlight.shadow_enabled = true
-	# ROUND 4 (live capture): moved to the muzzle (barrel dir for yaw 104° ≈
-	# (-0.24, 0, -0.97), muzzle ≈ torch_pos + 0.165·dir). Now the hand/torch
-	# sit BEHIND the light, so their real shadow can no longer bite a dark arc
-	# out of the pool centre (seen in the round-3 capture). Pool and prop
-	# still agree about where the beam starts.
+	flashlight.shadow_enabled = false
+	# Moved slightly forward so beam originates cleanly in front of viewmodel
 	flashlight.position = Vector3(0.05, -0.14, -0.66)
 	camera.add_child(flashlight)
 	_flashlight_base_energy = flashlight.light_energy
@@ -427,7 +420,7 @@ func _setup_flashlight() -> void:
 					skel.add_child(bone_att)
 					
 					flashlight_model.scale = Vector3(0.9, 0.9, 0.9)
-					flashlight_model.rotation_degrees = Vector3(-85, 0, 0)
+					flashlight_model.rotation_degrees = Vector3(-85, 90, 0)
 					flashlight_model.position = Vector3(0.02, 0.12, -0.08)
 					bone_att.add_child(flashlight_model)
 					mounted = true
@@ -631,9 +624,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			invert_y = 1.0
 
 		rotate_y(-event.relative.x * mouse_sensitivity * look_mult)
+		_pitch = clampf(_pitch + event.relative.y * mouse_sensitivity * look_mult * invert_y, deg_to_rad(-85.0), deg_to_rad(85.0))
 		head.rotation.y = 0.0
 		head.rotation.z = 0.0
-		head.rotation.x = clamp(head.rotation.x + event.relative.y * mouse_sensitivity * look_mult * invert_y, deg_to_rad(-85.0), deg_to_rad(85.0))
+		head.rotation.x = clampf(_pitch + _crouch_tilt_current, deg_to_rad(-88.0), deg_to_rad(88.0))
 		# Track raw mouse-look velocity for arms sway (decayed each _process).
 		_look_delta.x += event.relative.x
 		_look_delta.y += event.relative.y
@@ -769,7 +763,9 @@ func _process(delta: float) -> void:
 	else:
 		_crouch_tilt_current = lerpf(_crouch_tilt_current, _crouch_tilt_target, clampf(8.0 * delta, 0.0, 1.0))
 	if head:
-		head.rotation.x += _crouch_tilt_current
+		head.rotation.y = 0.0
+		head.rotation.z = 0.0
+		head.rotation.x = clampf(_pitch + _crouch_tilt_current, deg_to_rad(-88.0), deg_to_rad(88.0))
 
 	# ---- Arms + flashlight sway: kit pose clips + procedural sway ------------
 	# Two layers: the arms_rig.glb clips carry the big pose moves (grab/relax);
@@ -957,7 +953,8 @@ func look_at_target(target_pos: Vector3) -> void:
 		var dist_horizontal: float = Vector2(diff.x, diff.z).length()
 		if dist_horizontal > 0.01:
 			var target_pitch: float = atan2(diff.y, dist_horizontal)
-			head.rotation.x = clamp(target_pitch, deg_to_rad(-85.0), deg_to_rad(85.0))
+			_pitch = clampf(target_pitch, deg_to_rad(-85.0), deg_to_rad(85.0))
+			head.rotation.x = _pitch
 			head.rotation.y = 0.0
 			head.rotation.z = 0.0
 
@@ -1164,7 +1161,7 @@ func _physics_process(delta: float) -> void:
 
 	# 10. Perform Physics Movement & Collision Resolution
 	move_and_slide()
-	_apply_step_up(delta)
+	_apply_step_up(delta, direction)
 
 	# 10b. Interact with whatever we're looking at
 	if Input.is_action_just_pressed("interact"):
@@ -1223,12 +1220,12 @@ func _handle_footsteps(_delta: float) -> void:
 			_play_footstep_sound()
 	_last_bob_sin = sin(_bob_time)
 
-const MAX_STEP_HEIGHT: float = 0.28
+const MAX_STEP_HEIGHT: float = 0.32
 
-func _apply_step_up(_delta: float) -> void:
+func _apply_step_up(_delta: float, wish_dir: Vector3 = Vector3.ZERO) -> void:
 	if not is_on_floor():
 		return
-	var move_dir := Vector3(velocity.x, 0.0, velocity.z)
+	var move_dir := wish_dir if wish_dir.length_squared() > 0.01 else Vector3(velocity.x, 0.0, velocity.z)
 	if move_dir.length_squared() < 0.01:
 		return
 	if get_slide_collision_count() == 0:

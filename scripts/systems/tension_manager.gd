@@ -346,7 +346,7 @@ func _phase_drift_multiplier() -> float:
 			return 0.0
 
 func _player_idle_drain(delta: float) -> void:
-	if Game == null or Game.player == null:
+	if Game == null or Game.player == null or not is_instance_valid(Game.player) or not Game.player.is_inside_tree():
 		_has_player_pos = false
 		return
 	var p: Node3D = Game.player
