@@ -119,7 +119,7 @@ func _process(delta: float) -> void:
 		if _rr_wheel: _rr_wheel.rotation.x = _wheel_rot
 
 		# Subtle engine vibration on camera
-		car_camera.position.y = 0.95 + sin(_state_time * 18.0) * 0.002
+		car_camera.position.y = 1.05 + sin(_state_time * 18.0) * 0.002
 		car_camera.position.x = -0.33 + cos(_state_time * 12.0) * 0.0015
 
 	match _current_state:
@@ -159,7 +159,7 @@ func _start_beat_1() -> void:
 
 	# Drive progress tween along first part of the road
 	var drive_tween := create_tween()
-	drive_tween.tween_property(path_follow, "progress_ratio", 0.60, 6.0)\
+	drive_tween.tween_property(path_follow, "progress_ratio", 0.60, 10.5)\
 		.set_trans(Tween.TRANS_LINEAR)
 
 	# Radio bulletin cues
@@ -183,20 +183,39 @@ func _process_beat1(_delta: float) -> void:
 func _play_radio_bulletin() -> void:
 	if _radio_scratch:
 		_audio_sfx.stream = _radio_scratch
-		_audio_sfx.volume_db = 0.0
+		_audio_sfx.volume_db = -3.0
 		_audio_sfx.play()
 
 	_voicemail_panel.modulate.a = 0.0
 	_voicemail_panel.visible = true
 	var t := create_tween()
 	t.tween_property(_voicemail_panel, "modulate:a", 1.0, 0.4)
-	_voicemail_label.text = "RADIO: CITY NEWS BULLETIN — 8:42 PM"
+	_voicemail_label.text = "RADIO: ALL-INDIA NEWS BULLETIN — 8:42 PM"
 
 	get_tree().create_timer(0.4).timeout.connect(func() -> void:
-		_set_subtitle("Newsreader: \"...Police continue searching for two residents who went missing near Shanti Enclave earlier this week. Residents are advised to avoid isolated roads after dark...\"", 5.0)
-		get_tree().create_timer(5.2).timeout.connect(func() -> void:
+		var radio_voice: AudioStream = null
+		if ResourceLoader.exists("res://assets/audio/voice/radio_bulletin.mp3"):
+			radio_voice = load("res://assets/audio/voice/radio_bulletin.mp3") as AudioStream
+		elif ResourceLoader.exists("res://assets/audio/voice/radio_bulletin.wav"):
+			radio_voice = load("res://assets/audio/voice/radio_bulletin.wav") as AudioStream
+		if radio_voice:
+			_audio_voice.stream = radio_voice
+			_audio_voice.volume_db = 0.0
+			_audio_voice.play()
+		_set_subtitle("Newsreader: \"...Police continue searching for two residents who went missing near Shanti Enclave earlier this week. Residents are advised to avoid isolated roads after dark...\"", 9.2)
+
+		get_tree().create_timer(9.4).timeout.connect(func() -> void:
 			if _current_state == State.BEAT1_DRIVE or _current_state == State.BEAT2_PARK:
-				_set_subtitle("Aarav: \"That's comforting.\"", 2.5)
+				var aarav_voice: AudioStream = null
+				if ResourceLoader.exists("res://assets/audio/voice/aarav_comforting.mp3"):
+					aarav_voice = load("res://assets/audio/voice/aarav_comforting.mp3") as AudioStream
+				elif ResourceLoader.exists("res://assets/audio/voice/aarav_comforting.wav"):
+					aarav_voice = load("res://assets/audio/voice/aarav_comforting.wav") as AudioStream
+				if aarav_voice:
+					_audio_voice.stream = aarav_voice
+					_audio_voice.volume_db = 1.0
+					_audio_voice.play()
+				_set_subtitle("Aarav: \"That's comforting.\"", 2.2)
 		)
 	)
 

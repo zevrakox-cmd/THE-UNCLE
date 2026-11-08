@@ -14,11 +14,9 @@ var _verify_mode: bool = false
 func _ready() -> void:
 	var args := OS.get_cmdline_args()
 	for a in args:
-		if a == "--verify-playtest" or a == "--write-movie":
+		if a == "--verify-playtest":
 			_verify_mode = true
 			break
-	if OS.has_feature("movie"):
-		_verify_mode = true
 		
 	if not _verify_mode:
 		set_physics_process(false)

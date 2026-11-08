@@ -1,19 +1,12 @@
-file_path,file_size_bytes,character,category,status,action_needed
-assets/audio/voice\custom\breathing.ogg,130727,Uncle Ravi,custom_foley,VALID,Keep as baseline Foley
-assets/audio/voice\custom\cough.ogg,29057,Uncle Ravi,custom_foley,VALID,Keep as baseline Foley
-assets/audio/voice\custom\sigh_long.ogg,27385,Uncle Ravi,custom_foley,VALID,Keep as baseline Foley
-assets/audio/voice\ending_a.ogg,0,Narrator or Tape,ending,EMPTY,NEEDS_REGENERATION (Pending ElevenLabs authorization and approved script)
-assets/audio/voice\ending_b.ogg,0,Narrator or Tape,ending,EMPTY,NEEDS_REGENERATION (Pending ElevenLabs authorization and approved script)
-assets/audio/voice\ending_c.ogg,0,Narrator or Tape,ending,EMPTY,NEEDS_REGENERATION (Pending ElevenLabs authorization and approved script)
-assets/audio/voice\ending_d.ogg,0,Narrator or Tape,ending,EMPTY,NEEDS_REGENERATION (Pending ElevenLabs authorization and approved script)
-assets/audio/voice\guest_caught_default.ogg,0,Uncle Ravi,guest_vocal,EMPTY,NEEDS_REGENERATION (Pending ElevenLabs authorization and approved script)
-assets/audio/voice\guest_door_face.ogg,0,Uncle Ravi,guest_vocal,EMPTY,NEEDS_REGENERATION (Pending ElevenLabs authorization and approved script)
-assets/audio/voice\guest_knock_warning.ogg,0,Uncle Ravi,guest_vocal,EMPTY,NEEDS_REGENERATION (Pending ElevenLabs authorization and approved script)
-assets/audio/voice\tape_birthday.ogg,0,Narrator or Tape,tape,EMPTY,NEEDS_REGENERATION (Pending ElevenLabs authorization and approved script)
-assets/audio/voice\tape_dinner1998.ogg,0,Narrator or Tape,tape,EMPTY,NEEDS_REGENERATION (Pending ElevenLabs authorization and approved script)
-assets/audio/voice\tape_dinner2023.ogg,0,Narrator or Tape,tape,EMPTY,NEEDS_REGENERATION (Pending ElevenLabs authorization and approved script)
-assets/audio/voice\tape_for_aarav.ogg,0,Narrator or Tape,tape,EMPTY,NEEDS_REGENERATION (Pending ElevenLabs authorization and approved script)
-assets/audio/voice\tape_funeral.ogg,0,Narrator or Tape,tape,EMPTY,NEEDS_REGENERATION (Pending ElevenLabs authorization and approved script)
-assets/audio/voice\tape_hospital.ogg,0,Narrator or Tape,tape,EMPTY,NEEDS_REGENERATION (Pending ElevenLabs authorization and approved script)
-assets/audio/voice\tape_promise.ogg,0,Narrator or Tape,tape,EMPTY,NEEDS_REGENERATION (Pending ElevenLabs authorization and approved script)
-assets/audio/voice\tape_watch1979.ogg,0,Narrator or Tape,tape,EMPTY,NEEDS_REGENERATION (Pending ElevenLabs authorization and approved script)
+Character,Dialogue,Scene,Language,Source Voice,Audio Status,Duration (s),Subtitle Alignment,License Status,File Path
+Radio Announcer,"Police continue searching for two residents who went missing near Shanti Enclave earlier this week. Residents are advised to avoid isolated roads after dark.",Scene 1: Car Arrival,English (en-IN),en-IN-PrabhatNeural (AM Radio filtered),VOICE VERIFIED,9.2,Synchronized with Radio HUD,Permissive / Open,res://assets/audio/voice/radio_bulletin.wav
+Aarav,"That's comforting.",Scene 1: Car Arrival,English (en-IN),en-IN-PrabhatNeural (+4% rate +4Hz pitch),VOICE VERIFIED,1.8,Synchronized with bottom subtitles,Permissive / Open,res://assets/audio/voice/aarav_comforting.wav
+Uncle Ravi,"Aray, Aarav? Just a moment, beta... Coming!",Scene 2: Uncle Welcoming,Hinglish / Romanized Urdu,en-IN-PrabhatNeural (-5% rate -3Hz pitch),VOICE VERIFIED,3.4,Synchronized with door knock response,Permissive / Open,res://assets/audio/voice/uncle_knock_response.wav
+Uncle Ravi,"Aray, Aarav! You made it. Look at you. Come in, beta. Leave your bag in the foyer.",Scene 2: Uncle Welcoming,Hinglish / Romanized Urdu,en-IN-PrabhatNeural (-4% rate -2Hz pitch),VOICE VERIFIED,6.2,Synchronized with doorway greeting,Permissive / Open,res://assets/audio/voice/uncle_door_greeting.wav
+Aarav,"Finally. I almost missed the turn onto Briar Lane. These streets all look the same at night.",Scene 2: Uncle Welcoming,English (en-IN),en-IN-PrabhatNeural (+2% rate +4Hz pitch),VOICE VERIFIED,5.3,Synchronized with foyer entry,Permissive / Open,res://assets/audio/voice/aarav_door_reply.wav
+Uncle Ravi,"Come inside, dinner is ready. Leave your shoes by the mat. I just put the plates on the table.",Scene 2: Uncle Welcoming,English (en-IN),en-IN-PrabhatNeural (-4% rate -3Hz pitch),VOICE VERIFIED,5.5,Synchronized with foyer door latch,Permissive / Open,res://assets/audio/voice/uncle_dinner_ready.wav
+Uncle Ravi,"Eat, eat beta. It's late. How is your mother? She sounded tired when she called last Sunday.",Scene 3: Dinner with Uncle Ravi,Hinglish / Romanized Urdu,en-IN-PrabhatNeural (-5% rate -3Hz pitch),VOICE VERIFIED,6.2,Synchronized with dinner seating,Permissive / Open,res://assets/audio/voice/uncle_dinner_line1.wav
+Aarav,"She's doing well, Chacha. Just busy with work.",Scene 3: Dinner with Uncle Ravi,Hinglish / Romanized Urdu,en-IN-PrabhatNeural (+2% rate +4Hz pitch),VOICE VERIFIED,3.0,Synchronized with seated Aarav reply,Permissive / Open,res://assets/audio/voice/aarav_dinner_line1.wav
+Uncle Ravi,"Good. You need good food. Long drive from the station. Try the mutton salan, made with Dadi's spice blend.",Scene 3: Dinner with Uncle Ravi,Hinglish / Romanized Urdu,en-IN-PrabhatNeural (-4% rate -3Hz pitch),VOICE VERIFIED,6.6,Synchronized with mutton serving,Permissive / Open,res://assets/audio/voice/uncle_dinner_line2.wav
+Uncle Ravi,"It's quiet here on Briar Lane. People mind their own business. I like things where they belong.",Scene 3: Dinner with Uncle Ravi,English (en-IN),en-IN-PrabhatNeural (-6% rate -4Hz pitch),VOICE VERIFIED,5.7,Synchronized with domestic dialogue,Permissive / Open,res://assets/audio/voice/uncle_dinner_line3.wav
+Uncle Ravi,"Take your time. When you're ready, stand up. I have your old room prepared upstairs.",Scene 3: Dinner with Uncle Ravi,English (en-IN),en-IN-PrabhatNeural (-5% rate -3Hz pitch),VOICE VERIFIED,5.4,Synchronized with dinner conclusion,Permissive / Open,res://assets/audio/voice/uncle_dinner_finish.wav

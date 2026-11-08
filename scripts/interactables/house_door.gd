@@ -53,6 +53,9 @@ func _ready() -> void:
 func get_prompt() -> String:
 	if is_front_door:
 		if not _has_entered_house:
+			var sqd := get_tree().current_scene.get_node_or_null("StoryQuestDirector")
+			if sqd != null and sqd.get("current_stage") == 0:
+				return "Knock on Front Door"
 			return "Close Front Door" if is_open else "Open Front Door"
 		if _landline_done:
 			return "Go Home"
@@ -98,6 +101,13 @@ func lock_for_blackout() -> void:
 	Game.show_message("The front door has been locked from the outside.", 3.5)
 
 func interact() -> void:
+	if is_front_door and not _has_entered_house:
+		var sqd := get_tree().current_scene.get_node_or_null("StoryQuestDirector")
+		if sqd != null and sqd.has_method("interact_front_door_knock"):
+			if sqd.get("current_stage") == 0: # PORCH_APPROACH
+				sqd.call("interact_front_door_knock")
+				return
+
 	if is_front_door and _has_entered_house:
 		_interact_front_door_escape()
 		return

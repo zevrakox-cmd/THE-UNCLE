@@ -1,4 +1,4 @@
-extends Node
+extends Node3D
 class_name StoryQuestDirector
 
 ## StoryQuestDirector — Manages Authoritative Domestic Narrative Arc (Chapter 1)
@@ -53,6 +53,7 @@ var table_dressing: Node3D = null
 var _uncle_anim: AnimationPlayer = null
 var _uncle_is_seated: bool = false
 var _player_seated: bool = false
+var _door_is_open: bool = false
 var _original_cam_y: float = 1.60
 
 # Audio players
@@ -74,6 +75,10 @@ var _subtitle_timer: float = 0.0
 var _game_time: float = 0.0
 var _startle_triggered: bool = false
 
+# Warm Interior Chandelier Lights
+var _foyer_light: OmniLight3D = null
+var _dining_light: OmniLight3D = null
+
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -81,6 +86,7 @@ func _ready() -> void:
 
 	_setup_audio()
 	_build_narrative_hud()
+	_setup_scene_lighting()
 	_spawn_uncle_ravi()
 	_dress_dining_table()
 	_build_interactive_triggers()
@@ -89,8 +95,49 @@ func _ready() -> void:
 	call_deferred("_start_scene2_porch_approach")
 
 
+func _setup_scene_lighting() -> void:
+	if get_parent():
+		_foyer_light = get_parent().get_node_or_null("FoyerCeilingLight") as OmniLight3D
+		_dining_light = get_parent().get_node_or_null("DiningChandelierLight") as OmniLight3D
+
+	if _foyer_light == null:
+		_foyer_light = OmniLight3D.new()
+		_foyer_light.name = "FoyerCeilingLight"
+		_foyer_light.position = Vector3(2.04, 2.6, -2.4)
+		_foyer_light.light_color = Color(1.0, 0.88, 0.68)
+		_foyer_light.light_energy = 1.35
+		_foyer_light.omni_range = 6.0
+		_foyer_light.shadow_enabled = true
+		add_child(_foyer_light)
+
+	if _dining_light == null:
+		_dining_light = OmniLight3D.new()
+		_dining_light.name = "DiningChandelierLight"
+		_dining_light.position = Vector3(7.57, 2.7, -6.81)
+		_dining_light.light_color = Color(1.0, 0.90, 0.72)
+		_dining_light.light_energy = 1.50
+		_dining_light.omni_range = 6.5
+		_dining_light.shadow_enabled = true
+		add_child(_dining_light)
+
+
 func is_blackout_active() -> bool:
 	return current_stage == StoryStage.BLACKOUT_ACTIVE
+
+
+func _play_voice_line(file_path: String, speaker: String, text: String, duration: float) -> void:
+	var stream: AudioStream = null
+	var mp3_path := file_path.get_basename() + ".mp3"
+	if ResourceLoader.exists(mp3_path):
+		stream = load(mp3_path) as AudioStream
+	elif ResourceLoader.exists(file_path):
+		stream = load(file_path) as AudioStream
+	if stream:
+		_audio_dialogue.stream = stream
+		_audio_dialogue.volume_db = 1.0
+		_audio_dialogue.play()
+	show_subtitle(speaker, text, duration)
+	print("[STORY] %s: '%s' (VOICE: %s)" % [speaker, text, file_path.get_file()])
 
 
 # =============================================================================
@@ -103,17 +150,29 @@ func _start_scene2_porch_approach() -> void:
 	var doors := get_tree().get_nodes_in_group("front_door")
 	if not doors.is_empty():
 		front_door = doors[0]
+	else:
+		var hm := get_parent().get_node_or_null("HouseModel")
+		if hm != null:
+			var dm := hm.get_node_or_null("Door")
+			if dm != null:
+				front_door = dm.get_node_or_null("HouseDoor")
+
+	if front_door != null:
+		front_door.set("enabled", true)
+		print("[STORY] Front door successfully acquired: %s" % str(front_door))
+	else:
+		printerr("[STORY ERROR] Could not find front door node!")
 
 	# Set initial objective
 	set_objective("Walk up to the front porch and knock on Uncle Ravi's door.")
 
 	# Uncle Ravi stands inside the foyer waiting behind the door
 	if uncle_actor:
-		uncle_actor.global_position = Vector3(2.49, 0.45, -2.8)
-		uncle_actor.rotation_degrees = Vector3(0, 0, 0) # Facing toward door
+		uncle_actor.global_position = Vector3(2.04, 0.45, -2.4)
+		uncle_actor.rotation_degrees = Vector3(0, -90.0, 0) # Facing South (+Z) directly at Aarav on porch
 		uncle_actor.visible = true
-		if _uncle_anim and _uncle_anim.has_animation("guest_idle"):
-			_uncle_anim.play("guest_idle")
+		if _uncle_anim:
+			_uncle_anim.stop()
 
 	# Porch knock interactable enabled
 	if knock_interactable and knock_interactable.has_method("set_enabled"):
@@ -130,33 +189,32 @@ func interact_front_door_knock() -> void:
 
 	# 1. Firm wooden knock sound
 	_play_firm_knock_sfx()
-	show_subtitle("Aarav", "Uncle? It's Aarav.", 2.8)
+	show_subtitle("Aarav", "Uncle? It's Aarav.", 2.2)
 
-	# 2. Footsteps approaching from inside foyer
-	get_tree().create_timer(1.8).timeout.connect(func() -> void:
+	# 2. Footsteps approaching from inside foyer + spoken response (t=1.4s)
+	get_tree().create_timer(1.4).timeout.connect(func() -> void:
 		_play_foyer_footsteps()
-		show_subtitle("Uncle Ravi", "Aray, Aarav? Just a moment, beta...", 3.2)
-		print("[STORY] Uncle Ravi dialogue (VOICE PENDING): 'Aray, Aarav? Just a moment, beta...'")
+		_play_voice_line("res://assets/audio/voice/uncle_knock_response.wav", "Uncle Ravi", "Aray, Aarav? Just a moment, beta... Coming!", 3.2)
 
-		# 3. Latch click and door swing open
-		get_tree().create_timer(3.0).timeout.connect(func() -> void:
+		# 3. Latch click and door swing open (t=3.2s later -> cumulative 4.6s)
+		get_tree().create_timer(3.2).timeout.connect(func() -> void:
 			_play_latch_click_sfx()
+			_door_is_open = true
 			if front_door and front_door.has_method("open"):
 				front_door.call("open")
 
-			# 4. Uncle Ravi revealed in warm doorway greeting Aarav
-			get_tree().create_timer(1.2).timeout.connect(func() -> void:
-				show_subtitle("Uncle Ravi", "Aray, Aarav! You made it. Look at you... Come in, beta. Leave your bag in the foyer.", 5.0)
-				print("[STORY] Uncle Ravi dialogue (VOICE PENDING): 'Aray, Aarav! You made it. Look at you... Come in, beta. Leave your bag in the foyer.'")
+			# 4. Uncle Ravi revealed in warm doorway greeting Aarav (t=0.6s later -> cumulative 5.2s)
+			get_tree().create_timer(0.6).timeout.connect(func() -> void:
+				_play_voice_line("res://assets/audio/voice/uncle_door_greeting.wav", "Uncle Ravi", "Aray, Aarav! You made it. Look at you... Come in, beta. Leave your bag in the foyer.", 5.5)
+				_uncle_act_gesture("nod")
 
-				get_tree().create_timer(5.2).timeout.connect(func() -> void:
-					show_subtitle("Aarav", "Finally. I almost missed the turn. These streets all look the same at night.", 4.0)
+				# 5. Aarav responds with genuine spoken voice (t=5.6s later -> cumulative 10.8s)
+				get_tree().create_timer(5.6).timeout.connect(func() -> void:
+					_play_voice_line("res://assets/audio/voice/aarav_door_reply.wav", "Aarav", "Finally. I almost missed the turn onto Briar Lane. These streets all look the same at night.", 4.5)
 
-					get_tree().create_timer(4.2).timeout.connect(func() -> void:
-						show_subtitle("Uncle Ravi", "Come inside, dinner is ready.", 3.5)
-						print("[STORY] Uncle Ravi dialogue (VOICE PENDING): 'Come inside, dinner is ready.'")
-
-						# Uncle steps aside to hallway to let Aarav enter
+					# 6. Uncle invites him in and steps aside (t=4.6s later -> cumulative 15.4s)
+					get_tree().create_timer(4.6).timeout.connect(func() -> void:
+						_play_voice_line("res://assets/audio/voice/uncle_dinner_ready.wav", "Uncle Ravi", "Come inside, dinner is ready. Leave your shoes by the mat. I just put the plates on the table.", 5.0)
 						_uncle_step_aside()
 						set_objective("Enter the house and follow Uncle Ravi to the dining room.")
 						current_stage = StoryStage.ENTER_HOUSE
@@ -170,26 +228,23 @@ func interact_front_door_knock() -> void:
 func _uncle_step_aside() -> void:
 	if uncle_actor:
 		var tw := create_tween()
-		tw.tween_property(uncle_actor, "global_position", Vector3(3.4, 0.45, -3.2), 1.6)\
+		tw.tween_property(uncle_actor, "position", Vector3(3.2, 0.45, -3.2), 1.6)\
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		tw.tween_property(uncle_actor, "rotation_degrees:y", -65.0, 1.2)
+		tw.tween_property(uncle_actor, "rotation_degrees:y", -145.0, 1.2)
 
 
 func _on_player_entered_foyer() -> void:
-	if current_stage != StoryStage.ENTER_HOUSE:
+	if current_stage == StoryStage.WAIT_FOR_DINNER_SEATING or current_stage == StoryStage.DINNER_TABLE or current_stage == StoryStage.DINNER_FINISHED:
 		return
 
 	current_stage = StoryStage.WAIT_FOR_DINNER_SEATING
 
-	# Front door closes behind player
+	# Front door closes firmly behind player
 	if front_door and front_door.has_method("close"):
 		front_door.call("close")
 	_play_door_shut_sfx()
 
-	show_subtitle("Uncle Ravi", "Leave your shoes by the mat. I just put the plates on the table.", 4.0)
-	print("[STORY] Uncle Ravi dialogue (VOICE PENDING): 'Leave your shoes by the mat. I just put the plates on the table.'")
-
-	# Uncle Ravi walks down hallway toward dining table Chair_02
+	# Uncle Ravi walks down hallway toward dining table Chair_04
 	_walk_uncle_to_dining_table()
 
 
@@ -197,20 +252,15 @@ func _walk_uncle_to_dining_table() -> void:
 	if uncle_actor == null:
 		return
 
-	if _uncle_anim and _uncle_anim.has_animation("walk"):
-		_uncle_anim.play("walk", 0.3)
-
 	var tw := create_tween()
 	# Leg 1: hallway down
-	tw.tween_property(uncle_actor, "global_position", Vector3(3.4, 0.45, -4.8), 2.2)
+	tw.tween_property(uncle_actor, "position", Vector3(3.4, 0.45, -4.8), 2.0)
 	# Leg 2: turn toward dining room
-	tw.tween_property(uncle_actor, "global_position", Vector3(5.6, 0.45, -6.6), 2.6)
-	# Leg 3: arrive at Chair_02 at dining table
-	tw.tween_property(uncle_actor, "global_position", Vector3(7.51, 0.45, -7.54), 2.8)
+	tw.tween_property(uncle_actor, "position", Vector3(5.2, 0.45, -6.89), 2.2)
+	# Leg 3: arrive at Chair_04 at dining table directly opposite Aarav's Chair_01
+	tw.tween_property(uncle_actor, "position", Vector3(6.39, 0.45, -6.89), 1.8)
 
 	tw.chain().tween_callback(func() -> void:
-		# Uncle turns to face across the table (+Z)
-		uncle_actor.rotation_degrees = Vector3(0, 0, 0)
 		_sit_uncle_at_table()
 		set_objective("Take your seat at the dining table with Uncle Ravi.")
 		if chair_interactable and chair_interactable.has_method("set_enabled"):
@@ -220,12 +270,33 @@ func _walk_uncle_to_dining_table() -> void:
 
 func _sit_uncle_at_table() -> void:
 	_uncle_is_seated = true
-	if _uncle_anim and _uncle_anim.has_animation("guest_idle"):
-		_uncle_anim.play("guest_idle", 0.4)
+	if _uncle_anim:
+		_uncle_anim.stop()
 
-	# Adjust position slightly for seated chair alignment
+	# Seated at Chair_04 facing Chair_01 directly across table
 	if uncle_actor:
-		uncle_actor.global_position = Vector3(7.51, 0.38, -7.54)
+		var sk = uncle_actor.find_child("Skeleton3D", true, false) as Skeleton3D
+		if sk:
+			sk.reset_bone_poses()
+		uncle_actor.position = Vector3(6.39, 0.45, -6.89)
+		uncle_actor.rotation_degrees = Vector3(0, 0, 0)
+
+
+func _uncle_act_gesture(gesture: String) -> void:
+	if uncle_actor == null:
+		return
+	if gesture == "nod":
+		var tw := create_tween()
+		tw.tween_property(uncle_actor, "rotation_degrees:x", 6.0, 0.4)
+		tw.tween_property(uncle_actor, "rotation_degrees:x", -3.0, 0.4)
+		tw.tween_property(uncle_actor, "rotation_degrees:x", 0.0, 0.3)
+	elif gesture == "serve":
+		var tw := create_tween()
+		tw.tween_property(uncle_actor, "rotation_degrees:x", 10.0, 0.6)
+		tw.tween_property(uncle_actor, "rotation_degrees:y", 8.0, 0.6)
+		tw.tween_interval(0.5)
+		tw.tween_property(uncle_actor, "rotation_degrees:x", 0.0, 0.6)
+		tw.tween_property(uncle_actor, "rotation_degrees:y", 0.0, 0.6)
 
 
 # =============================================================================
@@ -244,60 +315,37 @@ func advance_to_dinner() -> void:
 	# Chair slide SFX
 	_play_chair_slide_sfx()
 
-	# Smooth camera glide into seated position
+	# Smooth camera glide into seated position looking across table at Uncle Ravi
 	_seat_player_camera()
 
 	set_objective("Enjoy dinner with Uncle Ravi.")
 
-	# Dialogue exchange with authentic domestic pacing (35-45 seconds)
-	get_tree().create_timer(1.2).timeout.connect(func() -> void:
+	# Timed Domestic Acting & Dialogue Performance Sheet:
+	# Beat 1 (t=1.0s): Line 1 (Uncle Ravi: mother and health)
+	get_tree().create_timer(1.0).timeout.connect(func() -> void:
 		_play_cutlery_sfx()
-		show_subtitle("Uncle Ravi", "How's your mother doing?", 4.0)
-		print("[STORY] Uncle Ravi dialogue (VOICE PENDING): 'How's your mother doing?'")
+		_play_voice_line("res://assets/audio/voice/uncle_dinner_line1.wav", "Uncle Ravi", "Eat, eat beta. It's late. How is your mother? She sounded tired when she called last Sunday.", 6.2)
+		_uncle_act_gesture("nod")
 
-		get_tree().create_timer(4.5).timeout.connect(func() -> void:
-			show_subtitle("Aarav", "She's alright. Keeps asking why you don't visit.", 4.5)
+		# Beat 2 (t=7.2s): Line 2 (Aarav: she's doing well)
+		get_tree().create_timer(7.2).timeout.connect(func() -> void:
+			_play_voice_line("res://assets/audio/voice/aarav_dinner_line1.wav", "Aarav", "She's doing well, Chacha. Just busy with work.", 3.0)
 
-			get_tree().create_timer(5.0).timeout.connect(func() -> void:
-				_look_uncle_at_player()
-				show_subtitle("Uncle Ravi", "Travel isn't as easy as it used to be.", 4.0)
-				print("[STORY] Uncle Ravi dialogue (VOICE PENDING): 'Travel isn't as easy as it used to be.'")
+			# Beat 3 (t=4.0s): Line 3 (Uncle serves mutton salan with Dadi's spices)
+			get_tree().create_timer(4.0).timeout.connect(func() -> void:
+				_play_cutlery_sfx()
+				_play_voice_line("res://assets/audio/voice/uncle_dinner_line2.wav", "Uncle Ravi", "Good. You need good food. Long drive from the station. Try the mutton salan, made with Dadi's spice blend.", 6.6)
+				_uncle_act_gesture("serve")
 
-				get_tree().create_timer(4.5).timeout.connect(func() -> void:
-					show_subtitle("Aarav", "You said that five years ago.", 3.5)
+				# Beat 4 (t=7.5s): Line 4 (Uncle domestic life on Briar Lane)
+				get_tree().create_timer(7.5).timeout.connect(func() -> void:
+					_play_voice_line("res://assets/audio/voice/uncle_dinner_line3.wav", "Uncle Ravi", "It's quiet here on Briar Lane. People mind their own business. I like things where they belong.", 5.7)
+					_uncle_act_gesture("nod")
 
-					get_tree().create_timer(4.0).timeout.connect(func() -> void:
-						show_subtitle("Uncle Ravi", "(chuckles softly) Then I suppose I've been old for five years.", 5.0)
-						print("[STORY] Uncle Ravi dialogue (VOICE PENDING): '(chuckles softly) Then I suppose I've been old for five years.'")
-
-						get_tree().create_timer(5.2).timeout.connect(func() -> void:
-							_play_cutlery_sfx()
-							show_subtitle("Uncle Ravi", "Eat, beta. It's getting cold. How's the mutton?", 4.5)
-							print("[STORY] Uncle Ravi dialogue (VOICE PENDING): 'Eat, beta. It's getting cold. How's the mutton?'")
-
-							get_tree().create_timer(5.0).timeout.connect(func() -> void:
-								show_subtitle("Aarav", "Just like how Dadi used to make it. Delicious.", 4.0)
-
-								get_tree().create_timer(4.5).timeout.connect(func() -> void:
-									show_subtitle("Aarav", "Place hasn't changed much.", 3.5)
-
-									get_tree().create_timer(4.0).timeout.connect(func() -> void:
-										show_subtitle("Uncle Ravi", "I like things where they belong.", 4.5)
-										print("[STORY] Uncle Ravi dialogue (VOICE PENDING): 'I like things where they belong.'")
-
-										get_tree().create_timer(4.8).timeout.connect(func() -> void:
-											show_subtitle("Uncle Ravi", "Good to have you here, Aarav. A house gets too quiet when you live alone.", 5.0)
-											print("[STORY] Uncle Ravi dialogue (VOICE PENDING): 'Good to have you here, Aarav. A house gets too quiet when you live alone.'")
-
-											get_tree().create_timer(5.2).timeout.connect(func() -> void:
-												show_subtitle("Aarav", "Good to be here, Uncle.", 3.5)
-												_conclude_dinner_scene()
-											)
-										)
-									)
-								)
-							)
-						)
+					# Beat 5 (t=6.8s): Line 5 (Dinner finish)
+					get_tree().create_timer(6.8).timeout.connect(func() -> void:
+						_play_voice_line("res://assets/audio/voice/uncle_dinner_finish.wav", "Uncle Ravi", "Take your time. When you're ready, stand up. I have your old room prepared upstairs.", 5.4)
+						_conclude_dinner_scene()
 					)
 				)
 			)
@@ -305,31 +353,25 @@ func advance_to_dinner() -> void:
 	)
 
 
-func _look_uncle_at_player() -> void:
-	if uncle_actor:
-		var tw := create_tween()
-		tw.tween_property(uncle_actor, "rotation_degrees:y", 22.0, 1.2)
-
-
 func _seat_player_camera() -> void:
 	if player == null:
 		return
 
 	var cam: Camera3D = player.get_node_or_null("Head/Camera3D") as Camera3D
-	if cam:
-		_original_cam_y = cam.position.y
+	var head: Node3D = player.get_node_or_null("Head") as Node3D
+	if cam and head:
+		_original_cam_y = head.position.y
 		var tw := create_tween().set_parallel(true)
 		tw.tween_property(player, "global_position", Vector3(8.70, 0.45, -6.89), 0.8)
-		tw.tween_property(cam, "position:y", 0.95, 0.8)
-		# Face Uncle Ravi across table
+		tw.tween_property(head, "position:y", 0.70, 0.8)
+		tw.tween_property(cam, "position", Vector3.ZERO, 0.8)
+		# Face Uncle Ravi directly across the dining table at Chair_04
 		tw.tween_property(player, "rotation_degrees:y", 90.0, 0.8)
+		tw.tween_property(head, "rotation_degrees:x", -4.0, 0.8)
 
 
 func _conclude_dinner_scene() -> void:
 	current_stage = StoryStage.DINNER_FINISHED
-	show_subtitle("Uncle Ravi", "Take your time. When you're ready, stand up and relax in the living room.", 5.0)
-	print("[STORY] Uncle Ravi dialogue (VOICE PENDING): 'Take your time. When you're ready, stand up and relax in the living room.'")
-
 	set_objective("Press [E] to stand up from the dining table.")
 
 	if chair_interactable and chair_interactable.has_method("set_enabled"):
@@ -352,10 +394,11 @@ func _stand_up_from_table() -> void:
 
 	# Camera glides back up to standing eye height
 	if player:
-		var cam: Camera3D = player.get_node_or_null("Head/Camera3D") as Camera3D
-		if cam:
-			var tw := create_tween()
-			tw.tween_property(cam, "position:y", _original_cam_y, 0.7)
+		var head: Node3D = player.get_node_or_null("Head") as Node3D
+		if head:
+			var tw := create_tween().set_parallel(true)
+			tw.tween_property(head, "position:y", 1.65, 0.7)
+			tw.tween_property(head, "rotation_degrees:x", 0.0, 0.7)
 
 	set_objective("Dinner finished. Follow Uncle Ravi to the living room.")
 	show_subtitle("Aarav", "That was wonderful. Thanks, Uncle.", 3.5)
@@ -453,10 +496,10 @@ func _process(delta: float) -> void:
 
 	var pos: Vector3 = player.global_position
 
-	# Check for foyer entry when stage is ENTER_HOUSE
-	if current_stage == StoryStage.ENTER_HOUSE:
-		# Player crosses door threshold (Z < -2.0 inside foyer)
-		if pos.z < -2.0 and pos.x > 1.2 and pos.x < 3.8:
+	# Check for foyer entry when stage is ENTER_HOUSE or when door is open
+	if current_stage == StoryStage.ENTER_HOUSE or (current_stage == StoryStage.PORCH_KNOCK and _door_is_open):
+		# Player crosses door threshold (Z < -1.8 inside foyer)
+		if pos.z < -1.8 and pos.x > 1.0 and pos.x < 4.2:
 			_on_player_entered_foyer()
 
 
@@ -464,34 +507,36 @@ func _process(delta: float) -> void:
 # SPAWN & VISUAL SETUP
 # =============================================================================
 func _spawn_uncle_ravi() -> void:
+	if uncle_actor == null and get_parent():
+		uncle_actor = get_parent().get_node_or_null("UncleRaviActor")
+
 	if uncle_actor == null:
 		var idle_scene: PackedScene = load("res://assets/animations/guest_idle.glb")
-		var walk_scene: PackedScene = load("res://assets/animations/guest_walk.glb")
-
 		if idle_scene:
 			uncle_actor = idle_scene.instantiate()
 			uncle_actor.name = "UncleRaviActor"
 			add_child(uncle_actor)
 
-			_uncle_anim = uncle_actor.find_child("AnimationPlayer", true, false) as AnimationPlayer
-			if walk_scene and _uncle_anim:
-				var walk_temp = walk_scene.instantiate()
-				var walk_ap = walk_temp.find_child("AnimationPlayer", true, false) as AnimationPlayer
-				if walk_ap and walk_ap.has_animation("guest_walk"):
-					var w_anim: Animation = walk_ap.get_animation("guest_walk")
-					var lib = _uncle_anim.get_animation_library("")
-					if lib == null:
-						lib = AnimationLibrary.new()
-						_uncle_anim.add_animation_library("", lib)
-					lib.add_animation("walk", w_anim)
-				walk_temp.free()
-
 	if uncle_actor:
-		uncle_actor.global_position = Vector3(2.49, 0.45, -2.8)
-		uncle_actor.rotation_degrees = Vector3(0, 0, 0)
+		_uncle_anim = uncle_actor.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		var walk_scene: PackedScene = load("res://assets/animations/guest_walk.glb")
+		if walk_scene and _uncle_anim and not _uncle_anim.has_animation("walk"):
+			var walk_temp = walk_scene.instantiate()
+			var walk_ap = walk_temp.find_child("AnimationPlayer", true, false) as AnimationPlayer
+			if walk_ap and walk_ap.has_animation("guest_walk"):
+				var w_anim: Animation = walk_ap.get_animation("guest_walk")
+				var lib = _uncle_anim.get_animation_library("")
+				if lib == null:
+					lib = AnimationLibrary.new()
+					_uncle_anim.add_animation_library("", lib)
+				lib.add_animation("walk", w_anim)
+			walk_temp.free()
+
+		uncle_actor.position = Vector3(2.04, 0.45, -2.4)
+		uncle_actor.rotation_degrees = Vector3(0, -90.0, 0)
 		uncle_actor.visible = true
-		if _uncle_anim and _uncle_anim.has_animation("guest_idle"):
-			_uncle_anim.play("guest_idle")
+		if _uncle_anim:
+			_uncle_anim.stop()
 
 
 func _dress_dining_table() -> void:
@@ -500,11 +545,14 @@ func _dress_dining_table() -> void:
 
 	table_dressing = Node3D.new()
 	table_dressing.name = "TableDressing"
-	add_child(table_dressing)
+	if get_parent():
+		get_parent().add_child(table_dressing)
+	else:
+		add_child(table_dressing)
 
-	# 1. Ceramic plate for Uncle Ravi at Chair_02 (7.57, 1.14, -7.15)
+	# 1. Ceramic plate for Uncle Ravi at Chair_04 (6.95, 1.14, -6.89)
 	var plate_ravi := _create_plate_mesh()
-	plate_ravi.position = Vector3(7.57, 1.14, -7.15)
+	plate_ravi.position = Vector3(6.95, 1.14, -6.89)
 	table_dressing.add_child(plate_ravi)
 
 	# 2. Ceramic plate for Aarav at Chair_01 (8.25, 1.14, -6.89)
@@ -512,18 +560,18 @@ func _dress_dining_table() -> void:
 	plate_aarav.position = Vector3(8.25, 1.14, -6.89)
 	table_dressing.add_child(plate_aarav)
 
-	# 3. Serving platter with mutton salan curry and rotis in center (7.57, 1.14, -6.65)
+	# 3. Serving platter with mutton salan curry and rotis in center (7.57, 1.14, -6.89)
 	var platter := _create_food_platter()
-	platter.position = Vector3(7.57, 1.14, -6.65)
+	platter.position = Vector3(7.57, 1.14, -6.89)
 	table_dressing.add_child(platter)
 
-	# 4. Two water tumblers (7.80, 1.14, -7.15) and (8.25, 1.14, -6.65)
+	# 4. Two water tumblers (7.05, 1.14, -6.60) and (8.15, 1.14, -6.60)
 	var tumbler1 := _create_tumbler_mesh()
-	tumbler1.position = Vector3(7.85, 1.14, -7.15)
+	tumbler1.position = Vector3(7.05, 1.14, -6.60)
 	table_dressing.add_child(tumbler1)
 
 	var tumbler2 := _create_tumbler_mesh()
-	tumbler2.position = Vector3(8.25, 1.14, -6.60)
+	tumbler2.position = Vector3(8.15, 1.14, -6.60)
 	table_dressing.add_child(tumbler2)
 
 
@@ -580,14 +628,14 @@ func _create_tumbler_mesh() -> MeshInstance3D:
 # INTERACTIVE TRIGGERS SETUP
 # =============================================================================
 func _build_interactive_triggers() -> void:
-	# 1. Front Porch Knock Interactable at (2.49, 1.2, -1.2)
-	knock_interactable = _create_interactable("PorchKnockInteractable", Vector3(2.49, 1.2, -1.2), Vector3(1.2, 2.0, 0.8), "Knock on Front Door", func():
+	# 1. Front Porch Knock Interactable at (2.04, 1.4, -1.60) directly on the door leaf
+	knock_interactable = _create_interactable("PorchKnockInteractable", Vector3(2.04, 1.4, -1.60), Vector3(1.2, 2.0, 0.6), "Knock on Front Door", func():
 		interact_front_door_knock()
 	)
 	knock_interactable.call("set_enabled", true)
 
-	# 2. Dining Chair Interactable at (8.70, 0.7, -6.89)
-	chair_interactable = _create_interactable("ChairInteractable", Vector3(8.70, 0.7, -6.89), Vector3(0.8, 0.9, 0.8), "Sit Down for Dinner", func():
+	# 2. Dining Chair Interactable at (8.50, 0.8, -6.90)
+	chair_interactable = _create_interactable("ChairInteractable", Vector3(8.50, 0.8, -6.90), Vector3(1.4, 1.2, 1.4), "Sit Down for Dinner", func():
 		advance_to_dinner()
 	)
 	chair_interactable.call("set_enabled", false)

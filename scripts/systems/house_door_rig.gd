@@ -90,7 +90,7 @@ const DOOR_CONFIGS: Dictionary = {
 }
 
 func _ready() -> void:
-	call_deferred("_rig_doors")
+	_rig_doors()
 
 func rig_doors_now(target_model: Node = null) -> void:
 	_rig_doors(target_model)

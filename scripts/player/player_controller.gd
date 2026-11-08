@@ -54,7 +54,7 @@ extends CharacterBody3D
 @export var footstep_distance_crouch: float = 3.0
 
 @export_group("Flashlight")
-@export var flashlight_on: bool = true
+@export var flashlight_on: bool = false
 ## Beam tuning history: 2.5 blew out everything → ~0.9 still hot on close
 ## walls → 0.35 (room-pass era) → ROUND 4: 0.30 — the live capture still
 ## saturated the pool's core to pure white on the close front door.
@@ -187,9 +187,9 @@ var _flashlight_base_energy: float = 0.0
 # knife_draw/hit_01/hit_02/idle, push.L/R, relax, rest. Clips freeze on their
 # final frame after play() ends, so one-shot clips double as held poses.
 # (.R/.L names come from the kit rig; swap here if handedness reads mirrored.)
-const VM_HOLD_CLIP := "grab_R"        # flashlight raised + gripped
+const VM_HOLD_CLIP := "grab.R"        # flashlight raised + gripped
 const VM_LOWER_CLIP := "relax"        # flashlight lowered/off
-const VM_FREE_HAND_CLIP := "grab_L"   # other-hand reach on "Pick up"
+const VM_FREE_HAND_CLIP := "grab.L"   # other-hand reach on "Pick up"
 var _arms_anim: AnimationPlayer = null
 var _flashlight_model_base_rot: Vector3 = Vector3.ZERO
 var _vm_idle_t: float = 0.0
@@ -318,11 +318,6 @@ func _ready() -> void:
 	# Find the crosshair (built by Game._build_ui) lazily on first frame.
 	call_deferred("_find_crosshair")
 
-	# Granny-style wake-up eyelid blink (self-destructs after playing)
-	var eyelid_script := load("res://scripts/cinematics/eyelid_transition.gd")
-	if eyelid_script != null:
-		eyelid_script.trigger_wake_up(self)
-
 func _on_a11y_settings_changed() -> void:
 	if typeof(A11y) == TYPE_NIL or A11y == null:
 		return
@@ -370,6 +365,7 @@ func _setup_viewmodel_arms() -> void:
 		if packed:
 			arms = packed.instantiate() as Node3D
 			arms.name = "arms_rig"
+			arms.visible = false
 			arms.scale = Vector3(0.75, 0.75, 0.75)
 			arms.position = Vector3(0.0, -1.25, -0.35)
 			arms.rotation_degrees = Vector3(0, 0, 0)
@@ -378,10 +374,18 @@ func _setup_viewmodel_arms() -> void:
 	if arms != null:
 		_arms_anim = _find_anim_player(arms)
 		_arms_base_pos = arms.position
+		_update_viewmodel_visibility()
 		if flashlight_on:
 			_play_arms_clip(VM_HOLD_CLIP, 0.1)
 		else:
 			_play_arms_clip(VM_LOWER_CLIP, 0.1)
+
+func _update_viewmodel_visibility() -> void:
+	if arms != null:
+		var show_arms: bool = flashlight_on or (held_item_id != "")
+		arms.visible = show_arms
+		if flashlight_model != null:
+			flashlight_model.visible = flashlight_on
 
 func _setup_flashlight() -> void:
 	flashlight = SpotLight3D.new()
@@ -511,7 +515,7 @@ func _has_line_of_sight(target_global_pos: Vector3) -> bool:
 	var hit_dist: float = camera.global_position.distance_to(hit_pos)
 	var target_dist: float = camera.global_position.distance_to(target_global_pos)
 	# Target is only visible if no wall is between camera and target
-	return hit_dist >= (target_dist - 0.05)
+	return hit_dist >= (target_dist - 0.35)
 
 ## Interaction targeting: crosshair raycast primary, sphere probe secondary.
 func _interact_target() -> Object:
@@ -554,6 +558,7 @@ func _toggle_flashlight() -> void:
 	flashlight_on = not flashlight_on
 	flashlight.light_energy = flashlight_energy if flashlight_on else 0.0
 	_flashlight_base_energy = flashlight.light_energy
+	_update_viewmodel_visibility()
 	# Cutscenes: notify the orchestrator on the FIRST flashlight-off
 	# transition so the breath-in-the-dark beat can fire. We only fire on
 	# off, not on, and the orchestrator's own one-shot flag makes this safe
@@ -684,6 +689,7 @@ func _cycle_inventory(dir: int) -> void:
 		cur_idx = 0
 	var next_idx: int = posmod(cur_idx + dir, inv.size())
 	held_item_id = inv[next_idx]
+	_update_viewmodel_visibility()
 	var dname: String = Game.held_item_display_name(held_item_id)
 	Game.show_message("Equipped: " + (dname if dname != "" else held_item_id), 1.2)
 	_play_arms_clip("guard_draw", 0.15)
@@ -695,6 +701,7 @@ func _select_inventory_slot(slot: int) -> void:
 	var inv: Array[String] = Game.inventory
 	if slot >= 0 and slot < inv.size():
 		held_item_id = inv[slot]
+		_update_viewmodel_visibility()
 		var dname: String = Game.held_item_display_name(held_item_id)
 		Game.show_message("Equipped: " + (dname if dname != "" else held_item_id), 1.2)
 		_play_arms_clip("guard_draw", 0.15)
@@ -935,6 +942,24 @@ func _get_current_prompt() -> String:
 	if collider != null:
 		return "[E] " + (collider as Interactable).get_prompt()
 	return ""
+
+func get_interaction_prompt() -> String:
+	return _get_current_prompt()
+
+## Points both player body (yaw) and head/camera (pitch) at target_pos
+func look_at_target(target_pos: Vector3) -> void:
+	var flat_target := Vector3(target_pos.x, global_position.y, target_pos.z)
+	if flat_target.distance_to(global_position) > 0.05:
+		look_at(flat_target, Vector3.UP)
+	if head:
+		var eye_pos: Vector3 = head.global_position
+		var diff: Vector3 = target_pos - eye_pos
+		var dist_horizontal: float = Vector2(diff.x, diff.z).length()
+		if dist_horizontal > 0.01:
+			var target_pitch: float = atan2(diff.y, dist_horizontal)
+			head.rotation.x = clamp(target_pitch, deg_to_rad(-85.0), deg_to_rad(85.0))
+			head.rotation.y = 0.0
+			head.rotation.z = 0.0
 
 func _try_interact() -> void:
 	var collider: Object = _interact_target()
@@ -1401,6 +1426,7 @@ func throw_item() -> bool:
 	# has the item in their hands but it exists in the world.
 	held_item_id = ""
 	held_item_scene = ""
+	_update_viewmodel_visibility()
 	return true
 
 ## Drops the held item in front of the player as a static pickup. Returns
@@ -1426,6 +1452,7 @@ func drop_item() -> bool:
 	held_item_scene = ""
 	if typeof(Game) != TYPE_NIL and Game != null and not Game.inventory.is_empty():
 		held_item_id = Game.inventory[Game.inventory.size() - 1]
+	_update_viewmodel_visibility()
 	return true
 
 func _spawn_thrown_rigidbody(origin: Vector3, impulse: Vector3, id: String, scene_path: String) -> void:

@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://bil0h4oexeq0i"
+
+[deps]
+
+files=["res://docs/asset_provenance.type.translation", "res://docs/asset_provenance.id.translation", "res://docs/asset_provenance.source.translation", "res://docs/asset_provenance.creator.translation", "res://docs/asset_provenance.url.translation", "res://docs/asset_provenance.source.translation", "res://docs/asset_provenance.license.translation", "res://docs/asset_provenance.license.translation", "res://docs/asset_provenance.download.translation", "res://docs/asset_provenance.commercial.translation", "res://docs/asset_provenance.attribution.translation", "res://docs/asset_provenance.modifications.translation", "res://docs/asset_provenance.original.translation", "res://docs/asset_provenance.converted.translation", "res://docs/asset_provenance.verified.translation", "res://docs/asset_provenance.notes.translation"]
+
+source_file="res://docs/asset_provenance.csv"
+dest_files=["res://docs/asset_provenance.type.translation", "res://docs/asset_provenance.id.translation", "res://docs/asset_provenance.source.translation", "res://docs/asset_provenance.creator.translation", "res://docs/asset_provenance.url.translation", "res://docs/asset_provenance.source.translation", "res://docs/asset_provenance.license.translation", "res://docs/asset_provenance.license.translation", "res://docs/asset_provenance.download.translation", "res://docs/asset_provenance.commercial.translation", "res://docs/asset_provenance.attribution.translation", "res://docs/asset_provenance.modifications.translation", "res://docs/asset_provenance.original.translation", "res://docs/asset_provenance.converted.translation", "res://docs/asset_provenance.verified.translation", "res://docs/asset_provenance.notes.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true
