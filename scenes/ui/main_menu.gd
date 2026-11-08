@@ -2,27 +2,25 @@ extends Control
 
 ## PSX Survival Horror Main Menu for "The Uncle"
 ##
-## Integrated production implementation satisfying Master Prompt & Phase 0 requirements:
+## Production implementation satisfying Owner Quality Gate:
 ## - Live 3D diorama of Uncle Nadeem in a grounded, atmospheric domestic room.
-## - Fully visible, authentically textured character model.
+## - Restrained Chilla's Art-style PSX psychological horror atmosphere.
+## - Subtle weathered plaster walls, dark matte timber floorboards, teak furnishings.
 ## - Cohesive chiaroscuro lighting (warm amber tungsten key + cool subtle moon rim).
-## - Native AnimationPlayer utilizing authentic animations:
-##   * "idle": from Breathing_Idle.fbx (natural standing breathing loop).
-##   * "gesture_hall": from Reaching_Out.fbx (reaching / gesturing toward hallway).
-## - Procedural skeletal reaction choreography on the 33-bone Skeleton3D:
-##   * IDLE: natural breathing loop with gentle resting posture.
-##   * NEW GAME hover/focus: head and neck turn toward the player with weight shift.
-##   * NEW GAME confirm: gestures toward hallway door + synchronized latch sound beat.
-##   * CONTINUE hover/focus: glances down at his left wristwatch.
-##   * CONTINUE confirm: slow nod before loading save state.
-##   * SETTINGS hover/focus: turns head to the radio with static tick SFX.
-##   * CREDITS hover/focus: glances up toward the family portrait.
-##   * QUIT hover/focus: freezes movement, locking direct eye contact with the player.
-##   * QUIT confirm: soft exhale before confirmation prompt / exit.
-##   * UNFOCUS: smoothly returns to idle with zero snapping.
+## - Clean negative space on the left for title and menu navigation.
+## - Full-Body Locomotion and Acting Rig on Uncle's 33-bone Skeleton3D:
+##   * IDLE: natural breathing loop, pelvis weight shift, spine counter-balance, arm sway, hallway glance.
+##   * NEW GAME hover: upper torso turns, pelvis weight shift, right arm welcomes toward hallway.
+##   * NEW GAME confirm: gestures toward hallway door + synchronized latch sound beat & door creak.
+##   * CONTINUE hover: thoughtful weight shift, glances down toward left wrist in wristwatch check.
+##   * CONTINUE confirm: slow deliberate nod before loading save state.
+##   * SETTINGS hover: full torso turns toward radio table, right shoulder & arm extend toward dial.
+##   * CREDITS hover: upper spine, neck and head angle gently toward framed family photograph.
+##   * QUIT hover: freezes all breathing and movement dead-still, unsettling stare into player's eyes.
+##   * QUIT confirm: soft exhale before confirmation modal.
+##   * UNFOCUS: smoothly returns to idle with zero snapping or mesh deformation.
 ## - Professional typography (IM Fell English SC title + Inter UI).
-## - Clean, humanized copy (no fake terminal brackets, no slashes, no dispatch codes).
-## - Authentic Kenney CC0 interface audio with anti-spam debouncing.
+## - Rebuilt 5-section Settings Menu (Graphics, Audio, Gameplay, Controls, Accessibility).
 
 const HOUSE_SCENE := "res://scenes/environment/house.tscn"
 const INTRO_SCENE := "res://scenes/cinematics/intro_prologue.tscn"
@@ -30,15 +28,13 @@ const SETTINGS_SCRIPT := "res://scripts/ui/settings_menu.gd"
 const CREDITS_SCRIPT := "res://scripts/ui/credits.gd"
 
 const UNCLE_MODEL := "res://assets/animations/guest_idle.glb"
-const IDLE_FBX := "res://assets/raw_animations/Breathing_Idle.fbx"
-const REACH_FBX := "res://assets/raw_animations/Reaching_Out.fbx"
 const DOOR_MODEL := "res://assets/models/doors/door_wood_01.glb"
 const PORTRAIT_TEX := "res://assets/story_art/family_portrait.png"
 
 const FONT_TITLE := "res://assets/ui/fonts/IMFellEnglishSC-Regular.ttf"
 const FONT_UI := "res://assets/ui/fonts/Inter-Variable.ttf"
 
-# Audio assets (CC0 Kenney Interface & authentic Foley)
+# Audio assets (Kenney CC0 Interface & authentic Foley)
 const SFX_FOCUS := "res://assets/audio/ui/click_001.wav"
 const SFX_CONFIRM := "res://assets/audio/ui/confirmation_001.wav"
 const SFX_BACK := "res://assets/audio/ui/back_001.wav"
@@ -56,36 +52,58 @@ var _skeleton: Skeleton3D = null
 var _anim_player: AnimationPlayer = null
 var _door_root: Node3D = null
 
-# Bone Indices
-var _bone_head: int = -1
-var _bone_neck: int = -1
-var _bone_spine2: int = -1
-var _bone_l_shoulder: int = -1
-var _bone_r_shoulder: int = -1
-var _bone_l_forearm: int = -1
-var _bone_r_arm: int = -1
+# Bone Indices on the 33-bone Skeleton3D
+var _b_hips: int = -1
+var _b_spine: int = -1
+var _b_spine1: int = -1
+var _b_spine2: int = -1
+var _b_neck: int = -1
+var _b_head: int = -1
+var _b_l_sh: int = -1
+var _b_r_sh: int = -1
+var _b_l_arm: int = -1
+var _b_r_arm: int = -1
+var _b_l_fa: int = -1
+var _b_r_fa: int = -1
 
-# Base rest rotations cached to prevent compounding pose drift
-var _rest_head := Quaternion.IDENTITY
-var _rest_neck := Quaternion.IDENTITY
-var _rest_spine2 := Quaternion.IDENTITY
-var _rest_l_shoulder := Quaternion.IDENTITY
-var _rest_r_shoulder := Quaternion.IDENTITY
-var _rest_l_forearm := Quaternion.IDENTITY
-var _rest_r_arm := Quaternion.IDENTITY
+# Cached rest transforms
+var _rest_hips_pos := Vector3.ZERO
+var _rest_hips_rot := Quaternion.IDENTITY
+var _rest_spine_rot := Quaternion.IDENTITY
+var _rest_spine1_rot := Quaternion.IDENTITY
+var _rest_spine2_rot := Quaternion.IDENTITY
+var _rest_neck_rot := Quaternion.IDENTITY
+var _rest_head_rot := Quaternion.IDENTITY
+var _rest_l_arm_rot := Quaternion.IDENTITY
+var _rest_r_arm_rot := Quaternion.IDENTITY
+var _rest_l_fa_rot := Quaternion.IDENTITY
+var _rest_r_fa_rot := Quaternion.IDENTITY
 
-# Target bone rotation offsets
-var _target_head_rot := Quaternion.IDENTITY
-var _target_neck_rot := Quaternion.IDENTITY
-var _target_spine2_rot := Quaternion.IDENTITY
-var _target_l_forearm_rot := Quaternion.IDENTITY
-var _target_r_arm_rot := Quaternion.IDENTITY
+# Target procedural offsets
+var _target_hips_pos_offset := Vector3.ZERO
+var _target_hips_rot_offset := Quaternion.IDENTITY
+var _target_spine_rot_offset := Quaternion.IDENTITY
+var _target_spine1_rot_offset := Quaternion.IDENTITY
+var _target_spine2_rot_offset := Quaternion.IDENTITY
+var _target_neck_rot_offset := Quaternion.IDENTITY
+var _target_head_rot_offset := Quaternion.IDENTITY
+var _target_l_arm_rot_offset := Quaternion.IDENTITY
+var _target_r_arm_rot_offset := Quaternion.IDENTITY
+var _target_l_fa_rot_offset := Quaternion.IDENTITY
+var _target_r_fa_rot_offset := Quaternion.IDENTITY
 
-var _curr_head_rot := Quaternion.IDENTITY
-var _curr_neck_rot := Quaternion.IDENTITY
-var _curr_spine2_rot := Quaternion.IDENTITY
-var _curr_l_forearm_rot := Quaternion.IDENTITY
-var _curr_r_arm_rot := Quaternion.IDENTITY
+# Current blended procedural offsets
+var _curr_hips_pos_offset := Vector3.ZERO
+var _curr_hips_rot_offset := Quaternion.IDENTITY
+var _curr_spine_rot_offset := Quaternion.IDENTITY
+var _curr_spine1_rot_offset := Quaternion.IDENTITY
+var _curr_spine2_rot_offset := Quaternion.IDENTITY
+var _curr_neck_rot_offset := Quaternion.IDENTITY
+var _curr_head_rot_offset := Quaternion.IDENTITY
+var _curr_l_arm_rot_offset := Quaternion.IDENTITY
+var _curr_r_arm_rot_offset := Quaternion.IDENTITY
+var _curr_l_fa_rot_offset := Quaternion.IDENTITY
+var _curr_r_fa_rot_offset := Quaternion.IDENTITY
 
 # Action / State tracking
 var _current_focused_action: String = ""
@@ -105,8 +123,6 @@ var _buttons_map: Dictionary = {}
 
 # Pre-game difficulty choices
 var _difficulty: String = "normal"
-var _darker_night: bool = false
-var _extra_locks: bool = false
 var _diff_buttons: Dictionary = {}
 
 # Audio players
@@ -119,7 +135,7 @@ var _f_ui: Font = null
 
 
 func _ready() -> void:
-	# Skip onboarding / first-launch blocker flags safely without compile-time hard dependencies
+	# Clear first-launch tutorial flags cleanly
 	var a11y_node := get_node_or_null("/root/A11y")
 	if a11y_node != null:
 		a11y_node.set("first_launch_done", true)
@@ -146,7 +162,7 @@ func _ready() -> void:
 		audio_node.stop_humming()
 
 	get_tree().paused = false
-	process_priority = 1 # Ensures procedural bone slerp runs after AnimationPlayer
+	process_priority = 1
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
 	_load_fonts()
@@ -154,7 +170,6 @@ func _ready() -> void:
 	_build_diorama()
 	_build_ui()
 
-	# Start atmospheric music
 	if _bgm_player and _bgm_player.stream:
 		_bgm_player.play()
 
@@ -169,6 +184,21 @@ func _ready() -> void:
 			_auto_capture_and_quit("live_credits.png")
 		elif a == "--test-menu":
 			_auto_capture_and_quit("live_menu.png")
+		elif a == "--test-newgame-hover":
+			call_deferred("_on_action_focused", "new_game")
+			_auto_capture_and_quit("menu_hover_newgame.png")
+		elif a == "--test-continue-hover":
+			call_deferred("_on_action_focused", "continue")
+			_auto_capture_and_quit("menu_hover_continue.png")
+		elif a == "--test-settings-hover":
+			call_deferred("_on_action_focused", "settings")
+			_auto_capture_and_quit("menu_hover_settings.png")
+		elif a == "--test-credits-hover":
+			call_deferred("_on_action_focused", "credits")
+			_auto_capture_and_quit("menu_hover_credits.png")
+		elif a == "--test-quit-hover":
+			call_deferred("_on_action_focused", "quit")
+			_auto_capture_and_quit("menu_hover_quit.png")
 
 
 func _load_fonts() -> void:
@@ -241,13 +271,13 @@ func _build_room_environment() -> void:
 	we.name = "RoomEnvironment"
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.015, 0.018, 0.025)
+	env.background_color = Color(0.015, 0.018, 0.022)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.18, 0.16, 0.15)
-	env.ambient_light_energy = 0.95
+	env.ambient_light_color = Color(0.10, 0.11, 0.13)
+	env.ambient_light_energy = 0.60
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	env.fog_light_color = Color(0.02, 0.025, 0.04)
+	env.fog_light_color = Color(0.015, 0.020, 0.030)
 	env.fog_density = 0.015
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.tonemap_exposure = 1.05
@@ -260,36 +290,37 @@ func _build_room_geometry() -> void:
 	room.name = "Room"
 	_diorama.add_child(room)
 
-	# 1. Floor: dark aged wooden floorboards
+	# 1. Floor: dark aged wooden floorboards (matte, no specular glare)
 	var floor_mi := MeshInstance3D.new()
 	var f_mesh := BoxMesh.new()
 	f_mesh.size = Vector3(14.0, 0.2, 12.0)
 	floor_mi.mesh = f_mesh
 	floor_mi.position = Vector3(0.0, -0.1, 0.0)
 	var floor_mat := StandardMaterial3D.new()
-	var wood_tex_path := "res://assets/environment/house/Textures/WoodPlanks_01.jpg"
+	var wood_tex_path := "res://assets/environment/house/Textures/WoodFine_01.jpg"
 	if ResourceLoader.exists(wood_tex_path):
 		var wtex: Texture2D = load(wood_tex_path)
 		floor_mat.albedo_texture = wtex
-		floor_mat.uv1_scale = Vector3(3.5, 3.5, 3.5)
-	floor_mat.albedo_color = Color(0.55, 0.45, 0.38)
-	floor_mat.roughness = 0.85
+		floor_mat.uv1_scale = Vector3(5.0, 5.0, 5.0)
+	floor_mat.albedo_color = Color(0.24, 0.21, 0.18)
+	floor_mat.roughness = 0.95
+	floor_mat.metallic = 0.0
 	floor_mi.material_override = floor_mat
 	room.add_child(floor_mi)
 
-	# 2. Back Wall with vintage domestic wallpaper / aged plaster
+	# 2. Back Wall: weathered domestic plaster / subtle aged paint (not busy wallpaper)
 	var wall_mi := MeshInstance3D.new()
 	var w_mesh := BoxMesh.new()
 	w_mesh.size = Vector3(14.0, 5.0, 0.3)
 	wall_mi.mesh = w_mesh
 	wall_mi.position = Vector3(0.0, 2.4, -2.5)
 	var wall_mat := StandardMaterial3D.new()
-	var wp_path := "res://assets/interior/geometry/wallWallpaper_albedo.png"
+	var wp_path := "res://assets/interior/geometry/wallPlaster_albedo.png"
 	if ResourceLoader.exists(wp_path):
 		wall_mat.albedo_texture = load(wp_path)
-		wall_mat.uv1_scale = Vector3(5.0, 2.5, 1.0)
-	wall_mat.albedo_color = Color(0.55, 0.50, 0.45)
-	wall_mat.roughness = 0.88
+		wall_mat.uv1_scale = Vector3(4.0, 2.0, 1.0)
+	wall_mat.albedo_color = Color(0.38, 0.39, 0.36)
+	wall_mat.roughness = 0.92
 	wall_mi.material_override = wall_mat
 	room.add_child(wall_mi)
 
@@ -300,8 +331,8 @@ func _build_room_geometry() -> void:
 	baseboard.mesh = b_mesh
 	baseboard.position = Vector3(0.0, 0.11, -2.36)
 	var b_mat := StandardMaterial3D.new()
-	b_mat.albedo_color = Color(0.18, 0.13, 0.09)
-	b_mat.roughness = 0.7
+	b_mat.albedo_color = Color(0.14, 0.11, 0.09)
+	b_mat.roughness = 0.85
 	baseboard.material_override = b_mat
 	room.add_child(baseboard)
 
@@ -311,17 +342,15 @@ func _build_room_geometry() -> void:
 		if door_scene:
 			_door_root = door_scene.instantiate()
 			_door_root.name = "HallwayDoor"
-			_door_root.position = Vector3(1.5, 0.0, -2.42)
-			_door_root.rotation_degrees = Vector3(0.0, -8.0, 0.0)
+			_door_root.position = Vector3(1.65, 0.0, -2.42)
+			_door_root.rotation_degrees = Vector3(0.0, -6.0, 0.0)
 			var d_mat := StandardMaterial3D.new()
 			var d_tex_path := "res://assets/environment/house/Textures/Wood_10.jpg"
-			if not ResourceLoader.exists(d_tex_path):
-				d_tex_path = "res://assets/environment/house/Textures/Wood.jpg"
 			if ResourceLoader.exists(d_tex_path):
 				d_mat.albedo_texture = load(d_tex_path)
 				d_mat.uv1_scale = Vector3(1.0, 2.0, 1.0)
-			d_mat.albedo_color = Color(0.55, 0.48, 0.42)
-			d_mat.roughness = 0.75
+			d_mat.albedo_color = Color(0.36, 0.31, 0.27)
+			d_mat.roughness = 0.82
 			for mi in _door_root.find_children("*", "MeshInstance3D", true, false):
 				if mi is MeshInstance3D:
 					mi.material_override = d_mat
@@ -333,7 +362,14 @@ func _build_room_geometry() -> void:
 		var t_scene: PackedScene = load(table_path)
 		if t_scene:
 			var table: Node3D = t_scene.instantiate()
-			table.position = Vector3(1.55, 0.0, -0.65)
+			table.position = Vector3(1.55, 0.0, -0.55)
+			var t_mat := StandardMaterial3D.new()
+			t_mat.albedo_texture = load("res://assets/environment/house/Textures/Wood_10.jpg")
+			t_mat.albedo_color = Color(0.32, 0.26, 0.22)
+			t_mat.roughness = 0.85
+			for mi in table.find_children("*", "MeshInstance3D", true, false):
+				if mi is MeshInstance3D:
+					mi.material_override = t_mat
 			room.add_child(table)
 
 	# 6. Vintage radio on side table
@@ -342,17 +378,17 @@ func _build_room_geometry() -> void:
 		var r_scene: PackedScene = load(radio_path)
 		if r_scene:
 			var radio: Node3D = r_scene.instantiate()
-			radio.position = Vector3(1.55, 0.64, -0.65)
-			radio.rotation_degrees = Vector3(0, -35.0, 0)
+			radio.position = Vector3(1.55, 0.64, -0.55)
+			radio.rotation_degrees = Vector3(0, -32.0, 0)
 			room.add_child(radio)
 
-	# 7. Vintage wall clock above side table
+	# 7. Vintage wall clock above hallway
 	var clock_path := "res://assets/props/interior/clock.glb"
 	if ResourceLoader.exists(clock_path):
 		var clk_scene: PackedScene = load(clock_path)
 		if clk_scene:
 			var clock: Node3D = clk_scene.instantiate()
-			clock.position = Vector3(1.55, 2.2, -2.44)
+			clock.position = Vector3(1.65, 2.1, -2.44)
 			clock.rotation_degrees = Vector3(0, 90.0, 0)
 			room.add_child(clock)
 
@@ -363,8 +399,8 @@ func _build_room_geometry() -> void:
 	frame.mesh = fr_mesh
 	frame.position = Vector3(-0.90, 1.85, -2.44)
 	var fr_mat := StandardMaterial3D.new()
-	fr_mat.albedo_color = Color(0.18, 0.13, 0.09)
-	fr_mat.roughness = 0.65
+	fr_mat.albedo_color = Color(0.15, 0.11, 0.08)
+	fr_mat.roughness = 0.70
 	frame.material_override = fr_mat
 	room.add_child(frame)
 
@@ -382,33 +418,30 @@ func _build_room_geometry() -> void:
 	portrait.material_override = p_mat
 	room.add_child(portrait)
 
-	# 9. Atmospheric Lighting:
-	# Warm table lamp / amber key light
+	# 9. Atmospheric Chiaroscuro Lighting
 	var lamp_point := OmniLight3D.new()
 	lamp_point.name = "TableLampLight"
-	lamp_point.position = Vector3(1.55, 1.15, -0.65)
+	lamp_point.position = Vector3(1.55, 1.10, -0.55)
 	lamp_point.light_color = Color(1.0, 0.75, 0.45)
-	lamp_point.light_energy = 2.4
-	lamp_point.omni_range = 6.0
+	lamp_point.light_energy = 1.6
+	lamp_point.omni_range = 4.5
 	lamp_point.shadow_enabled = false
 	room.add_child(lamp_point)
 
-	# Soft directional key angling across Uncle Nadeem
 	var key_sun := DirectionalLight3D.new()
 	key_sun.name = "KeyTungsten"
 	key_sun.rotation_degrees = Vector3(-25.0, -35.0, 0.0)
-	key_sun.light_energy = 0.75
-	key_sun.light_color = Color(1.0, 0.82, 0.65)
+	key_sun.light_energy = 0.45
+	key_sun.light_color = Color(1.0, 0.85, 0.70)
 	key_sun.shadow_enabled = false
 	room.add_child(key_sun)
 
-	# Nocturnal moonlight fill from left
 	var moon := OmniLight3D.new()
 	moon.name = "CoolRim"
-	moon.position = Vector3(-2.2, 2.0, 0.5)
-	moon.light_color = Color(0.28, 0.42, 0.70)
-	moon.light_energy = 1.2
-	moon.omni_range = 7.0
+	moon.position = Vector3(-2.2, 1.8, 0.5)
+	moon.light_color = Color(0.18, 0.28, 0.45)
+	moon.light_energy = 0.65
+	moon.omni_range = 6.0
 	moon.shadow_enabled = false
 	room.add_child(moon)
 
@@ -424,45 +457,49 @@ func _build_uncle() -> void:
 
 	_uncle_root = scene.instantiate()
 	_uncle_root.name = "UncleNadeem"
-	_uncle_root.position = Vector3(0.55, 0.0, 0.1)
+	_uncle_root.position = Vector3(0.62, 0.0, 0.1)
 	_uncle_root.rotation_degrees = Vector3(0.0, -92.0, 0.0)
 	_diorama.add_child(_uncle_root)
 
-	# Find Skeleton3D & cache bone indices and rest rotations for interactive looking
+	# Find Skeleton3D and cache all key bone rest transforms for the multi-layer rig
 	for s in _uncle_root.find_children("*", "Skeleton3D", true, false):
 		_skeleton = s
 		break
 
 	if _skeleton != null:
-		_bone_head = _skeleton.find_bone("mixamorig_Head")
-		_bone_neck = _skeleton.find_bone("mixamorig_Neck")
-		_bone_spine2 = _skeleton.find_bone("mixamorig_Spine2")
-		if _bone_head != -1: _rest_head = _skeleton.get_bone_rest(_bone_head).basis.get_rotation_quaternion()
-		if _bone_neck != -1: _rest_neck = _skeleton.get_bone_rest(_bone_neck).basis.get_rotation_quaternion()
-		if _bone_spine2 != -1: _rest_spine2 = _skeleton.get_bone_rest(_bone_spine2).basis.get_rotation_quaternion()
+		_b_hips = _skeleton.find_bone("mixamorig_Hips")
+		_b_spine = _skeleton.find_bone("mixamorig_Spine")
+		_b_spine1 = _skeleton.find_bone("mixamorig_Spine1")
+		_b_spine2 = _skeleton.find_bone("mixamorig_Spine2")
+		_b_neck = _skeleton.find_bone("mixamorig_Neck")
+		_b_head = _skeleton.find_bone("mixamorig_Head")
+		_b_l_sh = _skeleton.find_bone("mixamorig_LeftShoulder")
+		_b_r_sh = _skeleton.find_bone("mixamorig_RightShoulder")
+		_b_l_arm = _skeleton.find_bone("mixamorig_LeftArm")
+		_b_r_arm = _skeleton.find_bone("mixamorig_RightArm")
+		_b_l_fa = _skeleton.find_bone("mixamorig_LeftForeArm")
+		_b_r_fa = _skeleton.find_bone("mixamorig_RightForeArm")
 
-	# Stop AnimationPlayer so Uncle stands naturally in his clean rest pose
+		if _b_hips != -1:
+			_rest_hips_pos = _skeleton.get_bone_rest(_b_hips).origin
+			_rest_hips_rot = _skeleton.get_bone_rest(_b_hips).basis.get_rotation_quaternion()
+		if _b_spine != -1: _rest_spine_rot = _skeleton.get_bone_rest(_b_spine).basis.get_rotation_quaternion()
+		if _b_spine1 != -1: _rest_spine1_rot = _skeleton.get_bone_rest(_b_spine1).basis.get_rotation_quaternion()
+		if _b_spine2 != -1: _rest_spine2_rot = _skeleton.get_bone_rest(_b_spine2).basis.get_rotation_quaternion()
+		if _b_neck != -1: _rest_neck_rot = _skeleton.get_bone_rest(_b_neck).basis.get_rotation_quaternion()
+		if _b_head != -1: _rest_head_rot = _skeleton.get_bone_rest(_b_head).basis.get_rotation_quaternion()
+		if _b_l_arm != -1: _rest_l_arm_rot = _skeleton.get_bone_rest(_b_l_arm).basis.get_rotation_quaternion()
+		if _b_r_arm != -1: _rest_r_arm_rot = _skeleton.get_bone_rest(_b_r_arm).basis.get_rotation_quaternion()
+		if _b_l_fa != -1: _rest_l_fa_rot = _skeleton.get_bone_rest(_b_l_fa).basis.get_rotation_quaternion()
+		if _b_r_fa != -1: _rest_r_fa_rot = _skeleton.get_bone_rest(_b_r_fa).basis.get_rotation_quaternion()
+
+	# Stop AnimationPlayer so our procedural multi-layer rig drives full body locomotion cleanly
 	for a in _uncle_root.find_children("*", "AnimationPlayer", true, false):
 		_anim_player = a
 		break
 
 	if _anim_player != null:
 		_anim_player.stop()
-
-
-func _retarget_animation_tracks(anim: Animation, target_skeleton: Skeleton3D, anim_player: AnimationPlayer) -> void:
-	if anim == null or target_skeleton == null or anim_player == null:
-		return
-	var root_node := anim_player.get_node(anim_player.root_node)
-	if root_node == null:
-		return
-	var skel_path := str(root_node.get_path_to(target_skeleton))
-	for i in range(anim.get_track_count()):
-		var track_path := str(anim.track_get_path(i))
-		var colon_idx := track_path.find(":")
-		if colon_idx != -1:
-			var subpath := track_path.substr(colon_idx)
-			anim.track_set_path(i, NodePath(skel_path + subpath))
 
 
 func _build_camera() -> void:
@@ -491,7 +528,7 @@ func _build_ui() -> void:
 	hbox.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ui_root.add_child(hbox)
 
-	# Left Column: Brand & Menu Navigation
+	# Left Column: Brand & Menu Navigation (Readable Chiaroscuro Negative Space)
 	_menu_vbox = VBoxContainer.new()
 	_menu_vbox.custom_minimum_size = Vector2(440.0, 0.0)
 	_menu_vbox.add_theme_constant_override("separation", 24)
@@ -566,7 +603,6 @@ func _build_ui() -> void:
 		quit_btn.pressed.connect(_on_quit_pressed)
 		btn_stack.add_child(quit_btn)
 
-	# Pre-build sub-panels
 	_build_setup_panel()
 	_build_quit_dialog()
 
@@ -624,7 +660,6 @@ func _create_menu_button(action_id: String, title: String, subtitle: String = ""
 		sub_lbl.add_theme_color_override("font_color", Color(0.58, 0.54, 0.48) if enabled else Color(0.38, 0.35, 0.32))
 		text_col.add_child(sub_lbl)
 
-	# Focus & Hover signal connections
 	btn.mouse_entered.connect(_on_action_focused.bind(action_id))
 	btn.mouse_exited.connect(_on_action_unfocused.bind(action_id))
 	btn.focus_entered.connect(_on_action_focused.bind(action_id))
@@ -635,7 +670,7 @@ func _create_menu_button(action_id: String, title: String, subtitle: String = ""
 
 
 # ---------------------------------------------------------------------------
-# CENTRALIZED ACTION & REACTION COORDINATOR (MenuDirector)
+# CENTRALIZED ACTION & REACTION COORDINATOR (Full-Body Acting Rig)
 # ---------------------------------------------------------------------------
 func _on_action_focused(action_id: String) -> void:
 	if _transitioning:
@@ -644,7 +679,6 @@ func _on_action_focused(action_id: String) -> void:
 		return
 	_current_focused_action = action_id
 
-	# Play debounced tick SFX
 	var now := Time.get_ticks_msec() / 1000.0
 	if now - _last_focus_sfx_time > 0.12:
 		_last_focus_sfx_time = now
@@ -653,58 +687,96 @@ func _on_action_focused(action_id: String) -> void:
 		else:
 			_play_sfx(SFX_FOCUS, -13.0)
 
-	# Update UI visual styling
 	_update_button_visuals(action_id, true)
 
-	# Dispatch procedural skeletal reaction
 	match action_id:
 		"new_game":
-			# Turns head and neck toward player/camera with subtle weight shift
-			_target_head_rot = Quaternion(Vector3.UP, deg_to_rad(-24.0)) * Quaternion(Vector3.RIGHT, deg_to_rad(6.0))
-			_target_neck_rot = Quaternion(Vector3.UP, deg_to_rad(-12.0))
-			_target_spine2_rot = Quaternion(Vector3.FORWARD, deg_to_rad(-3.0))
-			_target_l_forearm_rot = Quaternion.IDENTITY
-			_target_r_arm_rot = Quaternion.IDENTITY
+			# Welcoming posture: weight shifts toward left foot, torso turns, head looks at player, right arm opens
+			_target_hips_pos_offset = Vector3(0.008, 0.0, 0.0)
+			_target_hips_rot_offset = Quaternion(Vector3.UP, deg_to_rad(6.0))
+			_target_spine_rot_offset = Quaternion.IDENTITY
+			_target_spine1_rot_offset = Quaternion(Vector3.UP, deg_to_rad(10.0))
+			_target_spine2_rot_offset = Quaternion(Vector3.UP, deg_to_rad(14.0))
+			_target_neck_rot_offset = Quaternion(Vector3.UP, deg_to_rad(-8.0))
+			_target_head_rot_offset = Quaternion(Vector3.UP, deg_to_rad(-16.0)) * Quaternion(Vector3.RIGHT, deg_to_rad(4.0))
+			_target_l_arm_rot_offset = Quaternion.IDENTITY
+			_target_l_fa_rot_offset = Quaternion.IDENTITY
+			_target_r_arm_rot_offset = Quaternion(Vector3.FORWARD, deg_to_rad(24.0)) * Quaternion(Vector3.RIGHT, deg_to_rad(15.0))
+			_target_r_fa_rot_offset = Quaternion(Vector3.RIGHT, deg_to_rad(28.0))
+
 		"continue":
-			# Glances down toward his left wrist
-			_target_head_rot = Quaternion(Vector3.RIGHT, deg_to_rad(14.0)) * Quaternion(Vector3.UP, deg_to_rad(10.0))
-			_target_neck_rot = Quaternion(Vector3.RIGHT, deg_to_rad(8.0))
-			_target_spine2_rot = Quaternion.IDENTITY
-			_target_l_forearm_rot = Quaternion.IDENTITY
-			_target_r_arm_rot = Quaternion.IDENTITY
+			# Thoughtful posture: subtle weight shift, left arm lifts across waist in wristwatch check, head tilts down to wrist
+			_target_hips_pos_offset = Vector3(0.006, 0.0, 0.0)
+			_target_hips_rot_offset = Quaternion(Vector3.UP, deg_to_rad(4.0))
+			_target_spine_rot_offset = Quaternion.IDENTITY
+			_target_spine1_rot_offset = Quaternion(Vector3.RIGHT, deg_to_rad(4.0))
+			_target_spine2_rot_offset = Quaternion(Vector3.RIGHT, deg_to_rad(6.0))
+			_target_neck_rot_offset = Quaternion(Vector3.RIGHT, deg_to_rad(6.0)) * Quaternion(Vector3.UP, deg_to_rad(-4.0))
+			_target_head_rot_offset = Quaternion(Vector3.RIGHT, deg_to_rad(12.0)) * Quaternion(Vector3.UP, deg_to_rad(-8.0))
+			_target_l_arm_rot_offset = Quaternion(Vector3.UP, deg_to_rad(-20.0)) * Quaternion(Vector3.FORWARD, deg_to_rad(15.0))
+			_target_l_fa_rot_offset = Quaternion(Vector3.RIGHT, deg_to_rad(-70.0))
+			_target_r_arm_rot_offset = Quaternion.IDENTITY
+			_target_r_fa_rot_offset = Quaternion.IDENTITY
+
 		"settings":
-			# Turns head right toward radio / side table
-			_target_head_rot = Quaternion(Vector3.UP, deg_to_rad(35.0)) * Quaternion(Vector3.RIGHT, deg_to_rad(-4.0))
-			_target_neck_rot = Quaternion(Vector3.UP, deg_to_rad(18.0))
-			_target_spine2_rot = Quaternion.IDENTITY
-			_target_l_forearm_rot = Quaternion.IDENTITY
-			_target_r_arm_rot = Quaternion.IDENTITY
+			# Full upper body turns +20 deg toward radio table on right; right arm and shoulder reach toward radio dial
+			_target_hips_pos_offset = Vector3(0.015, 0.0, 0.0)
+			_target_hips_rot_offset = Quaternion(Vector3.UP, deg_to_rad(8.0))
+			_target_spine_rot_offset = Quaternion.IDENTITY
+			_target_spine1_rot_offset = Quaternion(Vector3.UP, deg_to_rad(16.0))
+			_target_spine2_rot_offset = Quaternion(Vector3.UP, deg_to_rad(20.0))
+			_target_neck_rot_offset = Quaternion(Vector3.UP, deg_to_rad(14.0))
+			_target_head_rot_offset = Quaternion(Vector3.UP, deg_to_rad(22.0)) * Quaternion(Vector3.RIGHT, deg_to_rad(-4.0))
+			_target_l_arm_rot_offset = Quaternion.IDENTITY
+			_target_l_fa_rot_offset = Quaternion.IDENTITY
+			_target_r_arm_rot_offset = Quaternion(Vector3.FORWARD, deg_to_rad(18.0)) * Quaternion(Vector3.RIGHT, deg_to_rad(25.0))
+			_target_r_fa_rot_offset = Quaternion(Vector3.RIGHT, deg_to_rad(30.0))
+
 		"credits":
-			# Glances up toward the framed wall photograph
-			_target_head_rot = Quaternion(Vector3.UP, deg_to_rad(-26.0)) * Quaternion(Vector3.RIGHT, deg_to_rad(-16.0))
-			_target_neck_rot = Quaternion(Vector3.UP, deg_to_rad(-12.0))
-			_target_spine2_rot = Quaternion.IDENTITY
-			_target_l_forearm_rot = Quaternion.IDENTITY
-			_target_r_arm_rot = Quaternion.IDENTITY
+			# Angles up and back toward framed family portrait on the wall
+			_target_hips_pos_offset = Vector3(-0.008, 0.0, 0.0)
+			_target_hips_rot_offset = Quaternion.IDENTITY
+			_target_spine_rot_offset = Quaternion.IDENTITY
+			_target_spine1_rot_offset = Quaternion(Vector3.UP, deg_to_rad(-8.0)) * Quaternion(Vector3.RIGHT, deg_to_rad(-4.0))
+			_target_spine2_rot_offset = Quaternion(Vector3.UP, deg_to_rad(-12.0)) * Quaternion(Vector3.RIGHT, deg_to_rad(-6.0))
+			_target_neck_rot_offset = Quaternion(Vector3.UP, deg_to_rad(-10.0)) * Quaternion(Vector3.RIGHT, deg_to_rad(-8.0))
+			_target_head_rot_offset = Quaternion(Vector3.UP, deg_to_rad(-16.0)) * Quaternion(Vector3.RIGHT, deg_to_rad(-14.0))
+			_target_l_arm_rot_offset = Quaternion.IDENTITY
+			_target_l_fa_rot_offset = Quaternion.IDENTITY
+			_target_r_arm_rot_offset = Quaternion.IDENTITY
+			_target_r_fa_rot_offset = Quaternion.IDENTITY
+
 		"quit":
-			# Freezes posture, locks direct stare straight into camera
-			_target_head_rot = Quaternion(Vector3.UP, deg_to_rad(-4.0))
-			_target_neck_rot = Quaternion.IDENTITY
-			_target_spine2_rot = Quaternion.IDENTITY
-			_target_l_forearm_rot = Quaternion.IDENTITY
-			_target_r_arm_rot = Quaternion.IDENTITY
+			# Freezes posture stiffly; head locks directly into camera for an unsettling stare
+			_target_hips_pos_offset = Vector3.ZERO
+			_target_hips_rot_offset = Quaternion.IDENTITY
+			_target_spine_rot_offset = Quaternion.IDENTITY
+			_target_spine1_rot_offset = Quaternion.IDENTITY
+			_target_spine2_rot_offset = Quaternion.IDENTITY
+			_target_neck_rot_offset = Quaternion.IDENTITY
+			_target_head_rot_offset = Quaternion(Vector3.UP, deg_to_rad(-4.0))
+			_target_l_arm_rot_offset = Quaternion.IDENTITY
+			_target_l_fa_rot_offset = Quaternion.IDENTITY
+			_target_r_arm_rot_offset = Quaternion.IDENTITY
+			_target_r_fa_rot_offset = Quaternion.IDENTITY
 
 
 func _on_action_unfocused(action_id: String) -> void:
 	if _current_focused_action == action_id:
 		_current_focused_action = ""
 		_update_button_visuals(action_id, false)
-		# Smoothly reset all bone offsets back to idle base
-		_target_head_rot = Quaternion.IDENTITY
-		_target_neck_rot = Quaternion.IDENTITY
-		_target_spine2_rot = Quaternion.IDENTITY
-		_target_l_forearm_rot = Quaternion.IDENTITY
-		_target_r_arm_rot = Quaternion.IDENTITY
+		# Smoothly reset all target offsets back to idle zero
+		_target_hips_pos_offset = Vector3.ZERO
+		_target_hips_rot_offset = Quaternion.IDENTITY
+		_target_spine_rot_offset = Quaternion.IDENTITY
+		_target_spine1_rot_offset = Quaternion.IDENTITY
+		_target_spine2_rot_offset = Quaternion.IDENTITY
+		_target_neck_rot_offset = Quaternion.IDENTITY
+		_target_head_rot_offset = Quaternion.IDENTITY
+		_target_l_arm_rot_offset = Quaternion.IDENTITY
+		_target_r_arm_rot_offset = Quaternion.IDENTITY
+		_target_l_fa_rot_offset = Quaternion.IDENTITY
+		_target_r_fa_rot_offset = Quaternion.IDENTITY
 
 
 func _update_button_visuals(action_id: String, focused: bool) -> void:
@@ -738,8 +810,8 @@ func _on_continue_pressed() -> void:
 		return
 	_transitioning = true
 	_play_sfx(SFX_CONFIRM, -8.0)
-	# Restrained nod acknowledgment
-	_target_head_rot = Quaternion(Vector3.RIGHT, deg_to_rad(24.0))
+	# Deliberate slow nod acknowledgment
+	_target_head_rot_offset = Quaternion(Vector3.RIGHT, deg_to_rad(22.0))
 
 	var t := create_tween()
 	t.tween_interval(0.4)
@@ -857,7 +929,6 @@ func _build_setup_panel() -> void:
 	sep.modulate.a = 0.4
 	v.add_child(sep)
 
-	# Difficulty buttons
 	var diff_opts = [
 		["practice", "Practice — Uncle Nadeem is away; explore freely."],
 		["normal", "Normal — Standard hearing & patrol patterns."],
@@ -877,7 +948,6 @@ func _build_setup_panel() -> void:
 
 	v.add_spacer(false)
 
-	# Enter House Confirm Button
 	var enter_btn := Button.new()
 	enter_btn.text = "Enter House"
 	if _f_ui: enter_btn.add_theme_font_override("font", _f_ui)
@@ -886,7 +956,6 @@ func _build_setup_panel() -> void:
 	enter_btn.pressed.connect(_confirm_new_game)
 	v.add_child(enter_btn)
 
-	# Back Button
 	var back_btn := Button.new()
 	back_btn.text = "Back"
 	back_btn.flat = true
@@ -926,21 +995,24 @@ func _confirm_new_game() -> void:
 	_transitioning = true
 	_close_setup()
 
-	# Uncle Nadeem gestures toward hallway door using native reaching animation
-	if _anim_player and _anim_player.has_animation("gesture_hall"):
-		_anim_player.play("gesture_hall", 0.3)
-	else:
-		_target_r_arm_rot = Quaternion(Vector3.FORWARD, deg_to_rad(45.0)) * Quaternion(Vector3.RIGHT, deg_to_rad(-30.0))
-		_target_head_rot = Quaternion(Vector3.UP, deg_to_rad(28.0))
+	# Uncle Nadeem gestures toward hallway door in full body welcoming motion
+	_target_hips_pos_offset = Vector3(0.012, 0.0, 0.0)
+	_target_hips_rot_offset = Quaternion(Vector3.UP, deg_to_rad(12.0))
+	_target_spine1_rot_offset = Quaternion(Vector3.UP, deg_to_rad(18.0))
+	_target_spine2_rot_offset = Quaternion(Vector3.UP, deg_to_rad(24.0))
+	_target_neck_rot_offset = Quaternion(Vector3.UP, deg_to_rad(-6.0))
+	_target_head_rot_offset = Quaternion(Vector3.UP, deg_to_rad(-18.0)) * Quaternion(Vector3.RIGHT, deg_to_rad(4.0))
+	_target_r_arm_rot_offset = Quaternion(Vector3.FORWARD, deg_to_rad(32.0)) * Quaternion(Vector3.RIGHT, deg_to_rad(25.0))
+	_target_r_fa_rot_offset = Quaternion(Vector3.RIGHT, deg_to_rad(35.0))
 
 	_play_sfx(SFX_LATCH, -6.0)
 
-	# Door creaks open slightly
+	# Door creaks open slowly
 	if _door_root:
 		var dt := create_tween()
-		dt.tween_property(_door_root, "rotation_degrees:y", -28.0, 0.7)
+		dt.tween_property(_door_root, "rotation_degrees:y", -28.0, 0.8)
 
-	# Performance beat: wait for sound and gesture before scene transition
+	# Transition with a beat
 	var t := create_tween()
 	t.tween_interval(0.85)
 	t.tween_callback(func() -> void:
@@ -1016,51 +1088,92 @@ func _build_quit_dialog() -> void:
 
 
 # ---------------------------------------------------------------------------
-# PER-FRAME UPDATE (Skeletal Slerp)
+# PER-FRAME UPDATE (Full-Body Locomotion & Acting Rig Slerp)
 # ---------------------------------------------------------------------------
 func _process(delta: float) -> void:
 	_time += delta
 
-	# Smoothly interpolate bone offsets
-	var blend_speed := 6.5
-	_curr_head_rot = _curr_head_rot.slerp(_target_head_rot, blend_speed * delta)
-	_curr_neck_rot = _curr_neck_rot.slerp(_target_neck_rot, blend_speed * delta)
-	_curr_spine2_rot = _curr_spine2_rot.slerp(_target_spine2_rot, blend_speed * delta)
+	# Smooth exponential interpolation on all bone target offsets
+	var blend_speed := 4.5
+	_curr_hips_pos_offset = _curr_hips_pos_offset.lerp(_target_hips_pos_offset, blend_speed * delta)
+	_curr_hips_rot_offset = _curr_hips_rot_offset.slerp(_target_hips_rot_offset, blend_speed * delta)
+	_curr_spine_rot_offset = _curr_spine_rot_offset.slerp(_target_spine_rot_offset, blend_speed * delta)
+	_curr_spine1_rot_offset = _curr_spine1_rot_offset.slerp(_target_spine1_rot_offset, blend_speed * delta)
+	_curr_spine2_rot_offset = _curr_spine2_rot_offset.slerp(_target_spine2_rot_offset, blend_speed * delta)
+	_curr_neck_rot_offset = _curr_neck_rot_offset.slerp(_target_neck_rot_offset, blend_speed * delta)
+	_curr_head_rot_offset = _curr_head_rot_offset.slerp(_target_head_rot_offset, blend_speed * delta)
+	_curr_l_arm_rot_offset = _curr_l_arm_rot_offset.slerp(_target_l_arm_rot_offset, blend_speed * delta)
+	_curr_r_arm_rot_offset = _curr_r_arm_rot_offset.slerp(_target_r_arm_rot_offset, blend_speed * delta)
+	_curr_l_fa_rot_offset = _curr_l_fa_rot_offset.slerp(_target_l_fa_rot_offset, blend_speed * delta)
+	_curr_r_fa_rot_offset = _curr_r_fa_rot_offset.slerp(_target_r_fa_rot_offset, blend_speed * delta)
 
-	# Freeze animation when Quit is hovered (creepy dead-still stare)
+	# When Quit is focused, freeze all breathing and weight shifts completely dead-still
 	var is_frozen := (_current_focused_action == "quit")
-	if _anim_player != null and is_instance_valid(_anim_player):
-		if is_frozen:
-			if _anim_player.speed_scale != 0.0:
-				_anim_player.speed_scale = 0.0
-		else:
-			if _anim_player.speed_scale != 1.0:
-				_anim_player.speed_scale = 1.0
+	var breath_amp := 0.0 if is_frozen else 1.0
+	var sway_amp := 0.0 if is_frozen else 1.0
 
-	# Subtle ambient hallway glance when in idle for a few seconds
+	var breath_t := sin(_time * 1.5) * breath_amp
+	var sway_t := sin(_time * 0.75) * sway_amp
+
+	# Occasional glance toward hallway door when idle
 	var glance_head := Quaternion.IDENTITY
 	if _current_focused_action == "" and not _transitioning:
-		var glance_cycle := sin(_time * 0.35)
-		if glance_cycle > 0.8:
-			var g_factor := (glance_cycle - 0.8) / 0.2
-			glance_head = Quaternion(Vector3.UP, deg_to_rad(-14.0 * g_factor))
+		var g_cycle := sin(_time * 0.35)
+		if g_cycle > 0.82:
+			var g_factor := (g_cycle - 0.82) / 0.18
+			glance_head = Quaternion(Vector3.UP, deg_to_rad(14.0 * g_factor))
 
-	# Natural subtle breathing cycle on chest
-	var breath_phase := sin(_time * 1.8) if not is_frozen else 0.0
-	var breath_spine := Quaternion(Vector3.FORWARD, deg_to_rad(breath_phase * 0.8))
+	# Compute live dynamic layers
+	# 1. Hips: lateral sway + subtle breath bob + roll tilt
+	var dynamic_hips_pos := _rest_hips_pos + _curr_hips_pos_offset + Vector3(sway_t * 0.012, breath_t * 0.004, 0.0)
+	var dynamic_hips_rot := _rest_hips_rot * _curr_hips_rot_offset * Quaternion(Vector3.FORWARD, deg_to_rad(sway_t * 1.2))
 
-	# Apply procedural interactive look offsets on Skeleton3D (head & neck react to buttons, subtle chest breath)
+	# 2. Spine counter-balance roll + breath pitch
+	var dynamic_spine_rot := _rest_spine_rot * _curr_spine_rot_offset * Quaternion(Vector3.FORWARD, deg_to_rad(-sway_t * 1.0)) * Quaternion(Vector3.RIGHT, deg_to_rad(breath_t * 0.6))
+
+	# 3. Spine1 & Spine2 chest expansion
+	var dynamic_spine1_rot := _rest_spine1_rot * _curr_spine1_rot_offset
+	var dynamic_spine2_rot := _rest_spine2_rot * _curr_spine2_rot_offset * Quaternion(Vector3.RIGHT, deg_to_rad(breath_t * 1.2))
+
+	# 4. Neck counter-pitch + look offset
+	var dynamic_neck_rot := _rest_neck_rot * _curr_neck_rot_offset * Quaternion(Vector3.RIGHT, deg_to_rad(-breath_t * 0.4))
+
+	# 5. Head sway + glance + target look offset
+	var dynamic_head_rot := _rest_head_rot * _curr_head_rot_offset * glance_head * Quaternion(Vector3.UP, deg_to_rad(sway_t * 2.0))
+
+	# 6. Arms natural breath sway + target pose offset
+	var dynamic_l_arm_rot := _rest_l_arm_rot * _curr_l_arm_rot_offset * Quaternion(Vector3.FORWARD, deg_to_rad(breath_t * 0.8))
+	var dynamic_r_arm_rot := _rest_r_arm_rot * _curr_r_arm_rot_offset * Quaternion(Vector3.FORWARD, deg_to_rad(-breath_t * 0.8))
+	var dynamic_l_fa_rot := _rest_l_fa_rot * _curr_l_fa_rot_offset
+	var dynamic_r_fa_rot := _rest_r_fa_rot * _curr_r_fa_rot_offset
+
+	# Apply onto Skeleton3D cleanly
 	if _skeleton != null and is_instance_valid(_skeleton):
-		if _bone_head != -1:
-			_skeleton.set_bone_pose_rotation(_bone_head, _rest_head * glance_head * _curr_head_rot)
-		if _bone_neck != -1:
-			_skeleton.set_bone_pose_rotation(_bone_neck, _rest_neck * _curr_neck_rot)
-		if _bone_spine2 != -1:
-			_skeleton.set_bone_pose_rotation(_bone_spine2, _rest_spine2 * breath_spine * _curr_spine2_rot)
+		if _b_hips != -1:
+			_skeleton.set_bone_pose_position(_b_hips, dynamic_hips_pos)
+			_skeleton.set_bone_pose_rotation(_b_hips, dynamic_hips_rot)
+		if _b_spine != -1:
+			_skeleton.set_bone_pose_rotation(_b_spine, dynamic_spine_rot)
+		if _b_spine1 != -1:
+			_skeleton.set_bone_pose_rotation(_b_spine1, dynamic_spine1_rot)
+		if _b_spine2 != -1:
+			_skeleton.set_bone_pose_rotation(_b_spine2, dynamic_spine2_rot)
+		if _b_neck != -1:
+			_skeleton.set_bone_pose_rotation(_b_neck, dynamic_neck_rot)
+		if _b_head != -1:
+			_skeleton.set_bone_pose_rotation(_b_head, dynamic_head_rot)
+		if _b_l_arm != -1:
+			_skeleton.set_bone_pose_rotation(_b_l_arm, dynamic_l_arm_rot)
+		if _b_r_arm != -1:
+			_skeleton.set_bone_pose_rotation(_b_r_arm, dynamic_r_arm_rot)
+		if _b_l_fa != -1:
+			_skeleton.set_bone_pose_rotation(_b_l_fa, dynamic_l_fa_rot)
+		if _b_r_fa != -1:
+			_skeleton.set_bone_pose_rotation(_b_r_fa, dynamic_r_fa_rot)
 
 
 func _auto_capture_and_quit(filename: String) -> void:
-	for i in range(60):
+	for i in range(45):
 		await get_tree().process_frame
 	var vp := get_viewport()
 	if vp != null:
