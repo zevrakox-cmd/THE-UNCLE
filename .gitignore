@@ -67,3 +67,5 @@ debug_frames/
 test_out.txt
 run_errors.txt
 verify_out.txt
+debug_tools/*.txt
+debug_tools/*.uid

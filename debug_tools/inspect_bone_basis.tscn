@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://debug_tools/inspect_bone_basis.gd" id="1_test"]
+
+[node name="InspectBasis" type="Node3D"]
+script = ExtResource("1_test")

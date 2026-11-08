@@ -1,0 +1,19 @@
+file_path,file_size_bytes,character,category,status,action_needed
+assets/audio/voice\custom\breathing.ogg,130727,Uncle Ravi,custom_foley,VALID,Keep as baseline Foley
+assets/audio/voice\custom\cough.ogg,29057,Uncle Ravi,custom_foley,VALID,Keep as baseline Foley
+assets/audio/voice\custom\sigh_long.ogg,27385,Uncle Ravi,custom_foley,VALID,Keep as baseline Foley
+assets/audio/voice\ending_a.ogg,0,Narrator or Tape,ending,EMPTY,NEEDS_REGENERATION (Pending ElevenLabs authorization and approved script)
+assets/audio/voice\ending_b.ogg,0,Narrator or Tape,ending,EMPTY,NEEDS_REGENERATION (Pending ElevenLabs authorization and approved script)
+assets/audio/voice\ending_c.ogg,0,Narrator or Tape,ending,EMPTY,NEEDS_REGENERATION (Pending ElevenLabs authorization and approved script)
+assets/audio/voice\ending_d.ogg,0,Narrator or Tape,ending,EMPTY,NEEDS_REGENERATION (Pending ElevenLabs authorization and approved script)
+assets/audio/voice\guest_caught_default.ogg,0,Uncle Ravi,guest_vocal,EMPTY,NEEDS_REGENERATION (Pending ElevenLabs authorization and approved script)
+assets/audio/voice\guest_door_face.ogg,0,Uncle Ravi,guest_vocal,EMPTY,NEEDS_REGENERATION (Pending ElevenLabs authorization and approved script)
+assets/audio/voice\guest_knock_warning.ogg,0,Uncle Ravi,guest_vocal,EMPTY,NEEDS_REGENERATION (Pending ElevenLabs authorization and approved script)
+assets/audio/voice\tape_birthday.ogg,0,Narrator or Tape,tape,EMPTY,NEEDS_REGENERATION (Pending ElevenLabs authorization and approved script)
+assets/audio/voice\tape_dinner1998.ogg,0,Narrator or Tape,tape,EMPTY,NEEDS_REGENERATION (Pending ElevenLabs authorization and approved script)
+assets/audio/voice\tape_dinner2023.ogg,0,Narrator or Tape,tape,EMPTY,NEEDS_REGENERATION (Pending ElevenLabs authorization and approved script)
+assets/audio/voice\tape_for_aarav.ogg,0,Narrator or Tape,tape,EMPTY,NEEDS_REGENERATION (Pending ElevenLabs authorization and approved script)
+assets/audio/voice\tape_funeral.ogg,0,Narrator or Tape,tape,EMPTY,NEEDS_REGENERATION (Pending ElevenLabs authorization and approved script)
+assets/audio/voice\tape_hospital.ogg,0,Narrator or Tape,tape,EMPTY,NEEDS_REGENERATION (Pending ElevenLabs authorization and approved script)
+assets/audio/voice\tape_promise.ogg,0,Narrator or Tape,tape,EMPTY,NEEDS_REGENERATION (Pending ElevenLabs authorization and approved script)
+assets/audio/voice\tape_watch1979.ogg,0,Narrator or Tape,tape,EMPTY,NEEDS_REGENERATION (Pending ElevenLabs authorization and approved script)
