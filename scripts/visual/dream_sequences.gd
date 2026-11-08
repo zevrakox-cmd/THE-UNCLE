@@ -6,7 +6,7 @@ extends Node
 ## not interacting. After 2 minutes of that, the house remembers them.
 ##
 ## Three dreams rotate (no-repeat until the cycle resets):
-##   1. MEMORY_1 — dining room, plates steaming, Ravi's chair is empty.
+##   1. MEMORY_1 — dining room, plates steaming, Uncle Nadeem's chair is empty.
 ##                 Voice: "Sit down."
 ##   2. MEMORY_2 — outside the house, the yard is bright, the house dark.
 ##                 A kid-version of Aarav walks toward the door.
@@ -55,7 +55,7 @@ const DREAMS: Array = [
 	{
 		"id": "memory_dining",
 		"title": "MEMORY",
-		"caption": "The dining room. Plates are steaming.\nRavi's chair is empty.",
+		"caption": "The dining room. Plates are steaming.\nUncle Nadeem's chair is empty.",
 		"voice_line": "Sit down.",
 		"voice_path": DREAM_VOICE_1,
 		"bed_path": DREAM_BED_1,

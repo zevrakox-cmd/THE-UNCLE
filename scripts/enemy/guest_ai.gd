@@ -1219,7 +1219,7 @@ func _physics_process(delta: float) -> void:
 				_target_point = _last_known_player_pos
 				if _nav.is_navigation_ready():
 					_nav.navigate_to(_target_point)
-				Game.show_message("Ravi stops at the door... \"I can wait, Aarav.\"", 3.5)
+				Game.show_message("Uncle Nadeem stops at the door... \"I can wait, Aarav.\"", 3.5)
 				if _vocalizer and _vocalizer.has_method("play_door_jiggle"):
 					_vocalizer.play_door_jiggle(_target_point)
 			else:

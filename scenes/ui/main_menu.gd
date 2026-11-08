@@ -28,7 +28,6 @@ const HOUSE_SCENE := "res://scenes/environment/house.tscn"
 const INTRO_SCENE := "res://scenes/cinematics/intro_prologue.tscn"
 const SETTINGS_SCRIPT := "res://scripts/ui/settings_menu.gd"
 const CREDITS_SCRIPT := "res://scripts/ui/credits.gd"
-const SaveManager = preload("res://scripts/systems/save_manager.gd")
 
 const UNCLE_MODEL := "res://assets/animations/guest_idle.glb"
 const IDLE_FBX := "res://assets/raw_animations/Breathing_Idle.fbx"
@@ -268,124 +267,150 @@ func _build_room_geometry() -> void:
 	floor_mi.mesh = f_mesh
 	floor_mi.position = Vector3(0.0, -0.1, 0.0)
 	var floor_mat := StandardMaterial3D.new()
-	var wood_tex_path := "res://assets/environment/house/Textures/Wood_01.jpg"
+	var wood_tex_path := "res://assets/environment/house/Textures/WoodPlanks_01.jpg"
 	if ResourceLoader.exists(wood_tex_path):
 		var wtex: Texture2D = load(wood_tex_path)
 		floor_mat.albedo_texture = wtex
-		floor_mat.uv1_scale = Vector3(4.0, 4.0, 4.0)
-	else:
-		floor_mat.albedo_color = Color(0.12, 0.09, 0.07)
+		floor_mat.uv1_scale = Vector3(3.5, 3.5, 3.5)
+	floor_mat.albedo_color = Color(0.55, 0.45, 0.38)
 	floor_mat.roughness = 0.85
 	floor_mi.material_override = floor_mat
 	room.add_child(floor_mi)
 
-	# 2. Back Wall (living room wallpaper / plaster)
+	# 2. Back Wall with vintage domestic wallpaper / aged plaster
 	var wall_mi := MeshInstance3D.new()
 	var w_mesh := BoxMesh.new()
 	w_mesh.size = Vector3(14.0, 5.0, 0.3)
 	wall_mi.mesh = w_mesh
 	wall_mi.position = Vector3(0.0, 2.4, -2.5)
 	var wall_mat := StandardMaterial3D.new()
-	var plaster_path := "res://assets/environment/house/Textures/Plaster.jpg"
-	if ResourceLoader.exists(plaster_path):
-		var ptex: Texture2D = load(plaster_path)
-		wall_mat.albedo_texture = ptex
-		wall_mat.uv1_scale = Vector3(2.0, 2.0, 2.0)
-	wall_mat.albedo_color = Color(0.20, 0.17, 0.15)
-	wall_mat.roughness = 0.95
+	var wp_path := "res://assets/interior/geometry/wallWallpaper_albedo.png"
+	if ResourceLoader.exists(wp_path):
+		wall_mat.albedo_texture = load(wp_path)
+		wall_mat.uv1_scale = Vector3(5.0, 2.5, 1.0)
+	wall_mat.albedo_color = Color(0.55, 0.50, 0.45)
+	wall_mat.roughness = 0.88
 	wall_mi.material_override = wall_mat
 	room.add_child(wall_mi)
 
-	# 3. Hallway Door in Background with dark wood finish
+	# 3. Baseboard / skirting board along floor edge
+	var baseboard := MeshInstance3D.new()
+	var b_mesh := BoxMesh.new()
+	b_mesh.size = Vector3(14.0, 0.22, 0.06)
+	baseboard.mesh = b_mesh
+	baseboard.position = Vector3(0.0, 0.11, -2.36)
+	var b_mat := StandardMaterial3D.new()
+	b_mat.albedo_color = Color(0.18, 0.13, 0.09)
+	b_mat.roughness = 0.7
+	baseboard.material_override = b_mat
+	room.add_child(baseboard)
+
+	# 4. Hallway Door in Background — dark vintage wood door
 	if ResourceLoader.exists(DOOR_MODEL):
 		var door_scene: PackedScene = load(DOOR_MODEL)
 		if door_scene:
 			_door_root = door_scene.instantiate()
 			_door_root.name = "HallwayDoor"
-			_door_root.position = Vector3(1.55, 0.0, -2.42)
+			_door_root.position = Vector3(1.5, 0.0, -2.42)
 			_door_root.rotation_degrees = Vector3(0.0, -8.0, 0.0)
-			# Apply rich dark wood material override to prevent white specular glare
 			var d_mat := StandardMaterial3D.new()
-			var d_tex_path := "res://assets/environment/house/Textures/Wood_02.jpg"
+			var d_tex_path := "res://assets/environment/house/Textures/Wood_10.jpg"
+			if not ResourceLoader.exists(d_tex_path):
+				d_tex_path = "res://assets/environment/house/Textures/Wood.jpg"
 			if ResourceLoader.exists(d_tex_path):
 				d_mat.albedo_texture = load(d_tex_path)
 				d_mat.uv1_scale = Vector3(1.0, 2.0, 1.0)
-			else:
-				d_mat.albedo_color = Color(0.18, 0.12, 0.08)
-			d_mat.roughness = 0.85
+			d_mat.albedo_color = Color(0.55, 0.48, 0.42)
+			d_mat.roughness = 0.75
 			for mi in _door_root.find_children("*", "MeshInstance3D", true, false):
 				if mi is MeshInstance3D:
 					mi.material_override = d_mat
 			room.add_child(_door_root)
 
-	# 4. Small side table on the right for lamp & vintage radio
-	var table := MeshInstance3D.new()
-	var t_mesh := BoxMesh.new()
-	t_mesh.size = Vector3(0.7, 0.65, 0.7)
-	table.mesh = t_mesh
-	table.position = Vector3(1.5, 0.325, -0.5)
-	var t_mat := StandardMaterial3D.new()
-	t_mat.albedo_color = Color(0.12, 0.09, 0.07)
-	t_mat.roughness = 0.88
-	table.material_override = t_mat
-	room.add_child(table)
+	# 5. Small side table on right
+	var table_path := "res://assets/interior/props/tableSmall.glb"
+	if ResourceLoader.exists(table_path):
+		var t_scene: PackedScene = load(table_path)
+		if t_scene:
+			var table: Node3D = t_scene.instantiate()
+			table.position = Vector3(1.55, 0.0, -0.65)
+			room.add_child(table)
 
-	# Vintage radio on table
-	var radio := MeshInstance3D.new()
-	var r_mesh := BoxMesh.new()
-	r_mesh.size = Vector3(0.38, 0.22, 0.18)
-	radio.mesh = r_mesh
-	radio.position = Vector3(1.5, 0.76, -0.5)
-	var r_mat := StandardMaterial3D.new()
-	r_mat.albedo_color = Color(0.24, 0.16, 0.10)
-	r_mat.roughness = 0.6
-	radio.material_override = r_mat
-	room.add_child(radio)
+	# 6. Vintage radio on side table
+	var radio_path := "res://assets/props/interior/radio.glb"
+	if ResourceLoader.exists(radio_path):
+		var r_scene: PackedScene = load(radio_path)
+		if r_scene:
+			var radio: Node3D = r_scene.instantiate()
+			radio.position = Vector3(1.55, 0.64, -0.65)
+			radio.rotation_degrees = Vector3(0, -35.0, 0)
+			room.add_child(radio)
 
-	# 5. Framed family photograph on the back wall
+	# 7. Vintage wall clock above side table
+	var clock_path := "res://assets/props/interior/clock.glb"
+	if ResourceLoader.exists(clock_path):
+		var clk_scene: PackedScene = load(clock_path)
+		if clk_scene:
+			var clock: Node3D = clk_scene.instantiate()
+			clock.position = Vector3(1.55, 2.2, -2.44)
+			clock.rotation_degrees = Vector3(0, 90.0, 0)
+			room.add_child(clock)
+
+	# 8. Framed family photograph on the back wall
 	var frame := MeshInstance3D.new()
 	var fr_mesh := BoxMesh.new()
-	fr_mesh.size = Vector3(0.75, 0.95, 0.04)
+	fr_mesh.size = Vector3(0.68, 0.84, 0.04)
 	frame.mesh = fr_mesh
-	frame.position = Vector3(-0.75, 1.85, -2.32)
+	frame.position = Vector3(-0.90, 1.85, -2.44)
 	var fr_mat := StandardMaterial3D.new()
-	if ResourceLoader.exists(PORTRAIT_TEX):
-		fr_mat.albedo_texture = load(PORTRAIT_TEX)
-	else:
-		fr_mat.albedo_color = Color(0.22, 0.18, 0.14)
-	fr_mat.roughness = 0.8
+	fr_mat.albedo_color = Color(0.18, 0.13, 0.09)
+	fr_mat.roughness = 0.65
 	frame.material_override = fr_mat
 	room.add_child(frame)
 
-	# Lighting:
-	# Primary Key Light: Warm amber tungsten lamp
+	var portrait := MeshInstance3D.new()
+	var p_mesh := QuadMesh.new()
+	p_mesh.size = Vector2(0.60, 0.76)
+	portrait.mesh = p_mesh
+	portrait.position = Vector3(-0.90, 1.85, -2.41)
+	var p_mat := StandardMaterial3D.new()
+	if ResourceLoader.exists(PORTRAIT_TEX):
+		p_mat.albedo_texture = load(PORTRAIT_TEX)
+	else:
+		p_mat.albedo_color = Color(0.22, 0.18, 0.14)
+	p_mat.roughness = 0.8
+	portrait.material_override = p_mat
+	room.add_child(portrait)
+
+	# 9. Atmospheric Lighting:
+	# Warm table lamp / amber key light
+	var lamp_point := OmniLight3D.new()
+	lamp_point.name = "TableLampLight"
+	lamp_point.position = Vector3(1.55, 1.15, -0.65)
+	lamp_point.light_color = Color(1.0, 0.75, 0.45)
+	lamp_point.light_energy = 2.4
+	lamp_point.omni_range = 6.0
+	lamp_point.shadow_enabled = false
+	room.add_child(lamp_point)
+
+	# Soft directional key angling across Uncle Nadeem
 	var key_sun := DirectionalLight3D.new()
 	key_sun.name = "KeyTungsten"
 	key_sun.rotation_degrees = Vector3(-25.0, -35.0, 0.0)
-	key_sun.light_energy = 1.6
+	key_sun.light_energy = 0.75
 	key_sun.light_color = Color(1.0, 0.82, 0.65)
 	key_sun.shadow_enabled = false
 	room.add_child(key_sun)
 
-	# Amber lamp point light on side table
-	var lamp_point := OmniLight3D.new()
-	lamp_point.name = "TableLampLight"
-	lamp_point.position = Vector3(1.5, 1.1, -0.5)
-	lamp_point.light_color = Color(1.0, 0.70, 0.38)
-	lamp_point.light_energy = 1.8
-	lamp_point.omni_range = 5.0
-	lamp_point.shadow_enabled = false
-	room.add_child(lamp_point)
-
-	# Subtle cool rim light from the left
-	var rim := OmniLight3D.new()
-	rim.name = "CoolRim"
-	rim.position = Vector3(-0.5, 1.8, -1.0)
-	rim.light_color = Color(0.35, 0.48, 0.75)
-	rim.light_energy = 0.9
-	rim.omni_range = 6.0
-	rim.shadow_enabled = false
-	room.add_child(rim)
+	# Nocturnal moonlight fill from left
+	var moon := OmniLight3D.new()
+	moon.name = "CoolRim"
+	moon.position = Vector3(-2.2, 2.0, 0.5)
+	moon.light_color = Color(0.28, 0.42, 0.70)
+	moon.light_energy = 1.2
+	moon.omni_range = 7.0
+	moon.shadow_enabled = false
+	room.add_child(moon)
 
 
 func _build_uncle() -> void:
@@ -398,12 +423,12 @@ func _build_uncle() -> void:
 		return
 
 	_uncle_root = scene.instantiate()
-	_uncle_root.name = "UncleRavi"
+	_uncle_root.name = "UncleNadeem"
 	_uncle_root.position = Vector3(0.55, 0.0, 0.1)
 	_uncle_root.rotation_degrees = Vector3(0.0, -92.0, 0.0)
 	_diorama.add_child(_uncle_root)
 
-	# Find Skeleton3D & cache bone indices and rest rotations
+	# Find Skeleton3D & cache bone indices and rest rotations for interactive looking
 	for s in _uncle_root.find_children("*", "Skeleton3D", true, false):
 		_skeleton = s
 		break
@@ -412,25 +437,15 @@ func _build_uncle() -> void:
 		_bone_head = _skeleton.find_bone("mixamorig_Head")
 		_bone_neck = _skeleton.find_bone("mixamorig_Neck")
 		_bone_spine2 = _skeleton.find_bone("mixamorig_Spine2")
-		_bone_l_shoulder = _skeleton.find_bone("mixamorig_LeftShoulder")
-		_bone_r_shoulder = _skeleton.find_bone("mixamorig_RightShoulder")
-		_bone_l_forearm = _skeleton.find_bone("mixamorig_LeftForeArm")
-		_bone_r_arm = _skeleton.find_bone("mixamorig_RightArm")
-
 		if _bone_head != -1: _rest_head = _skeleton.get_bone_rest(_bone_head).basis.get_rotation_quaternion()
 		if _bone_neck != -1: _rest_neck = _skeleton.get_bone_rest(_bone_neck).basis.get_rotation_quaternion()
 		if _bone_spine2 != -1: _rest_spine2 = _skeleton.get_bone_rest(_bone_spine2).basis.get_rotation_quaternion()
-		if _bone_l_shoulder != -1: _rest_l_shoulder = _skeleton.get_bone_rest(_bone_l_shoulder).basis.get_rotation_quaternion()
-		if _bone_r_shoulder != -1: _rest_r_shoulder = _skeleton.get_bone_rest(_bone_r_shoulder).basis.get_rotation_quaternion()
-		if _bone_l_forearm != -1: _rest_l_forearm = _skeleton.get_bone_rest(_bone_l_forearm).basis.get_rotation_quaternion()
-		if _bone_r_arm != -1: _rest_r_arm = _skeleton.get_bone_rest(_bone_r_arm).basis.get_rotation_quaternion()
 
-	# Find AnimationPlayer
+	# Stop AnimationPlayer so Uncle stands naturally in his clean rest pose
 	for a in _uncle_root.find_children("*", "AnimationPlayer", true, false):
 		_anim_player = a
 		break
 
-	# Stop any built-in animation mixer playback so our procedural skeletal controller has clean authority
 	if _anim_player != null:
 		_anim_player.stop()
 
@@ -528,7 +543,7 @@ func _build_ui() -> void:
 	btn_stack.add_child(new_game_btn)
 
 	# 2. Continue (Check for real save file)
-	var has_save: bool = SaveManager.has_save(0)
+	var has_save: bool = FileAccess.file_exists("user://saves/slot_0.json")
 	var cont_sub := "Continue from saved checkpoint" if has_save else "No saved game"
 	_continue_btn = _create_menu_button("continue", "Continue", cont_sub, has_save)
 	if has_save:
@@ -832,7 +847,7 @@ func _build_setup_panel() -> void:
 	v.add_child(header)
 
 	var subhead := Label.new()
-	subhead.text = "Select how Ravi responds tonight."
+	subhead.text = "Select how Uncle Nadeem responds tonight."
 	if _f_ui: subhead.add_theme_font_override("font", _f_ui)
 	subhead.add_theme_font_size_override("font_size", 13)
 	subhead.add_theme_color_override("font_color", Color(0.65, 0.60, 0.52))
@@ -844,7 +859,7 @@ func _build_setup_panel() -> void:
 
 	# Difficulty buttons
 	var diff_opts = [
-		["practice", "Practice — Ravi is away; explore freely."],
+		["practice", "Practice — Uncle Nadeem is away; explore freely."],
 		["normal", "Normal — Standard hearing & patrol patterns."],
 		["hard", "Hard — Heightened senses & faster footstep alert."],
 		["nightmare", "Nightmare — Relentless pursuit in heavy dark."]
@@ -884,7 +899,7 @@ func _on_difficulty_selected(id: String) -> void:
 	_difficulty = id
 	_play_sfx(SFX_FOCUS, -14.0)
 	var diff_opts = {
-		"practice": "Practice — Ravi is away; explore freely.",
+		"practice": "Practice — Uncle Nadeem is away; explore freely.",
 		"normal": "Normal — Standard hearing & patrol patterns.",
 		"hard": "Hard — Heightened senses & faster footstep alert.",
 		"nightmare": "Nightmare — Relentless pursuit in heavy dark."
@@ -911,7 +926,7 @@ func _confirm_new_game() -> void:
 	_transitioning = true
 	_close_setup()
 
-	# Ravi gestures toward hallway door using native reaching animation
+	# Uncle Nadeem gestures toward hallway door using native reaching animation
 	if _anim_player and _anim_player.has_animation("gesture_hall"):
 		_anim_player.play("gesture_hall", 0.3)
 	else:
@@ -1011,16 +1026,16 @@ func _process(delta: float) -> void:
 	_curr_head_rot = _curr_head_rot.slerp(_target_head_rot, blend_speed * delta)
 	_curr_neck_rot = _curr_neck_rot.slerp(_target_neck_rot, blend_speed * delta)
 	_curr_spine2_rot = _curr_spine2_rot.slerp(_target_spine2_rot, blend_speed * delta)
-	_curr_l_forearm_rot = _curr_l_forearm_rot.slerp(_target_l_forearm_rot, blend_speed * delta)
-	_curr_r_arm_rot = _curr_r_arm_rot.slerp(_target_r_arm_rot, blend_speed * delta)
 
-	# Procedural natural breathing cycle (freezes completely when Quit is hovered)
+	# Freeze animation when Quit is hovered (creepy dead-still stare)
 	var is_frozen := (_current_focused_action == "quit")
-	var breath_phase := sin(_time * 1.8) if not is_frozen else 0.0
-	var breath_spine := Quaternion(Vector3.RIGHT, deg_to_rad(breath_phase * 1.4))
-	var breath_neck := Quaternion(Vector3.RIGHT, deg_to_rad(-breath_phase * 0.7))
-	var breath_l_sh := Quaternion(Vector3.FORWARD, deg_to_rad(breath_phase * 0.9))
-	var breath_r_sh := Quaternion(Vector3.FORWARD, deg_to_rad(-breath_phase * 0.9))
+	if _anim_player != null and is_instance_valid(_anim_player):
+		if is_frozen:
+			if _anim_player.speed_scale != 0.0:
+				_anim_player.speed_scale = 0.0
+		else:
+			if _anim_player.speed_scale != 1.0:
+				_anim_player.speed_scale = 1.0
 
 	# Subtle ambient hallway glance when in idle for a few seconds
 	var glance_head := Quaternion.IDENTITY
@@ -1030,22 +1045,18 @@ func _process(delta: float) -> void:
 			var g_factor := (glance_cycle - 0.8) / 0.2
 			glance_head = Quaternion(Vector3.UP, deg_to_rad(-14.0 * g_factor))
 
-	# Apply procedural offsets on Skeleton3D relative to cached rest pose
+	# Natural subtle breathing cycle on chest
+	var breath_phase := sin(_time * 1.8) if not is_frozen else 0.0
+	var breath_spine := Quaternion(Vector3.FORWARD, deg_to_rad(breath_phase * 0.8))
+
+	# Apply procedural interactive look offsets on Skeleton3D (head & neck react to buttons, subtle chest breath)
 	if _skeleton != null and is_instance_valid(_skeleton):
 		if _bone_head != -1:
 			_skeleton.set_bone_pose_rotation(_bone_head, _rest_head * glance_head * _curr_head_rot)
 		if _bone_neck != -1:
-			_skeleton.set_bone_pose_rotation(_bone_neck, _rest_neck * breath_neck * _curr_neck_rot)
+			_skeleton.set_bone_pose_rotation(_bone_neck, _rest_neck * _curr_neck_rot)
 		if _bone_spine2 != -1:
 			_skeleton.set_bone_pose_rotation(_bone_spine2, _rest_spine2 * breath_spine * _curr_spine2_rot)
-		if _bone_l_shoulder != -1:
-			_skeleton.set_bone_pose_rotation(_bone_l_shoulder, _rest_l_shoulder * breath_l_sh)
-		if _bone_r_shoulder != -1:
-			_skeleton.set_bone_pose_rotation(_bone_r_shoulder, _rest_r_shoulder * breath_r_sh)
-		if _bone_l_forearm != -1:
-			_skeleton.set_bone_pose_rotation(_bone_l_forearm, _rest_l_forearm * _curr_l_forearm_rot)
-		if _bone_r_arm != -1:
-			_skeleton.set_bone_pose_rotation(_bone_r_arm, _rest_r_arm * _curr_r_arm_rot)
 
 
 func _auto_capture_and_quit(filename: String) -> void:

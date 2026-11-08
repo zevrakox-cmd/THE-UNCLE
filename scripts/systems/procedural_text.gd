@@ -386,7 +386,7 @@ const TAPE_TITLES: Array[String] = [
 ]
 
 const TAPE_DIALOGUE: Array[String] = [
-	"This is Ravi. The date is on the box. I'm talking because the radio is off and the house is too quiet.",
+	"This is Nadeem. The date is on the box. I'm talking because the radio is off and the house is too quiet.",
 	"I'm going to say this once and then I'm going to put the tape in the drawer with the others.",
 	"Aarav, if you ever play this back, I want you to know the kitchen table is where I sat when your grandmother told me about you.",
 	"There is a brown envelope on the second shelf. I'm not going to open it on tape. That would be the wrong kind of honest.",

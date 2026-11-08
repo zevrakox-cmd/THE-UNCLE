@@ -25,7 +25,7 @@ const HINT_SWITCHES := "the switches are a code. five clicks, fast as a heartbea
 const HINT_MUSICBOX := "Three numbers. He remembered them. So can you. 2 — 1 — 7."
 const HINT_PIANO    := "the keys are a chord. C, then E, then G. in that order. always."
 const HINT_CLOCKS   := "the clocks all stopped at the same minute. 2:13. he died at 2:13."
-const HINT_PHOTOS   := "oldest first. Ravi was a baby. then a boy. then a father."
+const HINT_PHOTOS   := "oldest first. Nadeem was a baby. then a boy. then a father."
 
 const REWARD_SWITCHES := "extra_switches"
 const REWARD_MUSICBOX := "extra_musicbox"

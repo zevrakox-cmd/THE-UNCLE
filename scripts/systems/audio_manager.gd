@@ -750,7 +750,8 @@ func _ready() -> void:
 	for i in 3:
 		var p := AudioStreamPlayer3D.new()
 		p.bus = "SFX"
-		p.max_distance = 8.0
+		p.max_distance = 24.0
+		p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
 		add_child(p)
 		_footstep_pool.append(p)
 
@@ -758,7 +759,8 @@ func _ready() -> void:
 	for i in 2:
 		var c := AudioStreamPlayer3D.new()
 		c.bus = "SFX"
-		c.max_distance = 12.0
+		c.max_distance = 32.0
+		c.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
 		add_child(c)
 		_creak_pool.append(c)
 
@@ -1688,7 +1690,8 @@ func start_humming(pos: Vector3 = Vector3.ZERO, stream: AudioStream = null) -> v
 
 func stop_humming() -> void:
 	_humming_active = false
-	_humming.stop()
+	if _humming != null and is_instance_valid(_humming):
+		_humming.stop()
 
 func play_creak(position: Vector3, pitch_jitter: float = 1.0) -> void:
 	var stream: AudioStream = null

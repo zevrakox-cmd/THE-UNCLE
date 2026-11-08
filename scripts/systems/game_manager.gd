@@ -867,7 +867,10 @@ func _on_pause_btn_hover(b: Button, hovering: bool) -> void:
 func _quit_to_title() -> void:
 	_is_paused = false
 	get_tree().paused = false
-	_pause_panel.visible = false
+	if _pause_panel != null and is_instance_valid(_pause_panel):
+		_pause_panel.visible = false
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	reset_run()
 	get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
 
 # ----------------------------------------------------------------------------
@@ -2957,6 +2960,7 @@ func _make_label(size: int, preset: int) -> Label:
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.set_anchors_preset(preset as Control.LayoutPreset)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0))
 	l.add_theme_constant_override("shadow_offset_y", 2)

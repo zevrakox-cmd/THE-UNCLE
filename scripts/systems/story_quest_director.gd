@@ -151,7 +151,7 @@ func _ready() -> void:
 	_setup_audio()
 	_build_narrative_hud()
 	_setup_scene_lighting()
-	_spawn_uncle_ravi()
+	_spawn_uncle_nadeem()
 	_dress_dining_table()
 	_build_interactive_triggers()
 	_build_milestones_2_to_4_interactables()
@@ -218,6 +218,9 @@ func _play_voice_line(file_path: String, speaker: String, text: String, duration
 		_audio_dialogue.stream = stream
 		_audio_dialogue.volume_db = 4.0
 		_audio_dialogue.play()
+		var audio_mgr := get_node_or_null("/root/Audio")
+		if audio_mgr != null and audio_mgr.has_method("_begin_voice_duck"):
+			audio_mgr._begin_voice_duck(duration)
 	show_subtitle(speaker, text, duration)
 	print("[STORY] %s: '%s' (VOICE: %s)" % [speaker, text, file_path.get_file()])
 
@@ -676,7 +679,7 @@ func _on_open_door_for_police() -> void:
 			_play_voice_line("res://assets/audio/voice/police_farhan_ask.wav", "Sub-Inspector Farhan Ali", "We are checking every house along Briar Lane. Have you seen anyone lurking outside or heard anything unusual tonight?", 6.2)
 
 			get_tree().create_timer(6.6).timeout.connect(func() -> void:
-				_play_voice_line("res://assets/audio/voice/aarav_police_reply.wav", "Aarav", "No, officer. I just arrived from out of town to visit my uncle, Ravi.", 4.2)
+				_play_voice_line("res://assets/audio/voice/aarav_police_reply.wav", "Aarav", "No, officer. I just arrived from out of town to visit my uncle, Nadeem.", 4.2)
 
 				get_tree().create_timer(4.6).timeout.connect(func() -> void:
 					_play_voice_line("res://assets/audio/voice/police_farhan_warn.wav", "Sub-Inspector Farhan Ali", "Keep your doors deadbolted and don't open for strangers. If you notice anything out of place, call the precinct immediately.", 6.8)
@@ -1247,17 +1250,17 @@ func _toggle_objective_display() -> void:
 # =============================================================================
 # SPAWN & VISUAL SETUP
 # =============================================================================
-func _spawn_uncle_ravi() -> void:
+func _spawn_uncle_nadeem() -> void:
 	if uncle_actor == null and get_parent():
 		uncle_actor = get_parent().get_node_or_null("UncleNadeemActor")
 	if uncle_actor == null:
-		uncle_actor = get_parent().get_node_or_null("UncleRaviActor")
+		uncle_actor = get_parent().get_node_or_null("UncleNadeemActor")
 
 	if uncle_actor == null:
 		var idle_scene: PackedScene = load("res://assets/animations/guest_idle.glb")
 		if idle_scene:
 			uncle_actor = idle_scene.instantiate()
-			uncle_actor.name = "UncleRaviActor"
+			uncle_actor.name = "UncleNadeemActor"
 			add_child(uncle_actor)
 
 	if uncle_actor:
@@ -1306,9 +1309,9 @@ func _dress_dining_table() -> void:
 	table_dressing.name = "TableDressing"
 	add_child(table_dressing)
 
-	var plate_ravi := _create_plate_mesh()
-	plate_ravi.position = Vector3(6.95, 1.14, -6.89)
-	table_dressing.add_child(plate_ravi)
+	var plate_nadeem := _create_plate_mesh()
+	plate_nadeem.position = Vector3(6.95, 1.14, -6.89)
+	table_dressing.add_child(plate_nadeem)
 
 	var plate_aarav := _create_plate_mesh()
 	plate_aarav.position = Vector3(8.25, 1.14, -6.89)

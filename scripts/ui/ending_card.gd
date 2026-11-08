@@ -383,7 +383,7 @@ func _build_credits_text() -> String:
 	# ending shows a distinct (but stable) cast. Names are pulled from
 	# a small pool to keep things readable.
 	var cast_pool := [
-		"Ravi (the nephew)", "The Uncle", "Mother", "Auntie Vasanthi",
+		"Aarav (the nephew)", "The Uncle", "Mother", "Auntie Vasanthi",
 		"Inspector Daniel", "The Postman", "The Realtor", "The Cat",
 		"Young Ravi", "The Neighbor", "Dr. Patel", "The Stranger"
 	]

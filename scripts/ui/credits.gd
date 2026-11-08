@@ -21,7 +21,7 @@ const CREDITS_LINES := [
 	"",
 	"",
 	"[ SUSPECT RECORD ]",
-	"Subject Name: Ravi ('The Uncle')",
+	"Subject Name: Uncle Nadeem ('The Uncle')",
 	"Classification: Highly Unpredictable / Silent Stalker",
 	"Status: UNRESOLVED — STILL AT LARGE",
 	"",

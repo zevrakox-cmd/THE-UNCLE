@@ -3,6 +3,7 @@
 [resource]
 resource_name = "glass_window"
 transparency = 1
-albedo_color = Color(0.78, 0.82, 0.88, 0.55)
-roughness = 0.05
+cull_mode = 0
+albedo_color = Color(0.70, 0.78, 0.86, 0.35)
+roughness = 0.08
 metallic = 0.1
