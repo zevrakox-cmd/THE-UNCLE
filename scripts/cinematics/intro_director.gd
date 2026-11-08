@@ -361,21 +361,19 @@ func _build_ui() -> void:
 	_subtitle_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
 	_subtitle_label.add_theme_constant_override("shadow_offset_x", 1)
 	_subtitle_label.add_theme_constant_override("shadow_offset_y", 1)
+	_subtitle_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_subtitle_label.add_theme_constant_override("outline_size", 3)
 	_canvas.add_child(_subtitle_label)
 
 	_voicemail_panel = PanelContainer.new()
 	_voicemail_panel.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	_voicemail_panel.offset_top = 25.0
-	_voicemail_panel.offset_bottom = 65.0
+	_voicemail_panel.offset_top = 22.0
+	_voicemail_panel.offset_bottom = 58.0
 	_voicemail_panel.offset_left = 120.0
 	_voicemail_panel.offset_right = -120.0
 	_voicemail_panel.visible = false
 
-	var vm_style := StyleBoxFlat.new()
-	vm_style.bg_color = Color(0.04, 0.05, 0.08, 0.88)
-	vm_style.border_color = Color(0.75, 0.60, 0.25, 0.9)
-	vm_style.set_border_width_all(1)
-	vm_style.set_corner_radius_all(4)
+	var vm_style := StyleBoxEmpty.new()
 	_voicemail_panel.add_theme_stylebox_override("panel", vm_style)
 
 	_voicemail_label = Label.new()
@@ -383,7 +381,12 @@ func _build_ui() -> void:
 	_voicemail_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_voicemail_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_voicemail_label.add_theme_font_size_override("font_size", 13)
-	_voicemail_label.add_theme_color_override("font_color", Color(0.90, 0.80, 0.45))
+	_voicemail_label.add_theme_color_override("font_color", Color(0.95, 0.82, 0.40))
+	_voicemail_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
+	_voicemail_label.add_theme_constant_override("shadow_offset_x", 1)
+	_voicemail_label.add_theme_constant_override("shadow_offset_y", 1)
+	_voicemail_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_voicemail_label.add_theme_constant_override("outline_size", 2)
 	_voicemail_panel.add_child(_voicemail_label)
 	_canvas.add_child(_voicemail_panel)
 

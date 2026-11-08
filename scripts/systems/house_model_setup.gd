@@ -11,6 +11,17 @@ func _ready() -> void:
 	visible = true
 	_disable_imported_colliders()
 	_fix_tv_green_screens()
+	_reposition_table_obstructions()
+
+func _reposition_table_obstructions() -> void:
+	for child in get_children():
+		if "flower" in child.name.to_lower() and "table" in child.name.to_lower():
+			child.position.z = -7.75
+			child.scale = child.scale * 0.25
+			print("[HouseModelSetup] Repositioned: ", child.name, " to Z=-7.75 scale=", child.scale)
+
+
+
 
 func _disable_imported_colliders() -> void:
 	for child in get_children():
