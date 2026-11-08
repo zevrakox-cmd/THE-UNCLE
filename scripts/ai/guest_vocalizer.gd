@@ -1,0 +1,382 @@
+extends Node
+
+## GuestVocalizer — non-speech sounds the Guest makes while patrolling.
+##
+## Everything here is procedural (we generate WAVs into res://assets/audio/ if
+## they're not on disk). No TTS. The 3 spoken lines are owned by guest_ai.gd
+## and the dialogue system — this file is strictly for non-verbal audio.
+##
+## Sound list:
+##   - Breathing: filtered noise burst 0.2s, when player is within 6m
+##   - Footstep thump: 80Hz sine with quick decay, every 1-2s while moving
+##   - Weeping: 220Hz sine w/ vibrato, 1s, when dormant and player within 4m
+##   - Door test: 3 short metallic clicks, when Guest tries a closed door
+##   - Recognition: 180Hz sine, 0.4s gentle attack, after 30s+ LOS gap
+##   - Ambient vocalizations: 25 procedural hum variations played at random
+##     while Guest is within 10m and not in CHASE / DORMANT (cooldown 5-10s)
+##
+## All sounds are queued via Audio.play_sfx or Audio.play_stinger with a
+## pre-built AudioStream — they respect the AudioManager's volume.
+
+class_name GuestVocalizer
+
+# --- Asset paths (procedural, generated on first use) ---------------------------
+
+const BREATH_PATH := "res://assets/audio/guest_breath.tres"
+const THUMP_PATH := "res://assets/audio/guest_thump.tres"
+const WEEP_PATH  := "res://assets/audio/guest_weep.tres"
+const DOOR_JIGGLE_PATH := "res://assets/audio/guest_door_jiggle.tres"
+const RECOGNIZE_PATH := "res://assets/audio/guest_recognize.tres"
+
+# --- Tuning --------------------------------------------------------------------
+
+@export var breath_distance: float = 6.0
+@export var weep_distance: float = 4.0
+@export var breath_min_interval: float = 3.0
+@export var breath_max_interval: float = 7.0
+@export var thump_min_interval: float = 1.0
+@export var thump_max_interval: float = 2.0
+@export var weep_min_interval: float = 8.0
+@export var weep_max_interval: float = 16.0
+@export var recognize_los_gap: float = 30.0
+
+# Ambient vocalization tuning. The Guest picks one of 25 hum variants at
+# random when nearby and not chasing / dormant.
+@export var vocal_distance: float = 10.0
+@export var vocal_min_interval: float = 5.0
+@export var vocal_max_interval: float = 10.0
+@export var vocal_min_volume_db: float = -22.0
+@export var vocal_max_volume_db: float = -8.0
+
+# --- Internal state ------------------------------------------------------------
+
+var _body: Node3D = null
+var _breath_timer: float = 0.0
+var _breath_next: float = 5.0
+var _thump_timer: float = 0.0
+var _thump_next: float = 1.5
+var _weep_timer: float = 0.0
+var _weep_next: float = 12.0
+var _last_recognize_time: float = -10000.0
+
+# Ambient vocalization timer — fire one of 25 hum variants at random.
+var _vocal_timer: float = 0.0
+var _vocal_next: float = 7.0
+
+# The 25 procedural vocalization ids. Must match the constants in
+# audio_manager.gd (VOCAL_IDS).
+const VOCAL_IDS: Array[String] = [
+	"long_low_hum",
+	"stutter_hum",
+	"whispered_shh",
+	"breathing",
+	"tapping",
+	"hum_walk",
+	"sigh",
+	"hello_repeat",
+	"counting",
+	"different_song",
+	# 5 whisper dialogue variants — emotional utterances the Guest can fire
+	# when the right narrative moment comes up (apology / longing / anger /
+	# fear / joy).
+	"whisper_sorry",
+	"whisper_miss",
+	"whisper_angry",
+	"whisper_fear",
+	"whisper_joy",
+	# 10 additional Guest expressions (hum / sing / weep / mutter / growl /
+	# gasp / cough / sigh_long / laugh / tap). Short, distinct utterances
+	# the Guest can fire when nearby and not in CHASE / DORMANT.
+	"hum",
+	"sing",
+	"weep",
+	"mutter",
+	"growl",
+	"gasp",
+	"cough",
+	"sigh_long",
+	"laugh",
+	"tap",
+]
+
+# Cached streams (lazy-loaded after generation)
+var _breath_stream: AudioStream = null
+var _thump_stream: AudioStream = null
+var _weep_stream: AudioStream = null
+var _door_jiggle_stream: AudioStream = null
+var _recognize_stream: AudioStream = null
+
+# Variant-pinned vocalization id. When non-empty, _play_ambient_vocalization
+# uses this id instead of rolling a random one. Set by guest_ai.gd when the
+# WATCHER / HIDER / CRAWLER variant is assigned.
+var _pinned_vocal_id: String = ""
+
+func _init(body: Node3D) -> void:
+	_body = body
+
+func _ready() -> void:
+	# Generate + load the procedural streams. Doing this in _ready (vs
+	# _init) keeps the file IO off the constructor path.
+	_ensure_generated()
+	_breath_stream = load(BREATH_PATH) if ResourceLoader.exists(BREATH_PATH) else null
+	_thump_stream = load(THUMP_PATH) if ResourceLoader.exists(THUMP_PATH) else null
+	_weep_stream = load(WEEP_PATH) if ResourceLoader.exists(WEEP_PATH) else null
+	_door_jiggle_stream = load(DOOR_JIGGLE_PATH) if ResourceLoader.exists(DOOR_JIGGLE_PATH) else null
+	_recognize_stream = load(RECOGNIZE_PATH) if ResourceLoader.exists(RECOGNIZE_PATH) else null
+
+## Per-frame tick — called by guest_ai._physics_process.
+## Cheap: one timer decrement per sound + one distance check.
+func tick(delta: float, is_moving: bool, state_name: String) -> void:
+	var player := Game.player
+	if player == null:
+		return
+	var dist: float = _body.global_position.distance_to(player.global_position)
+
+	# --- Breathing: only when within 6m and not during a long chase jump-scare
+	_breath_timer += delta
+	if _breath_timer >= _breath_next and dist <= breath_distance \
+			and state_name != "CHASE" and state_name != "ENCOUNTER":
+		_breath_timer = 0.0
+		_breath_next = randf_range(breath_min_interval, breath_max_interval)
+		_play_breath(dist)
+
+	# --- Thump: every 1-2s while actually moving
+	if is_moving:
+		_thump_timer += delta
+		if _thump_timer >= _thump_next:
+			_thump_timer = 0.0
+			_thump_next = randf_range(thump_min_interval, thump_max_interval)
+			_play_thump(state_name == "CHASE")
+	else:
+		# Reset the timer when not moving so we don't all-fire on resume.
+		_thump_timer = 0.0
+		_thump_next = randf_range(thump_min_interval, thump_max_interval)
+
+	# --- Weeping: only when DORMANT and player within 4m
+	_weep_timer += delta
+	if state_name == "DORMANT" and dist <= weep_distance and _weep_timer >= _weep_next:
+		_weep_timer = 0.0
+		_weep_next = randf_range(weep_min_interval, weep_max_interval)
+		_play_weep(dist)
+
+	# --- Ambient vocalization: 5-10s cooldown, only when player within 10m,
+	# not CHASE, not DORMANT. Picks one of 25 procedural hum variants.
+	_vocal_timer += delta
+	if _vocal_timer >= _vocal_next and dist <= vocal_distance \
+			and state_name != "CHASE" and state_name != "DORMANT" \
+			and state_name != "ENCOUNTER":
+		# ENCOUNTER is deliberately silent: the standoff scene owns its beat
+		# (one opening vocal from _start_encounter, then discipline — the
+		# hums going quiet is itself part of the scene's dread).
+		_vocal_timer = 0.0
+		_vocal_next = randf_range(vocal_min_interval, vocal_max_interval)
+		_play_ambient_vocalization(dist)
+
+# --- Public triggers (called from guest_ai at meaningful moments) ---------------
+
+## The Guest just lost LOS on the player; plays a recognition "oh" if more than
+## 30s have passed since the previous sight.
+func try_recognize() -> void:
+	var now: float = float(Time.get_ticks_msec()) / 1000.0
+	if (now - _last_recognize_time) < recognize_los_gap:
+		return
+	_last_recognize_time = now
+	if _recognize_stream:
+		# Use play_stinger so it bypasses the regular SFX voice and gets the
+		# slight bump — feels more "noticed".
+		Audio.play_stinger(_recognize_stream, -2.0)
+
+## Guest is trying a closed door. Fires 3 metallic clicks.
+func play_door_jiggle(door_position: Vector3) -> void:
+	if _door_jiggle_stream == null:
+		return
+	# Use play_sfx (positional via a one-off 3D source would be nicer, but
+	# play_sfx is owned by AudioManager and respects Master volume).
+	Audio.play_sfx(_door_jiggle_stream, -6.0)
+	# Cheap positional fallback: a creak from the same location.
+	Audio.play_creak(door_position)
+
+## Public reset for new run.
+func reset_run() -> void:
+	_breath_timer = 0.0
+	_thump_timer = 0.0
+	_weep_timer = 0.0
+	_vocal_timer = 0.0
+	_vocal_next = randf_range(vocal_min_interval, vocal_max_interval)
+	_last_recognize_time = -10000.0
+
+## Pin a specific ambient vocalization id (used by Guest variant assignment).
+## Empty string clears the pin and falls back to random selection.
+func set_vocal_id(id: String) -> void:
+	_pinned_vocal_id = id
+
+## Read the currently pinned vocalization id (for save / debug).
+func get_vocal_id() -> String:
+	return _pinned_vocal_id
+
+# --- Internal playback --------------------------------------------------------
+
+func _play_breath(dist: float) -> void:
+	if _breath_stream == null:
+		return
+	# Volume scales with distance: loud at 1m, almost inaudible at 6m.
+	var k: float = clampf(1.0 - (dist / breath_distance), 0.0, 1.0)
+	var vol: float = lerpf(-24.0, -8.0, k)
+	Audio.play_sfx(_breath_stream, vol)
+
+func _play_thump(louder: bool) -> void:
+	if _thump_stream == null:
+		return
+	var vol: float = -6.0 if louder else -12.0
+	Audio.play_footstep(_body.global_position, _thump_stream, vol)
+
+func _play_weep(dist: float) -> void:
+	if _weep_stream == null:
+		return
+	var k: float = clampf(1.0 - (dist / weep_distance), 0.0, 1.0)
+	# Very quiet — should sit just under the ambient drone.
+	var vol: float = lerpf(-26.0, -18.0, k)
+	Audio.play_sfx(_weep_stream, vol)
+
+## Pick one of the 25 procedural hum variants at random and play it at the
+## Guest's current position. Volume scales with distance.
+func _play_ambient_vocalization(dist: float) -> void:
+	if VOCAL_IDS.is_empty():
+		return
+	# Variant-pinned id wins (set by Guest variant assignment).
+	var id: String = _pinned_vocal_id if _pinned_vocal_id != "" else VOCAL_IDS[randi() % VOCAL_IDS.size()]
+	var k: float = clampf(1.0 - (dist / vocal_distance), 0.0, 1.0)
+	var vol: float = lerpf(vocal_min_volume_db, vocal_max_volume_db, k)
+	Audio.play_guest_vocalization(id, _body.global_position, vol)
+
+# ------------------------------------------------------------------------------
+# Procedural WAV generation (one-time, on disk in res://assets/audio/)
+# ------------------------------------------------------------------------------
+
+func _ensure_generated() -> void:
+	_ensure_wav(BREATH_PATH, _gen_breath)
+	_ensure_wav(THUMP_PATH, _gen_thump)
+	_ensure_wav(WEEP_PATH, _gen_weep)
+	_ensure_wav(DOOR_JIGGLE_PATH, _gen_door_jiggle)
+	_ensure_wav(RECOGNIZE_PATH, _gen_recognize)
+
+func _ensure_wav(path: String, gen: Callable) -> void:
+	if not ResourceLoader.exists(path):
+		var dir_path := path.get_base_dir()
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_path))
+		gen.call(path)
+
+func _save_wav(path: String, sr: int, data: PackedByteArray) -> void:
+	var a := AudioStreamWAV.new()
+	a.format = AudioStreamWAV.FORMAT_16_BITS
+	a.mix_rate = sr
+	a.data = data
+	ResourceSaver.save(a, path)
+
+## Filtered noise burst 0.2s — breathing
+func _gen_breath(path: String) -> void:
+	var sr := 22050
+	var dur := 0.2
+	var n := int(sr * dur)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	var prev_lp: float = 0.0
+	for i in range(n):
+		var t := float(i) / sr
+		# Attack 20ms, decay 180ms
+		var env: float = (t / 0.02) if t < 0.02 else exp(-(t - 0.02) * 8.0)
+		var wn: float = randf() * 2.0 - 1.0
+		# 1-pole LP to take the edge off (breath, not hiss)
+		prev_lp = prev_lp + 0.08 * (wn - prev_lp)
+		var s: float = prev_lp * 0.45 * env
+		# Tiny low-frequency breath rumble
+		s += sin(t * 130.0 * TAU) * 0.08 * env
+		var v: int = int(clampf(s, -1.0, 1.0) * 32767.0)
+		data[i * 2] = v & 0xFF
+		data[i * 2 + 1] = (v >> 8) & 0xFF
+	_save_wav(path, sr, data)
+
+## Low sine 80Hz with quick decay — footstep thump
+func _gen_thump(path: String) -> void:
+	var sr := 22050
+	var dur := 0.18
+	var n := int(sr * dur)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	for i in range(n):
+		var t := float(i) / sr
+		var env: float = exp(-t * 22.0)
+		var s: float = sin(t * 80.0 * TAU) * 0.7 * env
+		# Touch of noise for "weight"
+		s += (randf() * 2.0 - 1.0) * 0.15 * env
+		var v: int = int(clampf(s, -1.0, 1.0) * 32767.0)
+		data[i * 2] = v & 0xFF
+		data[i * 2 + 1] = (v >> 8) & 0xFF
+	_save_wav(path, sr, data)
+
+## 220Hz sine + vibrato, 1s — muffled weeping
+func _gen_weep(path: String) -> void:
+	var sr := 22050
+	var dur := 1.0
+	var n := int(sr * dur)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	for i in range(n):
+		var t := float(i) / sr
+		# Three little "breaths" inside the weep to feel human
+		var breath_lfo: float = 0.5 + 0.5 * sin(t * 2.5 * TAU)
+		var env: float = exp(-t * 1.4) * (0.4 + 0.6 * breath_lfo)
+		var vibrato: float = sin(t * 5.5 * TAU) * 8.0
+		var freq: float = 220.0 + vibrato
+		var phase: float = t * freq * TAU
+		var s: float = sin(phase) * 0.4 * env
+		# Octave-down sob
+		s += sin(phase * 0.5) * 0.12 * env
+		var v: int = int(clampf(s, -1.0, 1.0) * 32767.0)
+		data[i * 2] = v & 0xFF
+		data[i * 2 + 1] = (v >> 8) & 0xFF
+	_save_wav(path, sr, data)
+
+## Three short metallic clicks 0.05s apart — doorknob jiggle
+func _gen_door_jiggle(path: String) -> void:
+	var sr := 22050
+	var dur := 0.5
+	var n := int(sr * dur)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	# Click offsets: 0.05, 0.13, 0.21
+	var click_offsets: Array = [0.05, 0.13, 0.21]
+	for i in range(n):
+		var t := float(i) / sr
+		var s: float = 0.0
+		for off in click_offsets:
+			var dt: float = t - off
+			if dt >= 0.0 and dt < 0.04:
+				# Sharp metallic click — 2.4kHz sine with very fast decay
+				var cenv: float = exp(-dt * 80.0)
+				s += sin(dt * 2400.0 * TAU) * 0.5 * cenv
+				s += (randf() * 2.0 - 1.0) * 0.15 * cenv
+		var v: int = int(clampf(s, -1.0, 1.0) * 32767.0)
+		data[i * 2] = v & 0xFF
+		data[i * 2 + 1] = (v >> 8) & 0xFF
+	_save_wav(path, sr, data)
+
+## 180Hz sine, 0.4s gentle attack — recognition "oh"
+func _gen_recognize(path: String) -> void:
+	var sr := 22050
+	var dur := 0.4
+	var n := int(sr * dur)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	for i in range(n):
+		var t := float(i) / sr
+		# Slow attack ~80ms, gentle decay
+		var attack: float = clampf(t / 0.08, 0.0, 1.0)
+		var env: float = attack * exp(-t * 3.0)
+		var s: float = sin(t * 180.0 * TAU) * 0.5 * env
+		# A breath of vibrato so it feels like a real "oh"
+		s += sin(t * 360.0 * TAU) * 0.12 * env
+		var v: int = int(clampf(s, -1.0, 1.0) * 32767.0)
+		data[i * 2] = v & 0xFF
+		data[i * 2 + 1] = (v >> 8) & 0xFF
+	_save_wav(path, sr, data)

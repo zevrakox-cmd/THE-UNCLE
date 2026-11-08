@@ -1,0 +1,786 @@
+extends Node
+
+## Accessibility (autoload: "A11y")
+## Persistent settings singleton. Loads/saves to user://settings.cfg.
+## Reads input event data using InputMap.action_get_events and emits changes.
+## All UI / gameplay systems should READ from this singleton.
+
+const SAVE_PATH := "user://settings.cfg"
+
+signal settings_changed
+
+# Pending auto-save (a single timer that batches rapid changes like slider drag).
+var _save_pending: SceneTreeTimer = null
+const SAVE_DEBOUNCE_SEC := 0.35
+
+# Public flag so game_manager / settings_menu can wait on it.
+var settings_loaded: bool = false
+
+# --- Graphics --------------------------------------------------------------
+var psx_effects_enabled: bool = false
+var scanline_intensity: float = 0.18
+var vignette_enabled: bool = true
+var brightness: float = 1.0
+
+# --- Audio -----------------------------------------------------------------
+var master_volume_db: float = 0.0   # -30..+6
+var sfx_volume_db: float = 0.0
+var ambient_volume_db: float = 0.0
+var humming_volume_db: float = 0.0
+var music_volume_db: float = 0.0     # -30..+6 (separate from SFX)
+var voice_volume_db: float = 0.0     # -30..+6 (separate from ambient)
+
+# --- Gameplay --------------------------------------------------------------
+var invert_y_axis: bool = false
+var sprint_toggle: bool = false
+var crouch_toggle: bool = false
+enum PromptSize { SMALL, MEDIUM, LARGE }
+var prompt_size: PromptSize = PromptSize.MEDIUM
+## Horror intensity: 0.0 = rare scares, 1.0 = frequent scares. Scales the
+## chance / cooldown used by Game.jumpscare / random scare systems.
+var horror_intensity: float = 0.5
+
+# --- Accessibility ---------------------------------------------------------
+
+# --- Accessibility ---------------------------------------------------------
+var reduce_motion: bool = false
+var high_contrast_prompts: bool = false
+enum ColorBlind { NONE, CYAN, DEUTERANOPIA, PROTANOPIA, TRITANOPIA }
+var color_blind_mode: ColorBlind = ColorBlind.NONE
+var haptic_enabled: bool = true
+var haptic_footsteps: bool = false
+var haptic_strength: float = 1.0
+var voice_acting_enabled: bool = false
+var locale: String = "en"
+
+# Photosensitive-epilepsy safety: cap flashes at 0.3 alpha so rapid screen
+# flashes don't trigger seizures. ON by default for medical safety.
+var reduce_flashing: bool = false
+## Substitute scary stinger audio with a silent visual flash — for deaf/HOH
+## players who don't need the audio scare. When OFF (default), both audio +
+## visual play normally.
+var stinger_flash: bool = false
+## Reduced-color mode: skip the per-Act color grading in the PSX shader.
+## Colorblind players can still experience the dread atmosphere without the
+## palette shifts which can be disorienting.
+var reduced_color: bool = false
+## Large mobile buttons: 1.5x scale on touch controls for low-vision players
+## or players with motor difficulties on touchscreens.
+var large_buttons: bool = false
+## Cognitive aid: arrow at top of screen pointing to the nearest uncollected
+## item (tape / pickup / fuse).
+var show_direction_to_objective: bool = false
+## Reduce jump scare intensity: 50% volume on stinger, no flash.
+var reduce_jump_scares: bool = false
+## Hold-vs-toggle for jump action.
+var jump_toggle: bool = false
+## Hold-vs-toggle for flashlight action.
+var flashlight_toggle: bool = true
+## Subtitle size for in-game text prompts. Distinct from prompt_size which
+## controls interaction-prompt buttons only.
+enum SubtitleSize { SMALL, MEDIUM, LARGE }
+var subtitle_size: SubtitleSize = SubtitleSize.MEDIUM
+## Screen shake: ON by default. Disabling removes all shake on jumpscares,
+## impacts, and stinger moments — for photosensitive / vestibular-sensitive
+## players.
+var screen_shake_enabled: bool = true
+## One-handed mode: disables camera strafe (A/D). The player still turns with
+## the mouse + uses W/S to walk forward/backward. For players who can only
+## use one hand on the keyboard (e.g. after a stroke / injury) and need to
+## keep their left hand on WASD only — no horizontal aiming required.
+var one_handed_mode: bool = false
+## Tap-to-interact (mobile-friendly): when on, every interactable that the
+## player is *close enough* to can be activated by a single tap on screen
+## without needing to first look at it. Used by the on-screen mobile controls
+## + a future always-on tap target — for touch-only players who can't aim
+## the camera precisely enough to find the interactable ray.
+var tap_to_interact: bool = false
+## Audio descriptions: spoken narration of what is happening in the scene
+## for blind / low-vision players. When on, Game.narrate_scene() feeds short
+## strings to the engine's TTS (or a screen reader via OS.tts) describing
+## each new room, the Guest's position, and major scene transitions.
+var audio_descriptions: bool = false
+## Slow text: text-based UI (notes, messages, prompts) types out one character
+## at a time instead of appearing instantly. Helps readers with cognitive
+## load / dyslexia track reading pace. Rate is controlled by slow_text_cps.
+var slow_text: bool = false
+## Characters-per-second for slow text. 30 cps is roughly 180 wpm — the
+## upper end of comfortable reading speed. Lower values slow down further.
+var slow_text_cps: float = 30.0
+## Hold-to-confirm: dangerous / irreversible actions (pick up items, open
+## the front door, accept endings) require the player to hold the input for
+## hold_confirm_seconds before they fire. Prevents accidental taps from
+## committing to a one-way choice. Toggleable for players with motor
+## difficulties who can't reliably time a tap.
+var hold_to_confirm: bool = false
+## Hold duration (seconds) before a hold-to-confirm action fires.
+var hold_confirm_seconds: float = 0.5
+## Active hold-to-confirm timer (set by begin_hold_confirm; read by
+## _process_hold_confirm). -1 = no hold active. Public so the player HUD
+## can render a progress ring without re-querying the autoload.
+var hold_progress: float = -1.0
+## High contrast UI: forces all interactive UI text + chrome to pure white
+## on a pure-black background. For low-vision players who struggle to read
+## the warm grey tones used elsewhere in the UI. Distinct from
+## `high_contrast_prompts` which only affects the in-world interaction
+## prompts — `high_contrast_ui` restyles the settings menu, dialog, HUD
+## and on-screen buttons too.
+var high_contrast_ui: bool = false
+## Dyslexia-friendly font: requests the OpenDyslexic font if it is bundled
+## in res://assets/fonts/ (filename "OpenDyslexic-Regular.otf"). If the
+## font asset is not present, the setting is still persisted and a
+## procedural substitute is applied at draw time (extra letter spacing
+## + heavier weight + slightly increased line height).
+var dyslexia_friendly_font: bool = false
+## Extra letter spacing (em units) for the dyslexia-friendly procedural
+## substitute. 0.05 is the commonly recommended value for OpenDyslexic.
+var letter_spacing_em: float = 0.05
+## Reduce motion strength: 0.0 (no effect, all motion preserved) to 1.0
+## (motion fully disabled). Replaces the on/off reduce_motion toggle with
+## a slider so the player can dial in a comfortable level — for example
+## 0.3 keeps the camera bob but kills stinger zoom-pulses. The legacy
+## `reduce_motion` bool is kept as a backwards-compatible master switch;
+## when ON, motion is forced to 0 regardless of this slider.
+var reduce_motion_strength: float = 0.0
+## Audio description volume: scales the narration bus independently of
+## master / voice. 1.0 = unity gain, 0.0 = silent. Lets blind players turn
+## up the narration without boosting other voice lines.
+var audio_descriptions_volume: float = 1.0
+## Effective audio descriptions: ON when `audio_descriptions` is on AND
+## the master narration volume is > 0. UI / systems should read this
+## instead of `audio_descriptions` to know whether to actually narrate.
+func audio_descriptions_active() -> bool:
+	return audio_descriptions and audio_descriptions_volume > 0.0
+
+# --- Input remapping -------------------------------------------------------
+# Each action stores the chosen physical keycode (or 0 for unset / gamepad).
+var remapped_keys: Dictionary = {
+	"interact": 0,
+	"flashlight": 0,
+	"sprint": 0,
+	"crouch": 0,
+	"jump": 0,
+	"ui_left": 0,
+	"ui_right": 0,
+	"ui_up": 0,
+	"ui_down": 0,
+}
+
+const DEFAULT_KEYCODES := {
+	"interact": KEY_E,
+	"flashlight": KEY_F,
+	"sprint": KEY_SHIFT,
+	"crouch": KEY_C,
+	"jump": KEY_SPACE,
+	"ui_left": KEY_A,
+	"ui_right": KEY_D,
+	"ui_up": KEY_W,
+	"ui_down": KEY_S,
+}
+
+# --- First-launch tracking -------------------------------------------------
+var first_launch_done: bool = false
+
+func _ready() -> void:
+	# Load BEFORE any node reads our values — this is an autoload so _ready
+	# fires before main_menu.gd._ready(). Make sure first_launch_done is
+	# in sync with what's actually on disk.
+	load_settings()
+	settings_loaded = true
+	# Cache the platform's TTS capability so narrate_scene() can skip work
+	# without re-querying OS.has_feature() every frame.
+	_detect_tts_support()
+
+# ----------------------------------------------------------------------------
+# Persistence
+# ----------------------------------------------------------------------------
+func load_settings() -> void:
+	var cf := ConfigFile.new()
+	var err := cf.load(SAVE_PATH)
+	if err != OK:
+		# No file yet — keep defaults. Caller may check first_launch_done.
+		return
+	psx_effects_enabled = cf.get_value("graphics", "psx_effects_enabled", psx_effects_enabled)
+	scanline_intensity = cf.get_value("graphics", "scanline_intensity", scanline_intensity)
+	vignette_enabled = cf.get_value("graphics", "vignette_enabled", vignette_enabled)
+	brightness = cf.get_value("graphics", "brightness", brightness)
+	master_volume_db = cf.get_value("audio", "master_volume_db", master_volume_db)
+	sfx_volume_db = cf.get_value("audio", "sfx_volume_db", sfx_volume_db)
+	ambient_volume_db = cf.get_value("audio", "ambient_volume_db", ambient_volume_db)
+	humming_volume_db = cf.get_value("audio", "humming_volume_db", humming_volume_db)
+	music_volume_db = cf.get_value("audio", "music_volume_db", music_volume_db)
+	voice_volume_db = cf.get_value("audio", "voice_volume_db", voice_volume_db)
+	invert_y_axis = cf.get_value("gameplay", "invert_y_axis", invert_y_axis)
+	sprint_toggle = cf.get_value("gameplay", "sprint_toggle", sprint_toggle)
+	crouch_toggle = cf.get_value("gameplay", "crouch_toggle", crouch_toggle)
+	prompt_size = cf.get_value("gameplay", "prompt_size", prompt_size)
+	horror_intensity = cf.get_value("gameplay", "horror_intensity", horror_intensity)
+	reduce_motion = cf.get_value("accessibility", "reduce_motion", reduce_motion)
+	high_contrast_prompts = cf.get_value("accessibility", "high_contrast_prompts", high_contrast_prompts)
+	color_blind_mode = cf.get_value("accessibility", "color_blind_mode", color_blind_mode)
+	haptic_enabled = cf.get_value("accessibility", "haptic_enabled", haptic_enabled)
+	haptic_footsteps = cf.get_value("accessibility", "haptic_footsteps", haptic_footsteps)
+	haptic_strength = cf.get_value("accessibility", "haptic_strength", haptic_strength)
+	first_launch_done = cf.get_value("meta", "first_launch_done", first_launch_done)
+	voice_acting_enabled = cf.get_value("gameplay", "voice_acting_enabled", voice_acting_enabled)
+	locale = cf.get_value("gameplay", "locale", locale)
+	reduce_flashing = cf.get_value("accessibility", "reduce_flashing", reduce_flashing)
+	stinger_flash = cf.get_value("accessibility", "stinger_flash", stinger_flash)
+	reduced_color = cf.get_value("accessibility", "reduced_color", reduced_color)
+	large_buttons = cf.get_value("accessibility", "large_buttons", large_buttons)
+	show_direction_to_objective = cf.get_value("accessibility", "show_direction_to_objective", show_direction_to_objective)
+	reduce_jump_scares = cf.get_value("accessibility", "reduce_jump_scares", reduce_jump_scares)
+	jump_toggle = cf.get_value("gameplay", "jump_toggle", jump_toggle)
+	flashlight_toggle = cf.get_value("gameplay", "flashlight_toggle", flashlight_toggle)
+	subtitle_size = cf.get_value("accessibility", "subtitle_size", subtitle_size)
+	screen_shake_enabled = cf.get_value("accessibility", "screen_shake_enabled", screen_shake_enabled)
+	one_handed_mode = cf.get_value("accessibility", "one_handed_mode", one_handed_mode)
+	tap_to_interact = cf.get_value("accessibility", "tap_to_interact", tap_to_interact)
+	audio_descriptions = cf.get_value("accessibility", "audio_descriptions", audio_descriptions)
+	slow_text = cf.get_value("accessibility", "slow_text", slow_text)
+	slow_text_cps = cf.get_value("accessibility", "slow_text_cps", slow_text_cps)
+	hold_to_confirm = cf.get_value("accessibility", "hold_to_confirm", hold_to_confirm)
+	hold_confirm_seconds = cf.get_value("accessibility", "hold_confirm_seconds", hold_confirm_seconds)
+	high_contrast_ui = cf.get_value("accessibility", "high_contrast_ui", high_contrast_ui)
+	dyslexia_friendly_font = cf.get_value("accessibility", "dyslexia_friendly_font", dyslexia_friendly_font)
+	letter_spacing_em = cf.get_value("accessibility", "letter_spacing_em", letter_spacing_em)
+	reduce_motion_strength = cf.get_value("accessibility", "reduce_motion_strength", reduce_motion_strength)
+	audio_descriptions_volume = cf.get_value("accessibility", "audio_descriptions_volume", audio_descriptions_volume)
+	# Remapped keys
+	for action in remapped_keys.keys():
+		remapped_keys[action] = cf.get_value("input", action, DEFAULT_KEYCODES.get(action, 0))
+
+func save_settings() -> void:
+	var cf := ConfigFile.new()
+	cf.set_value("graphics", "psx_effects_enabled", psx_effects_enabled)
+	cf.set_value("graphics", "scanline_intensity", scanline_intensity)
+	cf.set_value("graphics", "vignette_enabled", vignette_enabled)
+	cf.set_value("graphics", "brightness", brightness)
+	cf.set_value("audio", "master_volume_db", master_volume_db)
+	cf.set_value("audio", "sfx_volume_db", sfx_volume_db)
+	cf.set_value("audio", "ambient_volume_db", ambient_volume_db)
+	cf.set_value("audio", "humming_volume_db", humming_volume_db)
+	cf.set_value("audio", "music_volume_db", music_volume_db)
+	cf.set_value("audio", "voice_volume_db", voice_volume_db)
+	cf.set_value("gameplay", "invert_y_axis", invert_y_axis)
+	cf.set_value("gameplay", "sprint_toggle", sprint_toggle)
+	cf.set_value("gameplay", "crouch_toggle", crouch_toggle)
+	cf.set_value("gameplay", "prompt_size", prompt_size)
+	cf.set_value("gameplay", "horror_intensity", horror_intensity)
+	cf.set_value("accessibility", "reduce_motion", reduce_motion)
+	cf.set_value("accessibility", "high_contrast_prompts", high_contrast_prompts)
+	cf.set_value("accessibility", "color_blind_mode", color_blind_mode)
+	cf.set_value("accessibility", "haptic_enabled", haptic_enabled)
+	cf.set_value("accessibility", "haptic_footsteps", haptic_footsteps)
+	cf.set_value("accessibility", "haptic_strength", haptic_strength)
+	cf.set_value("meta", "first_launch_done", first_launch_done)
+	cf.set_value("gameplay", "voice_acting_enabled", voice_acting_enabled)
+	cf.set_value("gameplay", "locale", locale)
+	cf.set_value("accessibility", "reduce_flashing", reduce_flashing)
+	cf.set_value("accessibility", "stinger_flash", stinger_flash)
+	cf.set_value("accessibility", "reduced_color", reduced_color)
+	cf.set_value("accessibility", "large_buttons", large_buttons)
+	cf.set_value("accessibility", "show_direction_to_objective", show_direction_to_objective)
+	cf.set_value("accessibility", "reduce_jump_scares", reduce_jump_scares)
+	cf.set_value("gameplay", "jump_toggle", jump_toggle)
+	cf.set_value("gameplay", "flashlight_toggle", flashlight_toggle)
+	cf.set_value("accessibility", "subtitle_size", subtitle_size)
+	cf.set_value("accessibility", "screen_shake_enabled", screen_shake_enabled)
+	cf.set_value("accessibility", "one_handed_mode", one_handed_mode)
+	cf.set_value("accessibility", "tap_to_interact", tap_to_interact)
+	cf.set_value("accessibility", "audio_descriptions", audio_descriptions)
+	cf.set_value("accessibility", "slow_text", slow_text)
+	cf.set_value("accessibility", "slow_text_cps", slow_text_cps)
+	cf.set_value("accessibility", "hold_to_confirm", hold_to_confirm)
+	cf.set_value("accessibility", "hold_confirm_seconds", hold_confirm_seconds)
+	cf.set_value("accessibility", "high_contrast_ui", high_contrast_ui)
+	cf.set_value("accessibility", "dyslexia_friendly_font", dyslexia_friendly_font)
+	cf.set_value("accessibility", "letter_spacing_em", letter_spacing_em)
+	cf.set_value("accessibility", "reduce_motion_strength", reduce_motion_strength)
+	cf.set_value("accessibility", "audio_descriptions_volume", audio_descriptions_volume)
+	for action in remapped_keys.keys():
+		cf.set_value("input", action, remapped_keys[action])
+	var err := cf.save(SAVE_PATH)
+	if err != OK:
+		push_warning("[A11y] Failed to save settings: %s" % err)
+	settings_changed.emit()
+
+## Call after a single property change to schedule a debounced write.
+## This is how we make sure every change is persisted without spamming disk
+## when the player drags a slider (which fires value_changed on every tick).
+func mark_dirty() -> void:
+	if _save_pending != null and is_instance_valid(_save_pending):
+		# Already scheduled — leave the existing timer alone.
+		return
+	_save_pending = get_tree().create_timer(SAVE_DEBOUNCE_SEC)
+	_save_pending.timeout.connect(_on_save_pending_timeout)
+
+func _on_save_pending_timeout() -> void:
+	_save_pending = null
+	save_settings()
+
+## Forces an immediate write (cancels any debounce). Use on app-quit hooks
+## or when the player is about to leave the menu.
+func flush() -> void:
+	if _save_pending != null and is_instance_valid(_save_pending):
+		_save_pending = null
+	save_settings()
+
+# ----------------------------------------------------------------------------
+# Color helpers
+# ----------------------------------------------------------------------------
+func crosshair_color(hot: bool) -> Color:
+	# Color blind mode shifts warm yellow to cyan; high contrast = pure white
+	if color_blind_mode == ColorBlind.CYAN:
+		return Color(0.2, 0.95, 1.0, 1.0) if hot else Color(0.2, 0.85, 0.95, 0.85)
+	# Deuteranopia / protanopia (red-green): swap warm yellow for bright blue
+	# to avoid confusion with red enemy / hazard indicators.
+	if color_blind_mode == ColorBlind.DEUTERANOPIA or color_blind_mode == ColorBlind.PROTANOPIA:
+		return Color(0.3, 0.7, 1.0, 1.0) if hot else Color(0.3, 0.7, 1.0, 0.85)
+	# Tritanopia (blue-yellow): swap warm yellow for magenta — distinguishable
+	# across all common dichromacies.
+	if color_blind_mode == ColorBlind.TRITANOPIA:
+		return Color(0.95, 0.3, 0.85, 1.0) if hot else Color(0.85, 0.4, 0.75, 0.85)
+	if high_contrast_prompts:
+		return Color(1.0, 1.0, 1.0, 1.0) if hot else Color(1.0, 1.0, 1.0, 0.9)
+	if hot:
+		return Color(0.95, 0.85, 0.5, 1.0)
+	return Color(0.95, 0.92, 0.85, 0.85)
+
+func prompt_color() -> Color:
+	if high_contrast_prompts or color_blind_mode == ColorBlind.CYAN:
+		return Color(1.0, 1.0, 1.0)
+	return Color(0.95, 0.88, 0.75)
+
+## UI foreground color for high-contrast mode. Returns pure white when
+## `high_contrast_ui` is on, otherwise the normal warm label color.
+func ui_text_color() -> Color:
+	if high_contrast_ui:
+		return Color(1.0, 1.0, 1.0, 1.0)
+	return Color(0.85, 0.8, 0.7, 1.0)
+
+## UI background color for high-contrast mode. Returns pure black when
+## `high_contrast_ui` is on, otherwise the dim panel color.
+func ui_bg_color() -> Color:
+	if high_contrast_ui:
+		return Color(0.0, 0.0, 0.0, 1.0)
+	return Color(0.04, 0.04, 0.05, 0.96)
+
+## Effective motion scale: 0.0 (no reduction) to 1.0 (all motion killed).
+## Honors the master `reduce_motion` bool first; otherwise returns the
+## player's slider value clamped to [0, 1].
+func motion_scale() -> float:
+	if reduce_motion:
+		return 1.0
+	return clampf(reduce_motion_strength, 0.0, 1.0)
+
+func prompt_size_px() -> int:
+	match prompt_size:
+		PromptSize.SMALL: return 20
+		PromptSize.MEDIUM: return 26
+		PromptSize.LARGE: return 34
+	return 26
+
+# ----------------------------------------------------------------------------
+# Input remapping
+# ----------------------------------------------------------------------------
+func remap_action(action: String, keycode: int) -> void:
+	if not remapped_keys.has(action):
+		return
+	remapped_keys[action] = keycode
+	_apply_action_remap(action, keycode)
+
+func reset_remappings() -> void:
+	for action in remapped_keys.keys():
+		remapped_keys[action] = DEFAULT_KEYCODES.get(action, 0)
+		_apply_action_remap(action, remapped_keys[action])
+
+func _apply_action_remap(action: String, keycode: int) -> void:
+	if keycode == 0:
+		keycode = DEFAULT_KEYCODES[action]
+		remapped_keys[action] = keycode
+	# Replace any Key events for this action with a single Key event for keycode.
+	# Gamepad / mouse events are kept untouched.
+	var events := InputMap.action_get_events(action)
+	InputMap.action_erase_events(action)
+	var has_gamepad := false
+	for ev in events:
+		if not (ev is InputEventKey):
+			InputMap.action_add_event(action, ev)
+			has_gamepad = true
+	var new_event := InputEventKey.new()
+	new_event.physical_keycode = keycode
+	InputMap.action_add_event(action, new_event)
+
+func keycode_name(keycode: int) -> String:
+	if keycode <= 0:
+		return "—"
+	# OS.get_keycode_string handles most printable keys; for special keys we
+	# fall back to a friendly label.
+	var s := OS.get_keycode_string(keycode)
+	if s != "":
+		return s
+	match keycode:
+		KEY_SPACE: return "Space"
+		KEY_SHIFT: return "Shift"
+		KEY_ESCAPE: return "Esc"
+		KEY_TAB: return "Tab"
+		_: return "Key %d" % keycode
+
+# ----------------------------------------------------------------------------
+# Haptic feedback (mobile)
+# ----------------------------------------------------------------------------
+
+## Haptic pattern identifiers supported by vibrate().
+##  - "strong" / "medium" / "light" / "very_light": one-shot pulse presets.
+##  - "scare_pulse": 3 short bursts (~120 ms each) used at jump-scare moments.
+##  - "breath": 5 long slow pulses (~400 ms each) mimicking deep breathing.
+##  - "heartbeat": 2 strong pulses matching a heart rhythm (lub-dub).
+##  - "warning": rapid continuous taps (8 short pulses) for hazard alerts.
+##  - "achievement": 1 long celebratory pulse (~800 ms) for unlocks / goals.
+const HAPTIC_PATTERNS := [
+	"strong", "medium", "light", "very_light",
+	"scare_pulse", "breath", "heartbeat", "warning", "achievement",
+]
+
+# Sequence-based patterns require timed steps. Each entry is
+# [duration_ms, gap_after_ms, amplitude]. Sequences play out one step at a
+# time using a one-shot SceneTreeTimer so we don't block the main loop.
+const HAPTIC_SEQUENCES := {
+	"scare_pulse": [
+		[80, 80, 220],
+		[80, 80, 220],
+		[80, 0, 220],
+	],
+	"breath": [
+		[400, 600, 120],
+		[400, 600, 120],
+		[400, 600, 140],
+		[400, 600, 140],
+		[400, 0, 160],
+	],
+	"heartbeat": [
+		[120, 100, 255],
+		[180, 0, 230],
+	],
+	"warning": [
+		[60, 40, 230],
+		[60, 40, 230],
+		[60, 40, 230],
+		[60, 40, 230],
+		[60, 40, 230],
+		[60, 40, 230],
+		[60, 40, 230],
+		[60, 0, 230],
+	],
+	"achievement": [
+		[800, 0, 210],
+	],
+}
+
+## Currently playing sequence (so repeated calls to the same pattern can be
+## detected and skipped rather than overlapping with themselves).
+var _haptic_sequence: Array = []
+var _haptic_seq_index: int = 0
+var _haptic_seq_timer: SceneTreeTimer = null
+var _haptic_seq_active_id: StringName = &""
+
+func vibrate(id: String = "light", intensity: float = 1.0) -> void:
+	# New signature: vibrate(id: String, intensity: float = 1.0).
+	# `id` may be one of HAPTIC_PATTERNS; `intensity` is an extra scale on top of
+	# the player's saved `haptic_strength` (use 0.0 to cancel / no-op).
+	if not haptic_enabled or not OS.has_feature("android"):
+		return
+	var effective_strength: float = clampf(haptic_strength * intensity, 0.0, 1.0)
+	if effective_strength <= 0.0:
+		return
+
+	# Sequence-based patterns play out over multiple frames.
+	if HAPTIC_SEQUENCES.has(id):
+		if _haptic_seq_active_id == StringName(id):
+			# Already playing this pattern — ignore to avoid stacking.
+			return
+		_haptic_sequence = HAPTIC_SEQUENCES[id]
+		_haptic_seq_index = 0
+		_haptic_seq_active_id = StringName(id)
+		_play_haptic_seq_step()
+		return
+
+	# One-shot presets — original behavior, preserved verbatim.
+	var duration_ms := 0
+	var amplitude := -1  # -1 = default intensity
+	match id:
+		"strong":
+			duration_ms = int(500 * effective_strength)
+			amplitude = 255
+		"medium":
+			duration_ms = int(200 * effective_strength)
+			amplitude = 180
+		"light":
+			duration_ms = int(50 * effective_strength)
+			amplitude = 100
+		"very_light":
+			if not haptic_footsteps:
+				return
+			duration_ms = int(10 * effective_strength)
+			amplitude = 60
+		_:
+			duration_ms = 50
+	if duration_ms <= 0:
+		return
+	# Godot's Input.vibrate_handheld supports duration + amplitude (Android).
+	if amplitude > 0:
+		Input.vibrate_handheld(duration_ms, amplitude)
+	else:
+		Input.vibrate_handheld(duration_ms)
+
+## Internal: play the next step in the active haptic sequence, then schedule
+## the following gap (if any). Uses a one-shot SceneTreeTimer so we don't
+## block the main loop.
+func _play_haptic_seq_step() -> void:
+	if _haptic_seq_index >= _haptic_sequence.size():
+		_haptic_sequence = []
+		_haptic_seq_active_id = &""
+		_haptic_seq_timer = null
+		return
+	var step: Array = _haptic_sequence[_haptic_seq_index]
+	var duration_ms: int = int(int(step[0]) * clampf(haptic_strength, 0.0, 1.0))
+	var gap_ms: int = int(step[1])
+	var amplitude: int = int(step[2])
+	if duration_ms > 0:
+		Input.vibrate_handheld(duration_ms, amplitude)
+	_haptic_seq_index += 1
+	if gap_ms > 0 and _haptic_seq_index < _haptic_sequence.size():
+		_haptic_seq_timer = get_tree().create_timer(float(gap_ms) / 1000.0)
+		_haptic_seq_timer.timeout.connect(_play_haptic_seq_step)
+	else:
+		# Final step finished — clear active state on the next idle frame.
+		var cleanup: SceneTreeTimer = get_tree().create_timer(0.001)
+		cleanup.timeout.connect(_finish_haptic_seq)
+
+func _finish_haptic_seq() -> void:
+	_haptic_sequence = []
+	_haptic_seq_index = 0
+	_haptic_seq_active_id = &""
+	_haptic_seq_timer = null
+
+# ----------------------------------------------------------------------------
+# Apply master volume to AudioServer immediately.
+# ----------------------------------------------------------------------------
+func apply_audio() -> void:
+	AudioServer.set_bus_volume_db(0, master_volume_db)
+	# Apply per-bus volume if the bus exists. Missing buses (e.g. on a build
+	# that doesn't define "Music") are silently skipped — get_bus_index returns
+	# -1 in that case, which we treat as "no-op".
+	var music_idx: int = AudioServer.get_bus_index("Music")
+	if music_idx >= 0:
+		AudioServer.set_bus_volume_db(music_idx, music_volume_db)
+	var voice_idx: int = AudioServer.get_bus_index("Voice")
+	if voice_idx >= 0:
+		AudioServer.set_bus_volume_db(voice_idx, voice_volume_db)
+
+# ----------------------------------------------------------------------------
+# Flash alpha cap (photosensitive-epilepsy safety)
+# ----------------------------------------------------------------------------
+## Return a safe alpha for sudden screen flashes. Caps at 0.3 if reduce_flashing
+## is on, otherwise passes through.
+func safe_flash_alpha(requested: float) -> float:
+	if reduce_flashing:
+		return minf(requested, 0.3)
+	return requested
+
+## Reset the per-run seen-tutorials list so the player can re-watch the
+## tutorial hints. Wired to a button in the Accessibility settings tab.
+func reset_seen_tutorials() -> void:
+	if typeof(Game) != TYPE_NIL and Game != null and "seen_tutorials" in Game:
+		Game.seen_tutorials.clear()
+		# If the tutorial overlay is currently alive, clear its internal
+		# seen-set too so the next trigger re-fires the hint.
+		if Game.has_method("get_tutorial_overlay"):
+			var ov: Variant = Game.call("get_tutorial_overlay")
+			if ov != null and ov.has_method("reset"):
+				ov.call("reset")
+
+# ----------------------------------------------------------------------------
+# ONE-HANDED MODE — turn the camera with W/S only (no A/D strafe).
+# ----------------------------------------------------------------------------
+## Effective horizontal rotation action ("ui_left" / "ui_right" / "") for
+## the given raw axis string. When one_handed_mode is on we blank out the
+## "ui_left" / "ui_right" inputs so the player can't accidentally strafe.
+## Called by player_controller._physics_process() to remap on the fly.
+func effective_rotation_axis(raw: String) -> String:
+	if one_handed_mode and (raw == "ui_left" or raw == "ui_right"):
+		return ""
+	return raw
+
+## True when the player is allowed to strafe horizontally with A/D right
+## now. Convenience accessor so gameplay code doesn't need to call the
+## helper directly.
+func can_strafe() -> bool:
+	return not one_handed_mode
+
+# ----------------------------------------------------------------------------
+# TAP-TO-INTERACT (mobile / motor accessibility).
+# ----------------------------------------------------------------------------
+## Emitted when a tap-to-interact request fires for the closest reachable
+## Interactable. Game listens for this and runs the interact() callback
+## without requiring the player to aim the camera at the node.
+signal tap_to_interact_requested(target_path: NodePath)
+## Emitted when the player taps anywhere while tap_to_interact is enabled
+## and no interactable is close enough — game_manager flashes a small hint
+## ("Nothing to interact with here.") instead.
+signal tap_to_interact_missed
+## Maximum world-space distance a tap-to-interact can reach. Mirrors the
+## player's interact ray length (2.5 m) plus a generous slack so a player
+## who is just walking past an object can still tap it.
+const TAP_INTERACT_RADIUS: float = 3.0
+
+## Process a tap event from the touch screen. Picks the closest Interactable
+## within TAP_INTERACT_RADIUS of the player and emits
+## tap_to_interact_requested with its node path. Returns true if a target
+## was found.
+func request_tap_interact(player_pos: Vector3) -> bool:
+	if not tap_to_interact:
+		return false
+	var tree := get_tree() if is_inside_tree() else null
+	if tree == null:
+		return false
+	var best: Node = null
+	var best_dist: float = INF
+	for node in tree.get_nodes_in_group("interactable"):
+		if node is Node3D and node.has_method("can_interact") and bool(node.call("can_interact")):
+			var n3d := node as Node3D
+			var d: float = player_pos.distance_to(n3d.global_position)
+			if d < best_dist:
+				best_dist = d
+				best = node
+	if best == null or best_dist > TAP_INTERACT_RADIUS:
+		tap_to_interact_missed.emit()
+		return false
+	tap_to_interact_requested.emit(best.get_path())
+	return true
+
+# ----------------------------------------------------------------------------
+# AUDIO DESCRIPTIONS (blind / low-vision accessibility).
+# ----------------------------------------------------------------------------
+## Speak `text` aloud via the engine's TTS (when supported). Called from
+## game_manager.narrate_scene() and individual scene transitions. Returns
+## true if TTS is available; false on platforms without it (most desktops
+## during dev). When disabled, narration becomes a soft UI chime.
+signal scene_narrated(text: String)
+var _tts_supported: bool = false
+
+func _detect_tts_support() -> void:
+	# OS.has_feature() returns true on Android + iOS, which both ship with
+	# text-to-speech engines. Desktop / headless builds return false and we
+	# silently no-op the narration in those contexts.
+	_tts_supported = OS.has_feature("android") or OS.has_feature("ios")
+
+## Speak a scene description aloud. `text` is also surfaced through the
+## `scene_narrated` signal so the in-game caption layer can mirror the line
+## for hearing players / players with audio-description captions enabled.
+## No-op when audio_descriptions is off or TTS isn't supported.
+func narrate_scene(text: String) -> void:
+	if not audio_descriptions:
+		return
+	scene_narrated.emit(text)
+	if not _tts_supported:
+		return
+	# DisplayServer.tts_* may not be present on every backend — guard with
+	# has_method() so headless / HTML5 builds still load cleanly.
+	if DisplayServer.has_method("tts_speak"):
+		DisplayServer.call("tts_speak", text, "Voice")
+
+# ----------------------------------------------------------------------------
+# SLOW TEXT (cognitive / dyslexia accessibility).
+# ----------------------------------------------------------------------------
+## Number of seconds it takes to type out `text` at the current
+## slow_text_cps rate. Returns 0.0 when slow_text is off so callers can
+## safely call without an `if` branch.
+func slow_text_duration(text: String) -> float:
+	if not slow_text or text.is_empty():
+		return 0.0
+	var cps: float = maxf(slow_text_cps, 1.0)
+	# Add 0.2s slack so the last character lands *just* before the fade-out
+	# in show_message()'s hold interval.
+	return float(text.length()) / cps + 0.2
+
+## Per-character delay in seconds. Returns 0.0 when slow_text is off.
+func slow_text_char_delay() -> float:
+	if not slow_text:
+		return 0.0
+	return 1.0 / maxf(slow_text_cps, 1.0)
+
+# ----------------------------------------------------------------------------
+# HOLD-TO-CONFIRM (motor / accidental-tap accessibility).
+# ----------------------------------------------------------------------------
+## Begin a hold-to-confirm action. `key` is an arbitrary label the requester
+## uses to identify which action is pending (e.g. "pickup", "open_door").
+## When the player has held any "ui_accept" input for hold_confirm_seconds
+## the `hold_completed` signal fires with the same key.
+signal hold_started(key: String)
+signal hold_completed(key: String)
+signal hold_cancelled(key: String)
+## Active hold state. Internal; read hold_progress for UI display.
+var _hold_active: bool = false
+var _hold_key: String = ""
+var _hold_elapsed: float = 0.0
+var _hold_required: float = 0.5
+
+## Begin a hold timer. While running, _process_tick() advances _hold_elapsed
+## by the per-frame delta. When it crosses hold_confirm_seconds (or the
+## per-key override) we emit hold_completed. Calling again with the same
+## key restarts the timer; a different key cancels the old one.
+func begin_hold_confirm(key: String, seconds: float = -1.0) -> void:
+	if not hold_to_confirm:
+		# Fast-path: when the feature is off we fire the completion signal
+		# immediately so callers don't need to branch.
+		hold_completed.emit(key)
+		return
+	if _hold_active and _hold_key != key:
+		# Different action pre-empted — cancel the old one.
+		hold_cancelled.emit(_hold_key)
+	_hold_active = true
+	_hold_key = key
+	_hold_elapsed = 0.0
+	_hold_required = seconds if seconds > 0.0 else hold_confirm_seconds
+	hold_progress = 0.0
+	hold_started.emit(key)
+
+## Called every frame from game_manager._process(). Advances the timer;
+## emits hold_completed when the threshold is crossed.
+func _process_hold_confirm(delta: float, holding: bool) -> void:
+	if not _hold_active:
+		hold_progress = -1.0
+		return
+	if not holding:
+		# Player released the input before the timer fired.
+		hold_cancelled.emit(_hold_key)
+		_hold_active = false
+		_hold_key = ""
+		hold_progress = -1.0
+		return
+	_hold_elapsed += delta
+	hold_progress = clampf(_hold_elapsed / _hold_required, 0.0, 1.0)
+	if _hold_elapsed >= _hold_required:
+		var finished_key: String = _hold_key
+		_hold_active = false
+		_hold_key = ""
+		hold_progress = -1.0
+		hold_completed.emit(finished_key)
+
+## Cancel an active hold (e.g. menu opened, player died). Safe to call
+## when no hold is active.
+func cancel_hold_confirm() -> void:
+	if not _hold_active:
+		return
+	hold_cancelled.emit(_hold_key)
+	_hold_active = false
+	_hold_key = ""
+	hold_progress = -1.0
+
+## True while a hold-to-confirm is in progress. Read by the player HUD to
+## decide whether to draw the progress ring + by the input layer to know
+## whether to suppress the immediate action.
+func is_holding() -> bool:
+	return _hold_active

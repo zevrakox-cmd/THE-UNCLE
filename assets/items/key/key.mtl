@@ -1,0 +1,6 @@
+newmtl Material_key
+Ka 1.0 1.0 1.0
+Kd 1.0 1.0 1.0
+Ks 0.2 0.2 0.2
+Ns 30.0
+map_Kd KeyBake-V2.0_512.png

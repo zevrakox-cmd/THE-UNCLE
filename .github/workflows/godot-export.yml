@@ -1,0 +1,118 @@
+name: godot-export
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: 4.7.2-stable
+  PROJECT_NAME: the-uncle
+
+jobs:
+  build:
+    name: Export AAB
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache Godot
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: /opt/godot/Godot
+          key: godot-${{ env.GODOT_VERSION }}
+
+      - name: Install Godot
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          set -euxo pipefail
+          mkdir -p /opt/godot
+          curl -L \
+            "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip" \
+            -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /opt/godot
+          mv /opt/godot/Godot_v${GODOT_VERSION}_linux.x86_64/Godot /opt/godot/Godot
+          rm -rf /opt/godot/Godot_v${GODOT_VERSION}_linux.x86_64 /tmp/godot.zip
+          chmod +x /opt/godot/Godot
+          /opt/godot/Godot --version
+
+      - name: Headless import (smoke test)
+        run: |
+          /opt/godot/Godot --headless --import \
+            --path "$GITHUB_WORKSPACE" || \
+          /opt/godot/Godot --headless --quit \
+            --path "$GITHUB_WORKSPACE"
+
+      - name: Headless scene verify (smoke test)
+        run: |
+          set -euxo pipefail
+          timeout 25 /opt/godot/Godot --headless \
+            --path "$GITHUB_WORKSPACE" \
+            res://scenes/environment/house.tscn 2>&1 \
+            | grep -vE "Unreferenced static|PagedAllocator|RID allocations|Thread object|wait_to_finish|unref \(core|~Thread|Parent node is busy|WARNING:.*RID.*leaked|WARNING:.*ObjectDB|ERROR:.*resources still" \
+            | head -30 > /tmp/verify.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to compile" /tmp/verify.log; then
+            echo "Smoke test FAILED: script errors detected"
+            cat /tmp/verify.log
+            exit 1
+          fi
+          echo "Smoke test OK"
+
+      - name: Restore keystore
+        if: env.KEYSTORE_BASE64 != ''
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          set -euxo pipefail
+          mkdir -p /tmp/secrets
+          echo "$KEYSTORE_BASE64" | base64 -d > /tmp/secrets/keystore.jks
+          ls -la /tmp/secrets/keystore.jks
+
+      - name: Bump patch version
+        run: |
+          /opt/godot/Godot --headless \
+            --path "$GITHUB_WORKSPACE" \
+            --script scripts/build/version.gd --bump patch
+
+      - name: Generate launcher icons
+        run: |
+          /opt/godot/Godot --headless \
+            --path "$GITHUB_WORKSPACE" \
+            --script scripts/build/gen_icons.gd
+
+      - name: Export signed AAB
+        if: env.KEYSTORE_BASE64 != ''
+        env:
+          THE_UNCLE_KEYSTORE_PATH: /tmp/secrets/keystore.jks
+          THE_UNCLE_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          THE_UNCLE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          THE_UNCLE_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          set -euxo pipefail
+          chmod +x scripts/build/build.sh
+          ./scripts/build/build.sh --skip-version
+
+      - name: Upload AAB artifact
+        if: env.KEYSTORE_BASE64 != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: the-uncle-aab
+          path: build/*.aab
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload log artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-export-logs
+          path: |
+            ~/.local/share/godot/app_userdata/**/*.log
+            /tmp/godot-export.log
+          if-no-files-found: ignore
+          retention-days: 3

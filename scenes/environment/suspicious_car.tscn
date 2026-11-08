@@ -1,0 +1,5 @@
+[gd_scene format=3 uid="uid://d33pnumwq67te"]
+
+[ext_resource type="PackedScene" uid="uid://cbcydgnb7vlla" path="res://assets/models/vehicles/Suspicious Car.blend" id="1_dl7dg"]
+
+[node name="Suspicious Car" unique_id=701795253 instance=ExtResource("1_dl7dg")]

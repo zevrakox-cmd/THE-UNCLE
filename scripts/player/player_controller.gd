@@ -1,0 +1,1448 @@
+extends CharacterBody3D
+
+## PlayerController — first-person character body for THE UNCLE.
+##
+## Handles movement (walk / sprint / crouch), mouse look, camera height
+## transitions, footsteps, flashlight drain, and the interaction raycast
+## that finds Interactable nodes under the crosshair. Most of the gameplay
+## systems (Game, Audio, Tension, Guest AI) read from this controller
+## rather than write to it; only `register_player()` is called from
+## outside on _ready.
+
+# ==============================================================================
+# MOVEMENT PARAMETERS
+# ==============================================================================
+@export_group("Movement")
+@export var walk_speed: float = 4.0
+@export var sprint_multiplier: float = 1.8  # ~7.2 m/s sprint
+@export var crouch_multiplier: float = 0.5  # ~2.0 m/s crouch
+## Slightly heavier accel/decel so the player feels like a person, not a camera.
+@export var acceleration: float = 8.0
+@export var deceleration: float = 8.0
+## When the input vector opposes the current velocity strongly, bleed off some
+# existing speed first — gives the body weight on hard turns.
+@export var direction_brake_factor: float = 0.7
+@export var direction_brake_threshold: float = -0.3
+@export var gravity: float = 12.0
+@export var jump_velocity: float = 4.5
+
+# ==============================================================================
+# CAMERA & LOOK
+# ==============================================================================
+@export_group("Camera")
+@export var mouse_sensitivity: float = 0.002
+@export var standing_head_height: float = 1.6
+@export var crouching_head_height: float = 0.8
+@export var crouch_transition_speed: float = 10.0  # ~0.35s transition
+## Extra downward camera tilt while crouched (radians).
+@export var crouch_tilt_x: float = deg_to_rad(-3.0)
+
+# ==============================================================================
+# COLLISION CAPSULE
+# ==============================================================================
+@export_group("Collision")
+@export var standing_capsule_height: float = 1.8
+@export var crouching_capsule_height: float = 1.0
+@export var capsule_radius: float = 0.4
+
+# ==============================================================================
+# FOOTSTEPS
+# ==============================================================================
+@export_group("Audio")
+@export var footstep_distance_walk: float = 2.2
+@export var footstep_distance_sprint: float = 1.6
+@export var footstep_distance_crouch: float = 3.0
+
+@export_group("Flashlight")
+@export var flashlight_on: bool = true
+## Beam tuning history: 2.5 blew out everything → ~0.9 still hot on close
+## walls → 0.35 (room-pass era) → ROUND 4: 0.30 — the live capture still
+## saturated the pool's core to pure white on the close front door.
+@export var flashlight_energy: float = 0.55
+@export var flashlight_range: float = 12.0
+
+# ==============================================================================
+# FEEL / FEEDBACK
+# ==============================================================================
+@export_group("Feedback")
+## 0..1 — how much camera position jitter when triggering a feedback event.
+@export var feedback_shake_amount: float = 0.005
+## 0..1 — how much the camera pushes forward when interacting with something.
+@export var interact_push_z: float = 0.05
+## Duration of the interact push.
+@export var interact_push_time: float = 0.15
+## Crosshair pulse duration.
+@export var crosshair_pulse_time: float = 0.2
+@export var crosshair_pulse_peak: float = 1.3
+## Pickup freeze duration.
+@export var pickup_freeze_time: float = 0.08
+## Pickup camera lift on Y (local space).
+@export var pickup_lift_y: float = 0.03
+## Flashlight click shake duration.
+@export var flashlight_shake_time: float = 0.1
+## Flashlight model snap (rotation X degrees) then springs back.
+@export var flashlight_snap_deg: float = 5.0
+## Hiding-spot slide-in duration.
+@export var hide_slide_in_time: float = 0.4
+## Hiding-spot slide-out duration.
+@export var hide_slide_out_time: float = 0.5
+## Hiding-spot breathing vignette base lift (additive to existing vignette).
+@export var hide_vignette_boost: float = 0.25
+
+# ==============================================================================
+# STAMINA / BREATH
+# ==============================================================================
+@export_group("Stamina")
+@export var stamina_max: float = 30.0
+## Heavy-breathing sound fires after this many seconds of sprinting.
+@export var stamina_heavy_breath_at: float = 15.0
+## Forced walk-cooldown kicks in after this many seconds of sprinting.
+@export var stamina_cooldown_at: float = 30.0
+## Cooldown length when stamina is exhausted.
+@export var stamina_cooldown_duration: float = 5.0
+## Heavy-breathing repetition interval (seconds).
+@export var stamina_breath_interval: float = 2.5
+## --- T007-01: pre-exhaustion feedback -----------------------------------------
+## Below this fraction of stamina the player gets warning cues + speed ease-off.
+@export var stamina_warn_ratio: float = 0.30
+## Heartbeat thud cadence at the warning threshold (quickens toward the fast one).
+@export var stamina_warn_interval: float = 1.25
+@export var stamina_warn_interval_fast: float = 0.62
+## Quiet on purpose: heavy breath is -8.0, the Audio default is -10.0.
+@export var stamina_warn_volume_db: float = -14.0
+@export var stamina_warn_pitch_max: float = 1.15
+## Slight vignette lift at the threshold, full lift at zero (half of hide boost).
+@export var stamina_vignette_max: float = 0.12
+## Seconds to bleed off the sprint speed bonus instead of dropping it at once.
+@export var stamina_cliff_ease_time: float = 0.7
+
+## --- T007-01: interaction probe forgiveness -----------------------------------
+## Sphere radius of the wide interaction probe. Small props (tapes, keys) sit on
+## tables and were hittable only by dead-center reticle placement in the dark.
+@export var interact_probe_radius: float = 0.15
+@export var interact_probe_reach: float = 2.5
+
+func is_flashlight_on() -> bool:
+	return flashlight_on
+
+# FINAL ADDITIONS LEAD — Feature 3: stamina bar accessor.
+# The UI bar in game_manager.gd calls this each frame to read the current
+# stamina percentage (0..1) so the on-screen stamina bar reflects the
+# player_controller's internal _stamina state without poking at internals.
+func get_stamina_normalized() -> float:
+	if stamina_max <= 0.0:
+		return 0.0
+	return clampf(_stamina / stamina_max, 0.0, 1.0)
+
+# Called by MobileControls to feed virtual joystick input
+func _set_mobile_input(dir: Vector2) -> void:
+	_mobile_input = dir
+
+func _get_input_dir() -> Vector2:
+	# Keyboard/gamepad input
+	var input_dir: Vector2 = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+	# Mobile joystick overrides if active
+	if _mobile_input.length() > 0.01:
+		input_dir = _mobile_input
+	if input_dir.length() < 0.15:
+		input_dir = Vector2.ZERO
+	return input_dir
+
+# Internal Nodes
+@onready var head: Node3D = $Head
+@onready var camera: Camera3D = $Head/Camera3D
+@onready var collision_shape: CollisionShape3D = $Collision
+@onready var arms: Node3D = null
+@onready var flashlight_model: Node3D = null
+
+# PSX vertex-snapping wobble on the head (subtle, always on for the retro feel)
+@export var psx_wobble_enabled: bool = false
+@export var psx_wobble_amount: float = 0.015
+var _wobble_time: float = 0.0
+
+# State variables
+var is_crouching: bool = false
+var is_sprinting: bool = false
+var step_cycle_distance: float = 0.0
+var flashlight: SpotLight3D
+var interact_ray: RayCast3D
+var interact_probe: ShapeCast3D
+var _mobile_input: Vector2 = Vector2.ZERO
+
+# --- Animation: head bob, arms sway, flashlight flicker --------------------
+# Base head Y is written by the crouch system; we add bob on top in _process.
+var _head_base_y: float = 0.0
+var _bob_time: float = 0.0
+# Mouse-look velocity for arms sway (decayed each frame).
+var _look_delta: Vector2 = Vector2.ZERO
+# Base positions captured at setup for the visible arms + flashlight model.
+var _arms_base_pos: Vector3 = Vector3.ZERO
+var _flashlight_model_base_pos: Vector3 = Vector3.ZERO
+# Captured base light energy so we can flicker around it.
+var _flashlight_base_energy: float = 0.0
+
+# --- Viewmodel (arms + flashlight) animation wiring -------------------------
+# Kit clip names in arms_rig.glb (18 animations verified in the GLB JSON
+# chunk): finger_gun_broken/fire/fix/idle, grab.L/R, guard_draw/idle, jab.L/R,
+# knife_draw/hit_01/hit_02/idle, push.L/R, relax, rest. Clips freeze on their
+# final frame after play() ends, so one-shot clips double as held poses.
+# (.R/.L names come from the kit rig; swap here if handedness reads mirrored.)
+const VM_HOLD_CLIP := "grab_R"        # flashlight raised + gripped
+const VM_LOWER_CLIP := "relax"        # flashlight lowered/off
+const VM_FREE_HAND_CLIP := "grab_L"   # other-hand reach on "Pick up"
+var _arms_anim: AnimationPlayer = null
+var _flashlight_model_base_rot: Vector3 = Vector3.ZERO
+var _vm_idle_t: float = 0.0
+
+# --- Feedback state ----------------------------------------------------------
+# Camera local-space offset (additive) — used for shake / push / hide slides.
+var _camera_offset: Vector3 = Vector3.ZERO
+# Cumulative shake residual (decayed each frame). X/Y/Z jitter.
+var _shake_residual: Vector3 = Vector3.ZERO
+# Crosshair (UI) reference — found lazily after the Game UI is built.
+var _crosshair: Control = null
+var _crosshair_pulse_t: float = -1.0
+# Pickup / freeze state
+var _freeze_timer: float = 0.0
+var _pickup_lift_timer: float = 0.0
+# Flashlight click tween trackers (we just animate properties directly).
+var _flashlight_shake_timer: float = 0.0
+var _flashlight_snap_timer: float = 0.0
+
+# --- Crouch transition state -------------------------------------------------
+# We tween a target tilt offset and lerp toward it; on uncrouch we overshoot.
+var _crouch_tilt_current: float = 0.0
+var _crouch_tilt_target: float = 0.0
+var _crouch_overshoot_t: float = -1.0  # when >= 0, plays elastic overshoot
+
+# --- Hiding-spot transition state -------------------------------------------
+var _hide_transitioning: bool = false
+var _hide_transition_t: float = 0.0
+var _hide_transition_dur: float = 0.0
+var _hide_transition_out: bool = false  # true = exit, false = enter
+var _hide_orig_camera_xform: Transform3D = Transform3D.IDENTITY
+var _hide_target_xform: Transform3D = Transform3D.IDENTITY
+var _hide_base_vignette: float = 0.35  # captured from psx_effects on enter
+var _in_hide: bool = false
+var _breath_phase: float = 0.0  # accumulator for breathing pulse
+
+# --- Accessibility toggles (read from A11y in _ready) ----------------------
+# When jump_toggle/flashlight_toggle is true the action flips state on each
+# just-pressed instead of being polled every frame. _ready() seeds the state
+# so the initial toggle respects the existing player state.
+var _accessibility_jump_toggle: bool = false
+var _accessibility_flashlight_toggle: bool = true
+var _jump_toggled_on: bool = false  # only consulted in toggle mode
+
+# --- Stamina / breath state --------------------------------------------------
+var _stamina: float = 0.0
+var _sprint_cooldown_timer: float = 0.0
+var _heavy_breath_timer: float = 0.0
+var _breath_blur_t: float = 0.0
+# --- T007-01: pre-exhaustion cue state ---
+var _stamina_warn_t: float = 0.0
+var _stamina_vig_boost: float = 0.0
+var _stamina_vig_written: bool = false
+var _sprint_efficiency: float = 1.0
+
+# --- Immersion (look speed, lean, footstep bump, breath, heartbeat) ---------
+# scripts/visual/immersion.gd is the owner of the camera-local offsets for
+# body cues. We instantiate it as a child node and call update() once per
+# frame from _process(); it composes its offsets on top of whatever the
+# controller just authored and writes the final head.rotation.z and
+# camera.position.
+var immersion: Node = null
+# Set to true for ONE frame when a foot lands (read & cleared by _process).
+var _footstep_event_pending: bool = false
+
+# --- Held item state (throw / drop) -----------------------------------------
+# Inventory in Game is a flat list of ids. We track a single "held" item here
+# on the player so throw/drop have something to act on. Picking up a
+# throwable_item promotes it to _held_item_id; throwing spawns a thrown
+# instance + removes the id; dropping simply re-queues the pickup back into
+# the world in front of the player.
+@export var throw_force: float = 8.0
+@export var throw_upward_bias: float = 2.5
+@export var drop_forward_distance: float = 0.8
+@export_group("Held Item")
+@export var held_item_id: String = ""
+## Optional scene path used to re-instantiate the held item when dropped/throw
+## end-of-life. Falls back to a generic RigidBody3D-cube if the id is unknown.
+@export var held_item_scene: String = ""
+
+func _ready() -> void:
+	# Capture mouse cursor for first person look
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+	# Configure floor step and slope snapping
+	floor_snap_length = 0.1  # Reduced from 0.4 — prevents snapping to house walls
+	floor_max_angle = deg_to_rad(45.0)
+	floor_constant_speed = true
+
+	# WORLD-SOLIDITY PASS: closed doors + big furniture must stop the player.
+	# Interactables marked solid (or door.gd at rest closed) carry the dedicated
+	# SOLID_BLOCK_LAYER bit; only THIS body opts in, so the guest and every
+	# raycast behave exactly as before. Player.tscn stays mask=1 (World).
+	collision_mask |= Interactable.SOLID_BLOCK_LAYER
+
+	# Initialize head height
+	if head:
+		head.position.y = standing_head_height
+		_head_base_y = standing_head_height
+
+	_stamina = stamina_max
+	_setup_viewmodel_arms()
+	_setup_flashlight()
+	_setup_interact_ray()
+	_setup_back_buffer_copy()
+	_setup_immersion()
+	if typeof(Game) != TYPE_NIL and Game != null and Game.has_method("register_player"):
+		Game.register_player(self)
+
+	# Cinematic spawn fade-in (first 1.2s of entering the house)
+	if Game != null and "_flash" in Game and Game._flash != null:
+		Game._flash.color = Color(0, 0, 0, 1.0)
+		var ft := create_tween()
+		ft.tween_property(Game._flash, "color:a", 0.0, 1.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+	# Accessibility: read the player's preferred input style (hold vs toggle)
+	# for jump + flashlight. The default is HOLD so single-press actions stay
+	# snappy; players with motor difficulties can flip to toggle in Settings.
+	if typeof(A11y) != TYPE_NIL and A11y != null:
+		if "jump_toggle" in A11y:
+			_accessibility_jump_toggle = bool(A11y.jump_toggle)
+		_accessibility_flashlight_toggle = true
+		if A11y.has_signal("settings_changed"):
+			A11y.settings_changed.connect(_on_a11y_settings_changed)
+
+	# Find the crosshair (built by Game._build_ui) lazily on first frame.
+	call_deferred("_find_crosshair")
+
+	# Granny-style wake-up eyelid blink (self-destructs after playing)
+	var eyelid_script := load("res://scripts/cinematics/eyelid_transition.gd")
+	if eyelid_script != null:
+		eyelid_script.trigger_wake_up(self)
+
+func _on_a11y_settings_changed() -> void:
+	if typeof(A11y) == TYPE_NIL or A11y == null:
+		return
+	_accessibility_jump_toggle = bool(A11y.jump_toggle)
+	_accessibility_flashlight_toggle = true
+
+func _find_crosshair() -> void:
+	# Search the scene tree for a Control named "Crosshair". Avoids needing a
+	# new accessor on Game (which is owned by another agent).
+	var root := get_tree().get_root()
+	for child in root.get_children():
+		_scan_for_crosshair(child)
+
+func _scan_for_crosshair(n: Node) -> void:
+	if n is Control and n.name == "Crosshair":
+		_crosshair = n as Control
+		return
+	for c in n.get_children():
+		if _crosshair != null:
+			return
+		_scan_for_crosshair(c)
+
+func _setup_back_buffer_copy() -> void:
+	# The PSX post-process shader reads the screen through hint_screen_texture.
+	# Godot 4 only feeds that texture when there is a BackBufferCopy in the
+	# camera's tree — add one as a child of the camera.
+	if camera == null:
+		return
+	var bbc := BackBufferCopy.new()
+	bbc.name = "PSXBackBuffer"
+	bbc.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT  # capture every frame
+	camera.add_child(bbc)
+
+func _setup_immersion() -> void:
+	# Disabled immersion camera rolling and jolts to guarantee clean, smooth vision
+	immersion = null
+
+func _setup_viewmodel_arms() -> void:
+	if not camera:
+		return
+	if camera.has_node("arms_rig"):
+		arms = camera.get_node("arms_rig") as Node3D
+	elif ResourceLoader.exists("res://assets/player/arms/arms_rig.glb"):
+		var packed := load("res://assets/player/arms/arms_rig.glb") as PackedScene
+		if packed:
+			arms = packed.instantiate() as Node3D
+			arms.name = "arms_rig"
+			arms.scale = Vector3(0.75, 0.75, 0.75)
+			arms.position = Vector3(0.02, -1.30, -0.12)
+			arms.rotation_degrees = Vector3(15, 180, 0)
+			camera.add_child(arms)
+	
+	if arms != null:
+		_arms_anim = _find_anim_player(arms)
+		_arms_base_pos = arms.position
+		if flashlight_on:
+			_play_arms_clip(VM_HOLD_CLIP, 0.1)
+		else:
+			_play_arms_clip(VM_LOWER_CLIP, 0.1)
+
+func _setup_flashlight() -> void:
+	flashlight = SpotLight3D.new()
+	flashlight.name = "FlashlightSpot"
+	flashlight.spot_range = flashlight_range
+	flashlight.spot_angle = 26.0
+	flashlight.spot_angle_attenuation = 1.8  # Soft penumbra edge gradient
+	# No specular highlight: a specular hotspot on a close wall reads as a
+	# blown-out white disc (a visible "glitch"). Diffuse light only.
+	flashlight.light_specular = 0.0
+	flashlight.spot_attenuation = 1.2        # Inverse-square realistic decay
+	flashlight.light_energy = flashlight_energy if flashlight_on else 0.0
+	flashlight.light_color = Color(1.0, 0.94, 0.82) # Incandescent 90s bulb tint
+	flashlight.shadow_enabled = true
+	# ROUND 4 (live capture): moved to the muzzle (barrel dir for yaw 104° ≈
+	# (-0.24, 0, -0.97), muzzle ≈ torch_pos + 0.165·dir). Now the hand/torch
+	# sit BEHIND the light, so their real shadow can no longer bite a dark arc
+	# out of the pool centre (seen in the round-3 capture). Pool and prop
+	# still agree about where the beam starts.
+	flashlight.position = Vector3(0.05, -0.14, -0.66)
+	camera.add_child(flashlight)
+	_flashlight_base_energy = flashlight.light_energy
+
+	# Add the visible flashlight model attached to the viewmodel arm or camera
+	var fl_path := "res://assets/player/flashlight/FlashLight_001.glb"
+	if ResourceLoader.exists(fl_path):
+		var fl_packed := load(fl_path) as PackedScene
+		if fl_packed:
+			flashlight_model = fl_packed.instantiate() as Node3D
+			flashlight_model.name = "FlashlightModel"
+			
+			var mounted := false
+			if arms != null:
+				var skel: Skeleton3D = arms.find_child("Skeleton3D", true, false) as Skeleton3D
+				if skel != null:
+					var bone_att := BoneAttachment3D.new()
+					bone_att.name = "FlashlightAttachment"
+					bone_att.bone_name = "hand.R"
+					skel.add_child(bone_att)
+					
+					flashlight_model.scale = Vector3(0.9, 0.9, 0.9)
+					flashlight_model.rotation_degrees = Vector3(-85, 0, 0)
+					flashlight_model.position = Vector3(0.02, 0.12, -0.08)
+					bone_att.add_child(flashlight_model)
+					mounted = true
+			
+			if not mounted:
+				flashlight_model.position = Vector3(0.28, -0.26, -0.42)
+				flashlight_model.rotation = Vector3(deg_to_rad(6.0), deg_to_rad(94.0), 0.0)
+				flashlight_model.scale = Vector3(0.75, 0.75, 0.75)
+				camera.add_child(flashlight_model)
+			
+			_flashlight_model_base_pos = flashlight_model.position
+			_flashlight_model_base_rot = flashlight_model.rotation
+
+## Depth-first helper: first AnimationPlayer under a kit instance, else null.
+func _find_anim_player(node: Node) -> AnimationPlayer:
+	if node is AnimationPlayer:
+		return node as AnimationPlayer
+	for child in node.get_children():
+		var found := _find_anim_player(child)
+		if found != null:
+			return found
+	return null
+
+## Play a kit pose clip if present. Importers sometimes rename/space-out glTF
+## clip names ("grab.R" -> "Grab R", "grab_r", "3_grab.R"...), so we try an
+## exact hit first, then a normalized prefix match; no hit = silent no-op.
+func _play_arms_clip(clip: String, blend: float = 0.2) -> void:
+	if _arms_anim == null:
+		return
+	if _arms_anim.has_animation(clip):
+		_arms_anim.play(clip, blend)
+		return
+	var want := clip.to_lower().replace(".", "").replace("_", "").replace(" ", "")
+	for anim_name in _arms_anim.get_animation_list():
+		var norm: String = anim_name.to_lower().replace(".", "").replace("_", "").replace(" ", "")
+		if norm.begins_with(want) or want.begins_with(norm):
+			_arms_anim.play(anim_name, blend)
+			return
+
+## After the free-hand pickup grab has played through, settle the right hand
+## back into the flashlight hold pose (only while the light is still on).
+func _pickup_settle_back() -> void:
+	if flashlight_on:
+		_play_arms_clip(VM_HOLD_CLIP, 0.35)
+	else:
+		_play_arms_clip(VM_LOWER_CLIP, 0.35)
+
+func _setup_interact_ray() -> void:
+	interact_ray = RayCast3D.new()
+	interact_ray.name = "interact_ray"
+	interact_ray.target_position = Vector3(0, 0, -2.8)
+	interact_ray.collide_with_areas = false
+	# Layer 4 (mask = 8, Interactables). Prevents walls and frames from occluding.
+	interact_ray.collision_mask = 8
+	camera.add_child(interact_ray)
+
+	interact_probe = ShapeCast3D.new()
+	interact_probe.name = "interact_probe"
+	var sphere := SphereShape3D.new()
+	sphere.radius = maxf(0.04, interact_probe_radius)
+	interact_probe.shape = sphere
+	interact_probe.target_position = Vector3(0, 0, -maxf(2.8, interact_probe_reach))
+	interact_probe.collision_mask = 8
+	interact_probe.collide_with_areas = false
+	interact_probe.max_results = 32
+	camera.add_child(interact_probe)
+
+## Check line of sight: returns true if no solid world wall (layer 1) is significantly blocking.
+func _has_line_of_sight(target_global_pos: Vector3) -> bool:
+	var world := get_world_3d()
+	if world == null:
+		return true
+	var space_state := world.direct_space_state
+	if space_state == null:
+		return true
+	var query := PhysicsRayQueryParameters3D.create(
+		camera.global_position,
+		target_global_pos,
+		1  # Layer 1 = World geometry
+	)
+	var result := space_state.intersect_ray(query)
+	if result.is_empty():
+		return true
+	var hit_pos: Vector3 = result.get("position", Vector3.ZERO)
+	var hit_dist: float = camera.global_position.distance_to(hit_pos)
+	var target_dist: float = camera.global_position.distance_to(target_global_pos)
+	# Only block if an obstruction is significantly in front of the target (> 0.25m)
+	return hit_dist >= (target_dist - 0.25)
+
+## Interaction targeting: crosshair raycast primary, sphere probe secondary.
+func _interact_target() -> Object:
+	# 1. Primary: precision raycast right at crosshair
+	if interact_ray != null and interact_ray.is_inside_tree():
+		interact_ray.force_raycast_update()
+		if interact_ray.is_colliding():
+			var hit: Object = interact_ray.get_collider()
+			if hit is Interactable and (hit as Interactable).can_interact():
+				if _has_line_of_sight(interact_ray.get_collision_point()):
+					return hit
+
+	# 2. Secondary: forgiving sphere probe for small pickups / items near reticle
+	if interact_probe != null and interact_probe.is_inside_tree():
+		interact_probe.force_shapecast_update()
+		var best: Object = null
+		var best_d: float = INF
+		for i in interact_probe.get_collision_count():
+			var hit: Object = interact_probe.get_collider(i)
+			if hit == null or hit is Area3D:
+				continue
+			if hit is Interactable and (hit as Interactable).can_interact():
+				var hit_point: Vector3 = interact_probe.get_collision_point(i)
+				var d: float = interact_probe.global_position.distance_to(hit_point)
+				if d < best_d and _has_line_of_sight(hit_point):
+					best = hit
+					best_d = d
+		if best != null:
+			return best
+
+	return null
+
+func _toggle_flashlight() -> void:
+	flashlight_on = not flashlight_on
+	flashlight.light_energy = flashlight_energy if flashlight_on else 0.0
+	_flashlight_base_energy = flashlight.light_energy
+	# Cutscenes: notify the orchestrator on the FIRST flashlight-off
+	# transition so the breath-in-the-dark beat can fire. We only fire on
+	# off, not on, and the orchestrator's own one-shot flag makes this safe
+	# to call every toggle.
+	if not flashlight_on and Game and Game.has_method("get_cutscenes"):
+		var cs: Node = Game.call("get_cutscenes")
+		if cs != null and cs.has_method("notify_first_flashlight_off"):
+			cs.call("notify_first_flashlight_off")
+	# First-moments: fire the "first time using flashlight" beam-sweep beat.
+	# We only care about the on-transition; the orchestrator ignores off.
+	if flashlight_on and Game and Game.has_method("get_first_moments"):
+		var fm = Game.call("get_first_moments")
+		if fm and fm.has_method("notify_flashlight_toggled"):
+			fm.call("notify_flashlight_toggled", flashlight_on)
+	# Click feel — tactile response on the F key.
+	_flashlight_shake_timer = flashlight_shake_time
+	_flashlight_snap_timer = 0.05
+	if flashlight_model:
+		flashlight_model.rotation.x = _flashlight_model_base_rot.x + deg_to_rad(flashlight_snap_deg)
+	# Kit pose clips: rising grab when ON, relax-and-drop when OFF. Clips freeze
+	# on their final frame, so hold / lowered poses persist after play().
+	if flashlight_on:
+		_play_arms_clip(VM_HOLD_CLIP, 0.25)
+	else:
+		_play_arms_clip(VM_LOWER_CLIP, 0.35)
+	_play_flashlight_click_sfx()
+
+func _play_flashlight_click_sfx() -> void:
+	# Generate a short, bright click procedurally so we don't depend on any
+	# external asset or touch audio_manager. The Audio autoload exposes
+	# play_sfx(stream, db); we build a one-shot AudioStreamWAV here.
+	var sr := 22050
+	var dur := 0.06
+	var n := int(sr * dur)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	for i in range(n):
+		var t: float = float(i) / sr
+		# Two short transients: a click transient (white noise burst) + a tiny
+		# metallic ring (high sine sweep).
+		var env_click: float = exp(-t * 220.0)
+		var env_ring: float = exp(-t * 90.0)
+		var noise: float = (randf() * 2.0 - 1.0) * 0.85 * env_click
+		var ring: float = sin(t * 3200.0 * TAU) * 0.45 * env_ring
+		var s: float = clampf(noise + ring, -1.0, 1.0)
+		var v: int = int(s * 32767.0)
+		data[i * 2] = v & 0xFF
+		data[i * 2 + 1] = (v >> 8) & 0xFF
+	var stream := AudioStreamWAV.new()
+	stream.data = data
+	stream.mix_rate = sr
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.stereo = false
+	Audio.play_sfx(stream, -2.0)
+
+func _unhandled_input(event: InputEvent) -> void:
+	# Mouse look rotation
+	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
+		# Look-speed multiplier: sprinting = faster turn, crouching = slower.
+		# immersion.gd owns the smoothed value; falls back to 1.0 if absent.
+		var look_mult: float = 1.0
+		if immersion != null and immersion.has_method("get_look_speed_mult"):
+			look_mult = float(immersion.call("get_look_speed_mult"))
+		rotate_y(-event.relative.x * mouse_sensitivity * look_mult)
+		head.rotate_x(-event.relative.y * mouse_sensitivity * look_mult)
+		head.rotation.x = clamp(head.rotation.x, deg_to_rad(-85.0), deg_to_rad(85.0))
+		# Track raw mouse-look velocity for arms sway (decayed each _process).
+		_look_delta.x += event.relative.x
+		_look_delta.y += event.relative.y
+
+	# Pause menu via Escape
+	if event.is_action_pressed("ui_cancel"):
+		if typeof(Game) != TYPE_NIL and Game != null and Game.has_method("toggle_pause_overlay"):
+			Game.toggle_pause_overlay()
+			get_viewport().set_input_as_handled()
+			return
+
+	# Inventory item switching (mouse wheel or keys 1..4)
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_cycle_inventory(1)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_cycle_inventory(-1)
+	if event is InputEventKey and event.pressed and not event.echo:
+		var slot_key: int = (event as InputEventKey).physical_keycode
+		if slot_key == KEY_1:
+			_select_inventory_slot(0)
+		elif slot_key == KEY_2:
+			_select_inventory_slot(1)
+		elif slot_key == KEY_3:
+			_select_inventory_slot(2)
+		elif slot_key == KEY_4:
+			_select_inventory_slot(3)
+
+	# FINAL ADDITIONS LEAD — Feature 1: in-game photo capture (F12).
+	# Routes to the photo_capture subsystem (already spawned as a Game child)
+	# so the same pipeline (file path, metadata, gallery) is reused. The
+	# existing game_manager._unhandled_input also binds F12, but only when
+	# the player exists; this is a player-scoped binding fires in any scene
+	# where the controller is present.
+	if event is InputEventKey and event.pressed and not event.echo:
+		var k: int = (event as InputEventKey).physical_keycode
+		if k == KEY_F12:
+			if typeof(Game) != TYPE_NIL and Game != null and Game.has_method("take_screenshot"):
+				var path: String = String(Game.call("take_screenshot"))
+				if path != "":
+					if has_method("show_message"):
+						pass  # player doesn't expose show_message; fall through
+					if typeof(Game) != TYPE_NIL and Game != null and Game.has_method("show_message"):
+						Game.show_message("Photo saved: %s" % path.get_file(), 1.5)
+			get_viewport().set_input_as_handled()
+
+func _cycle_inventory(dir: int) -> void:
+	if typeof(Game) == TYPE_NIL or Game == null or Game.inventory.is_empty():
+		return
+	var inv: Array[String] = Game.inventory
+	var cur_idx: int = inv.find(held_item_id)
+	if cur_idx == -1:
+		cur_idx = 0
+	var next_idx: int = posmod(cur_idx + dir, inv.size())
+	held_item_id = inv[next_idx]
+	var dname: String = Game.held_item_display_name(held_item_id)
+	Game.show_message("Equipped: " + (dname if dname != "" else held_item_id), 1.2)
+	_play_arms_clip("guard_draw", 0.15)
+	get_tree().create_timer(0.4).timeout.connect(_pickup_settle_back)
+
+func _select_inventory_slot(slot: int) -> void:
+	if typeof(Game) == TYPE_NIL or Game == null or Game.inventory.is_empty():
+		return
+	var inv: Array[String] = Game.inventory
+	if slot >= 0 and slot < inv.size():
+		held_item_id = inv[slot]
+		var dname: String = Game.held_item_display_name(held_item_id)
+		Game.show_message("Equipped: " + (dname if dname != "" else held_item_id), 1.2)
+		_play_arms_clip("guard_draw", 0.15)
+		get_tree().create_timer(0.4).timeout.connect(_pickup_settle_back)
+
+func _process(delta: float) -> void:
+	# Flashlight: in Hold mode (default for accessibility), the flashlight is
+	# on only while the key is held down. In Toggle mode, each press flips
+	# the state. The base _toggle_flashlight() flips the internal flag — we
+	# drive the desired flag each frame based on input.
+	var want_flashlight: bool
+	if _accessibility_flashlight_toggle:
+		want_flashlight = flashlight_on
+		if Input.is_action_just_pressed("flashlight"):
+			want_flashlight = not flashlight_on
+	else:
+		want_flashlight = Input.is_action_pressed("flashlight")
+	if want_flashlight != flashlight_on:
+		_toggle_flashlight()
+
+	# Update interaction prompt
+	if interact_ray:
+		Game.set_prompt(_get_current_prompt())
+
+	# Decay residual camera jitter
+	if _shake_residual.length() > 0.0001:
+		_shake_residual = _shake_residual.lerp(Vector3.ZERO, clampf(20.0 * delta, 0.0, 1.0))
+	else:
+		_shake_residual = Vector3.ZERO
+
+	# ---- Head bob (additive on top of crouch-driven _head_base_y) ------------
+	# Crouch owns _head_base_y via _handle_crouch_transition; we add a small
+	# vertical bob here so they coexist without fighting.
+	var horizontal_speed: float = Vector2(velocity.x, velocity.z).length()
+	var bob_speed_scale: float = 0.0
+	if is_on_floor() and horizontal_speed > 0.5:
+		bob_speed_scale = clamp(horizontal_speed / walk_speed, 0.6, 1.8)
+		_bob_time += horizontal_speed * delta * 1.6
+	var bob_amp: float = 0.035
+	if is_sprinting:
+		bob_amp = 0.06 * bob_speed_scale
+	else:
+		bob_amp = 0.035 * bob_speed_scale
+	var bob_offset: float = sin(_bob_time) * bob_amp if bob_speed_scale > 0.6 else 0.0
+
+	# ---- Rock-solid smooth head positioning (crystal clear vision) -----------
+	if head:
+		head.position.x = 0.0
+		head.position.z = 0.0
+		head.rotation.z = 0.0
+		var pickup_lift: float = lerpf(0.0, pickup_lift_y, clampf(_pickup_lift_timer / 0.25, 0.0, 1.0))
+		head.position.y = _head_base_y + (bob_offset * 0.25) + pickup_lift
+
+	# ---- Camera tilt for crouch (with elastic overshoot on uncrouch) --------
+	# Tween toward target; if we just uncrouched, play an elastic overshoot.
+	if _crouch_overshoot_t >= 0.0:
+		_crouch_overshoot_t += delta
+		var k: float = clampf(_crouch_overshoot_t / 0.35, 0.0, 1.0)
+		# Elastic ease: a small overshoot then settle.
+		var elastic: float = 1.0 - pow(2.0, -10.0 * k) * cos(k * TAU * 1.2)
+		_crouch_tilt_current = lerpf(_crouch_tilt_target, 0.0, elastic)
+		if k >= 1.0:
+			_crouch_overshoot_t = -1.0
+			_crouch_tilt_current = 0.0
+	else:
+		_crouch_tilt_current = lerpf(_crouch_tilt_current, _crouch_tilt_target, clampf(8.0 * delta, 0.0, 1.0))
+	if head:
+		head.rotation.x += _crouch_tilt_current
+
+	# ---- Arms + flashlight sway: kit pose clips + procedural sway ------------
+	# Two layers: the arms_rig.glb clips carry the big pose moves (grab/relax);
+	# this node-level motion adds breath, walk bob and look-lag on top.
+	# Lerp, don't snap. Mouse delta decays each frame so motion is transient.
+	_look_delta = _look_delta.lerp(Vector2.ZERO, clamp(8.0 * delta, 0.0, 1.0))
+	_vm_idle_t += delta
+	var breathe := sin(_vm_idle_t * 1.6) * 0.0022
+	var walk_amp: float = clampf(bob_speed_scale, 0.0, 1.8)
+	var bob_sway := Vector3(
+		cos(_bob_time * 0.5) * 0.005 * walk_amp,
+		sin(_bob_time) * 0.006 * walk_amp + breathe,
+		0.0
+	)
+	var look_sway := Vector3(-_look_delta.x * 0.00002, _look_delta.y * 0.00002, 0.0)
+	if arms:
+		var hold_lag := Vector3(0.0, sin(_vm_idle_t * 1.35 + 0.9) * 0.0018, 0.0)
+		arms.position = arms.position.lerp(_arms_base_pos + bob_sway + look_sway + hold_lag, clamp(10.0 * delta, 0.0, 1.0))
+	if flashlight_model:
+		var model_sway := bob_sway * 1.15 + look_sway * 1.35
+		# Snap-and-spring: after F is pressed the model rotates up briefly, then springs back.
+		if _flashlight_snap_timer > 0.0:
+			_flashlight_snap_timer -= delta
+			var snap_k: float = clampf(_flashlight_snap_timer / 0.05, 0.0, 1.0)
+			var snap_rot: float = deg_to_rad(flashlight_snap_deg) * snap_k
+			flashlight_model.position = flashlight_model.position.lerp(_flashlight_model_base_pos + model_sway, clamp(12.0 * delta, 0.0, 1.0))
+			flashlight_model.rotation.x = _flashlight_model_base_rot.x + snap_rot
+		else:
+			flashlight_model.position = flashlight_model.position.lerp(_flashlight_model_base_pos + model_sway, clamp(12.0 * delta, 0.0, 1.0))
+			flashlight_model.rotation.x = _flashlight_model_base_rot.x
+
+	# ---- Camera offset composition (shake + interact push + hide slide) -----
+	# Shake: random small jitter that decays each frame.
+	var shake_offset: Vector3 = Vector3.ZERO
+	if _flashlight_shake_timer > 0.0 or _sprint_cooldown_timer > 0.0 or _breath_blur_t > 0.0:
+		var amt: float = feedback_shake_amount
+		if _sprint_cooldown_timer > 0.0:
+			amt *= 2.5
+		if _breath_blur_t > 0.0:
+			amt *= 1.5
+		shake_offset = Vector3(
+			randf_range(-amt, amt),
+			randf_range(-amt, amt),
+			randf_range(-amt, amt)
+		)
+		_flashlight_shake_timer = maxf(0.0, _flashlight_shake_timer - delta)
+	if camera and not _in_hide and not _hide_transitioning:
+		camera.position = Vector3.ZERO
+
+	# ---- Crosshair pulse tween ----------------------------------------------
+	if _crosshair_pulse_t >= 0.0:
+		_crosshair_pulse_t += delta
+		var pk: float = clampf(_crosshair_pulse_t / crosshair_pulse_time, 0.0, 1.0)
+		# Triangle wave: 0 -> 1 -> 0.
+		var tri: float = 1.0 - absf(pk * 2.0 - 1.0)
+		var scale_v: float = lerpf(1.0, crosshair_pulse_peak, tri)
+		if _crosshair:
+			_crosshair.scale = Vector2.ONE * scale_v
+		if pk >= 1.0:
+			_crosshair_pulse_t = -1.0
+			if _crosshair:
+				_crosshair.scale = Vector2.ONE
+
+	# ---- Pickup lift / freeze decay -----------------------------------------
+	if _pickup_lift_timer > 0.0:
+		_pickup_lift_timer = maxf(0.0, _pickup_lift_timer - delta)
+	if _freeze_timer > 0.0:
+		_freeze_timer = maxf(0.0, _freeze_timer - delta)
+
+	# ---- Hiding-spot slide transition ---------------------------------------
+	if _hide_transitioning:
+		_hide_transition_t += delta
+		var hk: float = clampf(_hide_transition_t / _hide_transition_dur, 0.0, 1.0)
+		# Cubic ease in/out for the slide.
+		var eased: float
+		if hk < 0.5:
+			eased = 4.0 * hk * hk * hk
+		else:
+			eased = 1.0 - pow(-2.0 * hk + 2.0, 3.0) * 0.5
+		var cam := head.get_node_or_null("Camera3D") as Camera3D
+		if cam:
+			var from_xf: Transform3D = _hide_orig_camera_xform if not _hide_transition_out else _hide_target_xform
+			var to_xf: Transform3D = _hide_target_xform if not _hide_transition_out else _hide_orig_camera_xform
+			cam.global_transform = from_xf.interpolate_with(to_xf, eased)
+		if hk >= 1.0:
+			_hide_transitioning = false
+			_in_hide = not _hide_transition_out
+
+	# ---- Hiding breathing vignette pulse ------------------------------------
+	if _in_hide and not _hide_transitioning:
+		_breath_phase += delta
+		var pulse: float = sin(_breath_phase * 1.5) * 0.05
+		_apply_hide_vignette(hide_vignette_boost + pulse)
+	# ---- T007-01: pre-exhaustion vignette ------------------------------------
+	# elif keeps the two systems from fighting for vignette_strength in one frame.
+	# The flag guarantees exactly one final write back to base, then we stop.
+	elif _stamina_vig_written or _stamina_vig_boost > 0.001:
+		var psx_s := _find_psx_effects()
+		if psx_s != null and psx_s.has_method("set_shader_parameter"):
+			psx_s.set_shader_parameter("vignette_strength",
+				_hide_base_vignette + _stamina_vig_boost)
+			_stamina_vig_written = _stamina_vig_boost > 0.001
+
+	# ---- Flashlight flicker when the Guest is near (cheap dread) -------------
+	if flashlight and flashlight_on:
+		var guest_node := get_tree().get_first_node_in_group("guest")
+		var flicker_target: float = _flashlight_base_energy
+		if guest_node:
+			var dist: float = global_position.distance_to(guest_node.global_position)
+			if dist < 6.0:
+				# Closer = more chaotic flicker.
+				var chaos: float = clamp(1.0 - (dist / 6.0), 0.0, 1.0)
+				flicker_target = _flashlight_base_energy * randf_range(0.7, 1.0) - chaos * randf_range(0.0, 0.4)
+		# Smooth toward target so it doesn't strobe purely per-frame jitter.
+		flashlight.light_energy = lerp(flashlight.light_energy, flicker_target, clamp(15.0 * delta, 0.0, 1.0))
+
+	# ---- Immersion (look speed / lean / footstep bump / breath / heartbeat) --
+	# Layered on TOP of whatever the controller authored above. Immersion
+	# writes head.rotation.z and camera.position itself, so any final values
+	# from the systems above (bob, hide slide, shake) become the "base" we
+	# compose on top of.
+	if immersion != null and camera != null and head != null:
+		var ctx: Object = immersion.call("make_context")
+		ctx.is_sprinting = is_sprinting
+		ctx.is_crouching = is_crouching
+		ctx.is_on_floor = is_on_floor()
+		ctx.velocity = velocity
+		ctx.speed_walk = walk_speed
+		ctx.sprint_multiplier = sprint_multiplier
+		# Exertion: 0 when stamina is full, climbs as it drains; heavy breath
+		# (sprint_cooldown) also drives it to ~1.0.
+		var exertion: float = 1.0 - clampf(_stamina / maxf(stamina_max, 0.01), 0.0, 1.0)
+		if _sprint_cooldown_timer > 0.0:
+			exertion = maxf(exertion, 0.85)
+		ctx.exertion = clampf(exertion, 0.0, 1.0)
+		ctx.footstep_event = _footstep_event_pending
+		_footstep_event_pending = false
+		immersion.update(delta, ctx, camera.position, head.rotation)
+
+func _apply_hide_vignette(boost: float) -> void:
+	# Drive the PSX shader's vignette_strength up while hidden. We look up the
+	# psx_effects node by name; it lives under Game/_ui/psx_effects in practice,
+	# but a flat tree search keeps this resilient to scene restructuring.
+	var psx := _find_psx_effects()
+	if psx and psx.has_method("set_shader_parameter"):
+		# Combined: base + breathing pulse.
+		psx.set_shader_parameter("vignette_strength", _hide_base_vignette + boost)
+
+func _find_psx_effects() -> ShaderMaterial:
+	# Search for the ColorRect with a ShaderMaterial — psx_effects puts its
+	# shader on a full-screen ColorRect. We cache after first find.
+	var root := get_tree().get_root()
+	return _scan_for_psx(root)
+
+func _scan_for_psx(n: Node) -> ShaderMaterial:
+	if n is CanvasLayer:
+		for c in n.get_children():
+			if c is ColorRect and c.material is ShaderMaterial:
+				var mat: ShaderMaterial = c.material as ShaderMaterial
+				if mat.shader and mat.shader.code.find("hint_screen_texture") >= 0:
+					return mat
+	for child in n.get_children():
+		var hit: ShaderMaterial = _scan_for_psx(child)
+		if hit:
+			return hit
+	return null
+
+func _get_current_prompt() -> String:
+	var collider: Object = _interact_target()
+	if collider != null:
+		return "[E] " + (collider as Interactable).get_prompt()
+	return ""
+
+func _try_interact() -> void:
+	var collider: Object = _interact_target()
+	if collider != null:
+		# Camera push-forward feels like leaning into the action.
+		_camera_offset.z = -interact_push_z
+		var push_tween := create_tween()
+		push_tween.tween_property(self, "_camera_offset:z", 0.0, interact_push_time)\
+			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		# Crosshair pulse — confirms the action visually.
+		_crosshair_pulse_t = 0.0
+		# Pickup detection: the prompt begins with "Pick up" (set in
+		# pickup_item.gd). This avoids tight coupling to that script.
+		var prompt_text: String = (collider as Interactable).get_prompt()
+		if prompt_text.begins_with("Pick up"):
+			_freeze_timer = pickup_freeze_time
+			_pickup_lift_timer = 0.25
+			# Free-hand grab reach (kit clip) — the light-side hand keeps the
+			# beam; settle back into the hold pose after the clip plays out.
+			_play_arms_clip(VM_FREE_HAND_CLIP, 0.15)
+			get_tree().create_timer(1.1).timeout.connect(_pickup_settle_back)
+		(collider as Interactable).interact()
+
+func _physics_process(delta: float) -> void:
+	# Window glance: detect windows by scanning the "window" group and
+	# checking whether any window Node3D is in front of the camera within
+	# a moderate angle. The windows are MeshInstance3D quads (no collider),
+	# so we can't reuse interact_ray's is_colliding() for this — we use a
+	# simple dot-product LOS test against the camera forward.
+	var cam: Camera3D = head.get_node_or_null("Camera3D") as Camera3D
+	if cam:
+		var fwd: Vector3 = -cam.global_transform.basis.z
+		var origin: Vector3 = cam.global_position
+		var windows := get_tree().get_nodes_in_group("window")
+		for w in windows:
+			if not (w is Node3D):
+				continue
+			var wn: Node3D = w as Node3D
+			var to_w: Vector3 = wn.global_position - origin
+			var d: float = to_w.length()
+			if d < 0.5 or d > 6.0:
+				continue
+			var dot: float = fwd.normalized().dot(to_w.normalized())
+			if dot < 0.92:
+				continue
+			if Game and Game.has_method("get_cutscenes"):
+				var cs: Node = Game.call("get_cutscenes")
+				if cs != null and cs.has_method("notify_window_glance"):
+					cs.call("notify_window_glance", wn)
+			break
+	# Hide-spot transition: don't move the body, only animate the camera.
+	if _hide_transitioning or _in_hide:
+		velocity.x = 0
+		velocity.z = 0
+		move_and_slide()
+		return
+
+	# Pickup freeze: brief lock so the lift reads.
+	if _freeze_timer > 0.0:
+		velocity.x = 0
+		velocity.z = 0
+		move_and_slide()
+		return
+
+	# Freeze while a note/tape/keypad is on screen
+	if Game.is_ui_open():
+		velocity.x = 0
+		velocity.z = 0
+		move_and_slide()
+		return
+
+	# 1. Apply gravity (only when airborne) + jump
+	if not is_on_floor():
+		velocity.y -= gravity * delta
+	else:
+		# Accessibility: Hold (default) requires the key to be pressed this
+		# frame; Toggle flips state on just_pressed and remembers it.
+		var want_jump: bool
+		if _accessibility_jump_toggle:
+			want_jump = _jump_toggled_on
+			if Input.is_action_just_pressed("jump"):
+				_jump_toggled_on = not _jump_toggled_on
+				want_jump = _jump_toggled_on
+			# Auto-clear the latch once airborne so a single toggle doesn't
+			# keep jumping forever.
+			if _jump_toggled_on and velocity.y > 0.0:
+				_jump_toggled_on = false
+		else:
+			want_jump = Input.is_action_just_pressed("jump")
+		if want_jump:
+			velocity.y = jump_velocity
+		else:
+			# On floor: zero out vertical velocity (no downward push!)
+			velocity.y = 0.0
+
+	# 2. Check Crouch Input (Supports 'crouch' action or 'C' key)
+	var crouch_pressed: bool = Input.is_action_pressed("crouch") or Input.is_key_pressed(KEY_C)
+	var crouch_changed: bool = crouch_pressed != is_crouching
+	is_crouching = crouch_pressed
+
+	# 3. Check Sprint Input (Supports 'sprint' action or 'Shift' key)
+	#    Forced to walk if stamina cooldown is active.
+	var can_sprint: bool = _sprint_cooldown_timer <= 0.0
+	var sprint_pressed: bool = (Input.is_action_pressed("sprint") or Input.is_key_pressed(KEY_SHIFT)) and not is_crouching and can_sprint
+	is_sprinting = sprint_pressed
+
+	# 4. Stamina: drain while sprinting, recover while walking.
+	if is_sprinting:
+		# Ending E (The Long Night) tracking — first sprint disqualifies
+		# the pacifist-run ending for this night. Game is the autoload, so
+		# the typeof guard is enough to make this safe in tests / headless.
+		if typeof(Game) != TYPE_NIL and Game != null and Game.has_method("notify_sprint"):
+			Game.notify_sprint()
+		_stamina = maxf(0.0, _stamina - delta)
+		if _stamina <= 0.0:
+			# Forced cooldown — can't sprint for stamina_cooldown_duration.
+			_sprint_cooldown_timer = stamina_cooldown_duration
+			is_sprinting = false
+		# Heavy breathing when the bar gets low.
+		if _stamina < stamina_max - stamina_heavy_breath_at:
+			_heavy_breath_timer -= delta
+			if _heavy_breath_timer <= 0.0:
+				_play_heavy_breath()
+				_heavy_breath_timer = stamina_breath_interval
+			_breath_blur_t = 1.0
+		else:
+			_breath_blur_t = maxf(0.0, _breath_blur_t - delta * 0.5)
+	else:
+		_stamina = minf(stamina_max, _stamina + delta * (1.5 if is_crouching else 1.0))
+		_breath_blur_t = maxf(0.0, _breath_blur_t - delta * 0.5)
+	if _sprint_cooldown_timer > 0.0:
+		_sprint_cooldown_timer = maxf(0.0, _sprint_cooldown_timer - delta)
+		_breath_blur_t = maxf(_breath_blur_t, 0.8)
+
+	# T007-01: pre-exhaustion telegraph. Both cues scale with how far below the
+	# warning line we are, so the speed loss is announced before it arrives.
+	var ratio: float = clampf(_stamina / maxf(stamina_max, 0.001), 0.0, 1.0)
+	if ratio < stamina_warn_ratio:
+		var depth: float = clampf(1.0 - (ratio / maxf(stamina_warn_ratio, 0.001)), 0.0, 1.0)
+		_stamina_vig_boost = lerpf(_stamina_vig_boost, stamina_vignette_max * depth,
+			clampf(delta * 6.0, 0.0, 1.0))
+		_stamina_warn_t -= delta
+		if _stamina_warn_t <= 0.0:
+			_stamina_warn_t = lerpf(stamina_warn_interval, stamina_warn_interval_fast, depth)
+			# Reuses the existing generated heartbeat + wall reflection; no new asset.
+			if Audio != null and Audio.has_method("play_heartbeat_with_reflection"):
+				Audio.play_heartbeat_with_reflection(global_position,
+					stamina_warn_volume_db, lerpf(1.0, stamina_warn_pitch_max, depth))
+	else:
+		_stamina_vig_boost = maxf(0.0, _stamina_vig_boost - delta * 0.25)
+		_stamina_warn_t = 0.0
+
+	# 5. Calculate Current Speed
+	# T007-01: the sprint bonus bleeds off across the warning band (and through
+	# the collapse into cooldown) instead of snapping to walk speed in one frame.
+	var sprint_eff_target: float = 0.0
+	if is_sprinting and not is_crouching:
+		sprint_eff_target = clampf(ratio / maxf(stamina_warn_ratio, 0.001), 0.0, 1.0)
+	_sprint_efficiency = move_toward(_sprint_efficiency, sprint_eff_target,
+		delta / maxf(stamina_cliff_ease_time, 0.05))
+	var current_speed: float = walk_speed
+	if is_crouching:
+		current_speed *= crouch_multiplier
+	elif is_sprinting or _sprint_efficiency > 0.001:
+		current_speed *= 1.0 + (sprint_multiplier - 1.0) * _sprint_efficiency
+
+	# 6. Handle Crouch Smooth Height & Capsule Resize + tilt change
+	if crouch_changed:
+		# Picking an uncrouch transition: play an elastic overshoot on the tilt.
+		if not is_crouching:
+			_crouch_overshoot_t = 0.0
+		else:
+			_crouch_overshoot_t = -1.0
+		_crouch_tilt_target = crouch_tilt_x if is_crouching else 0.0
+	_handle_crouch_transition(delta)
+
+	# 7. Read 2D Movement Input Vector (keyboard + mobile joystick)
+	var input_dir: Vector2 = _get_input_dir()
+
+	# 8. Convert to 3D World Direction relative to Player orientation
+	var direction: Vector3 = (transform.basis * Vector3(input_dir.x, 0, input_dir.y)).normalized()
+
+	# 8b. Direction brake — if we're moving fast in one direction and the player
+	#     presses a strongly opposing direction, bleed off the existing velocity
+	#     before applying the new one. This is the "person, not a camera" feel.
+	if direction != Vector3.ZERO:
+		var horiz_vel := Vector2(velocity.x, velocity.z)
+		var horiz_dir := Vector2(direction.x, direction.z)
+		if horiz_vel.length() > 0.1 and horiz_dir.length() > 0.1:
+			var dot_v: float = horiz_vel.normalized().dot(horiz_dir.normalized())
+			if dot_v < direction_brake_threshold:
+				velocity.x *= direction_brake_factor
+				velocity.z *= direction_brake_factor
+
+	# 9. Apply Horizontal Velocity with smooth Acceleration / Deceleration
+	if direction != Vector3.ZERO:
+		velocity.x = move_toward(velocity.x, direction.x * current_speed, acceleration * current_speed * delta)
+		velocity.z = move_toward(velocity.z, direction.z * current_speed, acceleration * current_speed * delta)
+	else:
+		velocity.x = move_toward(velocity.x, 0.0, deceleration * walk_speed * delta)
+		velocity.z = move_toward(velocity.z, 0.0, deceleration * walk_speed * delta)
+
+	# 10. Perform Physics Movement & Collision Resolution
+	move_and_slide()
+
+	# 10b. Interact with whatever we're looking at
+	if Input.is_action_just_pressed("interact"):
+		_try_interact()
+
+	# 10c. Throw / drop the held item (only meaningful when something is held)
+	if Input.is_action_just_pressed("throw"):
+		# Throw-action dispatch: if the crosshair is on a breakable, break it
+		# instead of throwing the held item. Throwable objects take
+		# priority only when nothing breakable is targeted.
+		if not _try_break():
+			_try_throw()
+	if Input.is_action_just_pressed("drop"):
+		_try_drop()
+
+	# 11. Handle Footstep Cadence / Sound Trigger — synced to head-bob peak.
+	_handle_footsteps(delta)
+
+func _handle_crouch_transition(delta: float) -> void:
+	var target_head_y: float = crouching_head_height if is_crouching else standing_head_height
+	# Write only to _head_base_y; _process composes the final head.position.y
+	# (so the head-bob offset can coexist with crouch).
+	_head_base_y = move_toward(_head_base_y, target_head_y, crouch_transition_speed * delta)
+
+	# Dynamically resize capsule collider if available
+	if collision_shape and collision_shape.shape is CapsuleShape3D:
+		var capsule: CapsuleShape3D = collision_shape.shape as CapsuleShape3D
+		var target_height: float = crouching_capsule_height if is_crouching else standing_capsule_height
+		capsule.height = move_toward(capsule.height, target_height, crouch_transition_speed * delta)
+		# Keep capsule base aligned to floor
+		collision_shape.position.y = capsule.height * 0.5
+
+var _last_bob_sin: float = 0.0
+
+func _handle_footsteps(_delta: float) -> void:
+	if not is_on_floor():
+		return
+
+	var horizontal_speed: float = Vector2(velocity.x, velocity.z).length()
+	if horizontal_speed <= 0.5:
+		step_cycle_distance = 0.0
+		return
+
+	# Track distance travelled (kept for future tuning, but the *trigger* is
+	# now the bob sine crossing its positive peak — this is what makes the
+	# footstep feel connected to the body).
+	step_cycle_distance += horizontal_speed * _delta
+
+	# Bob-peak trigger: when |sin(_bob_time)| is near 1.0 we are at the top or
+	# bottom of a step. The positive peak is when the foot lands.
+	# Falling edge detection: previous frame was < 0.95, current >= 0.95.
+	if _bob_time > 0.0 and sin(_bob_time) >= 0.95 and _last_bob_sin < 0.95:
+		# Throttle by an approximate distance so very slow bob doesn't double-fire.
+		if step_cycle_distance >= 0.6:
+			step_cycle_distance = 0.0
+			_play_footstep_sound()
+	_last_bob_sin = sin(_bob_time)
+
+func _play_heavy_breath() -> void:
+	# Procedural breath: low rumble + filtered noise envelope. We build a short
+	# looping AudioStreamWAV and pass it to Audio.play_sfx.
+	var sr := 22050
+	var dur := 1.4
+	var n := int(sr * dur)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	var prev_lp: float = 0.0
+	for i in range(n):
+		var t: float = float(i) / sr
+		# Two breaths in the sample: inhale/exhale cycles.
+		var env: float = 0.5 + 0.5 * sin(t * (TAU / 0.7))
+		var wn: float = (randf() * 2.0 - 1.0) * 0.4 * env
+		var lp: float = prev_lp + 0.08 * (wn - prev_lp)
+		prev_lp = lp
+		var sub: float = sin(t * 70.0 * TAU) * 0.18 * env
+		var s: float = clampf(lp + sub, -1.0, 1.0)
+		var v: int = int(s * 32767.0)
+		data[i * 2] = v & 0xFF
+		data[i * 2 + 1] = (v >> 8) & 0xFF
+	var stream := AudioStreamWAV.new()
+	stream.data = data
+	stream.mix_rate = sr
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.stereo = false
+	Audio.play_sfx(stream, -8.0)
+
+func _play_footstep_sound() -> void:
+	var state_label: String = "Walk"
+	var loudness: float = 0.6
+	if is_crouching:
+		state_label = "Crouch"
+		loudness = 0.2
+	elif is_sprinting:
+		state_label = "Sprint"
+		loudness = 1.0
+	# The Guest listens to every step
+	Game.emit_noise(global_position, loudness)
+	# Play 3D footstep via Audio autoload (will use stream when we add one)
+	Audio.play_footstep(global_position, null, 0.0)
+	# Latch a single-frame flag so immersion.gd can fire its footstep bump.
+	_footstep_event_pending = true
+	print("[Footstep Audio]: Player stepped (", state_label, ")")
+
+# ------------------------------------------------------------------
+# Public API for HidingSpot to coordinate a slide-in / slide-out.
+# These are called from hiding_spot.gd (owned by another agent), but we
+# expose them here so the slide animation is owned by player_controller.
+# ------------------------------------------------------------------
+
+## Begin a hide enter transition. Player is frozen during the slide.
+func begin_hide_enter(target_global_xform: Transform3D) -> void:
+	_in_hide = false
+	_hide_transitioning = true
+	_hide_transition_t = 0.0
+	_hide_transition_dur = hide_slide_in_time
+	_hide_transition_out = false
+	var cam := head.get_node_or_null("Camera3D") as Camera3D
+	if cam:
+		_hide_orig_camera_xform = cam.global_transform
+	_hide_target_xform = target_global_xform
+	# Snapshot the current vignette so we can boost it on top.
+	var psx := _find_psx_effects()
+	if psx and psx.get_shader_parameter("vignette_strength") != null:
+		_hide_base_vignette = float(psx.get_shader_parameter("vignette_strength"))
+	else:
+		_hide_base_vignette = 0.35
+
+## Begin a hide exit transition. Slides back to the camera's original transform.
+func begin_hide_exit(target_global_xform: Transform3D) -> void:
+	_hide_transitioning = true
+	_hide_transition_t = 0.0
+	_hide_transition_dur = hide_slide_out_time
+	_hide_transition_out = true
+	var cam := head.get_node_or_null("Camera3D") as Camera3D
+	if cam:
+		_hide_target_xform = cam.global_transform
+	_hide_orig_camera_xform = target_global_xform
+	# Restore base vignette immediately so we don't pop.
+	var psx := _find_psx_effects()
+	if psx:
+		psx.set_shader_parameter("vignette_strength", _hide_base_vignette)
+
+# ------------------------------------------------------------------
+# Held-item API (Throw / Drop)
+# Interactables (e.g. throwable_item.gd) call hold_item() on pickup; the
+# player then owns the "currently held" reference. throw_item() and
+# drop_item() are also exposed publicly so any other system (e.g. a scare
+# stealing the held item) can fire them.
+# ------------------------------------------------------------------
+
+## Returns true if the player is currently holding an item.
+func has_held_item() -> bool:
+	return held_item_id != ""
+
+## Pick up an item by id. The optional `scene_path` lets the throw / drop
+## systems re-spawn the physical representation if the original node was
+## freed. Returns true if the pickup succeeded (player was not already
+## holding something).
+func hold_item(id: String, scene_path: String = "") -> bool:
+	if has_held_item():
+		# Hands are full — refuse. Callers can surface a "hands full" message.
+		return false
+	if typeof(Game) != TYPE_NIL and Game != null and Game.has_method("add_item"):
+		Game.add_item(id)
+	held_item_id = id
+	held_item_scene = scene_path
+	return true
+
+## Throw action. Spawns a thrown RigidBody in front of the player and clears
+## the held slot. No-op if nothing is held.
+func _try_throw() -> void:
+	throw_item()
+
+## Throw action. If the crosshair is on a Breakable, hit it and return true.
+## Returns false so the throw path can take over.
+func _try_break() -> bool:
+	var collider: Object = _interact_target()
+	if collider == null:
+		return false
+	if not (collider is Interactable):
+		return false
+	# Lazy class check: any script extending breakable_object.gd qualifies.
+	var script: Script = collider.get_script() as Script
+	if script == null:
+		return false
+	var script_path: String = script.resource_path
+	if script_path != "res://scripts/interactables/breakable_object.gd":
+		return false
+	var b: Object = collider
+	if b.has_method("try_break_with_held"):
+		return b.call("try_break_with_held")
+	return false
+
+## Pressed G. Drops a fresh pickup at the player's feet. No-op if nothing
+## is held. Items dropped this way do not consume the inventory id.
+func _try_drop() -> void:
+	drop_item()
+
+## Spawns a thrown physics body in front of the player. Returns true if a
+## throw actually happened.
+func throw_item() -> bool:
+	if not has_held_item():
+		return false
+	if not interact_ray or not camera:
+		return false
+	# Compute spawn position 0.6m in front of camera so the body doesn't
+	# clip into the player capsule on spawn.
+	var spawn_origin: Vector3 = camera.global_position - camera.global_transform.basis.z * 0.6
+	var forward: Vector3 = -camera.global_transform.basis.z
+	var impulse: Vector3 = forward * throw_force + Vector3.UP * throw_upward_bias
+	_spawn_thrown_rigidbody(spawn_origin, impulse, held_item_id, held_item_scene)
+	# Throw noise — a thrown object is loud.
+	if typeof(Game) != TYPE_NIL and Game != null and Game.has_method("emit_noise"):
+		Game.emit_noise(spawn_origin, 0.55)
+	if typeof(Game) != TYPE_NIL and Game != null and Game.has_method("show_message"):
+		Game.show_message("Thrown.", 1.0)
+	# Clear the held slot. We deliberately do NOT remove the id from
+	# Game.inventory — throwing is a one-way action, the player no longer
+	# has the item in their hands but it exists in the world.
+	held_item_id = ""
+	held_item_scene = ""
+	return true
+
+## Drops the held item in front of the player as a static pickup. Returns
+## true if a drop actually happened.
+func drop_item() -> bool:
+	var to_drop: String = held_item_id
+	if to_drop == "":
+		if typeof(Game) != TYPE_NIL and Game != null and not Game.inventory.is_empty():
+			to_drop = Game.inventory[Game.inventory.size() - 1]
+		else:
+			return false
+	if not camera:
+		return false
+	var drop_pos: Vector3 = global_position + (-global_transform.basis.z * drop_forward_distance)
+	drop_pos.y = global_position.y + 0.1
+	_spawn_dropped_pickup(drop_pos, to_drop)
+	if typeof(Game) != TYPE_NIL and Game != null:
+		Game.remove_item(to_drop)
+		var dname: String = Game.held_item_display_name(to_drop)
+		Game.show_message("Dropped: " + (dname if dname != "" else to_drop), 1.5)
+		Game.emit_noise(drop_pos, 0.3)
+	held_item_id = ""
+	held_item_scene = ""
+	if typeof(Game) != TYPE_NIL and Game != null and not Game.inventory.is_empty():
+		held_item_id = Game.inventory[Game.inventory.size() - 1]
+	return true
+
+func _spawn_thrown_rigidbody(origin: Vector3, impulse: Vector3, id: String, scene_path: String) -> void:
+	# Prefer the original scene so the thrown object looks like the picked-up
+	# version; fall back to a generic cube if the path is gone or missing.
+	var body: RigidBody3D = null
+	if scene_path != "" and ResourceLoader.exists(scene_path):
+		var packed: PackedScene = load(scene_path) as PackedScene
+		if packed:
+			var inst := packed.instantiate()
+			if inst is RigidBody3D:
+				body = inst as RigidBody3D
+			elif inst is Node3D:
+				# Wrap a generic RigidBody3D around the visual if the source
+				# wasn't itself a RigidBody.
+				body = RigidBody3D.new()
+				inst.reparent(body)
+				body.add_child(inst)
+	if body == null:
+		body = _make_generic_throwable()
+	get_tree().get_root().add_child(body)
+	body.global_position = origin
+	body.apply_impulse(impulse)
+	body.set_meta("thrown_id", id)
+
+func _spawn_dropped_pickup(pos: Vector3, id: String) -> void:
+	# Spawn a fresh pickup_item so the player can re-pick it up.
+	var pickup_script := load("res://scripts/interactables/pickup_item.gd") as Script
+	if pickup_script == null:
+		return
+	var p := StaticBody3D.new()
+	p.name = "Dropped_" + id
+	p.set_script(pickup_script)
+	p.set("item_id", id)
+	var dname := id.replace("_", " ").capitalize()
+	if typeof(Game) != TYPE_NIL and Game != null:
+		var gn: String = Game.held_item_display_name(id)
+		if gn != "":
+			dname = gn
+	p.set("item_name", dname)
+	
+	# Add physics collision shape so it can be targeted and picked up
+	var col := CollisionShape3D.new()
+	col.name = "Collision"
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.4, 0.4, 0.4)
+	col.shape = box
+	p.add_child(col)
+	
+	# Inherit the held scene if we know it, so dropping restores visuals.
+	if held_item_scene != "" and ResourceLoader.exists(held_item_scene):
+		var packed: PackedScene = load(held_item_scene) as PackedScene
+		if packed:
+			var visual := packed.instantiate() as Node3D
+			if visual:
+				p.add_child(visual)
+	get_tree().get_root().add_child(p)
+	p.global_position = pos
+	# Defer _ready setup so the script's @export defaults and _ready hook
+	# run after we've injected item_id via metadata.
+	if p.has_method("_ready"):
+		p._ready()
+
+func _make_generic_throwable() -> RigidBody3D:
+	var body := RigidBody3D.new()
+	var mesh := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.25, 0.25, 0.25)
+	mesh.mesh = box
+	body.add_child(mesh)
+	var col := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = box.size
+	col.shape = shape
+	body.add_child(col)
+	return body

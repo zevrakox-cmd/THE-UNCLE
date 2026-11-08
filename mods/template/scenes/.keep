@@ -1,0 +1,4 @@
+# Drop packed scenes (.tscn) here. They will be loaded by the mod loader
+# when their corresponding JSON resources reference them via "scene".
+#
+# This is just a marker file so git keeps the folder.

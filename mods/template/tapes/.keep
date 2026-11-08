@@ -1,0 +1,6 @@
+# Drop tape JSON files here. See mods/README.md section 5.1 for the schema.
+#
+# Each file is one tape. The mod loader picks them up at startup and
+# registers them with the Game's tape registry.
+#
+# This is just a marker file so git keeps the folder.

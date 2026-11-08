@@ -1,0 +1,212 @@
+
+
+# ==============================================================================
+# CROSS-SYSTEM INTEGRATION LAYER
+# ==============================================================================
+# Five first-class wiring points that connect previously-isolated systems
+# (Tension, Guest AI, Audio, Tape chain, Lore tracking) so the world reacts
+# coherently to player actions. Each integration has its own subsection.
+# ------------------------------------------------------------------------------
+
+# --- Integration 1: Hiding drains tension ---------------------------------
+const HIDING_TENSION_RELIEF := 0.15
+
+func _on_hiding_entered() -> void:
+	if Tension != null and Tension.has_method("notify_hiding"):
+		Tension.notify_hiding(true)
+		Tension.modify_tension(-HIDING_TENSION_RELIEF)
+
+func _on_hiding_exited() -> void:
+	if Tension != null and Tension.has_method("notify_hiding"):
+		Tension.notify_hiding(false)
+	if Tension != null and Tension.has_method("modify_tension"):
+		Tension.modify_tension(0.05)
+
+# --- Integration 2: Running increases heart rate --------------------------
+const SPRINT_HEARTRATE_THRESHOLD := 30.0
+const SPRINT_BREATH_VISUAL_THRESHOLD := 12.0
+const HEARTRATE_AUDIO_INTERVAL := 4.0
+
+var _sprint_continuous_time: float = 0.0
+var _heartrate_active: bool = false
+var _breath_visual_active: bool = false
+var _heartrate_next_audio: float = 0.0
+var _breath_vignette: ColorRect = null
+
+func notify_sprint() -> void:
+	# Preserve existing pacifist-run disqualifier behaviour.
+	_ever_sprinted_this_run = true
+	_sprint_continuous_time += get_process_delta_time()
+	if not _breath_visual_active and _sprint_continuous_time >= SPRINT_BREATH_VISUAL_THRESHOLD:
+		_breath_visual_active = true
+		_start_breath_vignette()
+	if not _heartrate_active and _sprint_continuous_time >= SPRINT_HEARTRATE_THRESHOLD:
+		_heartrate_active = true
+		_heartrate_next_audio = 0.0
+		_trigger_heartrate_alert()
+
+func notify_sprint_released() -> void:
+	_sprint_continuous_time = 0.0
+	_heartrate_active = false
+	_breath_visual_active = false
+
+func _trigger_heartrate_alert() -> void:
+	if Audio != null and Audio.has_method("play_voice"):
+		Audio.play_voice("breathing", -8.0)
+	if Tension != null and Tension.has_method("modify_tension"):
+		Tension.modify_tension(0.08)
+	if Audio != null and Audio.has_method("play_stinger"):
+		Audio.play_stinger(null, -12.0)
+	if _replay_log != null and _replay_log.has_method("record_scare"):
+		_replay_log.call("record_scare", "Sprint heart-rate", "Panting begins - 30s of sprinting.", {"sprint_seconds": _sprint_continuous_time})
+
+func _start_breath_vignette() -> void:
+	if _ui == null:
+		return
+	if _breath_vignette == null or not is_instance_valid(_breath_vignette):
+		_breath_vignette = ColorRect.new()
+		_breath_vignette.name = "BreathVignette"
+		_breath_vignette.color = Color(0.0, 0.0, 0.0, 0.0)
+		_breath_vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_breath_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_ui.add_child(_breath_vignette)
+	_breath_vignette.modulate.a = 1.0
+	_pulse_breath_vignette()
+
+func _pulse_breath_vignette() -> void:
+	if _breath_vignette == null or not is_instance_valid(_breath_vignette):
+		return
+	var t := create_tween()
+	t.set_loops()
+	t.tween_property(_breath_vignette, "color:a", 0.18, 0.6)
+	t.tween_property(_breath_vignette, "color:a", 0.0, 0.6)
+
+func _stop_breath_vignette() -> void:
+	if _breath_vignette == null or not is_instance_valid(_breath_vignette):
+		_breath_vignette = null
+		return
+	var t := create_tween()
+	t.tween_property(_breath_vignette, "color:a", 0.0, 0.4)
+	_breath_vignette = null
+
+# --- Integration 3: Flashlight off scares the Guest -----------------------
+var _flashlight_last_state: bool = true
+
+func _on_flashlight_state_changed(now_on: bool) -> void:
+	if now_on == _flashlight_last_state:
+		return
+	_flashlight_last_state = now_on
+	if now_on:
+		if Tension != null and Tension.has_method("modify_tension"):
+			Tension.modify_tension(-0.03)
+		return
+	if player != null and is_instance_valid(player):
+		emit_noise(player.global_position, 0.55)
+	var tree := get_tree()
+	if tree != null:
+		for g in tree.get_nodes_in_group(GUEST_GROUP):
+			if g == null or not is_instance_valid(g):
+				continue
+			if g.has_method("boost_aggression"):
+				g.call("boost_aggression", 0.10)
+			elif g.has_method("set_speed_multiplier"):
+				var current: float = 1.0
+				if "speed_multiplier" in g:
+					current = float(g.get("speed_multiplier"))
+				g.call("set_speed_multiplier", minf(1.25, current + 0.08))
+	if Tension != null and Tension.has_method("modify_tension"):
+		Tension.modify_tension(0.10)
+	flashlight_toggled.emit(false)
+	flashlight_toggled_now.emit()
+	if Audio != null and Audio.has_method("play_stinger"):
+		Audio.play_stinger(null, -18.0)
+
+# --- Integration 4: Picking up tape unlocks hint about the next -----------
+const TAPE_HINT_KEYS := {
+	"birthday":   "ui_tape_hint_birthday",
+	"dinner1998": "ui_tape_hint_dinner1998",
+	"promise":    "ui_tape_hint_promise",
+	"funeral":    "ui_tape_hint_funeral",
+	"dinner2023": "ui_tape_hint_dinner2023",
+	"hospital":   "ui_tape_hint_hospital",
+	"watch1979":  "ui_tape_hint_watch1979",
+	"for_aarav":  "ui_tape_hint_for_aarav",
+}
+const TAPE_ORDER: Array[String] = [
+	"birthday", "dinner1998", "promise", "funeral",
+	"dinner2023", "hospital", "watch1979", "for_aarav",
+]
+
+func _announce_tape_hint(found_id: String) -> void:
+	var found_idx: int = TAPE_ORDER.find(found_id)
+	if found_idx < 0:
+		return
+	var next_id: String = ""
+	for i in range(found_idx + 1, TAPE_ORDER.size()):
+		var candidate: String = TAPE_ORDER[i]
+		if candidate not in tapes_found:
+			next_id = candidate
+			break
+	if next_id == "":
+		return
+	var hint_key: String = TAPE_HINT_KEYS.get(next_id, "")
+	if hint_key == "":
+		return
+	var hint_text: String = TranslationManager.t(hint_key)
+	if hint_text == hint_key:
+		hint_text = TranslationManager.t("ui_tape_hint_generic")
+	var t: SceneTreeTimer = get_tree().create_timer(1.4)
+	t.timeout.connect(func() -> void:
+		if not is_instance_valid(self):
+			return
+		show_message(hint_text, 3.5))
+
+# --- Integration 5: Reading note increases lore knowledge ----------------
+var notes_read: Array[String] = []
+var notes_read_count: int = 0
+const LORE_THRESHOLD_SECRET := 5
+const LORE_THRESHOLD_TRUTH := 3
+
+func get_lore_knowledge() -> int:
+	return notes_read_count
+
+func get_notes_read() -> Array[String]:
+	return notes_read
+
+func has_read_note(title: String) -> bool:
+	return title in notes_read
+
+func record_note_read(title: String) -> void:
+	if title == "":
+		return
+	if title in notes_read:
+		return
+	notes_read.append(title)
+	notes_read_count = notes_read.size()
+	if _replay_log != null and _replay_log.has_method("record_scare"):
+		_replay_log.call("record_scare", "Lore: %s" % title, "Note read", {"lore_count": notes_read_count})
+	if Tension != null and Tension.has_method("notify_note_read"):
+		Tension.notify_note_read()
+	AchievementManager.set_counter("notes_read", notes_read_count)
+	if notes_read_count >= LORE_THRESHOLD_SECRET:
+		AchievementManager.unlock("lore_keeper")
+
+# --- _process tick for per-frame integration state -----------------------
+func _tick_cross_system_integrations(delta: float) -> void:
+	if player != null and is_instance_valid(player) and player.has_method("is_flashlight_on"):
+		var now_on: bool = bool(player.call("is_flashlight_on"))
+		_on_flashlight_state_changed(now_on)
+	if _heartrate_active:
+		_heartrate_next_audio -= delta
+		if _heartrate_next_audio <= 0.0:
+			if Audio != null and Audio.has_method("play_voice"):
+				Audio.play_voice("breathing", -10.0)
+			_heartrate_next_audio = HEARTRATE_AUDIO_INTERVAL
+	if player != null and is_instance_valid(player) and player.has_method("is_sprinting"):
+		var sprinting: bool = bool(player.call("is_sprinting"))
+		if not sprinting:
+			if _heartrate_active or _breath_visual_active or _sprint_continuous_time > 0.0:
+				_sprint_continuous_time = 0.0
+				_heartrate_active = false
+				_breath_visual_active = false
+				_stop_breath_vignette()
