@@ -1067,7 +1067,7 @@ func _ready() -> void:
 	_state_timer = randf_range(2.0, 5.0)
 
 	# Start the humming lullaby - it follows the Guest position. Skipped in
-	# PRACTICE mode (Uncle Ravi is not home — no phantom hum).
+	# PRACTICE mode (Uncle Nadeem is not home — no phantom hum).
 	if not _practice_mode:
 		Audio.start_humming(global_position, null)  # plug in stream later
 
@@ -1212,7 +1212,7 @@ func _physics_process(delta: float) -> void:
 		if dist <= catch_distance:
 			if _is_bedroom_safe() and _point_in_bedroom(player.global_position):
 				# Lose direct chase: player reached safe childhood room.
-				# Uncle Ravi holds threshold outside the door, watching, before giving up.
+				# Uncle Nadeem holds threshold outside the door, watching, before giving up.
 				state = State.SEARCH
 				_state_timer = 5.0
 				_last_known_player_pos = _clamp_outside_bedroom(player.global_position)
@@ -1779,7 +1779,7 @@ var _speed_multiplier: float = 1.0
 # Game.selected_difficulty). Multiplies into the effective speeds independent
 # of _speed_multiplier so Act-4 / NG+ scaling can't overwrite it.
 var _difficulty_speed_mult: float = 1.0
-# True in PRACTICE mode — the Guest is disabled entirely (Uncle Ravi is not home).
+# True in PRACTICE mode — the Guest is disabled entirely (Uncle Nadeem is not home).
 var _practice_mode: bool = false
 func set_speed_multiplier(mul: float) -> void:
 	_speed_multiplier = maxf(0.1, mul)

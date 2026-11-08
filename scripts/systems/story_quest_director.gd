@@ -6,7 +6,7 @@ class_name StoryQuestDirector
 ## AUTHORITATIVE STORY SCENES:
 ##   Scene 1: Car Arrival (handled in intro_director.gd)
 ##   Scene 2: Uncle Welcomes Aarav (Porch knock, door opens, greeting, entry to house)
-##   Scene 3: Dinner with Uncle Ravi (Table conversation, cutlery audio, eye contact, stand up)
+##   Scene 3: Dinner with Uncle Nadeem (Table conversation, cutlery audio, eye contact, stand up)
 ##   Scene 4: Living Room & TV (Missing persons bulletin, Uncle bedtime)
 ##   Scene 5: Kitchen Hunger & Cooking (Fridge, food container pickup, oven dial)
 ##   Scene 6: Police Knock (Sub-Inspector Farhan Ali inquiry, door deadbolt lock)
@@ -241,7 +241,7 @@ func _start_scene2_porch_approach() -> void:
 	if front_door != null:
 		front_door.set("enabled", true)
 
-	set_objective("Walk up to the front porch and knock on Uncle Ravi's door.")
+	set_objective("Walk up to the front porch and knock on Uncle Nadeem's door.")
 
 	if uncle_actor:
 		uncle_actor.global_position = Vector3(2.04, 0.45, -2.4)
@@ -267,7 +267,7 @@ func interact_front_door_knock() -> void:
 
 	get_tree().create_timer(1.4).timeout.connect(func() -> void:
 		_play_foyer_footsteps()
-		_play_voice_line("res://assets/audio/voice/uncle_knock_response.wav", "Uncle Ravi", "Aray, Aarav? Just a moment, beta... Coming!", 3.2)
+		_play_voice_line("res://assets/audio/voice/uncle_knock_response.wav", "Uncle Nadeem", "Aray, Aarav? Just a moment, beta... Coming!", 3.2)
 
 		get_tree().create_timer(3.2).timeout.connect(func() -> void:
 			_play_latch_click_sfx()
@@ -276,16 +276,16 @@ func interact_front_door_knock() -> void:
 				front_door.call("open")
 
 			get_tree().create_timer(0.6).timeout.connect(func() -> void:
-				_play_voice_line("res://assets/audio/voice/uncle_door_greeting.wav", "Uncle Ravi", "Aray, Aarav! You made it. Look at you... Come in, beta. Leave your bag in the foyer.", 5.5)
+				_play_voice_line("res://assets/audio/voice/uncle_door_greeting.wav", "Uncle Nadeem", "Aray, Aarav! You made it. Look at you... Come in, beta. Leave your bag in the foyer.", 5.5)
 				_uncle_act_gesture("nod")
 
 				get_tree().create_timer(5.6).timeout.connect(func() -> void:
 					_play_voice_line("res://assets/audio/voice/aarav_door_reply.wav", "Aarav", "Finally. I almost missed the turn onto Briar Lane. These streets all look the same at night.", 4.5)
 
 					get_tree().create_timer(4.6).timeout.connect(func() -> void:
-						_play_voice_line("res://assets/audio/voice/uncle_dinner_ready.wav", "Uncle Ravi", "Come inside, dinner is ready. Leave your shoes by the mat. I just put the plates on the table.", 5.0)
+						_play_voice_line("res://assets/audio/voice/uncle_dinner_ready.wav", "Uncle Nadeem", "Come inside, dinner is ready. Leave your shoes by the mat. I just put the plates on the table.", 5.0)
 						_uncle_step_aside()
-						set_objective("Enter the house and follow Uncle Ravi to the dining room.")
+						set_objective("Enter the house and follow Uncle Nadeem to the dining room.")
 						current_stage = StoryStage.ENTER_HOUSE
 					)
 				)
@@ -329,7 +329,7 @@ func _walk_uncle_to_dining_table() -> void:
 
 	tw.chain().tween_callback(func() -> void:
 		_sit_uncle_at_table()
-		set_objective("Take your seat at the dining table with Uncle Ravi.")
+		set_objective("Take your seat at the dining table with Uncle Nadeem.")
 		if chair_interactable and chair_interactable.has_method("set_enabled"):
 			chair_interactable.call("set_enabled", true)
 	)
@@ -341,8 +341,8 @@ func _sit_uncle_at_table() -> void:
 		_uncle_anim.stop()
 
 	if uncle_actor:
-		uncle_actor.position = Vector3(6.39, 0.45, -6.89)
-		uncle_actor.rotation_degrees = Vector3(0, 0, 0)
+		uncle_actor.position = Vector3(6.39, 0.54, -6.89)
+		uncle_actor.rotation_degrees = Vector3(0, 90.0, 0)
 
 
 func _uncle_act_gesture(gesture: String) -> void:
@@ -363,7 +363,7 @@ func _uncle_act_gesture(gesture: String) -> void:
 
 
 # =============================================================================
-# SCENE 3: DINNER WITH UNCLE RAVI (DOMESTIC CONVERSATION)
+# SCENE 3: DINNER WITH UNCLE NADEEM (DOMESTIC CONVERSATION)
 # =============================================================================
 func advance_to_dinner() -> void:
 	if current_stage != StoryStage.WAIT_FOR_DINNER_SEATING:
@@ -377,11 +377,11 @@ func advance_to_dinner() -> void:
 
 	_play_chair_slide_sfx()
 	_seat_player_camera()
-	set_objective("Enjoy dinner with Uncle Ravi.")
+	set_objective("Enjoy dinner with Uncle Nadeem.")
 
 	get_tree().create_timer(1.0).timeout.connect(func() -> void:
 		_play_cutlery_sfx()
-		_play_voice_line("res://assets/audio/voice/uncle_dinner_line1.wav", "Uncle Ravi", "Eat, eat beta. It's late. How is your mother? She sounded tired when she called last Sunday.", 6.2)
+		_play_voice_line("res://assets/audio/voice/uncle_dinner_line1.wav", "Uncle Nadeem", "Eat, eat beta. It's late. How is your mother? She sounded tired when she called last Sunday.", 6.2)
 		_uncle_act_gesture("nod")
 
 		get_tree().create_timer(7.2).timeout.connect(func() -> void:
@@ -389,15 +389,15 @@ func advance_to_dinner() -> void:
 
 			get_tree().create_timer(4.0).timeout.connect(func() -> void:
 				_play_cutlery_sfx()
-				_play_voice_line("res://assets/audio/voice/uncle_dinner_line2.wav", "Uncle Ravi", "Good. You need good food. Long drive from the station. Try the mutton salan, made with Dadi's spice blend.", 6.6)
+				_play_voice_line("res://assets/audio/voice/uncle_dinner_line2.wav", "Uncle Nadeem", "Good. You need good food. Long drive from the station. Try the mutton salan, made with Dadi's spice blend.", 6.6)
 				_uncle_act_gesture("serve")
 
 				get_tree().create_timer(7.5).timeout.connect(func() -> void:
-					_play_voice_line("res://assets/audio/voice/uncle_dinner_line3.wav", "Uncle Ravi", "It's quiet here on Briar Lane. People mind their own business. I like things where they belong.", 5.7)
+					_play_voice_line("res://assets/audio/voice/uncle_dinner_line3.wav", "Uncle Nadeem", "It's quiet here on Briar Lane. People mind their own business. I like things where they belong.", 5.7)
 					_uncle_act_gesture("nod")
 
 					get_tree().create_timer(6.8).timeout.connect(func() -> void:
-						_play_voice_line("res://assets/audio/voice/uncle_dinner_finish.wav", "Uncle Ravi", "Take your time. When you're ready, stand up. I have your old room prepared upstairs.", 5.4)
+						_play_voice_line("res://assets/audio/voice/uncle_dinner_finish.wav", "Uncle Nadeem", "Take your time. When you're ready, stand up. I have your old room prepared upstairs.", 5.4)
 						_conclude_dinner_scene()
 					)
 				)
@@ -414,7 +414,7 @@ func _seat_player_camera() -> void:
 	var head: Node3D = player.get_node_or_null("Head") as Node3D
 	if cam and head:
 		# Lock horizontally behind chair safely outside tabletop footprint
-		player.global_position = Vector3(8.70, 0.45, -6.89)
+		player.global_position = Vector3(8.70, 0.54, -6.89)
 		player.rotation_degrees.y = 90.0
 		cam.position = Vector3.ZERO
 		head.rotation_degrees.x = -4.0
@@ -422,7 +422,7 @@ func _seat_player_camera() -> void:
 
 		# Strictly vertical descent — zero clipping through tabletop!
 		var tw := create_tween()
-		tw.tween_property(head, "position:y", 0.75, 0.65)\
+		tw.tween_property(head, "position:y", 0.85, 0.65)\
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
@@ -455,7 +455,7 @@ func _stand_up_from_table() -> void:
 			tw.tween_property(head, "position:y", 1.65, 0.65)\
 				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
-	set_objective("Follow Uncle Ravi to the living room.")
+	set_objective("Follow Uncle Nadeem to the living room.")
 	show_subtitle("Aarav", "That was wonderful. Thanks, Uncle.", 3.5)
 
 	get_tree().create_timer(1.8).timeout.connect(_advance_to_living_room)
@@ -466,7 +466,7 @@ func _stand_up_from_table() -> void:
 # =============================================================================
 func _advance_to_living_room() -> void:
 	current_stage = StoryStage.TV_EVENING
-	set_objective("Follow Uncle Ravi to the living room.")
+	set_objective("Follow Uncle Nadeem to the living room.")
 
 	if uncle_actor:
 		if _uncle_anim and _uncle_anim.has_animation("walk"):
@@ -481,7 +481,7 @@ func _advance_to_living_room() -> void:
 		)
 
 	get_tree().create_timer(2.0).timeout.connect(func() -> void:
-		_play_voice_line("res://assets/audio/voice/uncle_tv_line1.wav", "Uncle Ravi", "Let's see what's on the television before we turn in.", 4.0)
+		_play_voice_line("res://assets/audio/voice/uncle_tv_line1.wav", "Uncle Nadeem", "Let's see what's on the television before we turn in.", 4.0)
 		get_tree().create_timer(4.2).timeout.connect(_play_tv_bulletin)
 	)
 
@@ -491,11 +491,11 @@ func _play_tv_bulletin() -> void:
 	_play_voice_line("res://assets/audio/voice/tv_news_bulletin.wav", "TV Anchor", "City Police have issued an advisory for Shanti Enclave after two residents were reported missing earlier this week. Residents are urged to lock all doors and avoid isolated streets after dark.", 9.5)
 
 	get_tree().create_timer(10.2).timeout.connect(func() -> void:
-		_play_voice_line("res://assets/audio/voice/uncle_tv_react.wav", "Uncle Ravi", "Pah! Sensationalism. Probably ran off or had family squabbles. People always look for panic where there is none.", 6.2)
+		_play_voice_line("res://assets/audio/voice/uncle_tv_react.wav", "Uncle Nadeem", "Pah! Sensationalism. Probably ran off or had family squabbles. People always look for panic where there is none.", 6.2)
 		_uncle_act_gesture("nod")
 
 		get_tree().create_timer(6.8).timeout.connect(func() -> void:
-			_play_voice_line("res://assets/audio/voice/uncle_bedtime.wav", "Uncle Ravi", "I'm heading up to bed, Aarav. My knees ache in this cold. If you get hungry later, check the fridge. Lock the front door before you sleep.", 7.2)
+			_play_voice_line("res://assets/audio/voice/uncle_bedtime.wav", "Uncle Nadeem", "I'm heading up to bed, Aarav. My knees ache in this cold. If you get hungry later, check the fridge. Lock the front door before you sleep.", 7.2)
 			get_tree().create_timer(7.5).timeout.connect(_advance_to_bedtime)
 		)
 	)
@@ -519,7 +519,7 @@ func _advance_to_bedtime() -> void:
 	if current_stage >= StoryStage.UNCLE_BEDTIME:
 		return
 	current_stage = StoryStage.UNCLE_BEDTIME
-	set_objective("Wait for Uncle Ravi to head upstairs.")
+	set_objective("Wait for Uncle Nadeem to head upstairs.")
 
 	if uncle_actor:
 		if _uncle_anim and _uncle_anim.has_animation("walk"):
@@ -758,7 +758,7 @@ func _trigger_upstairs_startle() -> void:
 	_startle_triggered = true
 	current_stage = StoryStage.UPSTAIRS_STARTLE
 
-	# Uncle Ravi stands silhouetted at upper hallway corner (5.5, 4.06, -9.5)
+	# Uncle Nadeem stands silhouetted at upper hallway corner (5.5, 4.06, -9.5)
 	if uncle_actor:
 		uncle_actor.global_position = Vector3(5.5, 4.06, -9.5)
 		uncle_actor.rotation_degrees = Vector3(0, 45.0, 0)
@@ -768,7 +768,7 @@ func _trigger_upstairs_startle() -> void:
 	_play_voice_line("res://assets/audio/voice/aarav_hallway_startle.wav", "Aarav", "Chacha? You startled me... I thought you were asleep.", 3.2)
 
 	get_tree().create_timer(3.6).timeout.connect(func() -> void:
-		_play_voice_line("res://assets/audio/voice/uncle_hallway_reply.wav", "Uncle Ravi", "Could not sleep. House makes sounds when the weather turns. Go to bed, Aarav. Don't wander in the dark.", 6.4)
+		_play_voice_line("res://assets/audio/voice/uncle_hallway_reply.wav", "Uncle Nadeem", "Could not sleep. House makes sounds when the weather turns. Go to bed, Aarav. Don't wander in the dark.", 6.4)
 
 		get_tree().create_timer(6.8).timeout.connect(func() -> void:
 			if uncle_actor:
@@ -916,7 +916,7 @@ func _on_interact_window_look() -> void:
 
 	_play_voice_line("res://assets/audio/voice/aarav_window_silhouette.wav", "Aarav", "Who is standing out in the rain like that... right in front of the gate?", 3.5)
 	current_stage = StoryStage.CHECK_UNCLE_ROOM
-	set_objective("Check Uncle Ravi's bedroom across the hall.")
+	set_objective("Check Uncle Nadeem's bedroom across the hall.")
 
 	if uncle_room_interactable and uncle_room_interactable.has_method("set_enabled"):
 		uncle_room_interactable.call("set_enabled", true)
@@ -933,7 +933,7 @@ func _on_check_uncle_room() -> void:
 	if uncle_room_interactable and uncle_room_interactable.has_method("set_enabled"):
 		uncle_room_interactable.call("set_enabled", false)
 
-	_play_voice_line("res://assets/audio/voice/aarav_uncle_room_empty.wav", "Aarav", "Uncle Ravi? His bed is empty... Where did he go?", 3.5)
+	_play_voice_line("res://assets/audio/voice/aarav_uncle_room_empty.wav", "Aarav", "Uncle Nadeem? His bed is empty... Where did he go?", 3.5)
 
 	# After 2.5 seconds, environmental crash downstairs!
 	get_tree().create_timer(2.5).timeout.connect(_trigger_downstairs_crash)
@@ -1003,7 +1003,7 @@ func _start_stealth_horror_survival() -> void:
 		return
 	current_stage = StoryStage.STEALTH_SURVIVAL
 	print("[STORY] Milestone 2 Complete. Stealth Survival Active (Milestones 3 & 4).")
-	set_objective("Avoid Uncle Ravi! Search the grounds and find a way out of the colony.")
+	set_objective("Avoid Uncle Nadeem! Search the grounds and find a way out of the colony.")
 
 	# Instantiate Guest Enemy AI
 	if guest_stalker == null:
@@ -1049,7 +1049,7 @@ func _on_toggle_wardrobe_hide() -> void:
 func _trigger_uncle_catch_jumpscare() -> void:
 	times_spotted += 1
 	_play_audio_tone(90.0, 0.6, 1.0)
-	_play_voice_line("res://assets/audio/voice/uncle_catch_whisper.wav", "Uncle Ravi", "There you are, Aarav. Where did you think you were going?", 3.2)
+	_play_voice_line("res://assets/audio/voice/uncle_catch_whisper.wav", "Uncle Nadeem", "There you are, Aarav. Where did you think you were going?", 3.2)
 
 	# Flash screen red then black
 	if _fade_rect:
@@ -1083,7 +1083,7 @@ func _on_interact_tape(tape_id: int) -> void:
 		if tape1_world_mesh: tape1_world_mesh.visible = false
 		if tape1_interactable and tape1_interactable.has_method("set_enabled"):
 			tape1_interactable.call("set_enabled", false)
-		_play_voice_line("res://assets/audio/voice/tape1_audio.wav", "Recorded Tape", "If anyone finds this cassette... Ravi is not who he claims to be. I saw him dragging heavy bags into the cellar under the garden. God help me, I think he heard me...", 8.5)
+		_play_voice_line("res://assets/audio/voice/tape1_audio.wav", "Recorded Tape", "If anyone finds this cassette... Uncle Nadeem is not who he claims to be. I saw him dragging heavy bags into the cellar under the garden. God help me, I think he heard me...", 8.5)
 	elif tape_id == 2:
 		if tape2_world_mesh: tape2_world_mesh.visible = false
 		if tape2_interactable and tape2_interactable.has_method("set_enabled"):
@@ -1279,7 +1279,7 @@ func _spawn_uncle_ravi() -> void:
 		if _uncle_anim and _uncle_anim.has_animation("guest_idle"):
 			_sanitize_animation_in_place(_uncle_anim.get_animation("guest_idle"))
 
-		uncle_actor.position = Vector3(2.04, 0.45, -2.4)
+		uncle_actor.position = Vector3(2.04, 0.684, -2.4)
 		uncle_actor.rotation_degrees = Vector3(0, -90.0, 0)
 		uncle_actor.visible = true
 		if _uncle_anim:
@@ -1992,7 +1992,7 @@ func _build_alpha_ending_screen() -> void:
 	center.add_child(sub)
 
 	var desc := Label.new()
-	desc.text = "Aarav severed the chains and fled into the morning mist with the recorded evidence.\nBy dawn, Sub-Inspector Farhan Ali and Colony Patrol breached 12 Briar Lane.\nUncle Ravi was nowhere to be found... leaving only an open storm cellar and empty rooms."
+	desc.text = "Aarav severed the chains and fled into the morning mist with the recorded evidence.\nBy dawn, Sub-Inspector Farhan Ali and Colony Patrol breached 12 Briar Lane.\nUncle Nadeem was nowhere to be found... leaving only an open storm cellar and empty rooms."
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.add_theme_font_size_override("font_size", 13)

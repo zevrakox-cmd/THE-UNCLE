@@ -281,7 +281,7 @@ func _regenerate_friends() -> void:
 		return
 	var names := [
 		"Aarav", "Mira", "Jonas", "Yuki", "Priya",
-		"Liam", "Sasha", "Tomás", "Nia", "Ravi",
+		"Liam", "Sasha", "Tomás", "Nia", "Nadeem",
 		"Elif", "Hugo",
 	]
 	var rng := RandomNumberGenerator.new()

@@ -149,10 +149,10 @@ func _build_ui() -> void:
 	_counter_label.set_anchors_preset(Control.PRESET_CENTER)
 	add_child(_counter_label)
 
-	# Tiny line under the counter — "UNCLE RAVI" in dim red. Gives the missed
+	# Tiny line under the counter — "UNCLE NADEEM" in dim red. Gives the missed
 	# calls a name and a weight.
 	_counter_sub_label = Label.new()
-	_counter_sub_label.text = "UNCLE RAVI"
+	_counter_sub_label.text = "UNCLE NADEEM"
 	_counter_sub_label.add_theme_font_size_override("font_size", 22)
 	_counter_sub_label.add_theme_color_override("font_color", Color(0.55, 0.10, 0.08))
 	_counter_sub_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -437,7 +437,7 @@ func _start_counter() -> void:
 	t.tween_property(_voicemail_label, "modulate:a", 0.0, 0.4)
 	# Show the counter (already tweening in _process)
 	_counter_label.modulate.a = 1.0
-	# Show the dim "UNCLE RAVI" sub-label with a slow fade-in
+	# Show the dim "UNCLE NADEEM" sub-label with a slow fade-in
 	_counter_sub_label.modulate.a = 1.0
 
 

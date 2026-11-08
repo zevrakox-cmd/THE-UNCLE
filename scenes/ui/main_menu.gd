@@ -3,7 +3,7 @@ extends Control
 ## PSX Survival Horror Main Menu for "The Uncle"
 ##
 ## Integrated production implementation satisfying Master Prompt & Phase 0 requirements:
-## - Live 3D diorama of Uncle Ravi in a grounded, atmospheric domestic room.
+## - Live 3D diorama of Uncle Nadeem in a grounded, atmospheric domestic room.
 ## - Fully visible, authentically textured character model.
 ## - Cohesive chiaroscuro lighting (warm amber tungsten key + cool subtle moon rim).
 ## - Native AnimationPlayer utilizing authentic animations:

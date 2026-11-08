@@ -2,7 +2,7 @@ extends Node
 class_name GameplayRecorder
 
 ## GameplayRecorder — verifies player physics, stair climbing, kitchen navigation,
-## door rigs, Uncle Ravi domestic gating, and captures proof screenshots.
+## door rigs, Uncle Nadeem domestic gating, and captures proof screenshots.
 
 var player: CharacterBody3D = null
 var guest: CharacterBody3D = null
@@ -48,7 +48,7 @@ func _physics_process(delta: float) -> void:
 			if player.head:
 				player.head.rotation = Vector3(deg_to_rad(-5.0), deg_to_rad(175.0), 0.0)
 		elif frame_count < 80:
-			# 2. Inside foyer looking towards dining room & Uncle Ravi
+			# 2. Inside foyer looking towards dining room & Uncle Nadeem
 			player.global_position = Vector3(3.2, 0.45, -4.5)
 			if player.head:
 				player.head.rotation = Vector3(deg_to_rad(-4.0), deg_to_rad(-55.0), 0.0)
@@ -95,14 +95,14 @@ func _run_system_checks() -> void:
 		if player.has_method("_apply_step_up"):
 			print("PASS: _apply_step_up threshold assist is active.")
 
-	print("\n--- [VERIFY 2] UNCLE RAVI DOMESTIC STATE ---")
+	print("\n--- [VERIFY 2] UNCLE NADEEM DOMESTIC STATE ---")
 	if guest:
-		print("Uncle Ravi position: %s" % guest.global_position)
+		print("Uncle Nadeem position: %s" % guest.global_position)
 		if guest.has_method("is_blackout_active"):
 			var active = guest.call("is_blackout_active")
 			print("Uncle is_blackout_active: %s" % str(active))
 			if not active:
-				print("PASS: Uncle Ravi is strictly domestic and non-hostile upon arrival.")
+				print("PASS: Uncle Nadeem is strictly domestic and non-hostile upon arrival.")
 
 	print("\n--- [VERIFY 3] STAIRCASE RAMPS & KITCHEN ISLAND ---")
 	var col_builder = get_node_or_null("../CollisionBuilder/HouseCollision")

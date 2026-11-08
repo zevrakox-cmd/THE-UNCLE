@@ -2,7 +2,7 @@ extends Interactable
 
 ## TV Remote - granny-style walk-up interaction on the coffee table.
 ## Clicking the remote powers on the TV / cycles through all 4 channels,
-## flashes the screen, and emits a sound lure that draws Uncle Ravi to investigate.
+## flashes the screen, and emits a sound lure that draws Uncle Nadeem to investigate.
 
 func _ready() -> void:
 	super._ready()

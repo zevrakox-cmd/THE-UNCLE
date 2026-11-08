@@ -292,7 +292,7 @@ func _build_subviewport_screen() -> void:
 	_vp_ch5_eas.add_child(eas_header)
 
 	var eas_body := Label.new()
-	eas_body.text = "MANDATORY CURFEW IN EFFECT.\n\nLOCK ALL EXTERIOR DOORS AND WINDOWS.\nDO NOT LEAVE YOUR RESIDENCE.\nDO NOT COMMUNICATE WITH UNCLE RAVI.\n\nHE IS LISTENING AT THE FRONT DOOR."
+	eas_body.text = "MANDATORY CURFEW IN EFFECT.\n\nLOCK ALL EXTERIOR DOORS AND WINDOWS.\nDO NOT LEAVE YOUR RESIDENCE.\nDO NOT COMMUNICATE WITH UNCLE NADEEM.\n\nHE IS LISTENING AT THE FRONT DOOR."
 	eas_body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	eas_body.add_theme_font_size_override("font_size", 13)
 	eas_body.add_theme_color_override("font_color", Color(0.95, 0.95, 0.95))

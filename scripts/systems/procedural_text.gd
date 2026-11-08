@@ -250,7 +250,7 @@ const LETTER_CLOSINGS: Array[String] = [
 ]
 
 const LETTER_SIGNOFFS: Array[String] = [
-	"Ravi", "— Ravi", "Chacha", "Uncle Ravi", "R.",
+	"Nadeem", "— Ravi", "Chacha", "Uncle Nadeem", "R.",
 ]
 
 

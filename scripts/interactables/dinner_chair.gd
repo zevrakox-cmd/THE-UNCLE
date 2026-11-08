@@ -226,7 +226,7 @@ You stay.""")
 
 ## AR-style "past selves" overlay — Feature 1 of MemoryOverlay.
 ## Triggered the moment the player sits down. The 1987 family (four
-## silhouettes: grandma, your mother as a child, uncle Ravi as a teen,
+## silhouettes: grandma, your mother as a child, Uncle Nadeem as a teen,
 ## and a younger version of you) appear as ghosts around the dinner
 ## table, sepia-tinted, no audio, ~6 seconds. They drift a small
 ## distance during the hold to look alive without animating limbs.
@@ -248,7 +248,7 @@ func _play_family_memory() -> void:
 		{"pos": Vector3(0.0, 0.0, 1.2), "height": 1.55},
 		# Mother as a child — across from grandma.
 		{"pos": Vector3(-1.4, 0.0, -0.6), "height": 1.2},
-		# Uncle Ravi as a teenager — next to chair.
+		# Uncle Nadeem as a teenager — next to chair.
 		{"pos": Vector3(0.8, 0.0, -0.4), "height": 1.55},
 		# You, as a small child — by the chair.
 		{"pos": Vector3(0.4, 0.0, 0.6), "height": 1.0},

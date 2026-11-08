@@ -39,7 +39,7 @@ static var DIALOGUE := {
 	"tape_birthday": {
 		"id": "tape_birthday",
 		"category": CATEGORY_TAPE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """Warm light. A camcorder, handheld, 2008.
 A round cake, eight candles. A boy in a too-big shirt — you, age 8 — grinning.
 A younger Ravi claps off-key. Grandma hums the lullaby while cutting slices.
@@ -54,7 +54,7 @@ The tape ends. For a moment, the static sounds almost like that laugh.""",
 	"tape_dinner1998": {
 		"id": "tape_dinner1998",
 		"category": CATEGORY_TAPE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """A fixed shot of the dining table, 1998. Grandma serves. Everyone talks over each other.
 
 Behind them, through the window, the yard is dark.
@@ -70,7 +70,7 @@ At the very end, two minutes after everyone leaves the frame, the shape is gone.
 	"tape_promise": {
 		"id": "tape_promise",
 		"category": CATEGORY_TAPE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """2011. You, 14, asleep at the dinner table. The camcorder is on a tripod.
 
 Ravi carries you out of frame. He comes back. He faces the camera and speaks — calm, like a man reading instructions:
@@ -88,7 +88,7 @@ He holds that look for nine seconds. Then he turns the tape off.""",
 	"tape_funeral": {
 		"id": "tape_funeral",
 		"category": CATEGORY_TAPE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """2021. Handheld, shaky. Grandma's funeral.
 
 Ravi stands at the grave a long time. You are in the frame, in your suit, checking your phone.
@@ -106,7 +106,7 @@ He never stops watching you leave.""",
 	"tape_dinner2023": {
 		"id": "tape_dinner2023",
 		"category": CATEGORY_TAPE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """The same dining room. Last year. The table is set for two.
 
 Ravi eats alone and talks to the empty chair across from him.
@@ -126,7 +126,7 @@ The tape cuts off the moment it is facing it.""",
 	"tape_hospital": {
 		"id": "tape_hospital",
 		"category": CATEGORY_TAPE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """Phone video, vertical. A hospital corridor.
 
 Ravi holds the camera at arm's length, filming a doctor across the desk. The audio is muffled, but the papers on the desk say what the doctor's mouth says: three months.
@@ -162,7 +162,7 @@ Handwritten title card, last frame:
 	"tape_for_aarav": {
 		"id": "tape_for_aarav",
 		"category": CATEGORY_TAPE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """Ravi, old, alone in the dining room at night. He speaks slowly, like he rehearsed this for years.
 
 Ravi: "If you're watching this, then the dinner got cold, and I'm sorry.
@@ -183,14 +183,14 @@ You have his humming, you know. Did you know that? You hum it exactly like him. 
 	"note_1_fridge": {
 		"id": "note_1_fridge",
 		"category": CATEGORY_NOTE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": "dinner at the table, every night.\n\nnever answer the phone after 2 AM.\n\nnever let it in if it knocks.",
 		"audio_path": "",
 	},
 	"note_2_fridge": {
 		"id": "note_2_fridge",
 		"category": CATEGORY_NOTE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": "Don't eat the leftovers.\n— R",
 		"audio_path": "",
 	},
@@ -204,14 +204,14 @@ You have his humming, you know. Did you know that? You hum it exactly like him. 
 	"note_4_basement": {
 		"id": "note_4_basement",
 		"category": CATEGORY_NOTE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": "The fuse is for the TV.\nBut the TV doesn't need it.\n— R",
 		"audio_path": "",
 	},
 	"note_5_upstairs": {
 		"id": "note_5_upstairs",
 		"category": CATEGORY_NOTE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": "Never upstairs after 2.\nThe watch remembers.",
 		"audio_path": "",
 	},
@@ -225,7 +225,7 @@ You have his humming, you know. Did you know that? You hum it exactly like him. 
 	"note_7_plates": {
 		"id": "note_7_plates",
 		"category": CATEGORY_NOTE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": "i set two plates tonight.\nin case.\n\n— R",
 		"audio_path": "",
 	},
@@ -329,7 +329,7 @@ The house misses you.""",
 	"ending_d": {
 		"id": "ending_d",
 		"category": CATEGORY_ENDING,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """The handle turns. It was never locked.
 
 Morning light — real light, the only light — spills in from the porch.
@@ -373,7 +373,7 @@ The door doesn't close behind you.""",
 	"photo_4_trick": {
 		"id": "photo_4_trick",
 		"category": CATEGORY_PHOTO,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": "You flip it over.\n\nOn the back, in Ravi's handwriting:\n\n> OPEN SESAME\n\nSmudged. Like he wrote it, then immediately regretted it.\n\nYou think: he's been doing this for a while. Drawing people in, then drawing them out. The promise. The dinner.\n\nYou put the photo down. You don't think you'll ever look at it the same way.",
 		"audio_path": "",
 	},
@@ -603,7 +603,7 @@ Then: NO SIGNAL.""",
 	"lore_ravi_journal": {
 		"id": "lore_ravi_journal",
 		"category": CATEGORY_NOTE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """(A worn leather journal, hidden under the coal pile. The handwriting gets shakier with each entry.)
 
 October 17, 1987. The Guest came again. I made him sit at the table. He likes the dal.
@@ -651,7 +651,7 @@ You always thought the light was wrong in them. It wasn't.""",
 	"lore_call_log_48": {
 		"id": "lore_call_log_48",
 		"category": CATEGORY_NOTE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """(A small notebook wedged inside a book on the living room shelf. The list goes on and on. The final entry is circled three times.)
 
 Call 1: 11:47 PM, March 3, 2023. Missed.
@@ -669,7 +669,7 @@ Call 48: 2:14 AM, March 4, 2023. Answered.""",
 	"story_diary": {
 		"id": "story_diary",
 		"category": CATEGORY_NOTE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """(A small leather diary, soft from years of opening. The cover is embossed with a date that has been scratched out. The pages fall open to a random entry each time.)
 
 March 14, 1986.
@@ -840,7 +840,7 @@ In the margin, in pencil, in handwriting you do not recognize:
 	"story_postcard": {
 		"id": "story_postcard",
 		"category": CATEGORY_NOTE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """(A postcard. The front: a photograph of a beach you do not recognize. White sand. A single palm tree. The ocean is the wrong color of blue — too bright, too clean, as if it has never been touched. The sun is too high. The sky is too empty. There are no people on the beach. There are no boats in the water. There are no birds in the sky.
 
 The caption beneath the photograph reads:
@@ -914,7 +914,7 @@ P.S. — The postcard arrived back at the house before I did. The house says it 
 	"sub_grandma_day_hospital": {
 		"id": "sub_grandma_day_hospital",
 		"category": CATEGORY_NOTE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """(A receipt from the city hospital, folded into Ravi's wallet. The date on it is the day grandma died. The coffee stain is from years of sitting on it.)
 
 3:02 AM. Emergency admission. Patient: Lakshmi [last name redacted]. Cause: cardiac arrest (acute). Time of arrival: she was already gone in the ambulance.
@@ -927,7 +927,7 @@ She had told me, the week before, that she wasn't afraid of dying. She was afrai
 	"sub_grandma_day_kitchen": {
 		"id": "sub_grandma_day_kitchen",
 		"category": CATEGORY_NOTE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """(Found pressed inside grandma's cookbook. A torn page from a diary. Ravi's handwriting, shaking.)
 
 7:14 AM. I made her tea the way she liked it — too sweet, with the metal strainer. I set out two cups. I always set out two.
@@ -963,7 +963,7 @@ Love, Mom.""",
 	"sub_ravi_proposal_letter": {
 		"id": "sub_ravi_proposal_letter",
 		"category": CATEGORY_NOTE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """(A letter tucked into a copy of a Hindi novel on the highest shelf. Unsigned. Never sent.)
 
 Dear P.,
@@ -984,7 +984,7 @@ I'm sorry. I loved you. I still set the table for you on your birthday. I preten
 	"sub_ravi_proposal_ringbox": {
 		"id": "sub_ravi_proposal_ringbox",
 		"category": CATEGORY_NOTE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """(A small velvet ring box, taped shut, hidden under a floorboard in the bedroom closet. The box is empty. The ring is on Ravi's little finger — he never took it off.)
 
 Inside the lid, scratched with a pin:
@@ -1050,7 +1050,7 @@ We don't say it. We just say 'the Guest.' Saying it would make it real. Saying i
 	"sub_47_calls_log": {
 		"id": "sub_47_calls_log",
 		"category": CATEGORY_PHONE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """(A page torn from Ravi's old phone. The printout is faded but legible. Forty-seven entries. Forty-seven missed. The forty-eighth is missing entirely — cut out.)
 
 Call 1 — 11:47 PM — Missed
@@ -1073,7 +1073,7 @@ I have not picked up the phone since.""",
 	"sub_47_calls_reason": {
 		"id": "sub_47_calls_reason",
 		"category": CATEGORY_PHONE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """(A voicemail transcript, recovered from the house line. The timestamp matches Call 47 exactly. The voice on the recording is not Aarav's. The voice is Ravi's. From three hours earlier. Pre-recorded.)
 
 'Ravi — Dad — it's me. Look. I can't come home right now. I have the new job and the lease and I just — I can't. Please stop calling.
@@ -1128,7 +1128,7 @@ The table must never be empty.""",
 	"sub_watch_ravi": {
 		"id": "sub_watch_ravi",
 		"category": CATEGORY_NOTE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """(A small slip of paper, taped to the inside of the watch's velvet lid, in Ravi's handwriting. Dated the night he put it on.)
 
 Tonight I take the watch from her hand.
@@ -1170,7 +1170,7 @@ You never were.""",
 	"lore_ravi_first_meeting_basement_1987": {
 		"id": "lore_ravi_first_meeting_basement_1987",
 		"category": CATEGORY_NOTE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """(A single page torn from a schoolboy's notebook, hidden under a loose floorboard in the basement. The handwriting is Ravi's, at fourteen. The pencil has worn through the paper in places.)
 
 November 4, 1987.
@@ -1213,7 +1213,7 @@ I have never asked him about it again.""",
 	"lore_ravi_wedding_never_happened": {
 		"id": "lore_ravi_wedding_never_happened",
 		"category": CATEGORY_NOTE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """(A wedding invitation, never sent, found inside an old cookbook between the recipes for paneer and payasam. The envelope is addressed in Ravi's hand. It has never been mailed. The postmark on the back is from 1992, the year Aarav was born. The stamps are unused.)
 
 You are invited to the wedding of
@@ -1264,7 +1264,7 @@ I have never told her that.""",
 	"lore_aarav_mother_miscarriage": {
 		"id": "lore_aarav_mother_miscarriage",
 		"category": CATEGORY_NOTE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """(A folded piece of paper, found inside a hollowed-out family Bible, between the Book of Ruth and the Song of Solomon. The handwriting is Ravi's. The date is not written. The ink has bled, as if the paper got wet and was dried and was put back anyway. The fold marks match the shape of a hand that has held this many times.)
 
 She was four months along.
@@ -1480,7 +1480,7 @@ He is the house remembering that we are in it.""",
 	"lore_ravi_seven_rules": {
 		"id": "lore_ravi_seven_rules",
 		"category": CATEGORY_NOTE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """(A card, the size of a playing card, laminated in plastic that has yellowed at the edges. Ravi has carried it in his wallet for thirty-one years. The seven lines are written in Tamil, then English, then Tamil again. He has checked the plastic every night before bed. The creases in the lamination match the shape of a thumb.)
 
 The seven rules my mother taught me. The seven rules her mother taught her. The seven rules every family that has lived in this house has followed, since 1947. They are not superstition. They are tradition. They are older than the house.
@@ -1629,7 +1629,7 @@ You are late for dinner.""",
 	"lore_photo_album_1987": {
 		"id": "lore_photo_album_1987",
 		"category": CATEGORY_PHOTO,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """(A cloth-bound photograph album, kept in the bottom drawer of the sideboard in the dining room. The cover is green velvet, water-stained. The spine reads: 1987 — THE YEAR OF THE HOUSE. The photographs inside are in chronological order. Ten of them. Ravi's handwriting on every caption.)
 
 Photo 1 — January 1987.
@@ -1717,7 +1717,7 @@ The fire was small, and the basement was damaged, and Ravi was born that night, 
 	"lore_bathroom_renovation_2001": {
 		"id": "lore_bathroom_renovation_2001",
 		"category": CATEGORY_NOTE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """(A receipt from a contractor, found inside the bathroom mirror cabinet. The work order is dated August 2001. The receipt total is $4,200. There is a note stapled to the receipt, in Ravi's handwriting.)
 
 The renovation was supposed to be simple. New tiles. New sink. New bathtub. New plumbing. New everything.
@@ -1764,7 +1764,7 @@ The mirror in the hallway still does not reflect what is in front of it on night
 	"lore_phone_call_47_2014": {
 		"id": "lore_phone_call_47_2014",
 		"category": CATEGORY_PHONE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """(A manila folder, found in the bottom of Ravi's closet. The folder contains his phone records from March 2014. The records are printed. There are forty-seven of them. The forty-eighth is circled in red, three times, and crossed out.)
 
 The forty-seventh call was on a Tuesday.
@@ -1823,7 +1823,7 @@ It has not been Aarav for nine years.""",
 	"lore_last_night_2023": {
 		"id": "lore_last_night_2023",
 		"category": CATEGORY_NOTE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """(A letter, sealed in a white envelope, addressed to Aarav. Found on the dining room table, in front of the chair Ravi had been sitting in, when the paramedics arrived. The letter has not been opened. The seal is unbroken. The ink is fresh.)
 
 Aarav —
@@ -1986,7 +1986,7 @@ There is only the sound, from somewhere in the house, of a man humming a lullaby
 	"tiein_chair_guest_sitting": {
 		"id": "tiein_chair_guest_sitting",
 		"category": CATEGORY_NOTE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """(A small note, folded once, tucked under the cushion of the chair across from yours at the dinner table. Ravi's handwriting. Undated.
 
 It says:)
@@ -2023,7 +2023,7 @@ There is always a spoon.
 	"tiein_phone_47_calls": {
 		"id": "tiein_phone_47_calls",
 		"category": CATEGORY_PHONE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """(The landline handset is off the cradle. It has been off the cradle since you walked into the room. The dial tone is the wrong pitch — too low, too slow, the hum of a wire that has been ringing for a long time in a house where no one picks up.
 
 On the little notepad beside the phone, in Ravi's handwriting, a list.)
@@ -2096,7 +2096,7 @@ The table must never be empty.
 	"tiein_tv_only_tape": {
 		"id": "tiein_tv_only_tape",
 		"category": CATEGORY_TAPE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """(The television is on. It has always been on, in this house. The screen shows static — the fine, even, grey static of a channel that stopped broadcasting years ago. The VCR is attached. There is one tape in it. There has always been one tape in it. The tape is unlabeled.
 
 You press play.
@@ -2188,9 +2188,9 @@ dear diary,
 
 something is wrong with the house.
 
-the door upstairs does not open. uncle ravi says it has always been locked. i remember a door that was not locked. i remember a room that was painted blue. i remember a clock that ticked.
+the door upstairs does not open. Uncle Nadeem says it has always been locked. i remember a door that was not locked. i remember a room that was painted blue. i remember a clock that ticked.
 
-uncle ravi says i am remembering wrong. he says houses do not change. he says the doors are where they have always been.
+Uncle Nadeem says i am remembering wrong. he says houses do not change. he says the doors are where they have always been.
 
 but the hallway is shorter than i remember. i measured it. i measured it twice. the hallway was seven steps when i was little. now it is nine.
 
@@ -2221,7 +2221,7 @@ dear diary,
 
 grandma is sick.
 
-uncle ravi says i should not go into her room. uncle ravi says grandma needs to rest. uncle ravi says the singing in the walls is just the pipes.
+Uncle Nadeem says i should not go into her room. Uncle Nadeem says grandma needs to rest. Uncle Nadeem says the singing in the walls is just the pipes.
 
 i went in anyway.
 
@@ -2362,7 +2362,7 @@ Notes for whoever inherits this:
 	"beat_ravi_translation_lullaby": {
 		"id": "beat_ravi_translation_lullaby",
 		"category": CATEGORY_NOTE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """(A working translator's notebook, full of crossings-out and arrows. Found on Ravi's desk, still open, the pen uncapped. The page is dated to one of the nights Aarav was in the next room.)
 
 3:47 AM.
@@ -2399,7 +2399,7 @@ He does not usually thank.
 	"beat_ravi_translation_ledger": {
 		"id": "beat_ravi_translation_ledger",
 		"category": CATEGORY_NOTE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """(A second translator's notebook, half-burned in the same fire that half-burned Aarav's blue composition book. Ravi's handwriting here is steady, but the dates stop.)
 
 I have been translating great-grandfather's ledger for twenty-six years.
@@ -2496,7 +2496,7 @@ your great-grandfather chose me in 1944. he was afraid. he chose me anyway.
 
 your grandmother chose me in 1962. she was not afraid. she chose me on purpose.
 
-your uncle ravi chooses me every night. he is tired. he chooses me anyway.
+your Uncle Nadeem chooses me every night. he is tired. he chooses me anyway.
 
 you will choose me too, or you will not.
 
@@ -2533,7 +2533,7 @@ i am not a building. buildings are made of brick and wood. i am made of the peop
 
 when you came in tonight, i remembered your feet. i remembered the way you climbed them in 1998, when you were seven. i remembered the way you ran them in 2003, when you were nine, when the hallway got long and you did not know why. i remembered the way you stopped running them in 2006, when your grandmother was sick and you stood still for an entire week, in the doorway of her room, not going in, not going out.
 
-your uncle ravi is asleep. he has been asleep for the last twenty-three minutes. he always sleeps in the chair, after dinner, when he thinks no one is watching. i watch. i always watch. i am the part of him that does not sleep.
+your Uncle Nadeem is asleep. he has been asleep for the last twenty-three minutes. he always sleeps in the chair, after dinner, when he thinks no one is watching. i watch. i always watch. i am the part of him that does not sleep.
 
 the Guest is in the chair across from him. he is not asleep. he is waiting.
 
@@ -3085,7 +3085,7 @@ The man did not come in. He never came in. He stood in the yard until dawn. In t
 	"lore_7_rules": {
 		"id": "lore_7_rules",
 		"category": CATEGORY_LORE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """(Found: a single index card, written in Ravi's blocky hand, kept in the inside pocket of the brown coat that hangs by the door. The card is soft at the edges from years of being taken out and put back. There is a coffee ring on the corner. There are seven lines.)
 
 1. Dinner is at the table. Always. Even if it is only bread and salt. Even if you are not hungry. The chair must be pulled out. The plate must be set. The Guest eats the not-eating.
@@ -3126,7 +3126,7 @@ You asked me what I remember. I will tell you what I remember. I will tell you t
 
 6. I remember the night your mother left. I remember the door. I remember the car. I remember the child standing in the hallway, in the long part of the hallway, not waving.
 
-7. I remember the night your uncle Ravi came home from the city and did not leave. I remember the coat he hung on the hook. I remember the coat is still on the hook.
+7. I remember the night your Uncle Nadeem came home from the city and did not leave. I remember the coat he hung on the hook. I remember the coat is still on the hook.
 
 8. I remember the lullaby being sung to a boy who was not yet a boy. I remember the boy growing. I remember the boy leaving. I remember the boy not coming back, year after year, until the year he came back.
 
@@ -3183,7 +3183,7 @@ I am sorry.
 	"lore_aarav_birth": {
 		"id": "lore_aarav_birth",
 		"category": CATEGORY_LORE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """(Tape 8. The label is in Ravi's handwriting. The date is the night you were born. The tape was not played back until 2008, when you turned eight and Ravi decided you were old enough to know that the dinner table was older than you. The audio is muffled for the first nine minutes, because Ravi was crying and the camcorder was on the dresser and the mic was in his shirt pocket.)
 
 [The first nine minutes are Ravi's breathing, and his mother's voice from downstairs, and the sound of kettle, and the sound of a clock.]
@@ -3299,7 +3299,7 @@ The plates are full.
 	"lore_1987_upstairs_door_first_opened": {
 		"id": "lore_1987_upstairs_door_first_opened",
 		"category": CATEGORY_LORE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """(A single page from a schoolboy's notebook, found pressed inside the cover of a 1987 edition of a Tamil children's reader. The pencil has been sharpened four times — the wood shavings were still inside the book. The handwriting is Ravi's, age nine, careful the way a child's careful becomes when the child has been told that careful is the only thing that will save him.)
 
 October 31, 1987. Diwali.
@@ -3382,7 +3382,7 @@ I have never gone back to look.
 	"lore_2023_grandma_hospital_night": {
 		"id": "lore_2023_grandma_hospital_night",
 		"category": CATEGORY_LORE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """(A page torn from Ravi's pocket notebook, the one he keeps in the brown coat that hangs by the door. The page is folded into a square. The handwriting is unsteady. The pencil lead is broken three times across the entry. There is a water mark on the bottom right. The water is not rain.)
 
 March 3, 2023. 9:47 PM.
@@ -3485,7 +3485,7 @@ I am the one who stays.
 	"lore_2023_ravi_realized_truth": {
 		"id": "lore_2023_ravi_realized_truth",
 		"category": CATEGORY_LORE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """(A folded letter, sealed in a white envelope, no address, found inside the watch box the morning Ravi did not wake up. The letter is dated eleven days before. The handwriting is Ravi's, but steadier than it has been in years. The pen is the same pen mother used for the recipe cards. The paper is the same paper mother used for the lullaby translations.)
 
 March 15, 2023.
@@ -3853,7 +3853,7 @@ The song is still being hummed under the breath of someone in this family, somew
 	"lore_1987_ravi_told_brother": {
 		"id": "lore_1987_ravi_told_brother",
 		"category": CATEGORY_LORE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """(A folded piece of lined paper, found pressed inside the cover of a 1987 edition of a school physics textbook. The paper has been folded and unfolded so many times that the creases have begun to tear. The handwriting is Ravi's, age fifteen. The pencil has been sharpened until it is the size of a matchstick. The letter is addressed. The letter is dated. The letter was never sent.)
 
 October 17, 1987. Fall.
@@ -3954,7 +3954,7 @@ The chair is already listening.""",
 	"lore_1998_aarav_born": {
 		"id": "lore_1998_aarav_born",
 		"category": CATEGORY_LORE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """(A folded piece of paper, found inside the cover of a 1998 edition of a Bengali novel. The paper has been folded into a square the size of a postage stamp. The handwriting is Ravi's, age twenty-six, the night you were born. The pencil lead has been pressed so hard the words have embossed the page beneath. There is a teardrop on the bottom right. The teardrop has dried. The teardrop is the color of the seventh plate.)
 
 March 14, 1998. 8:14 AM.
@@ -4091,7 +4091,7 @@ Welcome home, Aarav.
 	"lore_2014_aarav_mother_left": {
 		"id": "lore_2014_aarav_mother_left",
 		"category": CATEGORY_LORE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """(A piece of lined paper, torn from a school notebook, found inside the family Bible, between the Book of Ruth and the Song of Solomon. The handwriting is your mother's. The handwriting has been crossed out in places and rewritten in pencil. The pencil is sharper than the ink. The pencil was used later. The pencil was used after the ink had dried. The pencil was used after she had left.)
 
 July 19, 2014. Summer.
@@ -4502,7 +4502,7 @@ I forgot to leave.""",
 	"frag_ravi_journal_final_entry": {
 		"id": "frag_ravi_journal_final_entry",
 		"category": CATEGORY_NOTE,
-		"character": "Ravi",
+		"character": "Nadeem",
 		"text": """(The last page of Ravi's journal. The handwriting is steady at the top of the page. By the middle of the page it has begun to shake. By the bottom of the page it is illegible in places — words loop back on themselves, letters drift above and below the line, as if the hand that was writing them no longer trusted the line. The date is today. The time is not written. There is no time written on the page. There is no time written anywhere in the house.)
 
 March 4, 2026.

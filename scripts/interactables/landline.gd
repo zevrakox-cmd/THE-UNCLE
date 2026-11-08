@@ -285,7 +285,7 @@ func _play_landline_memory() -> void:
 	host.add_child(overlay)
 	var anchor_pos: Vector3 = global_position + Vector3(0.0, 0.15, 0.0)
 	var lines: Array = [
-		"Ravi: \"I'll be home by 7. Keep my plate warm.\"",
+		"Nadeem: \"I'll be home by 7. Keep my plate warm.\"",
 		"Mami: \"Don't tell your uncle I called.\"",
 		"Grandma: \"He's already home. He just hasn't come in yet.\"",
 	]

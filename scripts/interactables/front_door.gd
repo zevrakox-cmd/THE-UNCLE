@@ -31,7 +31,7 @@ func interact() -> void:
 	if _door_opened_loop:
 		if Game.has_item("house_key"):
 			enabled = false
-			Game.show_ending("YOU ESCAPED — THE FRONT DOOR", "With the chain cut, the alarm disarmed, and the old brass deadbolt turned, the front door finally gives way.\n\nCold monsoon rain hits your face as you sprint down the porch steps into the empty street.\n\nBehind you, Uncle Ravi stands motionless in the doorway, watching you vanish into the fog.")
+			Game.show_ending("YOU ESCAPED — THE FRONT DOOR", "With the chain cut, the alarm disarmed, and the old brass deadbolt turned, the front door finally gives way.\n\nCold monsoon rain hits your face as you sprint down the porch steps into the empty street.\n\nBehind you, Uncle Nadeem stands motionless in the doorway, watching you vanish into the fog.")
 			return
 		Game.show_message("The keypad is disarmed, but the deadbolt needs the Old Brass Key.", 3.0)
 		return
