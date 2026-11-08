@@ -96,10 +96,10 @@ func _build_ui() -> void:
 	for c in get_children():
 		c.queue_free()
 
-	# 1. Dark semi-transparent backdrop
+	# 1. Dark high-opacity backdrop so main menu doesn't bleed through
 	var dim := ColorRect.new()
 	dim.name = "BackdropDim"
-	dim.color = Color(0.0, 0.0, 0.0, 0.85)
+	dim.color = Color(0.012, 0.012, 0.015, 0.96)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	dim.gui_input.connect(func(e: InputEvent) -> void:
@@ -119,7 +119,7 @@ func _build_ui() -> void:
 
 	_panel_container = PanelContainer.new()
 	_panel_container.name = "DialogPanel"
-	_panel_container.custom_minimum_size = Vector2(780.0, 520.0)
+	_panel_container.custom_minimum_size = Vector2(800.0, 530.0)
 	_panel_container.mouse_filter = Control.MOUSE_FILTER_STOP
 
 	var pstyle := StyleBoxFlat.new()
@@ -690,7 +690,7 @@ func _cancel_remap() -> void:
 	_waiting_button = null
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if not visible:
 		return
 
