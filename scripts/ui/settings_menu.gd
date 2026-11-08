@@ -230,28 +230,31 @@ func _build() -> void:
 	panel_box.set_anchors_preset(Control.PRESET_FULL_RECT)
 	panel_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var pstyle := StyleBoxFlat.new()
-	pstyle.bg_color = Color(0.025, 0.03, 0.038, 0.98)
-	pstyle.border_color = Color(0.25, 0.45, 0.32, 0.9)
+	pstyle.bg_color = Color(0.04, 0.035, 0.032, 0.96)
+	pstyle.border_color = Color(0.48, 0.22, 0.20, 0.88)
 	pstyle.set_border_width_all(2)
-	pstyle.set_corner_radius_all(3)
+	pstyle.set_corner_radius_all(4)
 	panel_box.add_theme_stylebox_override("panel", pstyle)
 	_panel.add_child(panel_box)
 
-	# CCTV Status line
-	var cctv_status := Label.new()
-	cctv_status.text = "CAM-01 [PORCH_FEED] • VCR: CONFIG"
-	cctv_status.add_theme_font_size_override("font_size", 12)
-	cctv_status.add_theme_color_override("font_color", Color(0.35, 0.75, 0.45))
-	cctv_status.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	cctv_status.offset_left = 20.0
-	cctv_status.offset_top = 12.0
-	_panel.add_child(cctv_status)
+	# Category subtitle
+	var header_sub := Label.new()
+	header_sub.text = "THE UNCLE • PREFERENCES"
+	header_sub.add_theme_font_size_override("font_size", 11)
+	header_sub.add_theme_color_override("font_color", Color(0.62, 0.52, 0.45))
+	header_sub.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	header_sub.offset_left = 20.0
+	header_sub.offset_top = 12.0
+	_panel.add_child(header_sub)
 
 	# Title
 	var title := Label.new()
-	title.text = "■ SYSTEM TERMINAL // CCTV CONFIGURATION ■"
-	title.add_theme_font_size_override("font_size", 20)
-	title.add_theme_color_override("font_color", Color(0.88, 0.82, 0.65))
+	title.text = "SETTINGS"
+	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_color_override("font_color", Color(0.92, 0.88, 0.80))
+	var font_title = load("res://assets/fonts/IMFellEnglishSC-Regular.ttf")
+	if font_title:
+		title.add_theme_font_override("font", font_title)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	title.offset_top = 8.0

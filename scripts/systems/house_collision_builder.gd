@@ -139,7 +139,8 @@ func _find_meshes(node: Node, result: Array[MeshInstance3D]) -> void:
 func _relative_transform(node: Node3D, root: Node3D) -> Transform3D:
 	var xform := Transform3D.IDENTITY
 	var current: Node = node
-	while current != null and current != root:
+	var stop_at: Node = root.get_parent() if root != null else null
+	while current != null and current != stop_at:
 		if current is Node3D:
 			xform = (current as Node3D).transform * xform
 		current = current.get_parent()
