@@ -445,10 +445,10 @@ func _measure_lights(origin: Vector3) -> Dictionary:
 	var spot: int = 0
 	var dir: int = 0
 	for entry in _light_cache:
-		var light: Light3D = entry as Light3D
-		if light == null or not is_instance_valid(light):
+		if not is_instance_valid(entry):
 			continue
-		if not light.visible or not light.is_inside_tree():
+		var light: Light3D = entry as Light3D
+		if light == null or not light.is_inside_tree() or not light.visible:
 			continue
 		var node3d: Node3D = light as Node3D
 		# Ranges are local units, so a scaled parent scales the volume too.

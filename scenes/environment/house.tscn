@@ -222,7 +222,7 @@ transform = Transform3D(-0.98113143, 0.027600586, 0.19136187, 0.023388581, 0.999
 area_size = Vector2(0.22213316, 0.14779484)
 
 [node name="UncleNadeemActor" parent="." unique_id=999888777 instance=ExtResource("39_guest_idle")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 2.04, 0.45, -2.4)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 2.04, 0.678, -2.4)
 
 [node name="FoyerCeilingLight" type="OmniLight3D" parent="." unique_id=999888778]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.04, 2.6, -2.4)

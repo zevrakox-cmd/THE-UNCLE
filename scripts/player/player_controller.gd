@@ -473,8 +473,9 @@ func _setup_interact_ray() -> void:
 	interact_ray.name = "interact_ray"
 	interact_ray.target_position = Vector3(0, 0, -2.8)
 	interact_ray.collide_with_areas = false
-	# Layer 4 (mask = 8, Interactables). Prevents walls and frames from occluding.
-	interact_ray.collision_mask = 8
+	# Layer 1 (World) | Layer 4 (Interactables) = 1 | 8 = 9.
+	# Solid walls intercept the ray first, preventing through-wall interactions.
+	interact_ray.collision_mask = 1 | 8
 	camera.add_child(interact_ray)
 
 	interact_probe = ShapeCast3D.new()
@@ -507,8 +508,8 @@ func _has_line_of_sight(target_global_pos: Vector3) -> bool:
 	var hit_pos: Vector3 = result.get("position", Vector3.ZERO)
 	var hit_dist: float = camera.global_position.distance_to(hit_pos)
 	var target_dist: float = camera.global_position.distance_to(target_global_pos)
-	# Target is only visible if no wall is between camera and target
-	return hit_dist >= (target_dist - 0.35)
+	# Target is only visible if no wall is between camera and target (5cm margin for surface contact)
+	return hit_dist >= (target_dist - 0.05)
 
 ## Interaction targeting: crosshair raycast primary, sphere probe secondary.
 func _interact_target() -> Object:

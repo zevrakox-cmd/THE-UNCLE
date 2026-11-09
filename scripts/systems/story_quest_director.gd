@@ -104,7 +104,33 @@ var food_container_mesh: MeshInstance3D = null
 
 # Uncle & Actor Animation State
 var _uncle_anim: AnimationPlayer = null
+var _uncle_skeleton: Skeleton3D = null
 var _uncle_is_seated: bool = false
+
+# Skeletal bone indices & rest transforms for procedural acting & seating
+var _bone_hips: int = -1
+var _bone_l_upleg: int = -1
+var _bone_r_upleg: int = -1
+var _bone_l_leg: int = -1
+var _bone_r_leg: int = -1
+var _bone_spine1: int = -1
+var _bone_head: int = -1
+var _bone_l_arm: int = -1
+var _bone_r_arm: int = -1
+var _bone_l_fa: int = -1
+var _bone_r_fa: int = -1
+
+var _rest_hips_pos: Vector3 = Vector3.ZERO
+var _rest_l_upleg_rot: Quaternion = Quaternion.IDENTITY
+var _rest_r_upleg_rot: Quaternion = Quaternion.IDENTITY
+var _rest_l_leg_rot: Quaternion = Quaternion.IDENTITY
+var _rest_r_leg_rot: Quaternion = Quaternion.IDENTITY
+var _rest_spine1_rot: Quaternion = Quaternion.IDENTITY
+var _rest_head_rot: Quaternion = Quaternion.IDENTITY
+var _rest_l_arm_rot: Quaternion = Quaternion.IDENTITY
+var _rest_r_arm_rot: Quaternion = Quaternion.IDENTITY
+var _rest_l_fa_rot: Quaternion = Quaternion.IDENTITY
+var _rest_r_fa_rot: Quaternion = Quaternion.IDENTITY
 var _player_seated: bool = false
 var _door_is_open: bool = false
 var _has_food_container: bool = false
@@ -247,11 +273,11 @@ func _start_scene2_porch_approach() -> void:
 	set_objective("Walk up to the front porch and knock on Uncle Nadeem's door.")
 
 	if uncle_actor:
-		uncle_actor.global_position = Vector3(2.04, 0.45, -2.4)
+		_reset_uncle_skeletal_pose()
+		uncle_actor.global_position = Vector3(2.04, 0.678, -2.4)
 		uncle_actor.rotation_degrees = Vector3(0, -90.0, 0)
 		uncle_actor.visible = true
-		if _uncle_anim:
-			_uncle_anim.stop()
+		_play_uncle_anim("guest_idle", 0.1)
 
 	if knock_interactable and knock_interactable.has_method("set_enabled"):
 		knock_interactable.call("set_enabled", true)
@@ -299,10 +325,17 @@ func interact_front_door_knock() -> void:
 
 func _uncle_step_aside() -> void:
 	if uncle_actor:
+		_reset_uncle_skeletal_pose()
+		_play_uncle_anim("walk", 0.2)
 		var tw := create_tween()
-		tw.tween_property(uncle_actor, "position", Vector3(3.2, 0.45, -3.2), 1.6)\
+		tw.set_parallel(true)
+		tw.tween_property(uncle_actor, "position", Vector3(3.2, 0.666, -3.2), 1.6)\
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		tw.tween_property(uncle_actor, "rotation_degrees:y", -145.0, 1.2)
+		tw.tween_property(uncle_actor, "rotation_degrees:y", -145.0, 1.4)\
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw.chain().tween_callback(func() -> void:
+			_play_uncle_anim("guest_idle", 0.3)
+		)
 
 
 func _on_player_entered_foyer() -> void:
@@ -322,13 +355,22 @@ func _walk_uncle_to_dining_table() -> void:
 	if uncle_actor == null:
 		return
 
-	if _uncle_anim and _uncle_anim.has_animation("walk"):
-		_uncle_anim.play("walk", 0.3)
+	_reset_uncle_skeletal_pose()
+	_play_uncle_anim("walk", 0.25)
 
 	var tw := create_tween()
-	tw.tween_property(uncle_actor, "position", Vector3(3.4, 0.45, -4.8), 2.0)
-	tw.tween_property(uncle_actor, "position", Vector3(5.2, 0.45, -6.89), 2.2)
-	tw.tween_property(uncle_actor, "position", Vector3(6.39, 0.45, -6.89), 1.8)
+	# Step 1: Face and walk down foyer hallway
+	tw.tween_property(uncle_actor, "rotation_degrees:y", -173.0, 0.35)
+	tw.tween_property(uncle_actor, "position", Vector3(3.4, 0.642, -4.8), 1.8)\
+		.set_trans(Tween.TRANS_LINEAR)
+	# Step 2: Turn and enter dining area
+	tw.tween_property(uncle_actor, "rotation_degrees:y", -139.0, 0.35)
+	tw.tween_property(uncle_actor, "position", Vector3(5.2, 0.6114, -6.89), 2.0)\
+		.set_trans(Tween.TRANS_LINEAR)
+	# Step 3: Turn east towards Chair_04 and approach seat
+	tw.tween_property(uncle_actor, "rotation_degrees:y", -90.0, 0.3)
+	tw.tween_property(uncle_actor, "position", Vector3(6.386, 0.6114, -6.888), 1.6)\
+		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 	tw.chain().tween_callback(func() -> void:
 		_sit_uncle_at_table()
@@ -340,29 +382,53 @@ func _walk_uncle_to_dining_table() -> void:
 
 func _sit_uncle_at_table() -> void:
 	_uncle_is_seated = true
-	if _uncle_anim:
-		_uncle_anim.stop()
-
 	if uncle_actor:
-		uncle_actor.position = Vector3(6.39, 0.54, -6.89)
-		uncle_actor.rotation_degrees = Vector3(0, 90.0, 0)
+		uncle_actor.position = Vector3(6.386, 0.6114, -6.888)
+		uncle_actor.rotation_degrees = Vector3(0, -90.0, 0)
+	_apply_uncle_seated_pose()
 
 
 func _uncle_act_gesture(gesture: String) -> void:
 	if uncle_actor == null:
 		return
-	if gesture == "nod":
-		var tw := create_tween()
-		tw.tween_property(uncle_actor, "rotation_degrees:x", 6.0, 0.4)
-		tw.tween_property(uncle_actor, "rotation_degrees:x", -3.0, 0.4)
-		tw.tween_property(uncle_actor, "rotation_degrees:x", 0.0, 0.3)
-	elif gesture == "serve":
-		var tw := create_tween()
-		tw.tween_property(uncle_actor, "rotation_degrees:x", 10.0, 0.6)
-		tw.tween_property(uncle_actor, "rotation_degrees:y", 8.0, 0.6)
-		tw.tween_interval(0.5)
-		tw.tween_property(uncle_actor, "rotation_degrees:x", 0.0, 0.6)
-		tw.tween_property(uncle_actor, "rotation_degrees:y", 0.0, 0.6)
+	if _uncle_is_seated and _uncle_skeleton:
+		if gesture == "nod":
+			if _bone_head >= 0:
+				var head_nod := _rest_head_rot * Quaternion(Vector3.RIGHT, deg_to_rad(14.0))
+				var tw := create_tween()
+				tw.tween_method(func(w: float) -> void:
+					_uncle_skeleton.set_bone_pose_rotation(_bone_head, _rest_head_rot.slerp(head_nod, w))
+				, 0.0, 1.0, 0.45).set_trans(Tween.TRANS_SINE)
+				tw.tween_method(func(w: float) -> void:
+					_uncle_skeleton.set_bone_pose_rotation(_bone_head, head_nod.slerp(_rest_head_rot, w))
+				, 0.0, 1.0, 0.40).set_trans(Tween.TRANS_SINE)
+		elif gesture == "serve":
+			if _bone_r_arm >= 0 and _bone_r_fa >= 0:
+				var arm_serve := _rest_r_arm_rot * Quaternion(Vector3.RIGHT, deg_to_rad(45.0)) * Quaternion(Vector3.FORWARD, deg_to_rad(20.0))
+				var fa_serve := _rest_r_fa_rot * Quaternion(Vector3.RIGHT, deg_to_rad(75.0))
+				var tw := create_tween()
+				tw.tween_method(func(w: float) -> void:
+					_uncle_skeleton.set_bone_pose_rotation(_bone_r_arm, _rest_r_arm_rot.slerp(arm_serve, w))
+					_uncle_skeleton.set_bone_pose_rotation(_bone_r_fa, _rest_r_fa_rot.slerp(fa_serve, w))
+				, 0.0, 1.0, 0.6).set_trans(Tween.TRANS_SINE)
+				tw.tween_interval(0.6)
+				tw.tween_method(func(w: float) -> void:
+					_uncle_skeleton.set_bone_pose_rotation(_bone_r_arm, arm_serve.slerp(_rest_r_arm_rot, w))
+					_uncle_skeleton.set_bone_pose_rotation(_bone_r_fa, fa_serve.slerp(_rest_r_fa_rot, w))
+				, 0.0, 1.0, 0.6).set_trans(Tween.TRANS_SINE)
+	else:
+		if gesture == "nod":
+			var tw := create_tween()
+			tw.tween_property(uncle_actor, "rotation_degrees:x", 6.0, 0.4)
+			tw.tween_property(uncle_actor, "rotation_degrees:x", -3.0, 0.4)
+			tw.tween_property(uncle_actor, "rotation_degrees:x", 0.0, 0.3)
+		elif gesture == "serve":
+			var tw := create_tween()
+			tw.tween_property(uncle_actor, "rotation_degrees:x", 10.0, 0.6)
+			tw.tween_property(uncle_actor, "rotation_degrees:y", 8.0, 0.6)
+			tw.tween_interval(0.5)
+			tw.tween_property(uncle_actor, "rotation_degrees:x", 0.0, 0.6)
+			tw.tween_property(uncle_actor, "rotation_degrees:y", 0.0, 0.6)
 
 
 # =============================================================================
@@ -416,8 +482,8 @@ func _seat_player_camera() -> void:
 	var cam: Camera3D = player.get_node_or_null("Head/Camera3D") as Camera3D
 	var head: Node3D = player.get_node_or_null("Head") as Node3D
 	if cam and head:
-		# Lock horizontally behind chair safely outside tabletop footprint
-		player.global_position = Vector3(8.70, 0.54, -6.89)
+		# Lock horizontally behind chair safely outside tabletop footprint on dining floor (0.6114m)
+		player.global_position = Vector3(8.70, 0.6114, -6.89)
 		player.rotation_degrees.y = 90.0
 		cam.position = Vector3.ZERO
 		head.rotation_degrees.x = -4.0
@@ -458,6 +524,11 @@ func _stand_up_from_table() -> void:
 			tw.tween_property(head, "position:y", 1.65, 0.65)\
 				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
+	# Transition Uncle from seated pose back to standing
+	_uncle_is_seated = false
+	_reset_uncle_skeletal_pose()
+	_play_uncle_anim("guest_idle", 0.3)
+
 	set_objective("Follow Uncle Nadeem to the living room.")
 	show_subtitle("Aarav", "That was wonderful. Thanks, Uncle.", 3.5)
 
@@ -472,15 +543,15 @@ func _advance_to_living_room() -> void:
 	set_objective("Follow Uncle Nadeem to the living room.")
 
 	if uncle_actor:
-		if _uncle_anim and _uncle_anim.has_animation("walk"):
-			_uncle_anim.play("walk", 0.3)
+		_reset_uncle_skeletal_pose()
+		_play_uncle_anim("walk", 0.25)
 		var tw := create_tween()
-		tw.tween_property(uncle_actor, "global_position", Vector3(8.20, 0.45, -2.50), 3.2)\
-			.set_trans(Tween.TRANS_SINE)
+		tw.tween_property(uncle_actor, "rotation_degrees:y", 65.0, 0.35)
+		tw.tween_property(uncle_actor, "global_position", Vector3(8.20, 0.6114, -2.50), 3.2)\
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		tw.chain().tween_callback(func() -> void:
 			uncle_actor.rotation_degrees = Vector3(0, 90.0, 0)
-			if _uncle_anim:
-				_uncle_anim.stop()
+			_play_uncle_anim("guest_idle", 0.3)
 		)
 
 	get_tree().create_timer(2.0).timeout.connect(func() -> void:
@@ -525,10 +596,11 @@ func _advance_to_bedtime() -> void:
 	set_objective("Wait for Uncle Nadeem to head upstairs.")
 
 	if uncle_actor:
-		if _uncle_anim and _uncle_anim.has_animation("walk"):
-			_uncle_anim.play("walk", 0.3)
+		_reset_uncle_skeletal_pose()
+		_play_uncle_anim("walk", 0.25)
 		var tw := create_tween()
-		tw.tween_property(uncle_actor, "global_position", Vector3(4.55, 0.55, -6.05), 3.0)
+		tw.tween_property(uncle_actor, "rotation_degrees:y", -145.0, 0.4)
+		tw.tween_property(uncle_actor, "global_position", Vector3(4.55, 0.6114, -6.05), 2.8)
 		tw.tween_property(uncle_actor, "global_position", Vector3(1.90, 2.22, -5.50), 2.5)
 		tw.tween_property(uncle_actor, "global_position", Vector3(4.75, 3.95, -5.42), 2.5)
 		tw.tween_property(uncle_actor, "global_position", Vector3(6.42, 4.06, -11.84), 3.5)
@@ -1279,14 +1351,121 @@ func _spawn_uncle_nadeem() -> void:
 				lib.add_animation("walk", w_anim)
 			walk_temp.free()
 
-		if _uncle_anim and _uncle_anim.has_animation("guest_idle"):
-			_sanitize_animation_in_place(_uncle_anim.get_animation("guest_idle"))
+		# Setup animation loops
+		if _uncle_anim:
+			if _uncle_anim.has_animation("guest_idle"):
+				var idl = _uncle_anim.get_animation("guest_idle")
+				_sanitize_animation_in_place(idl)
+				idl.loop_mode = Animation.LOOP_LINEAR
+			if _uncle_anim.has_animation("walk"):
+				var wlk = _uncle_anim.get_animation("walk")
+				_sanitize_animation_in_place(wlk)
+				wlk.loop_mode = Animation.LOOP_LINEAR
 
-		uncle_actor.position = Vector3(2.04, 0.684, -2.4)
+		# Cache Skeleton and bone indices for procedural seating and acting
+		for c in uncle_actor.find_children("*", "Skeleton3D", true, false):
+			_uncle_skeleton = c as Skeleton3D
+			break
+
+		if _uncle_skeleton:
+			_bone_hips = _uncle_skeleton.find_bone("mixamorig_Hips")
+			_bone_l_upleg = _uncle_skeleton.find_bone("mixamorig_LeftUpLeg")
+			_bone_r_upleg = _uncle_skeleton.find_bone("mixamorig_RightUpLeg")
+			_bone_l_leg = _uncle_skeleton.find_bone("mixamorig_LeftLeg")
+			_bone_r_leg = _uncle_skeleton.find_bone("mixamorig_RightLeg")
+			_bone_spine1 = _uncle_skeleton.find_bone("mixamorig_Spine1")
+			_bone_head = _uncle_skeleton.find_bone("mixamorig_Head")
+			_bone_l_arm = _uncle_skeleton.find_bone("mixamorig_LeftArm")
+			_bone_r_arm = _uncle_skeleton.find_bone("mixamorig_RightArm")
+			_bone_l_fa = _uncle_skeleton.find_bone("mixamorig_LeftForeArm")
+			_bone_r_fa = _uncle_skeleton.find_bone("mixamorig_RightForeArm")
+
+			if _bone_hips >= 0:
+				_rest_hips_pos = _uncle_skeleton.get_bone_rest(_bone_hips).origin
+			if _bone_l_upleg >= 0:
+				_rest_l_upleg_rot = _uncle_skeleton.get_bone_rest(_bone_l_upleg).basis.get_rotation_quaternion()
+			if _bone_r_upleg >= 0:
+				_rest_r_upleg_rot = _uncle_skeleton.get_bone_rest(_bone_r_upleg).basis.get_rotation_quaternion()
+			if _bone_l_leg >= 0:
+				_rest_l_leg_rot = _uncle_skeleton.get_bone_rest(_bone_l_leg).basis.get_rotation_quaternion()
+			if _bone_r_leg >= 0:
+				_rest_r_leg_rot = _uncle_skeleton.get_bone_rest(_bone_r_leg).basis.get_rotation_quaternion()
+			if _bone_spine1 >= 0:
+				_rest_spine1_rot = _uncle_skeleton.get_bone_rest(_bone_spine1).basis.get_rotation_quaternion()
+			if _bone_head >= 0:
+				_rest_head_rot = _uncle_skeleton.get_bone_rest(_bone_head).basis.get_rotation_quaternion()
+			if _bone_l_arm >= 0:
+				_rest_l_arm_rot = _uncle_skeleton.get_bone_rest(_bone_l_arm).basis.get_rotation_quaternion()
+			if _bone_r_arm >= 0:
+				_rest_r_arm_rot = _uncle_skeleton.get_bone_rest(_bone_r_arm).basis.get_rotation_quaternion()
+			if _bone_l_fa >= 0:
+				_rest_l_fa_rot = _uncle_skeleton.get_bone_rest(_bone_l_fa).basis.get_rotation_quaternion()
+			if _bone_r_fa >= 0:
+				_rest_r_fa_rot = _uncle_skeleton.get_bone_rest(_bone_r_fa).basis.get_rotation_quaternion()
+
+		# Position on foyer floor (0.678m) facing front entrance
+		uncle_actor.position = Vector3(2.04, 0.678, -2.4)
 		uncle_actor.rotation_degrees = Vector3(0, -90.0, 0)
 		uncle_actor.visible = true
-		if _uncle_anim:
-			_uncle_anim.stop()
+		_play_uncle_anim("guest_idle", 0.1)
+
+
+func _play_uncle_anim(clip: String, blend: float = 0.2) -> void:
+	if _uncle_anim and _uncle_anim.has_animation(clip):
+		if _uncle_anim.current_animation != clip or not _uncle_anim.is_playing():
+			_uncle_anim.play(clip, blend)
+
+
+func _apply_uncle_seated_pose() -> void:
+	if not _uncle_skeleton:
+		return
+	if _uncle_anim:
+		_uncle_anim.stop()
+	if _bone_hips >= 0:
+		_uncle_skeleton.set_bone_pose_position(_bone_hips, _rest_hips_pos + Vector3(0.0, -0.44, 0.0))
+	if _bone_l_upleg >= 0:
+		_uncle_skeleton.set_bone_pose_rotation(_bone_l_upleg, _rest_l_upleg_rot * Quaternion(Vector3.RIGHT, deg_to_rad(85.0)))
+	if _bone_r_upleg >= 0:
+		_uncle_skeleton.set_bone_pose_rotation(_bone_r_upleg, _rest_r_upleg_rot * Quaternion(Vector3.RIGHT, deg_to_rad(85.0)))
+	if _bone_l_leg >= 0:
+		_uncle_skeleton.set_bone_pose_rotation(_bone_l_leg, _rest_l_leg_rot * Quaternion(Vector3.RIGHT, deg_to_rad(-85.0)))
+	if _bone_r_leg >= 0:
+		_uncle_skeleton.set_bone_pose_rotation(_bone_r_leg, _rest_r_leg_rot * Quaternion(Vector3.RIGHT, deg_to_rad(-85.0)))
+	if _bone_l_arm >= 0:
+		_uncle_skeleton.set_bone_pose_rotation(_bone_l_arm, _rest_l_arm_rot * Quaternion(Vector3.RIGHT, deg_to_rad(30.0)) * Quaternion(Vector3.FORWARD, deg_to_rad(-10.0)))
+	if _bone_r_arm >= 0:
+		_uncle_skeleton.set_bone_pose_rotation(_bone_r_arm, _rest_r_arm_rot * Quaternion(Vector3.RIGHT, deg_to_rad(30.0)) * Quaternion(Vector3.FORWARD, deg_to_rad(10.0)))
+	if _bone_l_fa >= 0:
+		_uncle_skeleton.set_bone_pose_rotation(_bone_l_fa, _rest_l_fa_rot * Quaternion(Vector3.RIGHT, deg_to_rad(55.0)))
+	if _bone_r_fa >= 0:
+		_uncle_skeleton.set_bone_pose_rotation(_bone_r_fa, _rest_r_fa_rot * Quaternion(Vector3.RIGHT, deg_to_rad(55.0)))
+
+
+func _reset_uncle_skeletal_pose() -> void:
+	if not _uncle_skeleton:
+		return
+	if _bone_hips >= 0:
+		_uncle_skeleton.set_bone_pose_position(_bone_hips, _rest_hips_pos)
+	if _bone_l_upleg >= 0:
+		_uncle_skeleton.set_bone_pose_rotation(_bone_l_upleg, _rest_l_upleg_rot)
+	if _bone_r_upleg >= 0:
+		_uncle_skeleton.set_bone_pose_rotation(_bone_r_upleg, _rest_r_upleg_rot)
+	if _bone_l_leg >= 0:
+		_uncle_skeleton.set_bone_pose_rotation(_bone_l_leg, _rest_l_leg_rot)
+	if _bone_r_leg >= 0:
+		_uncle_skeleton.set_bone_pose_rotation(_bone_r_leg, _rest_r_leg_rot)
+	if _bone_spine1 >= 0:
+		_uncle_skeleton.set_bone_pose_rotation(_bone_spine1, _rest_spine1_rot)
+	if _bone_head >= 0:
+		_uncle_skeleton.set_bone_pose_rotation(_bone_head, _rest_head_rot)
+	if _bone_l_arm >= 0:
+		_uncle_skeleton.set_bone_pose_rotation(_bone_l_arm, _rest_l_arm_rot)
+	if _bone_r_arm >= 0:
+		_uncle_skeleton.set_bone_pose_rotation(_bone_r_arm, _rest_r_arm_rot)
+	if _bone_l_fa >= 0:
+		_uncle_skeleton.set_bone_pose_rotation(_bone_l_fa, _rest_l_fa_rot)
+	if _bone_r_fa >= 0:
+		_uncle_skeleton.set_bone_pose_rotation(_bone_r_fa, _rest_r_fa_rot)
 
 
 func _sanitize_animation_in_place(anim: Animation) -> void:
