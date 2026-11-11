@@ -1,7 +1,0 @@
-[BLOCKED] front_door_to_hall: stuck going to (2.05, 0.5, -0.5) at (2.05, 0.405052, 1.450886) hits: Collision@(2.05, 0.805455, 1.05) Home_016@(2.05, 0.404644, 1.450985)
-[OK] hall_to_living ended at (6.729241, 0.407453, -3.283824)
-[BLOCKED] hall_to_dining: stuck going to (5.5, 0.5, -6.8) at (2.714079, 0.407318, -4.200573) hits: Home_016@(3.115079, 1.643587, -4.201524) Home_016@(2.714079, 1.807337, -4.601487)
-[BLOCKED] dining_to_kitchen: stuck going to (8.0, 0.5, -12.0) at (7.7149, 0.406954, -9.422107) hits: Kitchen@(7.930049, 0.807289, -9.754259) Kitchen_01@(7.489921, 0.806763, -9.749654)
-[BLOCKED] hall_to_laundry: stuck going to (1.9, 0.5, -8.3) at (2.403457, 0.300185, -5.519639) hits: Floor_01@(2.403448, 0.406468, -5.518726) Floor_01@(2.403457, 0.406468, -5.518672)
-[BLOCKED] back_door: stuck going to (0.4, 0.5, -12.5) at (2.380553, 0.407321, -8.659911) hits: Home_016@(2.379568, 0.807303, -9.061493) Home_016@(1.994871, 1.807448, -8.771493)
-[BLOCKED] stairs_up: stuck going to (3.0, 0.5, -5.0) at (3.0, 0.407341, -3.320603) hits: Home_016@(3.0, 1.80734, -3.721489) Floor_01@(3.0, 0.406468, -3.320504)
