@@ -60,7 +60,8 @@ enum CornerState { IDLE, WAITING, PEEKING }
 enum BreakState { IDLE, WINDING, STRIKING, DONE }
 
 var _body: CharacterBody3D
-var _agent: NavigationAgent3D
+const GridAgent := preload("res://scripts/ai/guest_grid_agent.gd")
+var _agent    # C.3: grid A* over real collision (the baked NavigationMesh was unusable)
 var _region: NavigationRegion3D
 
 var _last_target: Vector3 = Vector3.INF
@@ -91,6 +92,8 @@ var _behavior_speed_multiplier: float = 1.0
 # When non-INF, the AI should snap its movement to zero (we're paused for a
 # doorway pacing beat or a corner wait).
 var _hold_velocity: bool = false
+var _door_scan_t := 0.0
+var _door_wait_t := 0.0
 
 func _init(body: CharacterBody3D) -> void:
 	_body = body
@@ -104,17 +107,12 @@ func setup() -> void:
 func _create_agent() -> void:
 	if _agent != null:
 		return
-	_agent = NavigationAgent3D.new()
-	_agent.name = "GuestNavAgent"
-	_agent.path_desired_distance = 0.5
+	_agent = GridAgent.new(_body)
 	_agent.target_desired_distance = 0.8
-	_agent.avoidance_enabled = false  # Jolt handles sliding
-	_agent.radius = 0.4
-	_agent.height = 1.8
-	_agent.path_max_distance = 60.0
-	_body.add_child(_agent)
 
 func _physics_process(delta: float) -> void:
+	_behavior_speed_multiplier = 1.0
+	_hold_velocity = false
 	if _hatch_cooldown > 0.0:
 		_hatch_cooldown -= delta
 
@@ -126,11 +124,41 @@ func _physics_process(delta: float) -> void:
 	_tick_doorway_pacing(delta)
 	_tick_corner_wait(delta)
 	_tick_door_break(delta)
+	_tick_solid_doors(delta)
 
 	# Default: no extra speed / no hold. The behavior tick functions override.
-	_behavior_speed_multiplier = 1.0
-	_hold_velocity = false
 	_update_sprint_chase_bonus()
+	_continue_navigation_setup(delta)
+
+func _tick_solid_doors(delta: float) -> void:
+	if _door_wait_t > 0:
+		_door_wait_t = maxf(0,_door_wait_t-delta)
+		_hold_velocity = true
+		return
+	if _break_state != BreakState.IDLE or not int(_body.get("state")) in [1,2,3]: return
+	_door_scan_t -= delta
+	if _door_scan_t > 0: return
+	_door_scan_t = .15
+	var forward := -_body.global_basis.z
+	for node in _body.get_tree().get_nodes_in_group("door"):
+		var door := node as Node3D
+		if door == null or door.is_in_group("front_door") or bool(door.get("is_front_door")): continue
+		if bool(door.get("is_open")) or not bool(door.get("enabled")): continue
+		if _body.has_method("_is_bedroom_safe") and _body.call("_is_bedroom_safe") and _body.call("_point_in_bedroom",door.global_position): continue
+		var offset := door.global_position-_body.global_position
+		var horizontal := Vector3(offset.x,0,offset.z)
+		if horizontal.length() > 1.25 or absf(offset.y) > 1.8 or horizontal.normalized().dot(forward) < .35: continue
+		var query := PhysicsRayQueryParameters3D.create(_body.global_position+Vector3(0,1.2,0),door.global_position,1)
+		if not _body.get_world_3d().direct_space_state.intersect_ray(query).is_empty(): continue
+		if bool(door.get("locked")):
+			if int(_body.get("state")) in [2,3]: try_break_locked_door(door)
+		elif door.has_method("open"):
+			door.call("open")
+			_door_wait_t = maxf(.55,float(door.get("swing_speed"))+.05) if door.get("swing_speed") != null else .6
+			_hold_velocity = true
+		return
+
+func _continue_navigation_setup(delta: float) -> void:
 
 	if not _nav_ready:
 		_bake_retry_timer -= delta
@@ -209,7 +237,7 @@ func has_reachable_target() -> bool:
 		return false
 	if _last_target == Vector3.INF:
 		return false
-	if _agent.is_target_reachable() == false:
+	if _agent.is_target_reachable() == false and not _agent.has_traversable_path():
 		return false
 	return true
 
@@ -286,50 +314,15 @@ func _count_world_bodies(node: Node) -> int:
 	return n
 
 func _try_bake_navmesh() -> void:
+	# C.3: no NavigationMesh any more. Navigation is ready as soon as the world shell exists; the grid agent
+	# queries collision lazily.
 	var root := _body.get_tree().current_scene
 	if root == null:
 		return
-
-	# The visible house is the procedural one: RoomBuilder/HouseBuilder emit
-	# world-layer StaticBody3D walls, floors and stairs directly under the scene
-	# root. The old code baked from CollisionBuilder/HouseCollision, which is
-	# generated from the hidden FBX, so the Guest pathed on ghost geometry.
 	if _count_world_bodies(root) == 0:
-		# HouseBuilder has not produced the walkable shell yet; retry shortly.
 		_bake_retry_timer = 0.5
 		return
-
-	# Build the NavigationMesh from the real static world geometry.
-	var nav_mesh := NavigationMesh.new()
-	nav_mesh.agent_radius = 0.50
-	nav_mesh.agent_height = 2.0
-	nav_mesh.agent_max_climb = 0.25  # a single stair step rises ~0.2m
-	nav_mesh.agent_max_slope = 45.0
-	nav_mesh.cell_size = 0.25
-	nav_mesh.cell_height = 0.25
-	# Parse STATIC_COLLIDERS on the World layer only, so interactables and
-	# pickups on layer 8 don't punch holes in the walkable surface.
-	nav_mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
-	nav_mesh.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_ROOT_NODE_CHILDREN
-	nav_mesh.geometry_collision_mask = 1
-
-	# Create / re-create the NavigationRegion3D.
-	if _region == null:
-		_region = NavigationRegion3D.new()
-		_region.name = "GuestNavRegion"
-		root.add_child(_region)
-
-	_region.navigation_mesh = nav_mesh
-
-	# Gather geometry from the scene root, then bake. The collision mask limits
-	# the parse to the world shell, so this stays a one-off cost per scene.
-	var source_geom := NavigationMeshSourceGeometryData3D.new()
-	NavigationServer3D.parse_source_geometry_data(nav_mesh, source_geom, root)
-	NavigationServer3D.bake_from_source_geometry_data(nav_mesh, source_geom)
-
 	_nav_ready = true
-	# If a target was set before baking finished, re-apply it now that the
-	# navmesh is available.
 	if _last_target != Vector3.INF and _agent:
 		_agent.target_position = _last_target
 
@@ -508,7 +501,7 @@ func is_corner_waiting() -> bool:
 ## is blocked by a locked door within DOOR_BREAK_RANGE, break it. Returns
 ## true if a break attempt started (caller should wait for it to finish via
 ## is_door_break_active() before doing its own catch checks).
-func try_break_locked_door() -> bool:
+func try_break_locked_door(only_door: Node3D = null) -> bool:
 	if _break_cooldown > 0.0:
 		return false
 	if _break_state != BreakState.IDLE:
@@ -520,6 +513,8 @@ func try_break_locked_door() -> bool:
 		if not (n is Node3D):
 			continue
 		var door_node: Node3D = n
+		if only_door != null and door_node != only_door: continue
+		if door_node.is_in_group("front_door") or bool(door_node.get("is_front_door")): continue
 		# Skip bedroom door — story invariant: Guest can't enter the bedroom.
 		var dp: Vector3 = door_node.global_position
 		if dp.x >= 4.0 and dp.x <= 10.0 and dp.z >= 0.0 and dp.z <= 8.0:
@@ -582,14 +577,12 @@ func _apply_door_break() -> void:
 	# Unlock + open the door so the navmesh/AI can step through.
 	if "locked" in _break_target:
 		_break_target.set("locked", false)
-	if "is_open" in _break_target:
-		_break_target.set("is_open", true)
-	# Some door scripts expose `open()` / `interact()`; prefer those when
-	# present so the door swings the way its author intended.
-	if _break_target.has_method("interact") and not _break_target.has_method("force_break"):
-		# Avoid looping: interact() flips is_open; since we already set is_open
-		# true above, just leave it alone if interact() would re-flip.
-		pass
+	if _break_target.has_method("force_break"):
+		_break_target.call("force_break")
+	elif _break_target.has_method("open"):
+		_break_target.call("open")
+	elif _break_target.has_method("interact"):
+		_break_target.call("interact")
 	# Audio: a procedural creak + thump at the door's position.
 	if _break_door_stream != null and typeof(Audio) != TYPE_NIL and Audio != null:
 		if Audio.has_method("play_sfx"):

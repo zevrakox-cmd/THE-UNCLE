@@ -10,12 +10,14 @@ func _ready() -> void:
 		prompt = str(get_meta("prompt"))
 	if has_meta("enabled"):
 		enabled = bool(get_meta("enabled"))
+	_sync_collision_to_enabled()
 
 
 func get_prompt() -> String:
+	var I18N := preload("res://scripts/systems/i18n.gd")
 	if has_meta("prompt"):
-		return str(get_meta("prompt"))
-	return prompt
+		return I18N.t(str(get_meta("prompt")))
+	return I18N.t(prompt)
 
 
 func can_interact() -> bool:
@@ -27,6 +29,18 @@ func can_interact() -> bool:
 func set_enabled(value: bool) -> void:
 	enabled = value
 	set_meta("enabled", value)
+	_sync_collision_to_enabled()
+
+
+## C.1: a disabled proxy must not keep a collider on the interactable layer. These boxes sit on top of
+## doors/chairs, and a disabled one still intercepts the interact ray, which hid the real HouseDoor
+## (e.g. the front door could not be targeted after the knock scene).
+func _sync_collision_to_enabled() -> void:
+	var layer_bit: int = 1 << 3   # same layer StoryQuestDirector._create_interactable assigns
+	if enabled:
+		collision_layer |= layer_bit
+	else:
+		collision_layer &= ~layer_bit
 
 
 func set_prompt(value: String) -> void:

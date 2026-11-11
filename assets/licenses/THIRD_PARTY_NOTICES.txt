@@ -1,0 +1,38 @@
+THE UNCLE — local review build
+Created by ABDUL MUEED LASHARY (Mueed), Lashary Studio.
+
+Godot Engine: MIT, https://godotengine.org/license/
+PSX Animation Library Free: heyheythere, CC BY 4.0.
+https://heyheythere.itch.io/psx-animation-library-free
+Animations retargeted to supplied characters; clip attribution/licence included.
+
+PSX Style Cars exterior/vehicle sounds: GGBotNet, CC0 1.0.
+https://ggbot.itch.io/psx-style-cars
+Red SUV cabin components: som_natalino, CC0 1.0.
+https://som-natalino.itch.io/red-suv
+Adapted scale, door pivots, windows, cabin palette and wheel animation.
+
+Characters PSX, House and Abandoned House: Elbolilloduro.
+https://elbolilloduro.itch.io/characters-psx
+https://elbolilloduro.itch.io/house
+https://elbolilloduro.itch.io/abandoned-house
+Current character-page terms permit project use and restrict standalone asset
+re-uploading. House models are identified as CC0; source texture rights vary.
+Character textures adapted/generated for fictional Aarav, Nadeem and Farhan.
+
+PSX Shotgun Asset-Pack [FIXED]: Doctor_sci3nce.
+https://doctor-sci3nce.itch.io/psx-shotgun-asset-pack
+Free pack is noncommercial; commercial use requires purchase. Receipt not found.
+
+Kenney UI sounds: CC0, https://kenney.nl/assets/interface-sounds
+Blood sprite: AntumDeluge, CC0. Original source register in docs/ASSET_LICENSES.md.
+IM Fell English SC / Inter / Noto Nastaliq Urdu / Noto Naskh Arabic: SIL OFL.
+The corresponding font licence texts accompany this build.
+
+Voices: ElevenLabs, Piper model-specific recordings, Edge Urdu TTS.
+ElevenLabs free-plan takes are noncommercial; a later subscription does not
+retroactively license them. Urdu service/other model rights need clearance.
+No commercial release clearance is claimed for this local review build.
+
+Additional supplied props, first-person hands and original audio provenance
+are tracked in docs/ASSET_LICENSES.md. Review restrictions remain until resolved.

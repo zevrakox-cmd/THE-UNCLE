@@ -14,6 +14,30 @@ func _ready() -> void:
 	_fix_tv_green_screens()
 	_fix_window_transparency()
 	_reposition_table_obstructions()
+	if not Engine.is_editor_hint():
+		_place_kitchen_island()
+		_batch_static.call_deferred()
+
+## Kitchen island: one assembly (table + radio, blender, cutlery, pizza box standing on it) moved as a unit BEFORE collision generation and
+## static batching run. The imported position left only ~0.4 m between the island and the counter run (the player capsule is 0.56 m);
+## ISLAND_SHIFT_X moves it toward the west wall so the walkway to the counters / fridge / microwave is ~0.95 m wide.
+const ISLAND_PARTS := ["Kitchen_01", "Box_Pizza_002", "Blender", "Radio_01_001", "Cutlery"]
+const ISLAND_SHIFT_X := 0.0   # the island stays at its real, imported position (no shift, no tilt)
+
+func _place_kitchen_island() -> void:
+	for nm in ISLAND_PARTS:
+		var n := find_child(nm, true, false) as Node3D
+		if n == null or n.has_meta("island_shifted"):
+			continue
+		n.global_position.x += ISLAND_SHIFT_X   # children (e.g. the blender jar) move with their parent
+		n.set_meta("island_shifted", true)
+
+
+func _batch_static() -> void:
+	# Collision/door builders and the narrative prop edits must complete first.
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	(load("res://scripts/systems/static_geometry_batcher.gd") as GDScript).call("build", self)
 
 func _reposition_table_obstructions() -> void:
 	for child in get_children():

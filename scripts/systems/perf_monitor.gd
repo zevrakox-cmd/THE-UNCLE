@@ -56,6 +56,8 @@ var _sum_memory_mb: float = 0.0
 var _sum_physics_ms: float = 0.0
 var _max_frame_time_ms: float = 0.0
 var _min_fps: float = INF
+var _last_frame_usec: int = 0
+var _wall_frame_ms: float = 0.0
 
 # --- Rolling 10Hz frame-time buffer (for the post-launch perf report) -------
 var _spike_buffer: Array = []                  # Array of { t_unix, frame_ms }
@@ -112,6 +114,14 @@ var _frame_step_paused: bool = false
 var _visual_debug_on: bool = false
 
 func _ready() -> void:
+	# The diagnostic's tree census and synchronous log writes are opt-in
+	# for release builds. Retain profiling via -- perf-review when needed.
+	if not OS.is_debug_build() and not "perf-review" in OS.get_cmdline_user_args():
+		set_process(false)
+		set_process_input(false)
+		return
+	if DisplayServer.get_name() != "headless":
+		RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 	# Build the readout label in code so this autoload is self-contained.
 	_label = Label.new()
 	_label.name = "Readout"
@@ -154,6 +164,8 @@ func _ready() -> void:
 	print("[PerfMonitor] Online — sampling every %d frames." % SAMPLE_INTERVAL_FRAMES)
 
 func _input(event: InputEvent) -> void:
+	if not OS.is_debug_build():
+		return # no noclip, time scale, console or frame-step cheats in release
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key_event: InputEventKey = event
 		match key_event.keycode:
@@ -193,6 +205,9 @@ func _toggle() -> void:
 		_label.text = "perf: ..."
 
 func _process(delta: float) -> void:
+	var now := Time.get_ticks_usec()
+	_wall_frame_ms = float(now - _last_frame_usec) / 1000.0 if _last_frame_usec > 0 else delta * 1000.0
+	_last_frame_usec = now
 	# Live overlay values.
 	_frames += 1
 	_accum += delta
@@ -213,7 +228,9 @@ func _process(delta: float) -> void:
 
 func _sample_frame(delta: float) -> void:
 	# Snapshot Performance counters this frame.
-	var frame_time: float = Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+	# TIME_PROCESS can lag up to a second; repeated samples of it are not
+	# consecutive rendered frames and must not be converted into rolling FPS.
+	var frame_time: float = _wall_frame_ms
 	var physics_time: float = Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
 	var draw_calls: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 	var vertices: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
@@ -280,6 +297,9 @@ func _emit_summary() -> void:
 		"OK" if avg_lights <= float(LIGHT_BUDGET) else "RED",
 	]
 	print(line)
+	if DisplayServer.get_name() != "headless":
+		var viewport := get_viewport().get_viewport_rid()
+		print("[RenderCost] CPU=%.2fms GPU=%.2fms setup=%.2fms" % [RenderingServer.viewport_get_measured_render_time_cpu(viewport), RenderingServer.viewport_get_measured_render_time_gpu(viewport), RenderingServer.get_frame_setup_time_cpu()])
 	_append_log(line)
 
 func _append_log(line: String) -> void:
@@ -302,10 +322,7 @@ func _append_log(line: String) -> void:
 ## SPIKE_CONSECUTIVE_REQUIRED, we log a spike event with context (scene,
 ## phase, what's running) to user://perf_spikes.log.
 func _sample_frame_for_spike(delta: float) -> void:
-	# delta here is the wallclock between _process calls; for the perf log we
-	# prefer the engine-reported TIME_PROCESS monitor, which is more accurate
-	# than wallclock (it excludes idle time when the tree is paused).
-	var frame_ms: float = Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+	var frame_ms: float = _wall_frame_ms
 	# Buffer accumulator — only enqueue at ~10Hz so the file stays compact.
 	_spike_buffer_accum += delta
 	var sample_interval := 1.0 / SPIKE_BUFFER_HZ
@@ -342,7 +359,7 @@ func _log_spike_event(frame_ms: float) -> void:
 		phase = String(n_node.call("phase_name"))
 	var pos := Vector3.ZERO
 	var g_node: Node = _get_game()
-	if g_node != null and "player" in g_node and g_node.player != null and g_node.player is Node3D:
+	if g_node != null and "player" in g_node and is_instance_valid(g_node.player) and g_node.player is Node3D and g_node.player.is_inside_tree():
 		pos = (g_node.player as Node3D).global_transform.origin
 	# "What's running" — a small snapshot we can read off the main menu
 	# to help a playtester describe what they were doing.

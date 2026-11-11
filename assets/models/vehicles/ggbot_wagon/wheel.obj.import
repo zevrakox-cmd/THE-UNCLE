@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://62ywapdee3t"
+path="res://.godot/imported/wheel.obj-8ed2d636026cebea3e4c2726a117ebfa.mesh"
+
+[deps]
+
+files=["res://.godot/imported/wheel.obj-8ed2d636026cebea3e4c2726a117ebfa.mesh"]
+
+source_file="res://assets/models/vehicles/ggbot_wagon/wheel.obj"
+dest_files=["res://.godot/imported/wheel.obj-8ed2d636026cebea3e4c2726a117ebfa.mesh", "res://.godot/imported/wheel.obj-8ed2d636026cebea3e4c2726a117ebfa.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

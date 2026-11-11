@@ -1,4 +1,5 @@
 extends Node
+const I18N := preload("res://scripts/systems/i18n.gd")
 
 ## Game Manager (autoload: "Game")
 ## Global systems: jump scares, messages, notes, tapes, interaction prompt,
@@ -459,6 +460,8 @@ var _pause_status_label: Label = null
 var _pause_fade_tween: Tween = null
 var _pause_hover_tweens: Dictionary = {}
 var _is_paused: bool = false
+## Set by the main menu on NEW GAME: house.tscn plays the car-arrival cinematic in-scene (IntroLauncher).
+var play_intro: bool = false
 
 func is_paused() -> bool:
 	return _is_paused
@@ -681,174 +684,75 @@ func _refresh_pause_status() -> void:
 		if not item_names.is_empty():
 			carried_str = ", ".join(item_names)
 	var diff_str: String = selected_difficulty.to_upper() if selected_difficulty != "" else "NORMAL"
-	var line1: String = "NIGHT %d / 5   |   DIFFICULTY: %s   |   TAPES: %d / 8" % [night_num, diff_str, tapes_found.size()]
+	var line1: String = "NIGHT %d / 5   |   DIFFICULTY: %s" % [night_num, diff_str]
 	var line2: String = "CARRYING: %s" % carried_str
 	var line3: String = "ESCAPE: Front Door (Cutters + Code + Key)  or  Backyard Car (Fuse + Key)"
 	_pause_status_label.text = "%s\n%s\n%s" % [line1, line2, line3]
 
 func _build_pause_menu() -> void:
+	# Chilla-style pause menu (rebuilt): black dim, bone text, blood-red accents. Same hooks as before.
+	var UI := preload("res://scripts/ui/chilla_ui.gd")
 	_pause_panel = Control.new()
 	_pause_panel.name = "PauseMenu"
 	_pause_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_pause_panel.visible = false
+	_pause_panel.process_mode = Node.PROCESS_MODE_ALWAYS
 	_ui.add_child(_pause_panel)
 
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.75)
+	dim.color = Color(0.0, 0.0, 0.0, 0.84)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	_pause_panel.add_child(dim)
 
-	var title := _make_label(48, Control.PRESET_CENTER_TOP)
-	title.text = TranslationManager.t("ui_pause_title")
-	title.offset_top = 80.0
-	title.offset_bottom = 150.0
-	_pause_panel.add_child(title)
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 90)
+	margin.add_theme_constant_override("margin_top", 80)
+	margin.add_theme_constant_override("margin_bottom", 60)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pause_panel.add_child(margin)
 
-	_pause_status_label = _make_label(16, Control.PRESET_CENTER_TOP)
-	_pause_status_label.offset_left = -360.0
-	_pause_status_label.offset_right = 360.0
-	_pause_status_label.offset_top = 168.0
-	_pause_status_label.offset_bottom = 250.0
-	_pause_status_label.add_theme_color_override("font_color", Color(0.85, 0.80, 0.68))
-	_pause_panel.add_child(_pause_status_label)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 4)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(col)
 
-	var resume := Button.new()
-	resume.text = TranslationManager.t("ui_pause_resume")
-	resume.flat = true
-	resume.pivot_offset = Vector2(110, 27)
-	resume.add_theme_font_size_override("font_size", 28)
-	resume.add_theme_color_override("font_color", Color(0.8, 0.75, 0.65))
-	resume.add_theme_color_override("font_hover_color", Color(0.95, 0.9, 0.75))
-	resume.anchor_left = 0.5
-	resume.anchor_right = 0.5
-	resume.anchor_top = 0.42
-	resume.anchor_bottom = 0.42
-	resume.offset_left = -110.0
-	resume.offset_right = 110.0
-	resume.offset_top = 0.0
-	resume.offset_bottom = 48.0
-	resume.scale = Vector2(1.0, 1.0)
-	resume.mouse_entered.connect(_on_pause_btn_hover.bind(resume, true))
-	resume.mouse_exited.connect(_on_pause_btn_hover.bind(resume, false))
-	resume.pressed.connect(_toggle_pause)
-	_pause_panel.add_child(resume)
+	col.add_child(UI.label("PAUSED", 72, UI.BONE, true))
+	col.add_child(UI.label("12 BRIAR LANE", 16, UI.BLOOD_HI))
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 28)
+	col.add_child(gap)
 
-	var restart_btn := Button.new()
-	restart_btn.text = "RESTART NIGHT"
-	restart_btn.flat = true
-	restart_btn.pivot_offset = Vector2(110, 27)
-	restart_btn.add_theme_font_size_override("font_size", 26)
-	restart_btn.add_theme_color_override("font_color", Color(0.8, 0.75, 0.65))
-	restart_btn.add_theme_color_override("font_hover_color", Color(0.95, 0.9, 0.75))
-	restart_btn.anchor_left = 0.5
-	restart_btn.anchor_right = 0.5
-	restart_btn.anchor_top = 0.49
-	restart_btn.anchor_bottom = 0.49
-	restart_btn.offset_left = -110.0
-	restart_btn.offset_right = 110.0
-	restart_btn.offset_top = 0.0
-	restart_btn.offset_bottom = 48.0
-	restart_btn.scale = Vector2(1.0, 1.0)
-	restart_btn.mouse_entered.connect(_on_pause_btn_hover.bind(restart_btn, true))
-	restart_btn.mouse_exited.connect(_on_pause_btn_hover.bind(restart_btn, false))
-	restart_btn.pressed.connect(_on_ending_play_again)
-	_pause_panel.add_child(restart_btn)
+	_pause_status_label = UI.label("", 14, UI.DIM)
+	_pause_status_label.name = "PauseStatus"
+	col.add_child(_pause_status_label)
+	var gap2 := Control.new()
+	gap2.custom_minimum_size = Vector2(0, 24)
+	col.add_child(gap2)
 
-	# Settings button — opens the shared settings modal on top of the pause menu.
-	var pause_settings := Button.new()
-	pause_settings.text = TranslationManager.t("ui_pause_settings")
-	pause_settings.flat = true
-	pause_settings.pivot_offset = Vector2(110, 27)
-	pause_settings.add_theme_font_size_override("font_size", 26)
-	pause_settings.add_theme_color_override("font_color", Color(0.8, 0.75, 0.65))
-	pause_settings.add_theme_color_override("font_hover_color", Color(0.95, 0.9, 0.75))
-	pause_settings.anchor_left = 0.5
-	pause_settings.anchor_right = 0.5
-	pause_settings.anchor_top = 0.56
-	pause_settings.anchor_bottom = 0.56
-	pause_settings.offset_left = -110.0
-	pause_settings.offset_right = 110.0
-	pause_settings.offset_top = 0.0
-	pause_settings.offset_bottom = 48.0
-	pause_settings.scale = Vector2(1.0, 1.0)
-	pause_settings.mouse_entered.connect(_on_pause_btn_hover.bind(pause_settings, true))
-	pause_settings.mouse_exited.connect(_on_pause_btn_hover.bind(pause_settings, false))
-	pause_settings.pressed.connect(_open_settings)
-	_pause_panel.add_child(pause_settings)
+	var entries := [
+		["RESUME", _toggle_pause],
+		["SETTINGS", _open_settings],
+		["SAVE", _open_save_slots],
+		["LOAD", _open_load_slots],
+		["RESTART NIGHT", _on_ending_play_again],
+		["QUIT TO TITLE", _quit_to_title],
+	]
+	for e in entries:
+		var b := UI.button(e[0], 26)
+		b.custom_minimum_size = Vector2(380, 0)
+		b.process_mode = Node.PROCESS_MODE_ALWAYS
+		b.pressed.connect(e[1])
+		col.add_child(b)
 
-	# SAVE row — three manual save slots (1..3) + Quicksave (slot 0).
-	var save_btn := Button.new()
-	save_btn.text = TranslationManager.t("save_button")
-	save_btn.flat = true
-	save_btn.pivot_offset = Vector2(110, 27)
-	save_btn.add_theme_font_size_override("font_size", 22)
-	save_btn.add_theme_color_override("font_color", Color(0.8, 0.75, 0.65))
-	save_btn.add_theme_color_override("font_hover_color", Color(0.95, 0.9, 0.75))
-	save_btn.anchor_left = 0.5
-	save_btn.anchor_right = 0.5
-	save_btn.anchor_top = 0.63
-	save_btn.anchor_bottom = 0.63
-	save_btn.offset_left = -110.0
-	save_btn.offset_right = 110.0
-	save_btn.offset_top = 0.0
-	save_btn.offset_bottom = 40.0
-	save_btn.scale = Vector2(1.0, 1.0)
-	save_btn.mouse_entered.connect(_on_pause_btn_hover.bind(save_btn, true))
-	save_btn.mouse_exited.connect(_on_pause_btn_hover.bind(save_btn, false))
-	save_btn.pressed.connect(_open_save_slots)
-	_pause_panel.add_child(save_btn)
-
-	# LOAD row — restore from any of the four slots.
-	var load_btn := Button.new()
-	load_btn.text = TranslationManager.t("load_button")
-	load_btn.flat = true
-	load_btn.pivot_offset = Vector2(110, 27)
-	load_btn.add_theme_font_size_override("font_size", 22)
-	load_btn.add_theme_color_override("font_color", Color(0.8, 0.75, 0.65))
-	load_btn.add_theme_color_override("font_hover_color", Color(0.95, 0.9, 0.75))
-	load_btn.anchor_left = 0.5
-	load_btn.anchor_right = 0.5
-	load_btn.anchor_top = 0.70
-	load_btn.anchor_bottom = 0.70
-	load_btn.offset_left = -110.0
-	load_btn.offset_right = 110.0
-	load_btn.offset_top = 0.0
-	load_btn.offset_bottom = 40.0
-	load_btn.scale = Vector2(1.0, 1.0)
-	load_btn.mouse_entered.connect(_on_pause_btn_hover.bind(load_btn, true))
-	load_btn.mouse_exited.connect(_on_pause_btn_hover.bind(load_btn, false))
-	load_btn.pressed.connect(_open_load_slots)
-	_pause_panel.add_child(load_btn)
-
-	var quit := Button.new()
-	quit.text = TranslationManager.t("ui_pause_quit")
-	quit.flat = true
-	quit.pivot_offset = Vector2(110, 27)
-	quit.add_theme_font_size_override("font_size", 26)
-	quit.add_theme_color_override("font_color", Color(0.8, 0.75, 0.65))
-	quit.add_theme_color_override("font_hover_color", Color(0.95, 0.9, 0.75))
-	quit.anchor_left = 0.5
-	quit.anchor_right = 0.5
-	quit.anchor_top = 0.77
-	quit.anchor_bottom = 0.77
-	quit.offset_left = -110.0
-	quit.offset_right = 110.0
-	quit.offset_top = 0.0
-	quit.offset_bottom = 48.0
-	quit.scale = Vector2(1.0, 1.0)
-	quit.mouse_entered.connect(_on_pause_btn_hover.bind(quit, true))
-	quit.mouse_exited.connect(_on_pause_btn_hover.bind(quit, false))
-	quit.pressed.connect(_quit_to_title)
-	_pause_panel.add_child(quit)
-
-	# Hint for F5/F9
-	var hotkey_hint := _make_label(11, Control.PRESET_CENTER_BOTTOM)
-	hotkey_hint.offset_top = -22.0
-	hotkey_hint.offset_bottom = -8.0
-	hotkey_hint.add_theme_color_override("font_color", Color(0.45, 0.42, 0.38))
-	hotkey_hint.text = TranslationManager.t("hotkey_hint")
-	_pause_panel.add_child(hotkey_hint)
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(spacer)
+	var hotkey_hint := UI.label(TranslationManager.t("hotkey_hint"), 14, UI.DIM)
+	hotkey_hint.name = "HotkeyHint"
+	col.add_child(hotkey_hint)
+	_pause_panel.add_child(UI.scanlines(0.2))
 
 func _on_pause_btn_hover(b: Button, hovering: bool) -> void:
 	if not is_instance_valid(b):
@@ -902,6 +806,18 @@ func do_quickload() -> bool:
 ## Apply a save dict to the current scene. Fades to black, restores state,
 ## then resumes play. Used by both quickload and the slot-list LOAD button.
 func _apply_quickload(data: Dictionary) -> void:
+	if data.has("story"):
+		# Old scene coroutines/timers cannot survive a checkpoint reload.
+		SaveManager.pending_story_restore = data
+		pending_load_slot = -1
+		play_intro = false
+		_is_paused = false
+		get_tree().paused = false
+		if _pause_panel != null:
+			_pause_panel.visible = false
+		_close_save_slots()
+		get_tree().change_scene_to_file("res://scenes/environment/house.tscn")
+		return
 	# Fade to black first so the restoration isn't visible.
 	_flash.color = Color(0, 0, 0, 1.0)
 	var t := create_tween()
@@ -1639,6 +1555,8 @@ func get_easter_eggs() -> Node:
 ## time play back during a replay session. Used by the REPLAY menu's
 ## "REPLAY THIS ENDING" button. Returns true on dispatch.
 func replay_ending_cinematic(letter: String) -> bool:
+	if is_authored_story_active():
+		return false
 	if letter == "":
 		return false
 	if _ending_sequences == null or not is_instance_valid(_ending_sequences):
@@ -1712,6 +1630,11 @@ func _on_prompt_set_for_tutorial(text: String) -> void:
 		hiding_entered.emit()
 
 func _on_phase_changed(phase: int, _name: String) -> void:
+	# The authored domestic/captive story owns progression and its ending.
+	# The old 45-minute survival clock must not inject act cards, freezes,
+	# autosaves or a different ending during this story.
+	if get_tree().get_first_node_in_group("story_director") != null:
+		return
 	# Modding hook: forward the phase change so mods can react to it. We
 	# use Night.phase_name() to give mods a friendly identifier rather than
 	# the raw enum int.
@@ -2392,7 +2315,8 @@ func _process(delta: float) -> void:
 	# Time-of-day atmosphere: tick the 2/3/4/5/6 AM atmosphere shifts. Edge-
 	# triggered so each beat fires once per run when the in-game hour
 	# crosses the threshold.
-	_tick_time_of_day()
+	if not is_authored_story_active():
+		_tick_time_of_day()
 	# Accessibility: tick the slow-text typewriter. No-op when nothing is
 	# being typed; the function early-returns so there's no per-frame cost
 	# for players who don't have the option on.
@@ -2452,7 +2376,7 @@ func _process(delta: float) -> void:
 			break
 	# Game-flow layer (5 systems). Each runs only while the world is alive
 	# and no fullscreen UI (note / pause / choice) has the input frozen.
-	if not is_ui_open():
+	if not is_ui_open() and not is_authored_story_active():
 		_tick_difficulty_curve(delta)
 		_tick_time_announcements()
 		_tick_player_fatigue(delta)
@@ -2492,6 +2416,8 @@ func _process(delta: float) -> void:
 	_tick_held_item()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _story_ending_active:
+		return # the terminal story panel owns input; no hidden pause/save overlay
 	# Feed the dream-sequence idle tracker. Any meaningful input
 	# (key press, mouse button, mouse motion) is treated as the player
 	# being awake; only true stillness counts toward the idle threshold.
@@ -2580,8 +2506,20 @@ func _unhandled_input(event: InputEvent) -> void:
 var _mirror_open: bool = false
 
 ## True when a fullscreen UI (note/tape/keypad/pause) is open — the player should freeze.
+func is_authored_story_active() -> bool:
+	return is_inside_tree() and get_tree().get_first_node_in_group("story_director") != null
+
 func is_ui_open() -> bool:
-	return _note_open or _keypad_open or _is_paused or _mirror_open or _respawning
+	return _story_ending_active or _note_open or _keypad_open or _is_paused or _mirror_open or _respawning
+
+var _story_ending_active: bool = false
+
+func begin_story_ending() -> void:
+	_story_ending_active = true
+	if _ui != null:
+		_ui.hide()
+	if _tutorial_overlay != null:
+		_tutorial_overlay.hide()
 
 func _build_ui() -> void:
 	_ui = CanvasLayer.new()
@@ -2708,6 +2646,10 @@ func _build_ui() -> void:
 	_prompt.anchor_bottom = 0.56
 	_prompt.offset_top = -14.0
 	_prompt.offset_bottom = 14.0
+	# C.1: PRESET_CENTER alone leaves zero width, so the autowrapping Label stacked one
+	# character per line. Give it a real horizontal extent.
+	_prompt.offset_left = -320.0
+	_prompt.offset_right = 320.0
 	_prompt.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
 	_prompt.add_theme_constant_override("shadow_offset_x", 2)
 	_prompt.add_theme_constant_override("shadow_offset_y", 2)
@@ -2964,6 +2906,15 @@ func _make_label(size: int, preset: int) -> Label:
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0))
 	l.add_theme_constant_override("shadow_offset_y", 2)
+	# A word-wrapping label anchored to a point has zero width until its offsets are set, so text wrapped one character per line
+	# (the "vertical text that pops up and disappears" bug: messages, clock, checkpoint, banners). Give every point-anchored label a
+	# real minimum width and let it grow toward the screen.
+	if preset != Control.PRESET_FULL_RECT:
+		l.custom_minimum_size = Vector2(maxf(260.0, float(size) * 22.0), 0.0)
+		if preset == Control.PRESET_CENTER_TOP or preset == Control.PRESET_CENTER or preset == Control.PRESET_CENTER_BOTTOM:
+			l.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		elif preset == Control.PRESET_TOP_RIGHT or preset == Control.PRESET_BOTTOM_RIGHT:
+			l.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	return l
 
 # ------------------------------------------------------------------------------
@@ -3955,7 +3906,8 @@ func show_message(text: String, duration: float = 2.5) -> void:
 
 func _play_message_now(text: String, duration: float) -> void:
 	_message_showing = true
-	_message.text = text
+	_message.text = I18N.t(text)
+	I18N.style_text(_message, I18N.ui_lang(), 16)
 	_message.modulate.a = 0.0
 	_message_bg.modulate.a = 0.0
 	if _message_tween and _message_tween.is_valid():
@@ -4138,6 +4090,8 @@ var _special_ending_body: Dictionary = {}
 ## state, opens the story note on the next note-close tick, and forwards
 ## the run-end signal to NG+ + analytics.
 func queue_special_ending(letter: String, title: String, body: String) -> void:
+	if is_authored_story_active():
+		return
 	if letter == "":
 		return
 	if _ending_queued or _ending_card_open:
@@ -4155,6 +4109,8 @@ func queue_special_ending(letter: String, title: String, body: String) -> void:
 ## Push a registry-body ending onto the queue (A/B/C/D variants). Looks up
 ## the body in ENDING_TEXT — caller passes only the letter + a title key.
 func queue_ending(letter: String, title: String) -> void:
+	if is_authored_story_active():
+		return
 	if letter == "":
 		return
 	if _ending_queued or _ending_card_open:
@@ -4176,6 +4132,8 @@ func queue_ending(letter: String, title: String) -> void:
 ## to title). Called directly when the player survives to morning
 ## or triggers a victory ending.
 func show_ending(ending_title: String, ending_body: String) -> void:
+	if is_authored_story_active():
+		return
 	if _ui == null or not is_instance_valid(_ui):
 		return
 	_ending_card_open = true
@@ -4247,9 +4205,8 @@ func show_ending(ending_title: String, ending_body: String) -> void:
 
 	# Stats line: DIFFICULTY | TAPES FOUND | NIGHTS USED
 	var diff_str := selected_difficulty.to_upper() if selected_difficulty != "" else "NORMAL"
-	var tapes_count := tapes_found.size()
 	var nights_used := _catch_count + 1
-	var stats_text := "DIFFICULTY: %s   |   TAPES FOUND: %d / 8   |   NIGHTS USED: %d" % [diff_str, tapes_count, nights_used]
+	var stats_text := "DIFFICULTY: %s   |   NIGHTS USED: %d" % [diff_str, nights_used]
 	var stats_label := Label.new()
 	stats_label.name = "EndingStats"
 	stats_label.text = stats_text
@@ -4356,6 +4313,7 @@ func is_pacifist_run() -> bool:
 #  position trackers). Called when a fresh run starts so previous-run
 #  data never bleeds into the new one.
 func reset_run() -> void:
+	_story_ending_active = false
 	_catch_count = 0
 	_ending_card_open = false
 	_ending_queued = false
@@ -5438,6 +5396,8 @@ const WALK_DISTANCE_THRESHOLD_M := 1000.0
 ## The cinematic is the standard 5-frame end-card; the body lives in
 ## ENDING_TEXT["W"].
 func trigger_variation_watcher() -> void:
+	if is_authored_story_active():
+		return
 	if _variation_w_fired:
 		return
 	if _ending_queued or _ending_card_open:
@@ -5449,6 +5409,8 @@ func trigger_variation_watcher() -> void:
 ## AM.get_counter("notes_read") >= NOTE_LIST_THRESHOLD (8).
 ## Routes through the standard queue_special_ending() flow.
 func trigger_variation_list() -> void:
+	if is_authored_story_active():
+		return
 	if _variation_x_fired:
 		return
 	if _ending_queued or _ending_card_open:
@@ -5460,6 +5422,8 @@ func trigger_variation_list() -> void:
 ## ON for FLASHLIGHT_ON_THRESHOLD_SEC (30 minutes) in a single continuous
 ## stretch (any toggle-off resets the counter to zero).
 func trigger_variation_light() -> void:
+	if is_authored_story_active():
+		return
 	if _variation_y_fired:
 		return
 	if _ending_queued or _ending_card_open:
@@ -5471,6 +5435,8 @@ func trigger_variation_light() -> void:
 # _player_ever_sprinted flag stayed false for the entire night. Routes
 ## through the standard queue_special_ending() flow.
 func trigger_variation_wait() -> void:
+	if is_authored_story_active():
+		return
 	if _variation_z_fired:
 		return
 	if _ending_queued or _ending_card_open:
@@ -5481,6 +5447,8 @@ func trigger_variation_wait() -> void:
 ## ENDING AA — "THE WALK". Fires when the player has accumulated
 ## >= WALK_DISTANCE_THRESHOLD_M (1000 m) of in-game walking distance.
 func trigger_variation_walk() -> void:
+	if is_authored_story_active():
+		return
 	if _variation_aa_fired:
 		return
 	if _ending_queued or _ending_card_open:
@@ -5495,6 +5463,8 @@ func trigger_variation_walk() -> void:
 ## a single uninterrupted stretch counts. The Watcher ending fires the
 ## moment the accumulator crosses WATCHER_STILLNESS_THRESHOLD_SEC.
 func _tick_watcher_stillness(delta: float) -> void:
+	if is_authored_story_active():
+		return
 	if _variation_w_fired:
 		return
 	if not is_player_active():
@@ -5518,6 +5488,8 @@ func _tick_watcher_stillness(delta: float) -> void:
 ## zero so only a single 30-min uninterrupted stretch counts. The Light
 ## ending fires immediately when the threshold is crossed.
 func _tick_flashlight_on(delta: float) -> void:
+	if is_authored_story_active():
+		return
 	if _variation_y_fired:
 		return
 	if not is_player_active() or not player.has_method("is_flashlight_on"):
@@ -5537,6 +5509,8 @@ func _tick_flashlight_on(delta: float) -> void:
 ## controller reports is_sprinting == true. The morning handler reads the
 # flag at MORNING and routes to Ending Z if it stayed false.
 func _tick_sprint_tracking(_delta: float) -> void:
+	if is_authored_story_active():
+		return
 	if _player_ever_sprinted:
 		return
 	if not is_player_active():
@@ -5556,6 +5530,8 @@ func _tick_sprint_tracking(_delta: float) -> void:
 ## doesn't count). The Walk ending fires immediately when the
 ## accumulator crosses WALK_DISTANCE_THRESHOLD_M.
 func _tick_walk_distance(_delta: float) -> void:
+	if is_authored_story_active():
+		return
 	if _variation_aa_fired:
 		return
 	if not is_player_active():
@@ -5727,6 +5703,8 @@ func _is_player_in_hiding_spot() -> bool:
 
 # Per-frame ticker — called from _process().
 func _tick_specialized_endings(delta: float) -> void:
+	if is_authored_story_active():
+		return
 	if not is_player_active():
 		return
 	if is_ui_open():
@@ -5777,6 +5755,8 @@ func _tick_specialized_endings(delta: float) -> void:
 
 # --- Trigger functions --------------------------------------------------------
 func _trigger_specialized_walk() -> void:
+	if is_authored_story_active():
+		return
 	if _ending_queued or _ending_card_open:
 		return
 	if not _flashlight_poll_initialized_ab:
@@ -5788,6 +5768,8 @@ func _trigger_specialized_walk() -> void:
 	queue_special_ending("AB", TranslationManager.t("ui_ending_ab_title"), ENDING_TEXT["AB"]["body"])
 
 func _trigger_specialized_voice() -> void:
+	if is_authored_story_active():
+		return
 	if _ending_queued or _ending_card_open:
 		return
 	if _ever_looked_at_guest_this_run:
@@ -5797,6 +5779,8 @@ func _trigger_specialized_voice() -> void:
 	queue_special_ending("AC", TranslationManager.t("ui_ending_ac_title"), ENDING_TEXT["AC"]["body"])
 
 func _trigger_specialized_breath() -> void:
+	if is_authored_story_active():
+		return
 	if _breath_ad_fired:
 		return
 	if _ending_queued or _ending_card_open:
@@ -5807,6 +5791,8 @@ func _trigger_specialized_breath() -> void:
 	queue_special_ending("AD", TranslationManager.t("ui_ending_ad_title"), ENDING_TEXT["AD"]["body"])
 
 func _trigger_specialized_light() -> void:
+	if is_authored_story_active():
+		return
 	if _ending_queued or _ending_card_open:
 		return
 	if not _flashlight_off_initialized_ae:
@@ -5818,6 +5804,8 @@ func _trigger_specialized_light() -> void:
 	queue_special_ending("AE", TranslationManager.t("ui_ending_ae_title"), ENDING_TEXT["AE"]["body"])
 
 func _trigger_specialized_stillness() -> void:
+	if is_authored_story_active():
+		return
 	if _stillness_af_fired:
 		return
 	if _ending_queued or _ending_card_open:
@@ -5829,6 +5817,8 @@ func _trigger_specialized_stillness() -> void:
 
 # --- Morning roll-over dispatch ----------------------------------------------
 func dispatch_specialized_endings_at_morning() -> bool:
+	if is_authored_story_active():
+		return false
 	if _ending_queued or _ending_card_open:
 		return false
 	if _flashlight_poll_initialized_ab and not _ever_flashlight_on_this_run:
@@ -6799,6 +6789,10 @@ func _tick_hint_popup(delta: float) -> void:
 	_hint_popup_timer = HINT_INTERVAL_SEC
 
 func show_hint_popup(text: String = "") -> void:
+	var director := get_tree().get_first_node_in_group("story_director")
+	if director != null and director.has_method("_show_objective"):
+		director.call("_show_objective", 8.0)
+		return
 	if _hint_popup_panel == null:
 		_build_hint_popup()
 	if _hint_popup_panel == null:
@@ -6884,6 +6878,8 @@ func show_act_transition_message(phase: int) -> void:
 	_last_polish_act = phase
 
 func _tick_act_transition_message(_delta: float) -> void:
+	if get_tree().get_first_node_in_group("story_director") != null:
+		return
 	if Night == null or not ("phase" in Night):
 		return
 	var p: int = int(Night.phase)
@@ -6907,6 +6903,9 @@ func get_build_info() -> String:
 
 # Required public methods
 func register_player(p: Node3D) -> void:
+	_story_ending_active = false
+	if _tutorial_overlay != null:
+		_tutorial_overlay.show()
 	player = p
 	if not _spawn_stored:
 		_spawn_transform = p.global_transform

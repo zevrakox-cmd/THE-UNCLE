@@ -15,7 +15,11 @@ const STRUCT_PREFIXES: Array[String] = [
 	"home", "floor", "ceiling", "railing_ladders", "frame",
 	"concretebare", "plasterwhite", "fence", "railing",
 	"stairs", "step", "porch", "balcony", "roof", "pillar", "column",
+	"house",   # C.5: neighbouring colony houses were walk-through
 ]
+## C.5 colony props that were walk-through: thin trunks/poles get a slim box, bins/hedges a full AABB box.
+const TRUNK_PREFIXES: Array[String] = ["tree", "lamppost"]
+const COLONY_BOX_PREFIXES: Array[String] = ["trash_can", "hedges", "mailbox", "bench", "car_", "garbage_bags"]
 const SOLID_PREFIXES: Array[String] = [
 	"armchair", "bed", "table", "chest_drawers", "cupboard",
 	"kitchen", "refrigerator", "stove", "washing_machine", "toilet",
@@ -50,6 +54,7 @@ func _build() -> void:
 
 	_add_ground_and_boundary(body)
 
+	# (the kitchen island assembly is placed by HouseModelSetup before this runs)
 	var meshes: Array[MeshInstance3D] = []
 	_find_meshes(house_root, meshes)
 
@@ -78,6 +83,28 @@ func _build() -> void:
 				struct_count += 1
 			continue
 
+		# Colony props: tree trunks / lamp posts (slim box at the footprint centre), bins / hedges (AABB box)
+		if _matches(lname, TRUNK_PREFIXES) or _matches(lname, COLONY_BOX_PREFIXES):
+			var cb: AABB = xf * aabb
+			if cb.size.y < 0.5:
+				continue
+			var trunk := _matches(lname, TRUNK_PREFIXES)
+			var csz: Vector3 = cb.size
+			if trunk:
+				csz.x = minf(csz.x, 0.55 if lname.begins_with("tree") else 0.3)
+				csz.z = minf(csz.z, 0.55 if lname.begins_with("tree") else 0.3)
+			if csz.x < 0.08 and csz.z < 0.08:
+				continue
+			var tb := BoxShape3D.new()
+			tb.size = csz
+			var tcol := CollisionShape3D.new()
+			tcol.shape = tb
+			tcol.position = cb.get_center()
+			tcol.name = "Colony_" + String(mi.name)
+			body.add_child(tcol)
+			solid_count += 1
+			continue
+
 		# Solid furniture / appliances: world-space AABB boxes
 		if _matches(lname, SOLID_PREFIXES):
 			var wb: AABB = xf * aabb
@@ -88,10 +115,14 @@ func _build() -> void:
 			var box := BoxShape3D.new()
 			var bsize: Vector3 = wb.size
 			var bpos: Vector3 = wb.get_center()
-			if lname == "kitchen_01":
-				# Kitchen island: trim width so player can easily pass through the walkway on both sides
-				bsize.x = 0.60
-				bpos.x = 6.75
+			# (the kitchen island used to get a 0.6 m trimmed collider because the gaps beside it were too narrow;
+			# it now keeps its exact box and the island plus its top clutter is shifted west instead, see _shift_kitchen_island)
+			# The imported kitchen counter run (mesh "Kitchen") is 0.64..2.04 m tall in its AABB (backsplash/hood geometry), but the usable counter
+			# top is ~1.66 m: a full-height box swallowed the microwave and every other appliance standing on it and blocked interaction rays.
+			if lname == "kitchen":
+				var top := 1.66
+				bsize.y = top - wb.position.y
+				bpos.y = wb.position.y + bsize.y * 0.5
 			box.size = bsize
 			var bcol := CollisionShape3D.new()
 			bcol.shape = box
@@ -110,38 +141,58 @@ func _build() -> void:
 		add_child(door_rig)
 		door_rig.rig_doors_now(house_root)
 
+## C.4 constants shared with StoryQuestDirector (cellar shaft in the ground slab, gate gap in the front wall).
+const CELLAR_HOLE_X := Vector2(4.0, 6.0)
+const CELLAR_HOLE_Z := Vector2(-23.2, -19.2)
+const GATE_GAP_X := Vector2(0.54, 3.54)
+
+func _add_box(body: StaticBody3D, pos: Vector3, size: Vector3, nm: String = "") -> void:
+	var c := CollisionShape3D.new()
+	var b := BoxShape3D.new()
+	b.size = size
+	c.shape = b
+	c.position = pos
+	if nm != "":
+		c.name = nm
+	body.add_child(c)
+
 func _add_ground_and_boundary(body: StaticBody3D) -> void:
-	var ground := CollisionShape3D.new()
-	var gbox := BoxShape3D.new()
-	gbox.size = Vector3(120.0, 0.4, 120.0)
-	ground.shape = gbox
-	ground.position = Vector3(3.0, 0.2, -8.0)
-	body.add_child(ground)
-	# Perimeter walls (invisible) around the property.
-	var walls := [
-		[Vector3(3.0, 4.0, 6.5), Vector3(40.0, 10.0, 1.0)],    # front (south)
-		[Vector3(3.0, 4.0, -27.0), Vector3(40.0, 10.0, 1.0)],  # rear
-		[Vector3(-11.5, 4.0, -10.0), Vector3(1.0, 10.0, 40.0)],
-		[Vector3(17.5, 4.0, -10.0), Vector3(1.0, 10.0, 40.0)],
-	]
-	for w in walls:
-		var c := CollisionShape3D.new()
-		var b := BoxShape3D.new()
-		b.size = w[1]
-		c.shape = b
-		c.position = w[0]
-		body.add_child(c)
+	# Ground slab (top y=0.4, x -57..63, z -68..52) with a rectangular shaft hole for the cellar stairs. The
+	# hole is closed by the director's cellar lid collider until the hatch is opened.
+	var gx0 := -57.0
+	var gx1 := 63.0
+	var gz0 := -68.0
+	var gz1 := 52.0
+	_add_box(body, Vector3((gx0 + CELLAR_HOLE_X.x) * 0.5, 0.2, (gz0 + gz1) * 0.5), Vector3(CELLAR_HOLE_X.x - gx0, 0.4, gz1 - gz0), "GroundWest")
+	_add_box(body, Vector3((CELLAR_HOLE_X.y + gx1) * 0.5, 0.2, (gz0 + gz1) * 0.5), Vector3(gx1 - CELLAR_HOLE_X.y, 0.4, gz1 - gz0), "GroundEast")
+	_add_box(body, Vector3((CELLAR_HOLE_X.x + CELLAR_HOLE_X.y) * 0.5, 0.2, (gz0 + CELLAR_HOLE_Z.x) * 0.5), Vector3(CELLAR_HOLE_X.y - CELLAR_HOLE_X.x, 0.4, CELLAR_HOLE_Z.x - gz0), "GroundNorthOfShaft")
+	_add_box(body, Vector3((CELLAR_HOLE_X.x + CELLAR_HOLE_X.y) * 0.5, 0.2, (CELLAR_HOLE_Z.y + gz1) * 0.5), Vector3(CELLAR_HOLE_X.y - CELLAR_HOLE_X.x, 0.4, gz1 - CELLAR_HOLE_Z.y), "GroundSouthOfShaft")
+	# Colony exploration: the artificial 10 m property walls and the house-front gate gap are gone. Only a far outer limit remains, just
+	# inside the ground slab edge, so the player cannot walk off the world. (The real captive-house gate is a separate story prop.)
+	_add_box(body, Vector3(3.0, 6.0, 51.0), Vector3(120.0, 14.0, 1.0), "OuterLimitSouth")
+	_add_box(body, Vector3(3.0, 6.0, -67.5), Vector3(120.0, 14.0, 1.0), "OuterLimitNorth")
+	_add_box(body, Vector3(-56.0, 6.0, -8.0), Vector3(1.0, 14.0, 120.0), "OuterLimitWest")
+	_add_box(body, Vector3(62.0, 6.0, -8.0), Vector3(1.0, 14.0, 120.0), "OuterLimitEast")
 
 func _add_stair_ramps(body: StaticBody3D) -> void:
-	# Porch entrance steps (front of house): climbs from driveway ground (Y=0.35, Z=2.4) to porch (Y=1.05, Z=0.45)
-	# Ramp center: (2.2, 0.70, 1.40), size: (2.2, 0.15, 2.1), sloped ~19.7 deg around X axis (+X tilts +Z down, -Z up)
+	# Porch entrance steps (front of house).
+	# C.1 FIX: this ramp used to climb to Y=1.05, but the rendered porch deck is only ~0.75 (visual
+	# triangles measured: risers at 0.45 / 0.595 / 0.75, deck 0.75 -> foyer floor 0.73). The
+	# collider sat ~0.35 m above the visible floor for the last 1.2 m, then dropped off a cliff at the
+	# threshold. The ramp now follows the real stair nosing: (z=2.1, y=0.40) up to (z=1.4, y=0.75).
 	var porch_ramp := CollisionShape3D.new()
 	porch_ramp.name = "StairRamp_Porch"
 	var p_box := BoxShape3D.new()
-	p_box.size = Vector3(2.2, 0.15, 2.1)
+	var rise := 0.35
+	var run := 0.70
+	var ang := atan2(rise, run)
+	var thick := 0.15
+	p_box.size = Vector3(2.2, thick, sqrt(rise * rise + run * run) + 0.08)
 	porch_ramp.shape = p_box
-	porch_ramp.position = Vector3(2.2, 0.70, 1.40)
-	porch_ramp.rotation.x = deg_to_rad(19.7)
+	var top_mid := Vector3(0.0, 0.615, 1.75)   # C.3: +4 cm so the ramp clears the visual stair risers (the Guest cannot step up)
+	var normal := Vector3(0.0, cos(ang), sin(ang))
+	porch_ramp.position = Vector3(2.2, top_mid.y, top_mid.z) - normal * (thick * 0.5)
+	porch_ramp.rotation.x = ang   # +X rotation tips the +Z end down (rises toward -Z)
 	body.add_child(porch_ramp)
 
 	# Garage front door threshold ramp
@@ -173,6 +224,17 @@ func _add_stair_ramps(body: StaticBody3D) -> void:
 	f1.rotation.z = deg_to_rad(-28.2)
 	body.add_child(f1)
 
+	# C.3: flight 1's ramp stops ~0.27 m below the turn landing (x 1.9 edge): the player steps up it, but the
+	# Guest (a CharacterBody3D with no step-up) could never climb the stairs. Bridge the gap with a short ramp.
+	var bridge := CollisionShape3D.new()
+	bridge.name = "StairRamp_LandingBridge"
+	var br_box := BoxShape3D.new()
+	br_box.size = Vector3(0.9, 0.15, 1.15)
+	bridge.shape = br_box
+	bridge.position = Vector3(2.102, 1.992, -6.65)
+	bridge.rotation.z = deg_to_rad(-39.8)
+	body.add_child(bridge)
+
 	# Intermediate landing between flights:
 	# 1. Turn landing at western end: X in [0.9, 1.8], Z spanning both flights [-7.2, -4.8], Y = 2.22
 	var landing := CollisionShape3D.new()
@@ -202,6 +264,25 @@ func _add_stair_ramps(body: StaticBody3D) -> void:
 	f2.position = Vector3(3.75, 3.10, -5.42)
 	f2.rotation.z = deg_to_rad(39.7)
 	body.add_child(f2)
+
+## The island (Kitchen_01, 1.15 m wide) left only ~0.4 m between it and the counters (the player capsule is 0.56 m), which is why its
+## collider had to be hacked narrower and then no longer matched the visible table. Moving the island and everything standing on it
+## 0.3 m west gives ~0.7 m on both sides, so the collider can match the visible geometry exactly.
+func _shift_kitchen_island(house_root: Node3D) -> void:
+	for nm in ["Kitchen_01", "Box_Pizza_002", "Blender", "Blender_Vaso", "Cutlery", "Radio_01_001"]:
+		var n := house_root.find_child(nm, true, false) as Node3D
+		if n == null or n.has_meta("island_shifted"):
+			continue
+		var anc := n.get_parent()
+		var under_shifted := false
+		while anc != null and anc != house_root:
+			if anc.has_meta("island_shifted"):
+				under_shifted = true   # a child of an already shifted node (e.g. the blender jar) moves with its parent
+			anc = anc.get_parent()
+		if not under_shifted:
+			n.global_position.x -= 0.3
+		n.set_meta("island_shifted", true)
+
 
 static func _matches(lname: String, prefixes: Array[String]) -> bool:
 	for p in prefixes:

@@ -54,6 +54,9 @@ var _t: float = 0.0
 var _style: String = ""
 var _phase: int = -1
 var _stinger_done: bool = false
+var _last_wall_usec: int = 0
+var _freeze_owned: bool = false
+var _before_freeze_scale: float = 1.0
 
 
 func _ready() -> void:
@@ -124,6 +127,15 @@ func show_for_phase(phase: int) -> void:
 
 
 func _process(delta: float) -> void:
+	# PROCESS_MODE_ALWAYS bypasses SceneTree.pause, not Engine.time_scale.
+	# A freeze must finish using real elapsed time even when scaled delta is 0.
+	var now := Time.get_ticks_usec()
+	var wall_delta := float(now - _last_wall_usec) / 1000000.0 if _last_wall_usec > 0 else delta
+	_last_wall_usec = now
+	if get_tree().paused:
+		return
+	if _freeze_owned:
+		delta = wall_delta
 	if _showing:
 		_t += delta
 		# Stinger once, after a brief delay
@@ -395,6 +407,7 @@ func is_transitioning() -> bool:
 ## Cancel all active transitions. Public so Game can stop the beat when
 ## the player quits / scene changes mid-flicker.
 func _cancel_transitions() -> void:
+	_freeze_world(false)
 	if _act34_active and _act34_chair and is_instance_valid(_act34_chair):
 		# Snap the chair back to its original spot so the cancel is clean.
 		_act34_chair.global_position = _act34_chair_start_pos
@@ -425,11 +438,11 @@ func _tick_act1_to_act2(delta: float) -> void:
 		_act12_hum_started = true
 		_freeze_world(false)
 		Audio.start_humming(_humming_anchor(), null)
-	_act12_t -= ACT12_FREEZE_DUR
 	# Fade the humming volume up over ACT12_RESUME_DUR (0..0.6s post-freeze).
-	var k: float = clampf(_act12_t / ACT12_RESUME_DUR, 0.0, 1.0)
+	var resume_time: float = _act12_t - ACT12_FREEZE_DUR
+	var k: float = clampf(resume_time / ACT12_RESUME_DUR, 0.0, 1.0)
 	_set_humming_volume(lerp_db(-30.0, -14.0, k))
-	if _act12_t >= ACT12_RESUME_DUR:
+	if resume_time >= ACT12_RESUME_DUR:
 		_act12_active = false
 
 
@@ -516,10 +529,16 @@ func _tick_midnight(delta: float) -> void:
 ## (the choreographer itself, Game, audio_manager, ending_sequences) keep
 ## ticking — that's required so the freeze beat can clean up afterwards.
 func _freeze_world(frozen: bool) -> void:
-	if frozen:
+	if frozen and not _freeze_owned:
+		_before_freeze_scale = Engine.time_scale
+		_freeze_owned = true
 		Engine.time_scale = FROZEN_SLOWMO
-	else:
-		Engine.time_scale = 1.0
+	elif not frozen and _freeze_owned:
+		Engine.time_scale = _before_freeze_scale
+		_freeze_owned = false
+
+func _exit_tree() -> void:
+	_freeze_world(false)
 
 
 ## Anchor the humming source to the Guest's position (matches what

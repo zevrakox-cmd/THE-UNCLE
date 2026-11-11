@@ -1,0 +1,534 @@
+[
+  {
+    "stem": "aarav_blackout_wake",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\aarav_blackout_wake.wav",
+    "processed": "assets\\audio\\voice_final\\en\\aarav_blackout_wake.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-18.29:measured_TP=0.17:measured_LRA=1.40:measured_thresh=-28.86:offset=0.68:linear=true"
+  },
+  {
+    "stem": "aarav_blackout_wake",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\aarav_blackout_wake.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\aarav_blackout_wake.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-21.57:measured_TP=-5.47:measured_LRA=3.70:measured_thresh=-32.31:offset=-0.19:linear=true"
+  },
+  {
+    "stem": "aarav_blood_trail",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\aarav_blood_trail.wav",
+    "processed": "assets\\audio\\voice_final\\en\\aarav_blood_trail.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-18.18:measured_TP=0.13:measured_LRA=1.20:measured_thresh=-28.92:offset=0.71:linear=true"
+  },
+  {
+    "stem": "aarav_blood_trail",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\aarav_blood_trail.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\aarav_blood_trail.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-22.28:measured_TP=-4.88:measured_LRA=3.80:measured_thresh=-33.42:offset=-0.11:linear=true"
+  },
+  {
+    "stem": "aarav_cellar_key_found",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\aarav_cellar_key_found.wav",
+    "processed": "assets\\audio\\voice_final\\en\\aarav_cellar_key_found.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-17.40:measured_TP=0.25:measured_LRA=2.10:measured_thresh=-28.41:offset=0.48:linear=true"
+  },
+  {
+    "stem": "aarav_cellar_key_found",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\aarav_cellar_key_found.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\aarav_cellar_key_found.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-21.92:measured_TP=-5.67:measured_LRA=2.00:measured_thresh=-32.63:offset=-0.19:linear=true"
+  },
+  {
+    "stem": "aarav_crash_react",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\aarav_crash_react.wav",
+    "processed": "assets\\audio\\voice_final\\en\\aarav_crash_react.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-17.91:measured_TP=0.41:measured_LRA=1.10:measured_thresh=-28.53:offset=-0.05:linear=true"
+  },
+  {
+    "stem": "aarav_crash_react",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\aarav_crash_react.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\aarav_crash_react.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-21.78:measured_TP=-5.39:measured_LRA=3.80:measured_thresh=-32.72:offset=-0.83:linear=true"
+  },
+  {
+    "stem": "aarav_cutters_found",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\aarav_cutters_found.wav",
+    "processed": "assets\\audio\\voice_final\\en\\aarav_cutters_found.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-18.76:measured_TP=0.01:measured_LRA=0.50:measured_thresh=-29.65:offset=1.29:linear=true"
+  },
+  {
+    "stem": "aarav_cutters_found",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\aarav_cutters_found.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\aarav_cutters_found.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-21.69:measured_TP=-5.50:measured_LRA=2.60:measured_thresh=-33.14:offset=-0.53:linear=true"
+  },
+  {
+    "stem": "aarav_dinner_line1",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\aarav_dinner_line1.wav",
+    "processed": "assets\\audio\\voice_final\\en\\aarav_dinner_line1.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-17.66:measured_TP=0.18:measured_LRA=0.50:measured_thresh=-28.63:offset=-0.36:linear=true"
+  },
+  {
+    "stem": "aarav_dinner_line1",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\aarav_dinner_line1.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\aarav_dinner_line1.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-21.69:measured_TP=-5.50:measured_LRA=3.00:measured_thresh=-32.29:offset=-0.29:linear=true"
+  },
+  {
+    "stem": "aarav_door_reply",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\aarav_door_reply.wav",
+    "processed": "assets\\audio\\voice_final\\en\\aarav_door_reply.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-17.55:measured_TP=0.36:measured_LRA=2.30:measured_thresh=-28.38:offset=0.41:linear=true"
+  },
+  {
+    "stem": "aarav_door_reply",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\aarav_door_reply.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\aarav_door_reply.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-22.35:measured_TP=-4.80:measured_LRA=1.30:measured_thresh=-33.11:offset=-0.43:linear=true"
+  },
+  {
+    "stem": "aarav_escape_success",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\aarav_escape_success.wav",
+    "processed": "assets\\audio\\voice_final\\en\\aarav_escape_success.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-18.33:measured_TP=0.15:measured_LRA=1.20:measured_thresh=-29.41:offset=0.40:linear=true"
+  },
+  {
+    "stem": "aarav_escape_success",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\aarav_escape_success.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\aarav_escape_success.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-22.68:measured_TP=-5.06:measured_LRA=4.30:measured_thresh=-33.75:offset=-0.45:linear=true"
+  },
+  {
+    "stem": "aarav_flashlight_found",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\aarav_flashlight_found.wav",
+    "processed": "assets\\audio\\voice_final\\en\\aarav_flashlight_found.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-17.12:measured_TP=0.24:measured_LRA=0.00:measured_thresh=-28.60:offset=1.34:linear=true"
+  },
+  {
+    "stem": "aarav_flashlight_found",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\aarav_flashlight_found.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\aarav_flashlight_found.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-22.89:measured_TP=-6.53:measured_LRA=0.70:measured_thresh=-33.86:offset=-1.04:linear=true"
+  },
+  {
+    "stem": "aarav_front_door_chained",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\aarav_front_door_chained.wav",
+    "processed": "assets\\audio\\voice_final\\en\\aarav_front_door_chained.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-17.97:measured_TP=0.25:measured_LRA=1.40:measured_thresh=-28.94:offset=0.54:linear=true"
+  },
+  {
+    "stem": "aarav_front_door_chained",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\aarav_front_door_chained.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\aarav_front_door_chained.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-21.75:measured_TP=-4.65:measured_LRA=2.10:measured_thresh=-32.84:offset=-0.55:linear=true"
+  },
+  {
+    "stem": "aarav_hallway_startle",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\aarav_hallway_startle.wav",
+    "processed": "assets\\audio\\voice_final\\en\\aarav_hallway_startle.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-17.52:measured_TP=0.13:measured_LRA=0.50:measured_thresh=-28.48:offset=0.37:linear=true"
+  },
+  {
+    "stem": "aarav_hallway_startle",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\aarav_hallway_startle.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\aarav_hallway_startle.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-21.90:measured_TP=-5.26:measured_LRA=0.80:measured_thresh=-32.80:offset=-0.66:linear=true"
+  },
+  {
+    "stem": "aarav_hungry",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\aarav_hungry.wav",
+    "processed": "assets\\audio\\voice_final\\en\\aarav_hungry.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-18.55:measured_TP=0.22:measured_LRA=1.00:measured_thresh=-29.30:offset=0.05:linear=true"
+  },
+  {
+    "stem": "aarav_hungry",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\aarav_hungry.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\aarav_hungry.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-22.40:measured_TP=-5.46:measured_LRA=1.10:measured_thresh=-33.19:offset=-0.06:linear=true"
+  },
+  {
+    "stem": "aarav_kitchen_window",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\aarav_kitchen_window.wav",
+    "processed": "assets\\audio\\voice_final\\en\\aarav_kitchen_window.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-18.02:measured_TP=0.31:measured_LRA=0.90:measured_thresh=-29.02:offset=0.24:linear=true"
+  },
+  {
+    "stem": "aarav_kitchen_window",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\aarav_kitchen_window.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\aarav_kitchen_window.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-21.56:measured_TP=-5.76:measured_LRA=2.90:measured_thresh=-32.58:offset=-0.38:linear=true"
+  },
+  {
+    "stem": "aarav_light_switch_dead",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\aarav_light_switch_dead.wav",
+    "processed": "assets\\audio\\voice_final\\en\\aarav_light_switch_dead.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-17.77:measured_TP=0.14:measured_LRA=0.00:measured_thresh=-28.72:offset=1.91:linear=true"
+  },
+  {
+    "stem": "aarav_light_switch_dead",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\aarav_light_switch_dead.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\aarav_light_switch_dead.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-22.13:measured_TP=-5.21:measured_LRA=1.10:measured_thresh=-33.24:offset=-0.61:linear=true"
+  },
+  {
+    "stem": "aarav_police_reply",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\aarav_police_reply.wav",
+    "processed": "assets\\audio\\voice_final\\en\\aarav_police_reply.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-16.42:measured_TP=0.22:measured_LRA=1.00:measured_thresh=-27.23:offset=0.02:linear=true"
+  },
+  {
+    "stem": "aarav_police_reply",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\aarav_police_reply.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\aarav_police_reply.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-22.05:measured_TP=-5.97:measured_LRA=2.00:measured_thresh=-33.11:offset=-0.49:linear=true"
+  },
+  {
+    "stem": "aarav_police_thanks",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\aarav_police_thanks.wav",
+    "processed": "assets\\audio\\voice_final\\en\\aarav_police_thanks.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-17.36:measured_TP=0.31:measured_LRA=0.00:measured_thresh=-28.28:offset=1.70:linear=true"
+  },
+  {
+    "stem": "aarav_police_thanks",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\aarav_police_thanks.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\aarav_police_thanks.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-22.28:measured_TP=-6.02:measured_LRA=1.50:measured_thresh=-33.31:offset=-1.17:linear=true"
+  },
+  {
+    "stem": "aarav_shotgun_found",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\aarav_shotgun_found.wav",
+    "processed": "assets\\audio\\voice_final\\en\\aarav_shotgun_found.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-17.92:measured_TP=0.41:measured_LRA=1.60:measured_thresh=-28.83:offset=0.67:linear=true"
+  },
+  {
+    "stem": "aarav_shotgun_found",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\aarav_shotgun_found.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\aarav_shotgun_found.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-21.85:measured_TP=-5.42:measured_LRA=2.10:measured_thresh=-32.74:offset=-0.35:linear=true"
+  },
+  {
+    "stem": "aarav_uncle_room_empty",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\aarav_uncle_room_empty.wav",
+    "processed": "assets\\audio\\voice_final\\en\\aarav_uncle_room_empty.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-18.90:measured_TP=0.18:measured_LRA=1.20:measured_thresh=-29.36:offset=1.19:linear=true"
+  },
+  {
+    "stem": "aarav_uncle_room_empty",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\aarav_uncle_room_empty.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\aarav_uncle_room_empty.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-21.54:measured_TP=-4.78:measured_LRA=1.30:measured_thresh=-32.65:offset=-0.39:linear=true"
+  },
+  {
+    "stem": "aarav_wake_captive",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\aarav_wake_captive.wav",
+    "processed": "assets\\audio\\voice_final\\en\\aarav_wake_captive.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-18.19:measured_TP=0.20:measured_LRA=1.30:measured_thresh=-29.07:offset=0.70:linear=true"
+  },
+  {
+    "stem": "aarav_wake_captive",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\aarav_wake_captive.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\aarav_wake_captive.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-21.69:measured_TP=-5.40:measured_LRA=3.50:measured_thresh=-32.85:offset=-0.34:linear=true"
+  },
+  {
+    "stem": "aarav_window_silhouette",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\aarav_window_silhouette.wav",
+    "processed": "assets\\audio\\voice_final\\en\\aarav_window_silhouette.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-17.89:measured_TP=0.09:measured_LRA=3.10:measured_thresh=-28.66:offset=0.64:linear=true"
+  },
+  {
+    "stem": "aarav_window_silhouette",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\aarav_window_silhouette.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\aarav_window_silhouette.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-22.01:measured_TP=-4.51:measured_LRA=3.50:measured_thresh=-33.03:offset=-0.23:linear=true"
+  },
+  {
+    "stem": "police_farhan_ask",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\police_farhan_ask.wav",
+    "processed": "assets\\audio\\voice_final\\en\\police_farhan_ask.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-21.27:measured_TP=-3.41:measured_LRA=1.60:measured_thresh=-31.55:offset=0.23:linear=true"
+  },
+  {
+    "stem": "police_farhan_ask",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\police_farhan_ask.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\police_farhan_ask.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-22.77:measured_TP=-5.85:measured_LRA=3.40:measured_thresh=-33.52:offset=-0.23:linear=true"
+  },
+  {
+    "stem": "police_farhan_farewell",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\police_farhan_farewell.wav",
+    "processed": "assets\\audio\\voice_final\\en\\police_farhan_farewell.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-21.07:measured_TP=-3.56:measured_LRA=0.00:measured_thresh=-31.07:offset=1.50:linear=true"
+  },
+  {
+    "stem": "police_farhan_farewell",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\police_farhan_farewell.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\police_farhan_farewell.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-22.84:measured_TP=-5.76:measured_LRA=3.00:measured_thresh=-33.77:offset=-1.69:linear=true"
+  },
+  {
+    "stem": "police_farhan_greet",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\police_farhan_greet.wav",
+    "processed": "assets\\audio\\voice_final\\en\\police_farhan_greet.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-21.31:measured_TP=-2.58:measured_LRA=0.80:measured_thresh=-31.53:offset=0.23:linear=true"
+  },
+  {
+    "stem": "police_farhan_greet",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\police_farhan_greet.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\police_farhan_greet.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-21.86:measured_TP=-5.64:measured_LRA=1.50:measured_thresh=-32.24:offset=0.02:linear=true"
+  },
+  {
+    "stem": "police_farhan_warn",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\police_farhan_warn.wav",
+    "processed": "assets\\audio\\voice_final\\en\\police_farhan_warn.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-20.68:measured_TP=-3.30:measured_LRA=1.50:measured_thresh=-31.30:offset=-0.05:linear=true"
+  },
+  {
+    "stem": "police_farhan_warn",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\police_farhan_warn.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\police_farhan_warn.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-22.38:measured_TP=-5.28:measured_LRA=3.80:measured_thresh=-33.29:offset=-0.08:linear=true"
+  },
+  {
+    "stem": "tv_news_bulletin",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\tv_news_bulletin.wav",
+    "processed": "assets\\audio\\voice_final\\en\\tv_news_bulletin.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-15.94:measured_TP=0.06:measured_LRA=0.90:measured_thresh=-26.31:offset=-0.01:linear=true"
+  },
+  {
+    "stem": "tv_news_bulletin",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\tv_news_bulletin.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\tv_news_bulletin.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-21.72:measured_TP=-5.41:measured_LRA=3.30:measured_thresh=-32.27:offset=0.26:linear=true"
+  },
+  {
+    "stem": "uncle_abduct",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\uncle_abduct.wav",
+    "processed": "assets\\audio\\voice_final\\en\\uncle_abduct.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-16.23:measured_TP=-0.95:measured_LRA=0.00:measured_thresh=-26.95:offset=-0.00:linear=true"
+  },
+  {
+    "stem": "uncle_abduct",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\uncle_abduct.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\uncle_abduct.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-22.44:measured_TP=-4.83:measured_LRA=1.80:measured_thresh=-33.05:offset=0.23:linear=true"
+  },
+  {
+    "stem": "uncle_bedtime",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\uncle_bedtime.wav",
+    "processed": "assets\\audio\\voice_final\\en\\uncle_bedtime.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-20.29:measured_TP=-1.89:measured_LRA=1.60:measured_thresh=-30.83:offset=0.30:linear=true"
+  },
+  {
+    "stem": "uncle_bedtime",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\uncle_bedtime.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\uncle_bedtime.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-22.19:measured_TP=-5.82:measured_LRA=2.70:measured_thresh=-32.96:offset=-0.07:linear=true"
+  },
+  {
+    "stem": "uncle_catch_whisper",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\uncle_catch_whisper.wav",
+    "processed": "assets\\audio\\voice_final\\en\\uncle_catch_whisper.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-21.08:measured_TP=-2.97:measured_LRA=2.60:measured_thresh=-31.57:offset=0.51:linear=true"
+  },
+  {
+    "stem": "uncle_catch_whisper",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\uncle_catch_whisper.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\uncle_catch_whisper.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-21.85:measured_TP=-6.14:measured_LRA=4.20:measured_thresh=-33.04:offset=-0.42:linear=true"
+  },
+  {
+    "stem": "uncle_dinner_finish",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\uncle_dinner_finish.wav",
+    "processed": "assets\\audio\\voice_final\\en\\uncle_dinner_finish.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-20.61:measured_TP=-2.10:measured_LRA=1.40:measured_thresh=-31.05:offset=0.37:linear=true"
+  },
+  {
+    "stem": "uncle_dinner_finish",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\uncle_dinner_finish.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\uncle_dinner_finish.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-22.01:measured_TP=-6.05:measured_LRA=1.20:measured_thresh=-32.84:offset=-0.16:linear=true"
+  },
+  {
+    "stem": "uncle_dinner_line1",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\uncle_dinner_line1.wav",
+    "processed": "assets\\audio\\voice_final\\en\\uncle_dinner_line1.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-20.41:measured_TP=-3.89:measured_LRA=2.80:measured_thresh=-31.00:offset=0.06:linear=true"
+  },
+  {
+    "stem": "uncle_dinner_line1",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\uncle_dinner_line1.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\uncle_dinner_line1.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-23.06:measured_TP=-5.14:measured_LRA=3.90:measured_thresh=-33.76:offset=0.59:linear=true"
+  },
+  {
+    "stem": "uncle_dinner_line2",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\uncle_dinner_line2.wav",
+    "processed": "assets\\audio\\voice_final\\en\\uncle_dinner_line2.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-17.27:measured_TP=-0.73:measured_LRA=1.50:measured_thresh=-27.83:offset=0.30:linear=true"
+  },
+  {
+    "stem": "uncle_dinner_line2",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\uncle_dinner_line2.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\uncle_dinner_line2.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-21.70:measured_TP=-5.79:measured_LRA=1.70:measured_thresh=-32.67:offset=-0.17:linear=true"
+  },
+  {
+    "stem": "uncle_dinner_line3",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\uncle_dinner_line3.wav",
+    "processed": "assets\\audio\\voice_final\\en\\uncle_dinner_line3.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-20.67:measured_TP=-3.77:measured_LRA=1.90:measured_thresh=-31.16:offset=0.17:linear=true"
+  },
+  {
+    "stem": "uncle_dinner_line3",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\uncle_dinner_line3.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\uncle_dinner_line3.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-22.05:measured_TP=-5.51:measured_LRA=2.30:measured_thresh=-32.81:offset=-0.16:linear=true"
+  },
+  {
+    "stem": "uncle_dinner_ready",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\uncle_dinner_ready.wav",
+    "processed": "assets\\audio\\voice_final\\en\\uncle_dinner_ready.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-19.96:measured_TP=-0.93:measured_LRA=1.70:measured_thresh=-30.67:offset=0.12:linear=true"
+  },
+  {
+    "stem": "uncle_dinner_ready",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\uncle_dinner_ready.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\uncle_dinner_ready.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-22.16:measured_TP=-5.31:measured_LRA=1.70:measured_thresh=-33.08:offset=-0.16:linear=true"
+  },
+  {
+    "stem": "uncle_door_greeting",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\uncle_door_greeting.wav",
+    "processed": "assets\\audio\\voice_final\\en\\uncle_door_greeting.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-17.21:measured_TP=-0.74:measured_LRA=1.00:measured_thresh=-27.74:offset=-0.34:linear=true"
+  },
+  {
+    "stem": "uncle_door_greeting",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\uncle_door_greeting.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\uncle_door_greeting.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-22.09:measured_TP=-5.15:measured_LRA=1.80:measured_thresh=-32.89:offset=-0.12:linear=true"
+  },
+  {
+    "stem": "uncle_hallway_reply",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\uncle_hallway_reply.wav",
+    "processed": "assets\\audio\\voice_final\\en\\uncle_hallway_reply.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-20.00:measured_TP=-1.83:measured_LRA=1.80:measured_thresh=-30.59:offset=-0.16:linear=true"
+  },
+  {
+    "stem": "uncle_hallway_reply",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\uncle_hallway_reply.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\uncle_hallway_reply.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-21.96:measured_TP=-4.95:measured_LRA=1.90:measured_thresh=-32.72:offset=-0.24:linear=true"
+  },
+  {
+    "stem": "uncle_knock_response",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\uncle_knock_response.wav",
+    "processed": "assets\\audio\\voice_final\\en\\uncle_knock_response.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-20.88:measured_TP=-2.87:measured_LRA=1.40:measured_thresh=-31.51:offset=0.10:linear=true"
+  },
+  {
+    "stem": "uncle_knock_response",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\uncle_knock_response.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\uncle_knock_response.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-21.86:measured_TP=-5.78:measured_LRA=3.20:measured_thresh=-32.86:offset=-0.24:linear=true"
+  },
+  {
+    "stem": "uncle_tv_line1",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\uncle_tv_line1.wav",
+    "processed": "assets\\audio\\voice_final\\en\\uncle_tv_line1.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-20.50:measured_TP=-2.59:measured_LRA=0.00:measured_thresh=-30.69:offset=1.92:linear=true"
+  },
+  {
+    "stem": "uncle_tv_line1",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\uncle_tv_line1.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\uncle_tv_line1.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-23.11:measured_TP=-5.86:measured_LRA=2.30:measured_thresh=-33.89:offset=0.37:linear=true"
+  },
+  {
+    "stem": "uncle_tv_react",
+    "language": "en",
+    "source": "assets\\audio\\voice_or\\uncle_tv_react.wav",
+    "processed": "assets\\audio\\voice_final\\en\\uncle_tv_react.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-20.72:measured_TP=-5.53:measured_LRA=3.70:measured_thresh=-31.50:offset=0.10:linear=true"
+  },
+  {
+    "stem": "uncle_tv_react",
+    "language": "ur",
+    "source": "assets\\audio\\voice_ur\\uncle_tv_react.mp3",
+    "processed": "assets\\audio\\voice_final\\ur\\uncle_tv_react.ogg",
+    "process": "highpass=f=70,lowpass=f=11500,loudnorm=I=-18:TP=-2:LRA=8:measured_I=-22.35:measured_TP=-4.72:measured_LRA=3.80:measured_thresh=-33.41:offset=0.23:linear=true"
+  }
+]

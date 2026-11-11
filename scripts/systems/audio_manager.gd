@@ -666,6 +666,7 @@ var _tens_panic_vol: float = -80.0
 # music disappears for the duration of the quiet moment. Stinger bypasses
 # the gate (scares must still be heard).
 var _tens_silence_active: bool = false
+var _story_score := preload("res://scripts/systems/story_soundscape.gd").new()
 # Stinger cooldown (in seconds since the last fire) so consecutive scares
 # don't pile up into a wall of overlapping spikes.
 var _tens_stinger_cooldown: float = 0.0
@@ -943,6 +944,7 @@ const REVERB_ZONES := {
 }
 var _reverb_zone_current: String = "default"
 var _reverb_effect: AudioEffectReverb = null
+var _reverb_effect_amb: AudioEffectReverb = null
 
 # Feature 4 — Sound occlusion. When a 3D sound is "behind a wall" the
 # player's raycast would tell us; the caller passes `occluded = true` and
@@ -1006,20 +1008,24 @@ func _init_balance_effects() -> void:
 	AudioServer.set_bus_effect_enabled(sfx_idx, AudioServer.get_bus_effect_count(sfx_idx) - 1, true)
 
 	# 3) Reverb — find existing reverb on Master, cache reference.
+	# The room reverb used to sit on Master, which wrapped the dialogue (Voice bus) and the music in a "hollow empty room".
+	# It now lives on the SFX and Ambient buses only (world sounds); Voice and Music stay dry and close.
 	var master_idx := AudioServer.get_bus_index("Master")
 	if master_idx >= 0:
-		for k in AudioServer.get_bus_effect_count(master_idx):
-			var fx: AudioEffect = AudioServer.get_bus_effect(master_idx, k)
-			if fx is AudioEffectReverb:
-				_reverb_effect = fx
-				break
-		if _reverb_effect == null:
-			# No reverb on Master — install a default one. The bus layout
-			# script normally sets this; we add a fallback so headless
-			# tests still get the API surface.
-			_reverb_effect = AudioEffectReverb.new()
-			AudioServer.add_bus_effect(master_idx, _reverb_effect)
-		_apply_reverb_zone(_reverb_zone_current)
+		for k in range(AudioServer.get_bus_effect_count(master_idx) - 1, -1, -1):
+			if AudioServer.get_bus_effect(master_idx, k) is AudioEffectReverb:
+				AudioServer.remove_bus_effect(master_idx, k)
+	var amb_idx := AudioServer.get_bus_index("Ambient")
+	for bi in [sfx_idx, amb_idx]:
+		if bi < 0:
+			continue
+		var rv := AudioEffectReverb.new()
+		AudioServer.add_bus_effect(bi, rv)
+		if bi == sfx_idx:
+			_reverb_effect = rv
+		else:
+			_reverb_effect_amb = rv
+	_apply_reverb_zone(_reverb_zone_current)
 
 	# Audio polish lead — wire up the dedicated "ReverbSend" aux bus and the
 	# 3-band EQ. Done in code so headless tests / new projects without the
@@ -1107,12 +1113,16 @@ func _apply_reverb_zone(zone_id: String) -> void:
 	if _reverb_effect == null:
 		return
 	var p: Array = REVERB_ZONES[zone_id]
-	# Order: room_size, dry, wet, damping, spread.
-	_reverb_effect.room_size = float(p[0])
-	_reverb_effect.dry = float(p[1])
-	_reverb_effect.wet = float(p[2])
-	_reverb_effect.damping = float(p[3])
-	_reverb_effect.spread = float(p[4])
+	# Order: room_size, dry, wet, damping, spread. Wet is scaled down: world sounds only, never a washed-out room.
+	for rv in [_reverb_effect, _reverb_effect_amb]:
+		if rv == null:
+			continue
+		rv.room_size = float(p[0])
+		rv.dry = 1.0
+		rv.wet = float(p[2]) * 0.45
+		rv.damping = float(p[3])
+		rv.spread = float(p[4])
+		rv.predelay_msec = 18.0
 
 
 func get_reverb_zone() -> String:
@@ -2054,6 +2064,15 @@ func update_tension_music(delta: float) -> void:
 
 
 func _update_tension_music_layers(delta: float) -> void:
+	if get_tree().get_first_node_in_group("story_director") != null:
+		# The story score below owns the three adaptive stems. Avoid playing
+		# the legacy survival game's three extra tension layers on top.
+		for player in [_tens_calm_player, _tens_tense_player, _tens_panic_player]:
+			if player != null:
+				if not player.stream_paused: player.stream_paused = true
+		return
+	for player in [_tens_calm_player, _tens_tense_player, _tens_panic_player]:
+		if player != null and player.stream_paused: player.stream_paused = false
 	## Per-frame: read Tension.get_tension() and route it into 3 layer target
 	## volumes. Then move each player's current volume_db toward its target
 	## over TENSION_CROSSFADE_SECONDS so transitions feel smooth.
@@ -4809,18 +4828,19 @@ func _tick_dread_audio(delta: float) -> void:
 		# 1) Room tone ducks away — the house goes quiet.
 		var amb_target := AMBIENT_DUCK_DB * nearness if mixing else 0.0
 		_amb_db_current = lerpf(_amb_db_current, amb_target, 1.0 - exp(-delta * 2.5))
-		AudioServer.set_bus_volume_db(amb_idx, _amb_db_current)
+		_set_mix_bus(amb_idx, A11y.effective_audio_db("Ambient", _amb_db_current))
 		# 2) The remaining world arrives through wood (low-pass).
 		if _amb_muffle != null:
 			var lpf_target := AMBIENT_MUFFLE_HZ if mixing else 20000.0
 			_amb_lpf_current = lerpf(_amb_lpf_current, lpf_target, 1.0 - exp(-delta * 2.5))
-			_amb_muffle.cutoff_hz = _amb_lpf_current
+			if absf(_amb_muffle.cutoff_hz - _amb_lpf_current) > 2.0:
+				_amb_muffle.cutoff_hz = _amb_lpf_current
 	# 3) Close sounds lift: Aarav's body, Ravi's floor creaks.
 	var sfx_idx := AudioServer.get_bus_index("SFX")
 	if sfx_idx != -1:
 		var sfx_target := SFX_CLOSE_BOOST_DB * nearness if mixing else 0.0
 		_sfx_bus_boost_current = lerpf(_sfx_bus_boost_current, sfx_target, 1.0 - exp(-delta * 2.5))
-		AudioServer.set_bus_volume_db(sfx_idx, _sfx_bus_boost_current)
+		_set_mix_bus(sfx_idx, A11y.effective_audio_db("SFX", _sfx_bus_boost_current))
 	# 4) Aarav's muffled breathing — the ambient breath loop, pitched DOWN so
 	#    it reads as heard from inside a wardrobe / beside a bed frame.
 	var breath_player: AudioStreamPlayer = _amb_loop_players.get("breath_own")
@@ -7190,6 +7210,16 @@ func _tick_dynamic_music_layers(delta: float) -> void:
 		var k4: float = clampf((tension - DYN_CHOIR_RAMP_IN) / (1.0 - DYN_CHOIR_RAMP_IN), 0.0, 1.0)
 		target_choir = lerp(float(DYN_MUSIC_SILENCE_DB), float(DYN_MUSIC_TARGET_DB["glass_choir"]), k4)
 	# Lerp current volumes toward targets at a frame-rate-independent rate.
+	var story := get_tree().get_first_node_in_group("story_director")
+	if story != null:
+		var guest := story.get("guest_stalker") as Node3D
+		var player := story.get("player") as Node3D
+		var enemy_state := int(guest.get("state")) if is_instance_valid(guest) else -1
+		var distance := guest.global_position.distance_to(player.global_position) if is_instance_valid(guest) and is_instance_valid(player) else 1000.0
+		var levels: Dictionary = _story_score.update(int(story.get("current_stage")), enemy_state, distance, delta)
+		target_pulse = float(levels.pulse_pad)
+		target_breath = float(levels.breath_drone)
+		target_choir = float(levels.glass_choir)
 	var step: float = clampf(delta / maxf(0.001, DYN_CROSSFADE_SECONDS), 0.0, 1.0)
 	for id in DYN_MUSIC_REGISTRY.keys():
 		var cur: float = float(_dyn_music_vols.get(id, DYN_MUSIC_SILENCE_DB))
@@ -7301,22 +7331,13 @@ func _tick_audio_ducking(delta: float) -> void:
 	_duck_current_db = lerp(_duck_current_db, _duck_target_db, step)
 	var music_idx: int = AudioServer.get_bus_index("Music")
 	if music_idx >= 0:
-		# Add the duck offset on top of whatever the existing volume_db is
-		# (the tension music layers may already have set it). We store the
-		# pre-duck volume on first call so we can restore it cleanly.
-		var pre_duck: float = _duck_pre_duck_volume_db
-		if not _duck_pre_duck_captured:
-			pre_duck = AudioServer.get_bus_volume_db(music_idx)
-			_duck_pre_duck_volume_db = pre_duck
-			_duck_pre_duck_captured = true
-		AudioServer.set_bus_volume_db(music_idx, pre_duck + _duck_current_db)
-		# Re-capture if the target is 0 (no duck active) and we've settled.
-		if absf(_duck_current_db) < 0.01:
-			_duck_pre_duck_captured = false
+		_set_mix_bus(music_idx, A11y.effective_audio_db("Music", _duck_current_db))
 
 
-var _duck_pre_duck_volume_db: float = 0.0
-var _duck_pre_duck_captured: bool = false
+func _set_mix_bus(index: int, db: float) -> void:
+	# Avoid issuing an audio-thread mutation every idle frame.
+	if absf(AudioServer.get_bus_volume_db(index) - db) > 0.02:
+		AudioServer.set_bus_volume_db(index, db)
 
 
 # ---------------------------------------------------------------------------

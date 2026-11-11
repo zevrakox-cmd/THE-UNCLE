@@ -9,7 +9,7 @@ height = 1.8
 
 [node name="Guest" type="CharacterBody3D"]
 collision_layer = 4
-collision_mask = 1
+collision_mask = 17
 floor_snap_length = 0.35
 floor_max_angle = 0.85
 script = ExtResource("1_guest")

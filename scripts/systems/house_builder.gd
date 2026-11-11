@@ -316,21 +316,21 @@ func _place_exterior_floor() -> void:
 # ------------------------------------------------------------------------------
 func _place_lights() -> void:
 	var entry_lights: Array = []
-	entry_lights.append(builder.place_light(Vector3(2.5, 2.6, -3.0), Color(1.0, 0.88, 0.65), 0.9, false, 6.0))
+	entry_lights.append(builder.place_light(Vector3(2.5, 2.6, -3.0), Color(1.0, 0.88, 0.65), 0.22, false, 5.0))
 	var dining_lights: Array = []
-	dining_lights.append(builder.place_light(Vector3(-3.3, 2.6, -10.0), Color(1.0, 0.85, 0.58), 1.15, false, 8.0))
+	dining_lights.append(builder.place_light(Vector3(-3.3, 2.6, -10.0), Color(1.0, 0.85, 0.58), 0.25, false, 5.5))
 	var kitchen_lights: Array = []
-	kitchen_lights.append(builder.place_light(Vector3(8.0, 2.6, -11.0), Color(0.85, 0.90, 0.95), 0.8, true, 6.0))
+	kitchen_lights.append(builder.place_light(Vector3(8.0, 2.6, -11.0), Color(0.85, 0.90, 0.95), 0.25, true, 5.0))
 	var living_lights: Array = []
-	living_lights.append(builder.place_light(Vector3(7.5, 2.6, -4.5), Color(0.95, 0.85, 0.65), 0.95, false, 8.0))
+	living_lights.append(builder.place_light(Vector3(7.5, 2.6, -4.5), Color(0.95, 0.85, 0.65), 0.25, false, 5.5))
 	var bath_lights: Array = []
-	bath_lights.append(builder.place_light(Vector3(1.5, 2.6, -10.5), Color(0.95, 0.95, 1.0), 0.85, true, 4.5))
+	bath_lights.append(builder.place_light(Vector3(1.5, 2.6, -10.5), Color(0.95, 0.95, 1.0), 0.22, true, 4.0))
 	var bed_lights: Array = []
-	bed_lights.append(builder.place_light(Vector3(-2.5, 5.8, -6.0), Color(1.0, 0.82, 0.62), 0.85, false, 6.0))
+	bed_lights.append(builder.place_light(Vector3(-2.5, 5.8, -6.0), Color(1.0, 0.82, 0.62), 0.25, false, 5.0))
 	var grandma_lights: Array = []
-	grandma_lights.append(builder.place_light(Vector3(3.0, 5.8, -6.5), Color(1.0, 0.82, 0.58), 0.85, false, 6.0))
+	grandma_lights.append(builder.place_light(Vector3(3.0, 5.8, -6.5), Color(1.0, 0.82, 0.58), 0.25, false, 5.0))
 	var basement_lights: Array = []
-	basement_lights.append(builder.place_light(Vector3(-1.5, 2.6, -12.5), Color(0.95, 0.80, 0.55), 0.80, false, 6.5))
+	basement_lights.append(builder.place_light(Vector3(-1.5, 2.6, -12.5), Color(0.95, 0.80, 0.55), 0.22, false, 5.0))
 
 	_room_lights["entry"] = entry_lights
 	_room_lights["dining"] = dining_lights

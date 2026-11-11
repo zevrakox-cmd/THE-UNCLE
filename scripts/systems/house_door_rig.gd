@@ -24,14 +24,24 @@ const DOOR_CONFIGS: Dictionary = {
 		"key": "",
 		"name": "Bathroom Door",
 	},
+	# Door_009 is the garage's solid REAR door (centre ~(0.36, 1.42, -13.75)), an ordinary hinged door.
 	"Door_009": {
+		"angle": 90.0,
+		"front": false,
+		"locked": false,
+		"key": "",
+		"name": "Garage Back Door",
+	},
+	# The kitchen patio slider is the pair garden_gate (west leaf, x 5.61-6.75) / garden_gate_01 (east leaf) in Door_frame_003:
+	# ONE leaf (the west one) slides laterally east, behind the fixed leaf, leaving a ~1.1 m opening. Never hinged.
+	"garden_gate": {
 		"angle": 0.0,
 		"front": false,
-		"locked": true,
-		"key": "house_key",
-		"name": "Back Door",
+		"locked": false,
+		"key": "",
+		"name": "Patio Door",
 		"sliding": true,
-		"slide_offset": Vector3(-0.85, 0, 0),
+		"slide_offset": Vector3(1.12, 0, -0.14),
 	},
 	"Door_001": {
 		"angle": 90.0,
@@ -74,20 +84,6 @@ const DOOR_CONFIGS: Dictionary = {
 		"locked": false,
 		"key": "",
 		"name": "Master Bedroom Door",
-	},
-	"garden_gate": {
-		"angle": -90.0,
-		"front": false,
-		"locked": false,
-		"key": "",
-		"name": "Garden Door Left",
-	},
-	"garden_gate_01": {
-		"angle": 90.0,
-		"front": false,
-		"locked": false,
-		"key": "",
-		"name": "Garden Door Right",
 	},
 }
 

@@ -114,8 +114,10 @@ func _ready() -> void:
 func _initialize() -> void:
 	if _initialized:
 		return
-	_initialized = true
 	# Disabled procedural BoxMesh/Label3D clocks, calendar, and steam particles per visual overhaul.
+	# This legacy layer must also stop ticking: marking it initialized without
+	# building PhotoWall made ACT_2 enter an infinite failing photo-spawn loop.
+	set_process(false)
 	return
 
 func _safe_phase() -> int:
@@ -257,7 +259,7 @@ func _build_photos_wall() -> void:
 	add_child(_photos_parent)
 
 func _spawn_photo(idx: int) -> void:
-	if idx < 0 or idx >= PHOTO_POSITIONS.size():
+	if not is_instance_valid(_photos_parent) or idx < 0 or idx >= PHOTO_POSITIONS.size():
 		return
 	var pos: Vector3 = PHOTO_POSITIONS[idx]
 	# Frame body (Interactable StaticBody3D, layer 8).
@@ -321,8 +323,9 @@ func _process(delta: float) -> void:
 		var ph := _safe_phase()
 		if ph != _last_phase_seen:
 			_last_phase_seen = ph
-			while _photos_spawned < _expected_photo_count(ph):
-				_spawn_photo(_photos_spawned)
+			if is_instance_valid(_photos_parent):
+				for idx in range(_photos_spawned, _expected_photo_count(ph)):
+					_spawn_photo(idx)
 	# Photo color drift: lerp each spawned photo's frame toward a warm sepia
 	# tint at ~2% per minute. Cheap: one Color update per second per photo.
 	_drift_photo_colors(_process_acc)

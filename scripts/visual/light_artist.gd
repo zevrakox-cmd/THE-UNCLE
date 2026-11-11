@@ -243,6 +243,7 @@ func mark_pre_burnout(light: Light3D, base_color: Color) -> void:
 ## Rapidly flash all currently tracked room lights for `duration` seconds.
 ## Defaults to 1s as requested. Re-triggerable; restarts the timer.
 func trigger_strobe(duration: float = 1.0) -> void:
+	if A11y.reduce_flashing: return
 	_strobe_t = 0.0
 	_strobe_dur = max(0.05, duration)
 
@@ -266,6 +267,7 @@ func unset_candle_light(light: Light3D) -> void:
 ## Sudden bright white flash on every tracked light (~80ms), then a dark
 ## afterglow (~500ms) before everything returns to normal.
 func trigger_lightning() -> void:
+	if A11y.reduce_flashing: return
 	_lightning_t = 0.0
 	_lightning_dur = 0.6
 	_lightning_hits.clear()
@@ -406,6 +408,17 @@ func unset_tv_glow(light: Light3D) -> void:
 # --- Per-frame --------------------------------------------------------------
 
 func _process(delta: float) -> void:
+	# Preferences can change while an effect is running (including from Pause).
+	# Room breathing owns energy restoration; don't revive blackout-hidden lamps.
+	if A11y.reduce_flashing:
+		_strobe_dur = 0.0
+		_strobe_t = 0.0
+		if _lightning_t >= 0.0:
+			for hit in _lightning_hits:
+				var light: Light3D = hit.light
+				if is_instance_valid(light): light.light_color = hit.base_color
+			_lightning_hits.clear()
+			_lightning_t = -1.0
 	_tick_room_breath(delta)
 	_tick_pre_burnout(delta)
 	_tick_flashlight_cone(delta)
@@ -489,6 +502,7 @@ func _tick_flashlight_cone(_delta: float) -> void:
 
 # --- Feature 1: Strobe tick -------------------------------------------------
 func _tick_strobe(delta: float) -> void:
+	if A11y.reduce_flashing: return
 	if _strobe_dur <= 0.0:
 		return
 	_strobe_t += delta
@@ -518,7 +532,7 @@ func _tick_candle_flicker(delta: float) -> void:
 		entry.phase += delta * (8.0 + randf() * 4.0)  # 8-12 Hz base flicker
 		# Two-octave sin: a fast small wobble + a slower bigger dip.
 		var a: float = sin(entry.phase) * 0.5 + sin(entry.phase * 2.3 + 1.1) * 0.25
-		var mult: float = clampf(1.0 + a * 0.45, 0.35, 1.6)
+		var mult: float = 1.0 if A11y.reduce_flashing else clampf(1.0 + a * 0.45, 0.35, 1.6)
 		var be: float = float(entry.base_energy)
 		light.light_energy = be * mult
 		# Warm orange band, slightly desaturated by smoke.
@@ -529,6 +543,7 @@ func _tick_candle_flicker(delta: float) -> void:
 
 # --- Feature 3: Lightning flash tick --------------------------------------
 func _tick_lightning(delta: float) -> void:
+	if A11y.reduce_flashing: return
 	if _lightning_t < 0.0:
 		return
 	_lightning_t += delta
@@ -652,7 +667,7 @@ func _tick_chandeliers(delta: float) -> void:
 			var arm_phase: float = entry.t + float(arm_index) * 0.9
 			# Two-octave sin so the flicker isn't a pure tone.
 			var wobble: float = sin(arm_phase * 6.5) * 0.5 + sin(arm_phase * 11.0 + 1.3) * 0.25
-			var mult: float = clampf(0.9 + wobble * 0.35, 0.55, 1.25)
+			var mult: float = 1.0 if A11y.reduce_flashing else clampf(0.9 + wobble * 0.35, 0.55, 1.25)
 			if not l.has_meta("base_energy"):
 				l.set_meta("base_energy", l.light_energy)
 			var be: float = float(l.get_meta("base_energy"))
@@ -698,6 +713,10 @@ func _tick_emergency_strobes(delta: float) -> void:
 			continue
 		var entry: Dictionary = _emergency_strobes[light]
 		entry.t += delta
+		if A11y.reduce_flashing:
+			light.light_energy = 1.0
+			light.light_color = Color(1.0,0.15,0.10)
+			continue
 		# 2 Hz = 0.5s per cycle. Use TAU * 2.
 		var k: float = fmod(entry.t, 0.5) / 0.5
 		var on: bool = k < 0.45 or k > 0.55

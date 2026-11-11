@@ -1,0 +1,30 @@
+{
+  "body_length_m": 4.42,
+  "body_width_m": 1.78,
+  "body_height_m": 1.45,
+  "window_faces": 29,
+  "driver_door_faces": 21,
+  "wheel_nodes": [
+    "FLWheel",
+    "RLWheel",
+    "FRWheel",
+    "RRWheel"
+  ],
+  "nodes": [
+    "Body",
+    "FLWheel",
+    "RLWheel",
+    "FRWheel",
+    "RRWheel",
+    "LDoor",
+    "Brake",
+    "Clutch",
+    "Interior",
+    "DoorLining",
+    "PBrake",
+    "Shifter",
+    "SteeringWheel",
+    "Throttle",
+    "TransfercaseShifter"
+  ]
+}

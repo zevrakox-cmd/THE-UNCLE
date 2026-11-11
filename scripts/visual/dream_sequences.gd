@@ -136,6 +136,9 @@ func _ready() -> void:
 	add_child(_dream_root)
 
 func _process(delta: float) -> void:
+	if not is_instance_valid(Game.player) or get_tree().get_first_node_in_group("story_director") != null:
+		_idle_clock = 0.0
+		return
 	# While a dream is running, the tween chain drives its own timing.
 	# We just hold the idle clock at zero so the next trigger waits until
 	# the dream has ended + the post-grace window has elapsed.
@@ -441,8 +444,8 @@ func _build_dream_shape(root: Control, shape: String) -> void:
 			lamp_tex.fill_from = Vector2(0.5, 0.5)
 			lamp_tex.fill_to = Vector2(0.5, 0.5)
 			lamp_tex.gradient = lamp_grad
-			var lamp := ColorRect.new()
-			lamp.color = Color(1.0, 0.85, 0.55, 1.0)
+			var lamp := TextureRect.new()
+			lamp.modulate = Color(1.0, 0.85, 0.55, 1.0)
 			lamp.texture = lamp_tex
 			lamp.position = Vector2(vp.x * 0.45, vp.y * 0.42)
 			lamp.size = Vector2(vp.x * 0.1, vp.y * 0.16)

@@ -29,9 +29,9 @@ extends CanvasLayer
 ## 0..1 — 2x2 ordered dither strength on top of the existing Bayer
 @export var pixel_grid_strength: float = 0.08
 ## 0..1 — red channel bleed around bright pixels (halation)
-@export var halation_strength: float = 0.20
+@export var halation_strength: float = 0.0   # was 0.20: the red bleed drew red outlines around every bright edge in the dark
 ## 0..1 — RGB channel radial offset at the screen edges
-@export var chromatic_aberration: float = 0.0012
+@export var chromatic_aberration: float = 0.0
 ## 0..1 — per-frame grain opacity breathing (amplitude)
 @export var grain_breathing: float = 0.35
 ## 0..1 — top + bottom black letterbox bar intensity
@@ -77,6 +77,7 @@ func _ready() -> void:
 		a11y.connect("settings_changed", _sync_with_settings)
 		enabled = bool(a11y.get("psx_effects_enabled"))
 	_apply_enabled()
+	(load("res://scripts/systems/graphics_settings.gd") as GDScript).call("apply_display_look", get_tree())
 
 func _sync_with_settings() -> void:
 	var a11y := _try_get_autoload("A11y")
@@ -85,6 +86,8 @@ func _sync_with_settings() -> void:
 	var want := bool(a11y.get("psx_effects_enabled"))
 	if want != enabled:
 		enabled = want
+	# Scanlines / vignette sliders and the Brightness option are applied for real, not just stored
+	(load("res://scripts/systems/graphics_settings.gd") as GDScript).call("apply_display_look", get_tree())
 
 func _apply_enabled() -> void:
 	# Hide first: never display an uninitialized material or leave a frozen
@@ -96,6 +99,8 @@ func _apply_enabled() -> void:
 	_static_intensity = 0.0
 	_sync_loss_strength = 0.0
 	_was_ui_open = false
+	# C.5: Chilla's-Art-style PSX look: render the 3D world at low resolution (UI stays sharp) when the effect is on.
+	(load("res://scripts/systems/graphics_settings.gd") as GDScript).call("apply_scale", get_tree())   # PSX low-res factor x the Render scale option
 	if not enabled:
 		return
 	if _shader == null:

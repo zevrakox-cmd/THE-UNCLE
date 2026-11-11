@@ -1,0 +1,17 @@
+THE UNCLE - adapted arrival sedan
+Developer: ABDUL MUEED LASHARY (Mueed), Lashary Studio
+
+Exterior model, source texture, engine loop and door recording:
+PSX Style Cars, Car 05, by GGBotNet
+https://ggbot.itch.io/psx-style-cars
+CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/
+
+Cabin, seats, dashboard, pedals, steering wheel and inner door panel:
+Red Suv - PSX Car, interior version, by som_natalino
+https://som-natalino.itch.io/red-suv
+CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/
+
+Adaptations: scale normalized into metres, transparent windows, separate wheel
+pivots and driver-door hinge/seams, donor cabin fitted, brown/charcoal cabin
+texture recolored using OpenAI ImageGen and normalized to the existing UV atlas.
+Original supplied assets preserved. Source generated draft is excluded from export.

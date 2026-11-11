@@ -1,0 +1,299 @@
+{
+  "schema": 1,
+  "date": "2026-11-11",
+  "purpose": "Reuse inside the existing THE UNCLE project during the Codex-to-Claude handoff. Not a standalone asset-pack redistribution.",
+  "generation": "OpenAI ImageGen from the previous development work; no new image was generated during this handoff.",
+  "pipeline": "Generated frontal references projected onto original head UVs by debug_tools/bake_face_atlases.gd; generated clothing retained on original mesh islands.",
+  "rights": "Generated appearance does not clear underlying character, rig, animation or texture rights. See docs/ASSET_LICENSES.md and current publisher terms.",
+  "verification": "PNG decode, dimensions, alpha range, SHA256 and source references checked now. Historical on-model captures inspected; not a new runtime posture/speech/animation acceptance.",
+  "assets": [
+    {
+      "role": "uncle",
+      "runtime_texture": {
+        "path": "assets/characters/Uncle_Nadeem_baked.png",
+        "bytes": 391646,
+        "sha256": "99bf94ece9a674385f6a6c2836f603cfa291d0468c13aabc8f77f05503480fae",
+        "size": [
+          512,
+          512
+        ],
+        "mode": "RGBA",
+        "alpha_range": [
+          255,
+          255
+        ]
+      },
+      "original_uv_texture": {
+        "path": "assets/characters/Character_01.png",
+        "bytes": 295717,
+        "sha256": "668205966e9ba46be40118a1b8572df460f573cdd6cde4a05d734a2124511d0e",
+        "size": [
+          512,
+          512
+        ],
+        "mode": "RGBA",
+        "alpha_range": [
+          255,
+          255
+        ]
+      },
+      "generated_clothing_draft": {
+        "path": "assets/characters/Uncle_Nadeem.png",
+        "bytes": 2317705,
+        "sha256": "0cc373ba43a1b3c4dbfe8d13a76d03d27936967a87e89755c51f282592ca739d",
+        "size": [
+          1254,
+          1254
+        ],
+        "mode": "RGBA",
+        "alpha_range": [
+          0,
+          255
+        ]
+      },
+      "generated_frontal_reference": {
+        "path": "assets/characters/source_art/face_uncle.png",
+        "bytes": 1464360,
+        "sha256": "48a329f7571e8301e8e25abef59ae4b726428250be26798089784418828d797f",
+        "size": [
+          1586,
+          992
+        ],
+        "mode": "RGB",
+        "alpha_range": [
+          255,
+          255
+        ]
+      },
+      "projection": {
+        "path": "evidence/codex_2026_11_11/face_projection_uncle.json",
+        "bytes": 49115,
+        "sha256": "092efce70218ec1a9e2018087fc4465ec08918744f555419bb904398374c2ac7"
+      },
+      "consumer": "scripts/systems/story_quest_director.gd",
+      "consumer_references_runtime_texture": true,
+      "status": "Existing ImageGen art, UV-baked and statically connected; latest manual character/motion acceptance remains open."
+    },
+    {
+      "role": "monster",
+      "runtime_texture": {
+        "path": "assets/characters/Uncle_Nadeem_monster_baked.png",
+        "bytes": 396468,
+        "sha256": "399e41eccf5650609de8aa5aecb163d7a426532be9d6de76ddc3eb35cbdc42d9",
+        "size": [
+          512,
+          512
+        ],
+        "mode": "RGBA",
+        "alpha_range": [
+          255,
+          255
+        ]
+      },
+      "original_uv_texture": {
+        "path": "assets/characters/Character_01.png",
+        "bytes": 295717,
+        "sha256": "668205966e9ba46be40118a1b8572df460f573cdd6cde4a05d734a2124511d0e",
+        "size": [
+          512,
+          512
+        ],
+        "mode": "RGBA",
+        "alpha_range": [
+          255,
+          255
+        ]
+      },
+      "generated_clothing_draft": {
+        "path": "assets/characters/Uncle_Nadeem_monster.png",
+        "bytes": 2414585,
+        "sha256": "1a09c1c0e5f87e8d85d87ef802989e0dfeaf3f384e7f85e57132cb1fbe68d161",
+        "size": [
+          1254,
+          1254
+        ],
+        "mode": "RGBA",
+        "alpha_range": [
+          0,
+          255
+        ]
+      },
+      "generated_frontal_reference": {
+        "path": "assets/characters/source_art/face_monster.png",
+        "bytes": 1801586,
+        "sha256": "5de0ff7f644441bad1a997d63b6a7b37bd5414c30375a4d6bcda992a65aa982e",
+        "size": [
+          1585,
+          992
+        ],
+        "mode": "RGB",
+        "alpha_range": [
+          255,
+          255
+        ]
+      },
+      "projection": {
+        "path": "evidence/codex_2026_11_11/face_projection_uncle.json",
+        "bytes": 49115,
+        "sha256": "092efce70218ec1a9e2018087fc4465ec08918744f555419bb904398374c2ac7"
+      },
+      "consumer": "scripts/enemy/guest_ai.gd",
+      "consumer_references_runtime_texture": true,
+      "status": "Existing ImageGen art, UV-baked and statically connected; latest manual character/motion acceptance remains open."
+    },
+    {
+      "role": "player",
+      "runtime_texture": {
+        "path": "assets/characters/aarav/Character_12_aarav_baked.png",
+        "bytes": 384147,
+        "sha256": "0351f1d6746e19da22ac3922a702e4a654e3959060a0e911664057bf507a452a",
+        "size": [
+          512,
+          512
+        ],
+        "mode": "RGBA",
+        "alpha_range": [
+          255,
+          255
+        ]
+      },
+      "original_uv_texture": {
+        "path": "assets/characters/aarav/Character_12.png",
+        "bytes": 250605,
+        "sha256": "f35ab9b53e517626ef823819841beb84b12c124df7a9193dd861bd9b5f5d71f5",
+        "size": [
+          512,
+          512
+        ],
+        "mode": "RGBA",
+        "alpha_range": [
+          255,
+          255
+        ]
+      },
+      "generated_clothing_draft": {
+        "path": "assets/characters/aarav/Character_12_aarav.png",
+        "bytes": 2243925,
+        "sha256": "19044d8f6a5bacc4747d2ab10e0e10a43790934ddc0acd968abd48a21661bb1a",
+        "size": [
+          1254,
+          1254
+        ],
+        "mode": "RGBA",
+        "alpha_range": [
+          0,
+          255
+        ]
+      },
+      "generated_frontal_reference": {
+        "path": "assets/characters/source_art/face_player.png",
+        "bytes": 1406804,
+        "sha256": "e105bc15c2017a52c6dc38d49bebac542507f860bd9ef7eafc084fc7ae7c76ea",
+        "size": [
+          1586,
+          992
+        ],
+        "mode": "RGB",
+        "alpha_range": [
+          255,
+          255
+        ]
+      },
+      "projection": {
+        "path": "evidence/codex_2026_11_11/face_projection_player.json",
+        "bytes": 54658,
+        "sha256": "2154ab459b52ec7939fe9ad7b561b2c3c256039031ef0af2783fca44a152044e"
+      },
+      "consumer": "scripts/characters/player_body.gd",
+      "consumer_references_runtime_texture": true,
+      "status": "Existing ImageGen art, UV-baked and statically connected; latest manual character/motion acceptance remains open."
+    },
+    {
+      "role": "officer",
+      "runtime_texture": {
+        "path": "assets/characters/police/Character_17_farhan_baked.png",
+        "bytes": 352470,
+        "sha256": "ca70d4b757f461100c26e2e231a3c40c7f9cf3605996234e2b43cee413029425",
+        "size": [
+          512,
+          512
+        ],
+        "mode": "RGBA",
+        "alpha_range": [
+          255,
+          255
+        ]
+      },
+      "original_uv_texture": {
+        "path": "assets/characters/police/Character_17_Police.png",
+        "bytes": 285306,
+        "sha256": "732993a5f5b348ecdd8cc16906653ee20727e7e6f3c85bc372dd450b50af4aaf",
+        "size": [
+          512,
+          512
+        ],
+        "mode": "RGBA",
+        "alpha_range": [
+          255,
+          255
+        ]
+      },
+      "generated_clothing_draft": {
+        "path": "assets/characters/police/Character_17_farhan.png",
+        "bytes": 1717956,
+        "sha256": "030b3f45202823c5179bb45797d5da15d21e40257f9f892ea1f8543c64fb0c9c",
+        "size": [
+          1254,
+          1254
+        ],
+        "mode": "RGBA",
+        "alpha_range": [
+          0,
+          255
+        ]
+      },
+      "generated_frontal_reference": {
+        "path": "assets/characters/source_art/face_officer.png",
+        "bytes": 1424980,
+        "sha256": "bf8e339b0e81aa2924b98dea222a89ec7bd6b40d36ec0893236eabd57d2441e2",
+        "size": [
+          1586,
+          992
+        ],
+        "mode": "RGB",
+        "alpha_range": [
+          255,
+          255
+        ]
+      },
+      "projection": {
+        "path": "evidence/codex_2026_11_11/face_projection_officer.json",
+        "bytes": 55158,
+        "sha256": "a082fe09cb98bedddca2804655be8fe4843b7653bbc3ea79f6d82da45ecbf2d8"
+      },
+      "consumer": "scripts/characters/officer_actor.gd",
+      "consumer_references_runtime_texture": true,
+      "status": "Existing ImageGen art, UV-baked and statically connected; latest manual character/motion acceptance remains open."
+    }
+  ],
+  "bake_utility": {
+    "path": "debug_tools/bake_face_atlases.gd",
+    "bytes": 3654,
+    "sha256": "c1804bba965c855fcedd8266d03ae6d97ea240dca455af8754f62687678d2a52"
+  },
+  "appearance_utility": {
+    "path": "scripts/characters/character_appearance.gd",
+    "bytes": 930,
+    "sha256": "8223580fe7413f4cea8d860f41f8f1c15125ce96e66835434abd06c7077d6343"
+  },
+  "jaw_utility": {
+    "path": "scripts/characters/face_rig.gd",
+    "bytes": 12216,
+    "sha256": "0aca0e8da2df27680663ceb34344849022fe3b0f96610842a7538778750a1209"
+  },
+  "speech_envelopes": {
+    "path": "data/voice_envelopes.json",
+    "bytes": 396615,
+    "sha256": "7fb1a3cb55a76bacc242df44dbbfa362d979638b5b55e8be887faa3fcce20c99"
+  }
+}

@@ -1,0 +1,7 @@
+# Mobile input completion
+
+Read-only audit found: joystick centre stored in bottom-relative coordinates but compared to screen-space fingers; drag/gyro writes head rotation that the controller overwrites from its pitch; tap ray reaches100m and calls zero-argument interact methods with an extra player argument. Pause's production menu method DOES exist; use its public entry and verify release/reset rather than claiming the menu is missing. TextureButton mouse emulation also cannot own independent multi-touch actions reliably.
+
+Repair existing controls without changing desktop layout/story: common controller look API; screen-space stick coordinates; explicit per-finger action routing through InputEventAction; real bounded/occluded interaction target; release owned input on pause/focus/cinematic; outer-ring sprint; secondary jump/throw/drop/shotgun controls; opt-in gyro. Reuse the existing style, game action names and Urdu localization. Desktop remains self-disabled unless a QA metadata flag is explicitly set.
+
+Files: mobile_controls.gd, player_controller.gd, gun_system.gd, i18n_ur.json, isolated QA. Risk: simultaneous finger/action ownership and screen resizing. Acceptance: synthetic independent stick/look/action touches, retained pitch, correct limits/LOS, real pause/resume and input cleanup, bilingual layouts at landscape sizes, desktop mouse regression and gun actions. Build an Android review APK if the installed SDK supports it; no physical device/emulator is available, so do not claim device verification.

@@ -1,4 +1,5 @@
 extends CharacterBody3D
+signal hands_needed
 
 ## PlayerController — first-person character body for THE UNCLE.
 ##
@@ -33,7 +34,7 @@ extends CharacterBody3D
 @export var mouse_sensitivity: float = 0.002
 @export var standing_head_height: float = 1.6
 @export var crouching_head_height: float = 0.8
-@export var crouch_transition_speed: float = 10.0  # ~0.35s transition
+@export var crouch_transition_speed: float = 3.2  # m/s: ~0.25 s to crouch (0.8 m), ~0.45 s capsule
 ## Extra downward camera tilt while crouched (radians).
 @export var crouch_tilt_x: float = deg_to_rad(-3.0)
 
@@ -58,7 +59,7 @@ extends CharacterBody3D
 ## Beam tuning history: 2.5 blew out everything → ~0.9 still hot on close
 ## walls → 0.35 (room-pass era) → ROUND 4: 0.30 — the live capture still
 ## saturated the pool's core to pure white on the close front door.
-@export var flashlight_energy: float = 0.55
+@export var flashlight_energy: float = 0.26
 @export var flashlight_range: float = 12.0
 
 # ==============================================================================
@@ -123,7 +124,7 @@ extends CharacterBody3D
 @export var interact_probe_reach: float = 2.5
 
 func is_flashlight_on() -> bool:
-	return flashlight_on
+	return flashlight_on and not weapon_raised
 
 # FINAL ADDITIONS LEAD — Feature 3: stamina bar accessor.
 # The UI bar in game_manager.gd calls this each frame to read the current
@@ -137,6 +138,18 @@ func get_stamina_normalized() -> float:
 # Called by MobileControls to feed virtual joystick input
 func _set_mobile_input(dir: Vector2) -> void:
 	_mobile_input = dir
+
+## Mouse, touch and gyro share pitch ownership and cinematic/UI limits.
+func apply_look_delta(relative: Vector2, sensitivity: float) -> void:
+	if cine_lock or get_tree().paused or (Game != null and Game.is_ui_open()): return
+	var look_mult := float(immersion.call("get_look_speed_mult")) if immersion != null and immersion.has_method("get_look_speed_mult") else 1.0
+	var invert_y := 1.0 if A11y.invert_y_axis else -1.0
+	rotate_y(-relative.x*sensitivity*look_mult)
+	if seated:
+		rotation.y = _seated_yaw+clampf(wrapf(rotation.y-_seated_yaw,-PI,PI),-SEATED_YAW_LIMIT,SEATED_YAW_LIMIT)
+	_pitch = clampf(_pitch+relative.y*sensitivity*look_mult*invert_y,deg_to_rad(-85),deg_to_rad(85))
+	head.rotation = Vector3(clampf(_pitch+_crouch_tilt_current,deg_to_rad(-88),deg_to_rad(88)),0,0)
+	_look_delta += relative
 
 func _get_input_dir() -> Vector2:
 	# Keyboard/gamepad input
@@ -170,6 +183,119 @@ var interact_probe: ShapeCast3D
 var _mobile_input: Vector2 = Vector2.ZERO
 var _pitch: float = 0.0
 
+# --- C.4 stealth ------------------------------------------------------------
+## True while concealed in a hiding spot (story closet). The Guest cannot see a hidden player.
+var hidden_in_spot: bool = false
+const STEALTH_CROUCH_MULT: float = 0.55        # crouch walking: seen from 55 % of the normal distance
+const STEALTH_CROUCH_STILL_MULT: float = 0.35  # crouched and still
+const STEALTH_SPRINT_MULT: float = 1.25
+const CROUCH_EYE_SIGHT_Y: float = 0.75         # height the Guest's sight ray aims at while crouched
+
+## 0..1.25 multiplier on how far away the Guest can notice the player (0 = invisible).
+func get_stealth_visibility() -> float:
+	if hidden_in_spot:
+		return 0.0
+	if is_crouching:
+		var moving := Vector2(velocity.x, velocity.z).length() > 0.2
+		return STEALTH_CROUCH_MULT if moving else STEALTH_CROUCH_STILL_MULT
+	if is_sprinting:
+		return STEALTH_SPRINT_MULT
+	return 1.0
+
+## World height the Guest's sight ray aims at (lower while crouched so low cover can hide the player).
+func get_sight_height() -> float:
+	return CROUCH_EYE_SIGHT_Y if is_crouching else 1.2
+
+## True when there is room above to stand up (a crouched player under a low ceiling must stay crouched).
+func has_standing_headroom() -> bool:
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.28
+	cap.height = standing_capsule_height
+	q.shape = cap
+	q.collision_mask = 1
+	q.exclude = [get_rid()]
+	q.transform = Transform3D(Basis.IDENTITY, global_position + Vector3(0, standing_capsule_height * 0.5 + 0.04, 0))
+	return space.intersect_shape(q, 1).is_empty()
+
+# --- Seated mode (dinner scene) ---------------------------------------------
+# While seated the body is frozen, head height is owned by the seat (so the
+# per-frame head positioning below cannot overwrite it), and look yaw is
+# clamped to a cone around the seat facing.
+var seated: bool = false
+var seated_head_y: float = 1.2
+var _seated_yaw: float = 0.0
+const SEATED_YAW_LIMIT: float = deg_to_rad(65.0)
+
+## Sit the player: freeze movement, lock yaw cone around current facing.
+func set_seated(value: bool, eye_local_y: float = 1.2) -> void:
+	seated = value
+	seated_head_y = eye_local_y
+	if value:
+		_seated_yaw = rotation.y
+		velocity = Vector3.ZERO
+		is_crouching = false
+		is_sprinting = false
+
+# --- Cinematic camera control (conversations, window look, bed) ---------------
+# cine_follow(fn, fov): the camera smoothly turns to the point returned by fn each frame (with a faint handheld drift) and
+# zooms to `fov`; movement and mouse-look are locked. cine_release(): control returns at once and the FOV eases back.
+var cine_lock: bool = false
+var _cine_fn: Callable = Callable()
+var _cine_fov: float = 0.0
+var _cine_fov_base: float = 0.0
+var _cine_releasing: bool = false
+var _cine_rate: float = 3.2
+var _cine_t: float = 0.0
+
+
+func cine_follow(fn: Callable, fov_deg: float = 55.0, rate: float = 3.2) -> void:
+	if camera == null:
+		return
+	if _cine_fov_base <= 0.0 or not _cine_releasing and not cine_lock:
+		_cine_fov_base = camera.fov
+	_cine_fn = fn
+	_cine_fov = fov_deg
+	_cine_rate = rate
+	_cine_releasing = false
+	cine_lock = true
+	velocity = Vector3.ZERO
+
+
+func cine_release() -> void:
+	if not cine_lock:
+		return
+	_cine_fn = Callable()
+	_cine_fov = _cine_fov_base
+	_cine_releasing = true
+	cine_lock = false
+	_pitch = head.rotation.x
+
+
+func _cine_update(delta: float) -> void:
+	if camera == null or head == null:
+		return
+	if cine_lock and _cine_fn.is_valid():
+		_cine_t += delta
+		var tgt: Vector3 = _cine_fn.call()
+		var d: Vector3 = tgt - head.global_position
+		var flat := Vector2(d.x, d.z).length()
+		if flat > 0.05:
+			var yaw: float = atan2(-d.x, -d.z) + sin(_cine_t * 0.37) * deg_to_rad(0.5)
+			var pitch: float = atan2(d.y, flat) + sin(_cine_t * 0.53 + 1.0) * deg_to_rad(0.35)
+			var k: float = 1.0 - exp(-_cine_rate * delta)
+			rotation.y += wrapf(yaw - rotation.y, -PI, PI) * k
+			head.rotation.x = lerpf(head.rotation.x, clampf(pitch, deg_to_rad(-60.0), deg_to_rad(60.0)), k)
+			_pitch = head.rotation.x
+		camera.fov = lerpf(camera.fov, _cine_fov, 1.0 - exp(-2.2 * delta))
+	elif _cine_releasing:
+		camera.fov = lerpf(camera.fov, _cine_fov_base, 1.0 - exp(-3.0 * delta))
+		if absf(camera.fov - _cine_fov_base) < 0.08:
+			camera.fov = _cine_fov_base
+			_cine_releasing = false
+
+
 # --- Animation: head bob, arms sway, flashlight flicker --------------------
 # Base head Y is written by the crouch system; we add bob on top in _process.
 var _head_base_y: float = 0.0
@@ -181,13 +307,18 @@ var _arms_base_pos: Vector3 = Vector3.ZERO
 var _flashlight_model_base_pos: Vector3 = Vector3.ZERO
 # Captured base light energy so we can flicker around it.
 var _flashlight_base_energy: float = 0.0
+var _torch_lens_local := Vector3.ZERO
+var _torch_lens_ready := false
 
 # --- Viewmodel (arms + flashlight) animation wiring -------------------------
 # Kit clip names in arms_rig.glb: grab_R, grab_L, relax, rest, guard_idle...
-const VM_HOLD_CLIP := "grab_R"        # flashlight raised + gripped
+const VM_HOLD_CLIP := "flashlight_hold" # calibrated supplied rig, grip + natural bent elbow
 const VM_LOWER_CLIP := "relax"        # flashlight lowered/off
 const VM_FREE_HAND_CLIP := "grab_L"   # other-hand reach on "Pick up"
 var _arms_anim: AnimationPlayer = null
+var weapon_raised := false
+var weapon_target: Node3D
+var _weapon_grip: SkeletonModifier3D
 var _flashlight_model_base_rot: Vector3 = Vector3.ZERO
 var _vm_idle_t: float = 0.0
 
@@ -278,8 +409,7 @@ func _ready() -> void:
 
 	# WORLD-SOLIDITY PASS: closed doors + big furniture must stop the player.
 	# Interactables marked solid (or door.gd at rest closed) carry the dedicated
-	# SOLID_BLOCK_LAYER bit; only THIS body opts in, so the guest and every
-	# raycast behave exactly as before. Player.tscn stays mask=1 (World).
+	# SOLID_BLOCK_LAYER bit, also used by hunter physics and occlusion rays.
 	collision_mask |= Interactable.SOLID_BLOCK_LAYER
 
 	# Initialize head height
@@ -289,6 +419,7 @@ func _ready() -> void:
 
 	_stamina = stamina_max
 	_setup_viewmodel_arms()
+	_setup_body_shadow()
 	_setup_flashlight()
 	_setup_interact_ray()
 	_setup_back_buffer_copy()
@@ -352,6 +483,17 @@ func _setup_immersion() -> void:
 	# Disabled immersion camera rolling and jolts to guarantee clean, smooth vision
 	immersion = null
 
+## Actual supplied Aarav rig, animated and rendered to shadows only in first person.
+var _body_shadow: Node3D = null
+
+func _setup_body_shadow() -> void:
+	if _body_shadow != null:
+		return
+	_body_shadow = (load("res://scripts/characters/player_body.gd") as GDScript).new()
+	_body_shadow.name = "BodyShadow"
+	add_child(_body_shadow)
+
+
 func _setup_viewmodel_arms() -> void:
 	if not camera:
 		return
@@ -364,13 +506,26 @@ func _setup_viewmodel_arms() -> void:
 			arms.name = "arms_rig"
 			arms.visible = false
 			arms.scale = Vector3(0.85, 0.85, 0.85)
-			arms.position = Vector3(0.0, -0.40, -0.45)
-			arms.rotation_degrees = Vector3(0, 0, 0)
+			# The supplied rig is authored at adult world height (hands ~1.4m).
+			# Camera-local mounting must subtract that height, otherwise hands
+			# sit above the view frustum and the flashlight disappears with them.
+			arms.position = Vector3(-0.03, -1.50, -0.04)
+			arms.rotation_degrees = Vector3(0, 180, 0)
 			camera.add_child(arms)
 	
 	if arms != null:
 		_arms_anim = _find_anim_player(arms)
+		_build_flashlight_hold()
+		var skeleton := arms.find_child("Skeleton3D", true, false) as Skeleton3D
+		if skeleton != null and _arms_anim != null:
+			preload("res://scripts/characters/viewmodel_grip.gd").make_hold(_arms_anim,skeleton)
+			_weapon_grip = preload("res://scripts/characters/viewmodel_grip.gd").new()
+			_weapon_grip.active = false
+			_weapon_grip.set("view_camera",camera)
+			skeleton.add_child(_weapon_grip)
 		_arms_base_pos = arms.position
+		for mesh in arms.find_children("*", "MeshInstance3D",true,false):
+			(mesh as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_update_viewmodel_visibility()
 		if flashlight_on:
 			_play_arms_clip(VM_HOLD_CLIP, 0.1)
@@ -379,28 +534,74 @@ func _setup_viewmodel_arms() -> void:
 
 func _update_viewmodel_visibility() -> void:
 	if arms != null:
-		var show_arms: bool = flashlight_on or (held_item_id != "")
+		var show_arms: bool = weapon_raised or flashlight_on or (held_item_id != "")
 		arms.visible = show_arms
 		if flashlight_model != null:
-			flashlight_model.visible = flashlight_on
+			flashlight_model.visible = flashlight_on and not weapon_raised
+	if flashlight != null:
+		flashlight.visible = flashlight_on and not weapon_raised
+
+func set_weapon_pose(raised: bool, target: Node3D = null) -> void:
+	weapon_raised = raised
+	weapon_target = target if raised else null
+	if _weapon_grip != null:
+		_weapon_grip.set("target_root",target)
+		_weapon_grip.active = raised
+	_update_viewmodel_visibility()
+	_play_arms_clip("weapon_hold" if raised else (VM_HOLD_CLIP if flashlight_on else VM_LOWER_CLIP), .25)
+
+func _build_flashlight_hold() -> void:
+	if _arms_anim == null or not _arms_anim.has_animation("guard_idle") or not _arms_anim.has_animation("grab_R"):
+		return
+	var skel := arms.find_child("Skeleton3D", true, false) as Skeleton3D
+	if skel == null:
+		return
+	# Use the guard clip's bent elbow, with the grab clip's articulated grip.
+	# Raw grab_R was authored close to the torso and vanishes below the camera.
+	_arms_anim.play("guard_idle")
+	_arms_anim.advance(0.3)
+	var arm_pose := {}
+	for nm in ["upper_arm.R", "forearm.R"]:
+		var b := skel.find_bone(nm)
+		if b >= 0:
+			arm_pose[b] = skel.get_bone_pose_rotation(b)
+	_arms_anim.play("grab_R")
+	_arms_anim.advance(_arms_anim.get_animation("grab_R").length)
+	var hold := Animation.new()
+	hold.length = 1.0
+	hold.loop_mode = Animation.LOOP_LINEAR
+	var base := _arms_anim.get_node(_arms_anim.root_node)
+	var prefix := String(base.get_path_to(skel))
+	for b in skel.get_bone_count():
+		var rotation: Quaternion = arm_pose.get(b, skel.get_bone_pose_rotation(b))
+		var track := hold.add_track(Animation.TYPE_ROTATION_3D)
+		hold.track_set_path(track, NodePath(prefix + ":" + skel.get_bone_name(b)))
+		hold.rotation_track_insert_key(track, 0.0, rotation)
+		hold.rotation_track_insert_key(track, 1.0, rotation)
+	var library := _arms_anim.get_animation_library("")
+	if library.has_animation(VM_HOLD_CLIP):
+		library.remove_animation(VM_HOLD_CLIP)
+	library.add_animation(VM_HOLD_CLIP, hold)
 
 func _setup_flashlight() -> void:
 	flashlight = SpotLight3D.new()
 	flashlight.name = "FlashlightSpot"
 	flashlight.spot_range = flashlight_range
-	flashlight.spot_angle = 26.0
-	flashlight.spot_angle_attenuation = 1.8  # Soft penumbra edge gradient
+	flashlight.spot_angle = 32.0
+	flashlight.spot_angle_attenuation = 1.0  # long soft falloff to the edge: no hard-rimmed disc / outline
 	# No specular highlight: a specular hotspot on a close wall reads as a
 	# blown-out white disc (a visible "glitch"). Diffuse light only.
 	flashlight.light_specular = 0.0
 	flashlight.spot_attenuation = 1.2        # Inverse-square realistic decay
 	flashlight.light_energy = flashlight_energy if flashlight_on else 0.0
 	flashlight.light_color = Color(1.0, 0.94, 0.82) # Incandescent 90s bulb tint
-	flashlight.shadow_enabled = false
+	flashlight.shadow_enabled = true
+	flashlight.shadow_bias = .03
+	flashlight.shadow_normal_bias = .6
 	# Moved slightly forward so beam originates cleanly in front of viewmodel
-	flashlight.position = Vector3(0.05, -0.14, -0.66)
+	flashlight.position = Vector3(0.20, -0.20, -0.55)   # beam leaves the right hand
 	camera.add_child(flashlight)
-	_flashlight_base_energy = flashlight.light_energy
+	_flashlight_base_energy = flashlight_energy
 
 	# Add the visible flashlight model attached to the viewmodel arm or camera
 	var fl_path := "res://assets/player/flashlight/FlashLight_001.glb"
@@ -426,13 +627,69 @@ func _setup_flashlight() -> void:
 					mounted = true
 			
 			if not mounted:
-				flashlight_model.position = Vector3(0.28, -0.26, -0.42)
+				flashlight_model.position = Vector3(0.24, -0.24, -0.40)
 				flashlight_model.rotation = Vector3(deg_to_rad(6.0), deg_to_rad(94.0), 0.0)
 				flashlight_model.scale = Vector3(0.75, 0.75, 0.75)
 				camera.add_child(flashlight_model)
 			
 			_flashlight_model_base_pos = flashlight_model.position
 			_flashlight_model_base_rot = flashlight_model.rotation
+			# the held torch must never shadow its own beam (that made the dark "bubble" in the middle of the light)
+			for fm in flashlight_model.find_children("*", "MeshInstance3D", true, false):
+				(fm as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			call_deferred("_calibrate_flashlight_mount")
+
+func _calibrate_flashlight_mount() -> void:
+	if flashlight_model == null or _arms_anim == null:
+		return
+	_play_arms_clip(VM_HOLD_CLIP, 0.0)
+	_arms_anim.advance(0.0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not is_instance_valid(flashlight_model):
+		return
+	var attachment := flashlight_model.get_parent() as Node3D
+	# The supplied torch is long on X, with its lens at -X. Align that
+	# axis to the view, then express the mount in the animated hand space.
+	var camera_basis := camera.global_basis.orthonormalized()
+	var hand_basis := attachment.global_basis.orthonormalized()
+	flashlight_model.basis = hand_basis.inverse() * camera_basis * Basis(Vector3.UP, -PI * 0.5) * Basis.from_scale(Vector3.ONE * 0.9)
+	flashlight_model.position = hand_basis.inverse() * camera_basis * Vector3(0.0, 0.035, -0.025)
+	_flashlight_model_base_pos = flashlight_model.position
+	_flashlight_model_base_rot = flashlight_model.rotation
+	var bounds := AABB()
+	var first := true
+	for mesh in flashlight_model.find_children("*","MeshInstance3D",true,false):
+		var mi := mesh as MeshInstance3D
+		if mi.mesh == null: continue
+		var local_box := flashlight_model.global_transform.affine_inverse()*mi.global_transform*mi.get_aabb()
+		bounds = local_box if first else bounds.merge(local_box)
+		first = false
+	if not first:
+		_torch_lens_local = Vector3(bounds.position.x,bounds.get_center().y,bounds.get_center().z)
+		_torch_lens_ready = true
+	if not flashlight_on:
+		_play_arms_clip(VM_LOWER_CLIP, 0.0)
+
+func _update_flashlight_origin() -> void:
+	if not _torch_lens_ready or flashlight_model == null or not is_flashlight_on(): return
+	var start := camera.global_position
+	var desired := flashlight_model.to_global(_torch_lens_local)
+	var query := PhysicsRayQueryParameters3D.create(start,desired,1 | Interactable.SOLID_BLOCK_LAYER)
+	query.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	# Viewmodel geometry can approach a wall more closely than the camera.
+	# Keep its real emitter on this side instead of lighting the next room.
+	flashlight.global_position = desired if hit.is_empty() else hit.position-(desired-start).normalized()*.045
+
+## Story pickups and save restoration use this rather than changing a bool
+## without updating the visible rig, animation and light.
+func equip_flashlight(on: bool = true) -> void:
+	flashlight_on = on
+	if flashlight != null:
+		flashlight.light_energy = _flashlight_base_energy if on else 0.0
+	_update_viewmodel_visibility()
+	_play_arms_clip(VM_HOLD_CLIP if on else VM_LOWER_CLIP, 0.2)
 
 ## Depth-first helper: first AnimationPlayer under a kit instance, else null.
 func _find_anim_player(node: Node) -> AnimationPlayer:
@@ -448,6 +705,7 @@ func _find_anim_player(node: Node) -> AnimationPlayer:
 ## clip names ("grab.R" -> "Grab R", "grab_r", "3_grab.R"...), so we try an
 ## exact hit first, then a normalized prefix match; no hit = silent no-op.
 func _play_arms_clip(clip: String, blend: float = 0.2) -> void:
+	if weapon_raised and clip != "weapon_hold": return
 	if _arms_anim == null:
 		return
 	if _arms_anim.has_animation(clip):
@@ -489,7 +747,7 @@ func _setup_interact_ray() -> void:
 	interact_probe.max_results = 32
 	camera.add_child(interact_probe)
 
-## Check line of sight: returns true if no solid world wall (layer 1) is significantly blocking.
+## Door leaves and solid furniture occlude the forgiving pickup probe too.
 func _has_line_of_sight(target_global_pos: Vector3) -> bool:
 	var world := get_world_3d()
 	if world == null:
@@ -500,7 +758,7 @@ func _has_line_of_sight(target_global_pos: Vector3) -> bool:
 	var query := PhysicsRayQueryParameters3D.create(
 		camera.global_position,
 		target_global_pos,
-		1  # Layer 1 = World geometry
+		1 | Interactable.SOLID_BLOCK_LAYER
 	)
 	var result := space_state.intersect_ray(query)
 	if result.is_empty():
@@ -551,7 +809,7 @@ func _interact_target() -> Object:
 func _toggle_flashlight() -> void:
 	flashlight_on = not flashlight_on
 	flashlight.light_energy = flashlight_energy if flashlight_on else 0.0
-	_flashlight_base_energy = flashlight.light_energy
+	_flashlight_base_energy = flashlight_energy
 	_update_viewmodel_visibility()
 	# Cutscenes: notify the orchestrator on the FIRST flashlight-off
 	# transition so the breath-in-the-dark beat can fire. We only fire on
@@ -611,27 +869,13 @@ func _play_flashlight_click_sfx() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	# Mouse look rotation
 	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
+		if OS.has_feature("mobile") and event.device < 0: return # emulated touch already handled
+		if cine_lock:
+			return
 		if typeof(Game) != TYPE_NIL and Game != null and Game.has_method("is_ui_open") and Game.is_ui_open():
 			return
 
-		# Look-speed multiplier: sprinting = faster turn, crouching = slower.
-		# immersion.gd owns the smoothed value; falls back to 1.0 if absent.
-		var look_mult: float = 1.0
-		if immersion != null and immersion.has_method("get_look_speed_mult"):
-			look_mult = float(immersion.call("get_look_speed_mult"))
-
-		var invert_y: float = -1.0
-		if typeof(A11y) != TYPE_NIL and A11y != null and "invert_y_axis" in A11y and A11y.invert_y_axis:
-			invert_y = 1.0
-
-		rotate_y(-event.relative.x * mouse_sensitivity * look_mult)
-		_pitch = clampf(_pitch + event.relative.y * mouse_sensitivity * look_mult * invert_y, deg_to_rad(-85.0), deg_to_rad(85.0))
-		head.rotation.y = 0.0
-		head.rotation.z = 0.0
-		head.rotation.x = clampf(_pitch + _crouch_tilt_current, deg_to_rad(-88.0), deg_to_rad(88.0))
-		# Track raw mouse-look velocity for arms sway (decayed each _process).
-		_look_delta.x += event.relative.x
-		_look_delta.y += event.relative.y
+		apply_look_delta(event.relative,mouse_sensitivity)
 
 	# Pause menu via Escape
 	if event.is_action_pressed("ui_cancel"):
@@ -703,6 +947,7 @@ func _select_inventory_slot(slot: int) -> void:
 		get_tree().create_timer(0.4).timeout.connect(_pickup_settle_back)
 
 func _process(delta: float) -> void:
+	_cine_update(delta)
 	# Flashlight: in Hold mode (default for accessibility), the flashlight is
 	# on only while the key is held down. In Toggle mode, each press flips
 	# the state. The base _toggle_flashlight() flips the internal flag — we
@@ -732,7 +977,7 @@ func _process(delta: float) -> void:
 	# vertical bob here so they coexist without fighting.
 	var horizontal_speed: float = Vector2(velocity.x, velocity.z).length()
 	var bob_speed_scale: float = 0.0
-	if is_on_floor() and horizontal_speed > 0.5:
+	if is_on_floor() and horizontal_speed > 0.5 and not cine_lock and not seated:
 		bob_speed_scale = clamp(horizontal_speed / walk_speed, 0.6, 1.8)
 		_bob_time += horizontal_speed * delta * 1.6
 	var bob_amp: float = 0.035
@@ -744,6 +989,9 @@ func _process(delta: float) -> void:
 
 	# ---- Rock-solid smooth head positioning (crystal clear vision) -----------
 	if head:
+		if seated:
+			# Physics loop is frozen while seated, so ease head height here.
+			_head_base_y = move_toward(_head_base_y, seated_head_y, 1.2 * delta)
 		head.position.x = 0.0
 		head.position.z = 0.0
 		head.rotation.z = 0.0
@@ -766,7 +1014,13 @@ func _process(delta: float) -> void:
 	if head:
 		head.rotation.y = 0.0
 		head.rotation.z = 0.0
-		head.rotation.x = clampf(_pitch + _crouch_tilt_current, deg_to_rad(-88.0), deg_to_rad(88.0))
+		# Bed/abduction tweens own the head while a cinematic has no follow
+		# target. Previously this write fought the tween every frame, producing
+		# the repeated up/down snapping during lying down and waking.
+		if cine_lock and not _cine_fn.is_valid():
+			_pitch = head.rotation.x
+		else:
+			head.rotation.x = clampf(_pitch + _crouch_tilt_current, deg_to_rad(-88.0), deg_to_rad(88.0))
 
 	# ---- Arms + flashlight sway: kit pose clips + procedural sway ------------
 	# Two layers: the arms_rig.glb clips carry the big pose moves (grab/relax);
@@ -784,7 +1038,8 @@ func _process(delta: float) -> void:
 	var look_sway := Vector3(-_look_delta.x * 0.00002, _look_delta.y * 0.00002, 0.0)
 	if arms:
 		var hold_lag := Vector3(0.0, sin(_vm_idle_t * 1.35 + 0.9) * 0.0018, 0.0)
-		arms.position = arms.position.lerp(_arms_base_pos + bob_sway + look_sway + hold_lag, clamp(10.0 * delta, 0.0, 1.0))
+		var weapon_offset := Vector3(0,-.03,-.18) if weapon_raised else Vector3.ZERO
+		arms.position = arms.position.lerp(_arms_base_pos + weapon_offset + bob_sway + look_sway + hold_lag, clamp(10.0 * delta, 0.0, 1.0))
 	if flashlight_model:
 		var model_sway := bob_sway * 1.15 + look_sway * 1.35
 		# Snap-and-spring: after F is pressed the model rotates up briefly, then springs back.
@@ -871,10 +1126,11 @@ func _process(delta: float) -> void:
 			_stamina_vig_written = _stamina_vig_boost > 0.001
 
 	# ---- Flashlight flicker when the Guest is near (cheap dread) -------------
-	if flashlight and flashlight_on:
+	if flashlight and is_flashlight_on():
+		_update_flashlight_origin()
 		var guest_node := get_tree().get_first_node_in_group("guest")
 		var flicker_target: float = _flashlight_base_energy
-		if guest_node:
+		if guest_node and not A11y.reduce_flashing:
 			var dist: float = global_position.distance_to(guest_node.global_position)
 			if dist < 6.0:
 				# Closer = more chaotic flicker.
@@ -888,7 +1144,7 @@ func _process(delta: float) -> void:
 	# writes head.rotation.z and camera.position itself, so any final values
 	# from the systems above (bob, hide slide, shake) become the "base" we
 	# compose on top of.
-	if immersion != null and camera != null and head != null:
+	if immersion != null and camera != null and head != null and not cine_lock and not seated:
 		var ctx: Object = immersion.call("make_context")
 		ctx.is_sprinting = is_sprinting
 		ctx.is_crouching = is_crouching
@@ -962,6 +1218,7 @@ func look_at_target(target_pos: Vector3) -> void:
 func _try_interact() -> void:
 	var collider: Object = _interact_target()
 	if collider != null:
+		hands_needed.emit()
 		# Camera push-forward feels like leaning into the action.
 		_camera_offset.z = -interact_push_z
 		var push_tween := create_tween()
@@ -1008,6 +1265,10 @@ func _physics_process(delta: float) -> void:
 				if cs != null and cs.has_method("notify_window_glance"):
 					cs.call("notify_window_glance", wn)
 			break
+	# Seated at table / cinematic camera: body frozen.
+	if seated or cine_lock:
+		velocity = Vector3.ZERO
+		return
 	# Hide-spot transition: don't move the body, only animate the camera.
 	if _hide_transitioning or _in_hide:
 		velocity.x = 0
@@ -1055,6 +1316,9 @@ func _physics_process(delta: float) -> void:
 
 	# 2. Check Crouch Input (Supports 'crouch' action or 'C' key)
 	var crouch_pressed: bool = Input.is_action_pressed("crouch") or Input.is_key_pressed(KEY_C)
+	# C.4: stay crouched while something solid is overhead (no standing up into a ceiling / furniture).
+	if not crouch_pressed and is_crouching and not has_standing_headroom():
+		crouch_pressed = true
 	var crouch_changed: bool = crouch_pressed != is_crouching
 	is_crouching = crouch_pressed
 
@@ -1182,7 +1446,7 @@ func _physics_process(delta: float) -> void:
 	_handle_footsteps(delta)
 
 func _handle_crouch_transition(delta: float) -> void:
-	var target_head_y: float = crouching_head_height if is_crouching else standing_head_height
+	var target_head_y: float = seated_head_y if seated else (crouching_head_height if is_crouching else standing_head_height)
 	# Write only to _head_base_y; _process composes the final head.position.y
 	# (so the head-bob offset can coexist with crouch).
 	_head_base_y = move_toward(_head_base_y, target_head_y, crouch_transition_speed * delta)
@@ -1208,11 +1472,11 @@ func _handle_footsteps(_delta: float) -> void:
 
 	step_cycle_distance += horizontal_speed * _delta
 
-	var target_dist: float = 1.35
+	var target_dist: float = 1.9      # slower, heavier cadence (~1.5 steps/s at a walk)
 	if is_sprinting:
-		target_dist = 1.05
+		target_dist = 1.5
 	elif is_crouching:
-		target_dist = 1.65
+		target_dist = 2.2
 
 	if step_cycle_distance >= target_dist:
 		step_cycle_distance -= target_dist
@@ -1289,7 +1553,7 @@ func _play_heavy_breath() -> void:
 func _play_footstep_sound() -> void:
 	var state_label: String = "Walk"
 	var loudness: float = 0.6
-	var vol_db: float = 2.0
+	var vol_db: float = -3.0
 	if is_crouching:
 		state_label = "Crouch"
 		loudness = 0.2
@@ -1297,7 +1561,7 @@ func _play_footstep_sound() -> void:
 	elif is_sprinting:
 		state_label = "Sprint"
 		loudness = 1.0
-		vol_db = 5.0
+		vol_db = 1.0
 	# The Guest listens to every step
 	Game.emit_noise(global_position, loudness)
 	# Play 3D footstep via Audio autoload
@@ -1305,7 +1569,8 @@ func _play_footstep_sound() -> void:
 	if audio_mgr != null and audio_mgr.has_method("play_footstep"):
 		audio_mgr.play_footstep(global_position, null, vol_db)
 	_footstep_event_pending = true
-	print("[Footstep Audio]: Player stepped (", state_label, " at ", vol_db, " dB)")
+	if OS.is_debug_build():
+		print("[Footstep Audio]: Player stepped (", state_label, " at ", vol_db, " dB)")
 
 # ------------------------------------------------------------------
 # Public API for HidingSpot to coordinate a slide-in / slide-out.

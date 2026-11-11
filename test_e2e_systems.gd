@@ -55,6 +55,13 @@ func _ready() -> void:
 	var front_door = front_door_mesh.find_child("HouseDoor", true, false) as HouseDoor
 	assert(front_door != null, "HouseDoor on Door must exist")
 	
+	# Phase C.1: the story director keeps the door non-interactive until the greeting is done (the player
+	# must knock first). This test exercises HouseDoor targeting + hinge swing itself, so lift the story gate.
+	front_door.set("enabled", true)
+	var story_dir = house.find_child("StoryQuestDirector", true, false)
+	if story_dir != null and story_dir.knock_interactable != null:
+		story_dir.knock_interactable.call("set_enabled", false)
+
 	# Position player on front porch looking at front door
 	player.global_position = Vector3(2.49, 0.45, -0.6)
 	cam.look_at(Vector3(2.49, 1.6, -1.66), Vector3.UP)
@@ -88,15 +95,24 @@ func _ready() -> void:
 		var col = hdoor.find_child("DoorCollision", true, false) as CollisionShape3D
 		var door_center = col.global_position if col != null else dmesh.global_position
 		print("  Door %s: col_center=%v dmesh_gpos=%v" % [dname, door_center, dmesh.global_position])
-		# Try positioning player in front of door leaf
-		var bz = dmesh.global_transform.basis.z.normalized()
-		var bx = dmesh.global_transform.basis.x.normalized()
+		# C.2: the door meshes are imported rotated -90deg about X, so their basis axes are NOT
+		# horizontal (the old offsets were vertical) and cam.look_at() is overwritten by the player
+		# controller every frame. Stand on the real floor at world-axis offsets and aim via yaw/pitch.
 		var tested_ok := false
-		for offset in [bz * 1.2, -bz * 1.2, bx * 1.2, -bx * 1.2]:
-			player.global_position = door_center + offset
-			player.global_position.y = door_center.y - 0.5
-			cam.look_at(door_center, Vector3.UP)
-			await get_tree().process_frame
+		for offset in [Vector3(1.2, 0, 0), Vector3(-1.2, 0, 0), Vector3(0, 0, 1.2), Vector3(0, 0, -1.2)]:
+			var spot: Vector3 = door_center + offset
+			var ray_q := PhysicsRayQueryParameters3D.create(Vector3(spot.x, door_center.y, spot.z), Vector3(spot.x, door_center.y - 2.5, spot.z), 1)
+			var floor_hit: Dictionary = house.get_world_3d().direct_space_state.intersect_ray(ray_q)
+			if floor_hit.is_empty():
+				continue
+			player.global_position = Vector3(spot.x, floor_hit.position.y, spot.z)
+			await get_tree().physics_frame
+			# Earlier tests used cam.look_at(), leaving a local rotation on the Camera3D; the controller
+			# only drives Head, so clear it (real gameplay never rotates the camera node itself).
+			cam.rotation = Vector3.ZERO
+			player.look_at_target(door_center)
+			await get_tree().physics_frame
+			await get_tree().physics_frame
 			var dtarget = player._interact_target()
 			if dtarget == hdoor:
 				tested_ok = true
@@ -107,30 +123,34 @@ func _ready() -> void:
 	
 	# Test Item Pickup & Drop
 	print("\n[TEST 5] Item Pickup & Drop System:")
-	var test_pickup := house.find_child("ChainCutters", true, false)
-	if test_pickup == null:
-		# Search by group or class
-		for c in house.get_children():
-			if c.name.find("Cutter") != -1 or c.name.find("Key") != -1 or c.name.find("Fuse") != -1:
-				test_pickup = c
-				break
-	print("  Found pickup item in house: ", test_pickup.name if test_pickup else "None")
-	if test_pickup:
-		player.global_position = test_pickup.global_position + Vector3(0.0, 0.5, 0.8)
-		cam.look_at(test_pickup.global_position, Vector3.UP)
-		await get_tree().process_frame
-		var ptarget = player._interact_target()
-		print("  Pickup target: ", ptarget, " (prompt: '", ptarget.get_prompt() if ptarget else "", "')")
-		assert(ptarget == test_pickup, "Pickup item must be targeted")
-		player._try_interact()
-		print("  After pickup: held_item_id = '", player.held_item_id, "' inventory = ", Game.inventory)
-		assert(Game.inventory.has("cutters") or not Game.inventory.is_empty(), "Inventory must contain picked up item")
-		
-		# Test Drop with G
-		print("  Testing drop...")
-		var dropped: bool = player.drop_item()
-		print("  Dropped result: ", dropped, " inventory = ", Game.inventory)
-		assert(dropped, "drop_item() must succeed")
+	# Inventory fixture is always exercised; removed tape pickups are not test inputs.
+	var cutters := StaticBody3D.new()
+	cutters.name = "TestCutters"
+	cutters.set_script(load("res://scripts/interactables/pickup_item.gd"))
+	var cshape := CollisionShape3D.new()
+	var cbox := BoxShape3D.new()
+	cbox.size = Vector3(0.6, 0.4, 0.6)
+	cshape.shape = cbox
+	cutters.add_child(cshape)
+	house.add_child(cutters)
+	cutters.global_position = Vector3(5.5, 1.3, -1.0)
+	player.global_position = Vector3(5.5, 0.72, 0.0)
+	cam.rotation = Vector3.ZERO
+	player.look_at_target(cutters.global_position)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var ctarget = player._interact_target()
+	print("  Cutters target: ", ctarget)
+	assert(ctarget == cutters, "Inventory pickup must be targeted")
+	player._try_interact()
+	print("  After pickup: held_item_id = '", player.held_item_id, "' inventory = ", Game.inventory)
+	assert(Game.inventory.has("cutters") or not Game.inventory.is_empty(), "Inventory must contain picked up item")
+
+	# Test Drop with G
+	print("  Testing drop...")
+	var dropped: bool = player.drop_item()
+	print("  Dropped result: ", dropped, " inventory = ", Game.inventory)
+	assert(dropped, "drop_item() must succeed")
 	print("  PASS: Pickup and drop system verified!")
 	
 	# Test Pause Menu
@@ -154,4 +174,6 @@ func _ready() -> void:
 	print("=======================================================\n")
 	
 	house.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
 	get_tree().quit(0)

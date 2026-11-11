@@ -1,773 +1,420 @@
 extends Control
+signal closed
+## Settings (Chilla-style rebuild). Same public API as the old menu: show_menu() / close_menu(); built with
+## `load("res://scripts/ui/settings_menu.gd").new()` by the main menu and the pause menu.
+## Tabs: DISPLAY, AUDIO, GAMEPLAY, ACCESS, CONTROLS. Everything is stored through the A11y autoload.
 
-## SettingsMenu — Clean, Responsive 5-Section Settings Interface for "The Uncle"
-## Built entirely with Godot Control and Container systems for perfect responsiveness.
-## Sections:
-##   0: Graphics (PSX shader, scanlines, vignette, brightness, display mode)
-##   1: Audio (Master, SFX, Ambient, Music, Humming)
-##   2: Gameplay (Invert Y, Sprint hold/toggle, Crouch hold/toggle, Prompt size, Horror intensity)
-##   3: Controls (Full key remapping for movement, interact, flashlight, crouch, sprint, jump)
-##   4: Accessibility (Reduce motion, reduce flashing, screen shake, high contrast, colorblind mode, subtitle size)
-
-const AccessibilityScript = preload("res://scripts/ui/accessibility.gd")
-const TranslationManager = preload("res://scripts/systems/translation_manager.gd")
-const SaveManager = preload("res://scripts/systems/save_manager.gd")
-
-const FONT_TITLE := "res://assets/ui/fonts/IMFellEnglishSC-Regular.ttf"
-const FONT_UI := "res://assets/ui/fonts/Inter-Variable.ttf"
-
-# Legacy compatibility variables
-static var voice_acting_enabled: bool = false
-static var locale: String = "en"
-
-enum TabIndex {
-	GRAPHICS = 0,
-	AUDIO = 1,
-	GAMEPLAY = 2,
-	CONTROLS = 3,
-	ACCESSIBILITY = 4
+const UI := preload("res://scripts/ui/chilla_ui.gd")
+const GFX := preload("res://scripts/systems/graphics_settings.gd")
+const I18N := preload("res://scripts/systems/i18n.gd")
+const TABS := ["DISPLAY", "AUDIO", "GAMEPLAY", "ACCESS", "CONTROLS", "LANGUAGE"]
+const ACTION_NAMES := {
+	"ui_up": "Move forward", "ui_down": "Move back", "ui_left": "Move left", "ui_right": "Move right",
+	"sprint": "Sprint", "crouch": "Crouch", "interact": "Interact", "flashlight": "Flashlight",
+	"throw": "Throw item", "drop": "Drop item", "jump": "Jump",
 }
 
-const TAB_NAMES := [
-	"Graphics",
-	"Audio",
-	"Gameplay",
-	"Controls",
-	"Accessibility"
-]
-
-const CORE_ACTIONS := {
-	"interact": "Interact / Inspect",
-	"flashlight": "Flashlight Toggle",
-	"sprint": "Sprint / Fast Move",
-	"crouch": "Crouch / Duck",
-	"jump": "Jump / Step Over",
-	"ui_up": "Move Forward",
-	"ui_down": "Move Backward",
-	"ui_left": "Move Left (Strafe)",
-	"ui_right": "Move Right (Strafe)"
-}
-
-var _f_title: Font = null
-var _f_ui: Font = null
-
-var _panel_container: PanelContainer = null
-var _tabs_container: HBoxContainer = null
+var _tab: int = 0
 var _tab_buttons: Array[Button] = []
-var _content_scroll: ScrollContainer = null
-var _content_vbox: VBoxContainer = null
-var _active_tab: int = TabIndex.GRAPHICS
-
-# Key remapping state
-var _waiting_for_action: String = ""
-var _waiting_button: Button = null
-
-# Live UI references for sync
-var _control_widgets: Dictionary = {}
+var _content: VBoxContainer
+var _wait_action: String = ""
+var _wait_button: Button = null
+var _video: Dictionary = {}
+var _panel: PanelContainer
+var _return_focus: Control
+var _outside_focus: Dictionary = {}
 
 
-func _get_a11y() -> Node:
+func _a11y() -> Node:
 	return get_node_or_null("/root/A11y")
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	z_index = 200
 	visible = false
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-
-	_load_fonts()
-	_build_ui()
-
-	var a11y = _get_a11y()
-	if a11y != null:
-		if not a11y.settings_changed.is_connected(_on_a11y_settings_changed):
-			a11y.settings_changed.connect(_on_a11y_settings_changed)
+	_video = UI.load_video()
+	_build()
+	get_viewport().size_changed.connect(_fit_panel)
 
 
-func _load_fonts() -> void:
-	if ResourceLoader.exists(FONT_TITLE):
-		_f_title = load(FONT_TITLE)
-	if ResourceLoader.exists(FONT_UI):
-		_f_ui = load(FONT_UI)
-
-
-func _build_ui() -> void:
-	for c in get_children():
-		c.queue_free()
-
-	# 1. Dark high-opacity backdrop so main menu doesn't bleed through
+func _build() -> void:
 	var dim := ColorRect.new()
-	dim.name = "BackdropDim"
-	dim.color = Color(0.012, 0.012, 0.015, 0.96)
+	dim.color = Color(0, 0, 0, 0.92)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	dim.gui_input.connect(func(e: InputEvent) -> void:
-		if e is InputEventMouseButton and (e as InputEventMouseButton).pressed:
-			if _waiting_for_action != "":
-				_cancel_remap()
-			else:
-				close_menu())
 	add_child(dim)
 
-	# 2. Main Centered Responsive Dialog Container
-	var center_wrap := CenterContainer.new()
-	center_wrap.name = "CenterWrap"
-	center_wrap.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(center_wrap)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(center)
 
-	_panel_container = PanelContainer.new()
-	_panel_container.name = "DialogPanel"
-	_panel_container.custom_minimum_size = Vector2(800.0, 530.0)
-	_panel_container.mouse_filter = Control.MOUSE_FILTER_STOP
+	var panel := PanelContainer.new()
+	_panel = panel
+	_fit_panel()
+	panel.add_theme_stylebox_override("panel", UI.flat(UI.PANEL, UI.LINE, 2, Vector2(30, 22)))
+	center.add_child(panel)
 
-	var pstyle := StyleBoxFlat.new()
-	pstyle.bg_color = Color(0.06, 0.05, 0.05, 0.98)
-	pstyle.border_color = Color(0.55, 0.22, 0.16)
-	pstyle.set_border_width_all(2)
-	pstyle.set_corner_radius_all(6)
-	pstyle.content_margin_left = 28.0
-	pstyle.content_margin_right = 28.0
-	pstyle.content_margin_top = 22.0
-	pstyle.content_margin_bottom = 20.0
-	_panel_container.add_theme_stylebox_override("panel", pstyle)
-	center_wrap.add_child(_panel_container)
+	var root := VBoxContainer.new()
+	root.add_theme_constant_override("separation", 12)
+	panel.add_child(root)
 
-	var main_vbox := VBoxContainer.new()
-	main_vbox.name = "MainVBox"
-	main_vbox.add_theme_constant_override("separation", 14)
-	_panel_container.add_child(main_vbox)
+	var head := HBoxContainer.new()
+	root.add_child(head)
+	var title := UI.label("SETTINGS", 40, UI.BONE, true)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	var back_top := UI.button("BACK", 18, false)
+	back_top.pressed.connect(close_menu)
+	head.add_child(back_top)
+	root.add_child(UI.divider())
 
-	# --- Header Bar (Title, Subtitle, Close Button) ---
-	var header_bar := HBoxContainer.new()
-	header_bar.name = "HeaderBar"
-	main_vbox.add_child(header_bar)
+	var tabs := HFlowContainer.new()
+	tabs.add_theme_constant_override("separation", 6)
+	root.add_child(tabs)
+	for i in TABS.size():
+		var tb := UI.button(TABS[i], 16, false)
+		tb.pressed.connect(_select_tab.bind(i))
+		tabs.add_child(tb)
+		_tab_buttons.append(tb)
 
-	var title_col := VBoxContainer.new()
-	title_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_col.add_theme_constant_override("separation", 2)
-	header_bar.add_child(title_col)
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	root.add_child(scroll)
+	_content = VBoxContainer.new()
+	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_content.add_theme_constant_override("separation", 10)
+	scroll.add_child(_content)
 
-	var subhead := Label.new()
-	subhead.text = "THE UNCLE • PREFERENCES"
-	if _f_ui: subhead.add_theme_font_override("font", _f_ui)
-	subhead.add_theme_font_size_override("font_size", 11)
-	subhead.add_theme_color_override("font_color", Color(0.65, 0.55, 0.45))
-	title_col.add_child(subhead)
+	root.add_child(UI.divider())
+	var foot := HBoxContainer.new()
+	root.add_child(foot)
+	var reset := UI.button("RESET TO DEFAULTS", 16)
+	reset.pressed.connect(_on_reset)
+	foot.add_child(reset)
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(sp)
+	var done := UI.button("DONE", 20, false)
+	done.pressed.connect(close_menu)
+	foot.add_child(done)
 
-	var title := Label.new()
-	title.text = "SETTINGS"
-	if _f_title: title.add_theme_font_override("font", _f_title)
-	title.add_theme_font_size_override("font_size", 26)
-	title.add_theme_color_override("font_color", Color(0.92, 0.88, 0.80))
-	title_col.add_child(title)
-
-	var close_btn := Button.new()
-	close_btn.text = "✕"
-	close_btn.flat = true
-	close_btn.custom_minimum_size = Vector2(36.0, 36.0)
-	close_btn.add_theme_font_size_override("font_size", 20)
-	close_btn.add_theme_color_override("font_color", Color(0.85, 0.70, 0.65))
-	close_btn.add_theme_color_override("font_hover_color", Color(1.0, 0.35, 0.25))
-	close_btn.pressed.connect(close_menu)
-	header_bar.add_child(close_btn)
-
-	# --- Divider ---
-	var div1 := HSeparator.new()
-	div1.modulate = Color(0.5, 0.45, 0.4, 0.35)
-	main_vbox.add_child(div1)
-
-	# --- 5 Tab Buttons Bar ---
-	_tabs_container = HBoxContainer.new()
-	_tabs_container.name = "TabsBar"
-	_tabs_container.alignment = BoxContainer.ALIGNMENT_CENTER
-	_tabs_container.add_theme_constant_override("separation", 10)
-	main_vbox.add_child(_tabs_container)
-
-	_tab_buttons.clear()
-	for i in range(TAB_NAMES.size()):
-		var t_btn := Button.new()
-		t_btn.name = "Tab_" + TAB_NAMES[i]
-		t_btn.text = TAB_NAMES[i]
-		t_btn.flat = true
-		t_btn.toggle_mode = true
-		t_btn.button_pressed = (i == _active_tab)
-		t_btn.custom_minimum_size = Vector2(130.0, 34.0)
-		if _f_ui: t_btn.add_theme_font_override("font", _f_ui)
-		t_btn.add_theme_font_size_override("font_size", 14)
-		t_btn.pressed.connect(_on_tab_pressed.bind(i))
-		_tabs_container.add_child(t_btn)
-		_tab_buttons.append(t_btn)
-
-	_update_tab_button_styles()
-
-	# --- Divider ---
-	var div2 := HSeparator.new()
-	div2.modulate = Color(0.5, 0.45, 0.4, 0.3)
-	main_vbox.add_child(div2)
-
-	# --- Scrollable Content Container ---
-	_content_scroll = ScrollContainer.new()
-	_content_scroll.name = "ContentScroll"
-	_content_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_content_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_content_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	main_vbox.add_child(_content_scroll)
-
-	_content_vbox = VBoxContainer.new()
-	_content_vbox.name = "ContentVBox"
-	_content_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_content_vbox.add_theme_constant_override("separation", 16)
-	_content_scroll.add_child(_content_vbox)
-
-	# --- Divider ---
-	var div3 := HSeparator.new()
-	div3.modulate = Color(0.5, 0.45, 0.4, 0.35)
-	main_vbox.add_child(div3)
-
-	# --- Footer Action Bar ---
-	var footer_bar := HBoxContainer.new()
-	footer_bar.name = "FooterBar"
-	main_vbox.add_child(footer_bar)
-
-	var reset_btn := Button.new()
-	reset_btn.name = "ResetButton"
-	reset_btn.text = "Reset to Defaults"
-	reset_btn.flat = true
-	if _f_ui: reset_btn.add_theme_font_override("font", _f_ui)
-	reset_btn.add_theme_font_size_override("font_size", 13)
-	reset_btn.add_theme_color_override("font_color", Color(0.75, 0.45, 0.40))
-	reset_btn.add_theme_color_override("font_hover_color", Color(0.95, 0.35, 0.28))
-	reset_btn.pressed.connect(_on_reset_pressed)
-	footer_bar.add_child(reset_btn)
-
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	footer_bar.add_child(spacer)
-
-	var apply_btn := Button.new()
-	apply_btn.name = "ApplyButton"
-	apply_btn.text = "Save & Close"
-	apply_btn.custom_minimum_size = Vector2(140.0, 36.0)
-	if _f_ui: apply_btn.add_theme_font_override("font", _f_ui)
-	apply_btn.add_theme_font_size_override("font_size", 14)
-	apply_btn.pressed.connect(close_menu)
-	footer_bar.add_child(apply_btn)
-
-	_populate_active_tab()
+	add_child(UI.scanlines(0.18))
 
 
-func _on_tab_pressed(tab_idx: int) -> void:
-	if _waiting_for_action != "":
-		_cancel_remap()
-	_active_tab = tab_idx
-	_update_tab_button_styles()
-	_populate_active_tab()
+func _select_tab(i: int) -> void:
+	_cancel_wait()
+	_tab = i
+	_fill()
 
 
-func _update_tab_button_styles() -> void:
-	for i in range(_tab_buttons.size()):
-		var b := _tab_buttons[i]
-		var is_active := (i == _active_tab)
-		b.button_pressed = is_active
-		if is_active:
-			b.add_theme_color_override("font_color", Color(1.0, 0.90, 0.72))
-			b.add_theme_color_override("font_pressed_color", Color(1.0, 0.90, 0.72))
-		else:
-			b.add_theme_color_override("font_color", Color(0.65, 0.60, 0.52))
-			b.add_theme_color_override("font_hover_color", Color(0.85, 0.80, 0.70))
-
-
-func _populate_active_tab() -> void:
-	if _content_vbox == null:
-		return
-	for c in _content_vbox.get_children():
+func _fill() -> void:
+	for c in _content.get_children():
 		c.queue_free()
-	_control_widgets.clear()
-
-	match _active_tab:
-		TabIndex.GRAPHICS:
-			_build_graphics_tab()
-		TabIndex.AUDIO:
-			_build_audio_tab()
-		TabIndex.GAMEPLAY:
-			_build_gameplay_tab()
-		TabIndex.CONTROLS:
-			_build_controls_tab()
-		TabIndex.ACCESSIBILITY:
-			_build_accessibility_tab()
-
-
-# ---------------------------------------------------------------------------
-# TAB 0: GRAPHICS
-# ---------------------------------------------------------------------------
-func _build_graphics_tab() -> void:
-	var a11y = _get_a11y()
-	var psx_on: bool = a11y.psx_effects_enabled if a11y else false
-	var scan_val: float = a11y.scanline_intensity if a11y else 0.18
-	var vig_on: bool = a11y.vignette_enabled if a11y else true
-	var bright_val: float = a11y.brightness if a11y else 1.0
-
-	_add_toggle_row("psx_effects", "PSX Retro CRT Shader", "Pixelation, vertex wobble and vintage horror rendering", psx_on, func(v: bool):
-		var a = _get_a11y()
-		if a:
-			a.psx_effects_enabled = v
-			a.save_settings())
-
-	_add_slider_row("scanlines", "Scanline Intensity", "Authentic CRT phosphor line strength", scan_val, 0.0, 1.0, 0.05, func(v: float):
-		var a = _get_a11y()
-		if a:
-			a.scanline_intensity = v
-			a.save_settings())
-
-	_add_toggle_row("vignette", "Vignette & Lens Shadow", "Darkened screen edges for claustrophobic dread", vig_on, func(v: bool):
-		var a = _get_a11y()
-		if a:
-			a.vignette_enabled = v
-			a.save_settings())
-
-	_add_slider_row("brightness", "Screen Brightness", "Adjust ambient visibility without breaking horror shadows", bright_val, 0.5, 1.8, 0.05, func(v: float):
-		var a = _get_a11y()
-		if a:
-			a.brightness = v
-			a.save_settings())
-
-	# Window / Display mode
-	var cur_mode = DisplayServer.window_get_mode()
-	var mode_idx := 0
-	if cur_mode == DisplayServer.WINDOW_MODE_FULLSCREEN or cur_mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN:
-		mode_idx = 1
-	_add_option_row("display_mode", "Display Mode", "Toggle between Windowed and Fullscreen display", ["Windowed (1280x720)", "Fullscreen"], mode_idx, func(idx: int):
-		if idx == 1:
-			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
-		else:
-			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED))
+	for i in _tab_buttons.size():
+		var active := i == _tab
+		_tab_buttons[i].add_theme_color_override("font_color", UI.BLOOD_HI if active else UI.DIM)
+	var a := _a11y()
+	if a == null:
+		_content.add_child(UI.label("Settings service unavailable.", 16, UI.DIM))
+		return
+	match _tab:
+		0: _tab_display(a)
+		1: _tab_audio(a)
+		2: _tab_gameplay(a)
+		3: _tab_access(a)
+		4: _tab_controls(a)
+		5: _tab_language(a)
 
 
-# ---------------------------------------------------------------------------
-# TAB 1: AUDIO
-# ---------------------------------------------------------------------------
-func _build_audio_tab() -> void:
-	var a11y = _get_a11y()
-	var m_db: float = a11y.master_volume_db if a11y else 0.0
-	var s_db: float = a11y.sfx_volume_db if a11y else 0.0
-	var a_db: float = a11y.ambient_volume_db if a11y else 0.0
-	var mu_db: float = a11y.music_volume_db if a11y else 0.0
-	var h_db: float = a11y.humming_volume_db if a11y else 0.0
-
-	_add_slider_row("master_vol", "Master Volume", "Overall game loudness", _db_to_pct(m_db), 0.0, 100.0, 1.0, func(pct: float):
-		var a = _get_a11y()
-		if a:
-			a.master_volume_db = _pct_to_db(pct)
-			_apply_audio_bus("Master", a.master_volume_db)
-			a.save_settings(), "%")
-
-	_add_slider_row("sfx_vol", "Sound Effects (SFX)", "Footsteps, doors, floorboards and object interactions", _db_to_pct(s_db), 0.0, 100.0, 1.0, func(pct: float):
-		var a = _get_a11y()
-		if a:
-			a.sfx_volume_db = _pct_to_db(pct)
-			_apply_audio_bus("SFX", a.sfx_volume_db)
-			a.save_settings(), "%")
-
-	_add_slider_row("ambient_vol", "Ambient Atmosphere", "Colony wind, house settling and room tone", _db_to_pct(a_db), 0.0, 100.0, 1.0, func(pct: float):
-		var a = _get_a11y()
-		if a:
-			a.ambient_volume_db = _pct_to_db(pct)
-			_apply_audio_bus("Ambient", a.ambient_volume_db)
-			a.save_settings(), "%")
-
-	_add_slider_row("music_vol", "Music & Tension Score", "Psychological horror drone and cinematic cues", _db_to_pct(mu_db), 0.0, 100.0, 1.0, func(pct: float):
-		var a = _get_a11y()
-		if a:
-			a.music_volume_db = _pct_to_db(pct)
-			_apply_audio_bus("Music", a.music_volume_db)
-			a.save_settings(), "%")
-
-	_add_slider_row("humming_vol", "Subconscious Humming", "Uncle Nadeem's distant domestic humming", _db_to_pct(h_db), 0.0, 100.0, 1.0, func(pct: float):
-		var a = _get_a11y()
-		if a:
-			a.humming_volume_db = _pct_to_db(pct)
-			_apply_audio_bus("Humming", a.humming_volume_db)
-			a.save_settings(), "%")
+# ---- tabs -----------------------------------------------------------------------------------------------------
+func _tab_display(a: Node) -> void:
+	var G := GFX
+	var g: Dictionary = G.load_cfg()
+	_option("Window mode", G.WINDOW_MODES, int(g["window_mode"]), func(i): G.set_option("window_mode", i, get_tree()))
+	_option("Resolution", G.RESOLUTIONS.map(func(v: Vector2i) -> String: return "%dx%d" % [v.x, v.y]), int(g["resolution"]), func(i): G.set_option("resolution", i, get_tree()))
+	_toggle("VSync", "Syncs frames to the monitor (no tearing).", bool(g["vsync"]), func(v): G.set_option("vsync", v, get_tree()))
+	_option("Quality preset", G.PRESETS, int(g["preset"]), func(i):
+		G.set_option("preset", i, get_tree())
+		_fill())
+	_option("Shadow quality", G.SHADOWS, int(g["shadows"]), func(i):
+		G.set_option("shadows", i, get_tree())
+		_fill())
+	_option("Anti-aliasing", G.AA, int(g["aa"]), func(i):
+		G.set_option("aa", i, get_tree())
+		_fill())
+	_option("Texture filtering", G.TEXTURES, int(g["tex"]), func(i):
+		G.set_option("tex", i, get_tree())
+		_fill())
+	_option("Render scale", G.SCALES.map(func(v: int) -> String: return "%d%%" % v), int(g["scale"]), func(i):
+		G.set_option("scale", i, get_tree())
+		_fill())
+	_toggle("PSX look", "Low-resolution 3D, dither, grain and wobble.", a.psx_effects_enabled, func(v):
+		_put(a, "psx_effects_enabled", v)
+		GFX.apply_scale(get_tree()))
+	_slider("Scanlines", "CRT lines over the picture.", a.scanline_intensity * 100.0, 0.0, 60.0, func(v):
+		_put(a, "scanline_intensity", v / 100.0)
+		GFX.apply_display_look(get_tree()), "%")
+	_toggle("Vignette", "Darkened screen edges.", a.vignette_enabled, func(v):
+		_put(a, "vignette_enabled", v)
+		GFX.apply_display_look(get_tree()))
+	_slider("Brightness", "Raise if the night is too dark.", a.brightness * 100.0, 50.0, 150.0, func(v):
+		_put(a, "brightness", v / 100.0)
+		GFX.apply_display_look(get_tree()), "%")
 
 
-# ---------------------------------------------------------------------------
-# TAB 2: GAMEPLAY
-# ---------------------------------------------------------------------------
-func _build_gameplay_tab() -> void:
-	var a11y = _get_a11y()
-	var inv_y: bool = a11y.invert_y_axis if a11y else false
-	var spr_toggle: bool = a11y.sprint_toggle if a11y else false
-	var cr_toggle: bool = a11y.crouch_toggle if a11y else false
-	var p_size: int = int(a11y.prompt_size) if a11y else 1
-	var h_int: float = (a11y.horror_intensity * 100.0) if a11y else 50.0
-
-	_add_toggle_row("invert_y", "Invert Look Y-Axis", "Invert vertical mouse pitch camera control", inv_y, func(v: bool):
-		var a = _get_a11y()
-		if a:
-			a.invert_y_axis = v
-			a.save_settings())
-
-	_add_option_row("sprint_mode", "Sprint Behavior", "Choose between holding or toggling sprint", ["Hold to Sprint", "Toggle Sprint"], 1 if spr_toggle else 0, func(idx: int):
-		var a = _get_a11y()
-		if a:
-			a.sprint_toggle = (idx == 1)
-			a.save_settings())
-
-	_add_option_row("crouch_mode", "Crouch Behavior", "Choose between holding or toggling crouch", ["Hold to Crouch", "Toggle Crouch"], 1 if cr_toggle else 0, func(idx: int):
-		var a = _get_a11y()
-		if a:
-			a.crouch_toggle = (idx == 1)
-			a.save_settings())
-
-	_add_option_row("prompt_size", "Interaction Prompt Size", "Size of on-screen button prompts for doors and pickups", ["Small", "Medium (Default)", "Large"], p_size, func(idx: int):
-		var a = _get_a11y()
-		if a:
-			a.prompt_size = idx
-			a.save_settings())
-
-	_add_slider_row("horror_intensity", "Horror Intensity", "Frequency of atmospheric events and jump scares", h_int, 0.0, 100.0, 5.0, func(v: float):
-		var a = _get_a11y()
-		if a:
-			a.horror_intensity = v / 100.0
-			a.save_settings(), "%")
+func _tab_audio(a: Node) -> void:
+	_slider("Master", "", _db_pct(a.master_volume_db), 0.0, 100.0, func(v): _vol(a, "master_volume_db", "Master", v), "%")
+	_slider("Music", "", _db_pct(a.music_volume_db), 0.0, 100.0, func(v): _vol(a, "music_volume_db", "Music", v), "%")
+	_slider("Effects", "", _db_pct(a.sfx_volume_db), 0.0, 100.0, func(v): _vol(a, "sfx_volume_db", "SFX", v), "%")
+	_slider("Voices", "", _db_pct(a.voice_volume_db), 0.0, 100.0, func(v): _vol(a, "voice_volume_db", "Voice", v), "%")
+	_slider("Ambience", "", _db_pct(a.ambient_volume_db), 0.0, 100.0, func(v): _vol(a, "ambient_volume_db", "Ambient", v), "%")
 
 
-# ---------------------------------------------------------------------------
-# TAB 3: CONTROLS
-# ---------------------------------------------------------------------------
-func _build_controls_tab() -> void:
-	var info_lbl := Label.new()
-	info_lbl.text = "Click any binding button below to remap that action. Press Escape to cancel."
-	if _f_ui: info_lbl.add_theme_font_override("font", _f_ui)
-	info_lbl.add_theme_font_size_override("font_size", 12)
-	info_lbl.add_theme_color_override("font_color", Color(0.72, 0.65, 0.55))
-	_content_vbox.add_child(info_lbl)
-
-	for action in CORE_ACTIONS.keys():
-		_add_key_remap_row(action, CORE_ACTIONS[action])
+func _tab_gameplay(a: Node) -> void:
+	_toggle("Invert look (Y)", "", a.invert_y_axis, func(v): _put(a, "invert_y_axis", v))
+	_toggle("Toggle sprint", "Press once instead of holding.", a.sprint_toggle, func(v): _put(a, "sprint_toggle", v))
+	_toggle("Toggle crouch", "Press once instead of holding.", a.crouch_toggle, func(v): _put(a, "crouch_toggle", v))
+	_toggle("Toggle flashlight", "", a.flashlight_toggle, func(v): _put(a, "flashlight_toggle", v))
+	_slider("Scare frequency", "How often random scares fire.", a.horror_intensity * 100.0, 0.0, 100.0, func(v): _put(a, "horror_intensity", v / 100.0), "%")
 
 
-# ---------------------------------------------------------------------------
-# TAB 4: ACCESSIBILITY
-# ---------------------------------------------------------------------------
-func _build_accessibility_tab() -> void:
-	var a11y = _get_a11y()
-	var red_mot: bool = a11y.reduce_motion if a11y else false
-	var red_fl: bool = a11y.reduce_flashing if a11y else false
-	var scr_sh: bool = a11y.screen_shake_enabled if a11y else true
-	var hi_con: bool = a11y.high_contrast_prompts if a11y else false
-	var cb_mode: int = int(a11y.color_blind_mode) if a11y else 0
-	var red_sc: bool = a11y.reduce_jump_scares if a11y else false
-	var sub_sz: int = int(a11y.subtitle_size) if a11y else 1
-
-	_add_toggle_row("reduce_motion", "Reduce Camera Motion", "Minimize head bobbing and intense camera sway", red_mot, func(v: bool):
-		var a = _get_a11y()
-		if a:
-			a.reduce_motion = v
-			a.save_settings())
-
-	_add_toggle_row("reduce_flashing", "Reduce Screen Flashes", "Cap sudden light flashes for photosensitive comfort", red_fl, func(v: bool):
-		var a = _get_a11y()
-		if a:
-			a.reduce_flashing = v
-			a.save_settings())
-
-	_add_toggle_row("screen_shake", "Screen Shake Effects", "Enable camera impact vibration on dramatic events", scr_sh, func(v: bool):
-		var a = _get_a11y()
-		if a:
-			a.screen_shake_enabled = v
-			a.save_settings())
-
-	_add_toggle_row("high_contrast", "High Contrast Prompts", "Add solid background borders behind all interaction text", hi_con, func(v: bool):
-		var a = _get_a11y()
-		if a:
-			a.high_contrast_prompts = v
-			a.save_settings())
-
-	_add_option_row("colorblind", "Color Vision Filter", "Post-processing color adaptation", ["None", "Cyan", "Deuteranopia", "Protanopia", "Tritanopia"], cb_mode, func(idx: int):
-		var a = _get_a11y()
-		if a:
-			a.color_blind_mode = idx
-			a.save_settings())
-
-	_add_toggle_row("reduce_scares", "Mute Extreme Jump Scares", "Soften sudden audio peaks and extreme stinger moments", red_sc, func(v: bool):
-		var a = _get_a11y()
-		if a:
-			a.reduce_jump_scares = v
-			a.save_settings())
-
-	_add_option_row("sub_size", "Dialogue & Subtitle Size", "Display scale of spoken subtitles and inner thoughts", ["Small (14pt)", "Medium (18pt)", "Large (22pt)"], sub_sz, func(idx: int):
-		var a = _get_a11y()
-		if a:
-			a.subtitle_size = idx
-			a.save_settings())
+func _tab_access(a: Node) -> void:
+	_toggle("Reduce gore", "Turns off blood splatter, trails and gore effects.", bool(a.get("reduce_gore")), func(v): _put(a, "reduce_gore", v))
+	_toggle("Reduce motion", "", a.reduce_motion, func(v): _put(a, "reduce_motion", v))
+	_toggle("Reduce flashing", "Caps sudden screen flashes.", a.reduce_flashing, func(v): _put(a, "reduce_flashing", v))
+	_toggle("Reduce jump scares", "", a.reduce_jump_scares, func(v): _put(a, "reduce_jump_scares", v))
+	_toggle("Screen shake", "", a.screen_shake_enabled, func(v): _put(a, "screen_shake_enabled", v))
+	_toggle("High-contrast prompts", "", a.high_contrast_prompts, func(v): _put(a, "high_contrast_prompts", v))
+	_option("Subtitle size", ["Small", "Medium", "Large"], int(a.subtitle_size), func(i): _put(a, "subtitle_size", i))
+	_option("Prompt size", ["Small", "Medium", "Large"], int(a.prompt_size), func(i): _put(a, "prompt_size", i))
+	_option("Colour-blind mode", ["Off", "Cyan", "Deuteranopia", "Protanopia", "Tritanopia"], int(a.color_blind_mode), func(i): _put(a, "color_blind_mode", i))
 
 
-# ---------------------------------------------------------------------------
-# MODULAR ROW BUILDERS
-# ---------------------------------------------------------------------------
-func _add_toggle_row(id: String, label_text: String, desc_text: String, current_val: bool, on_changed: Callable) -> void:
+func _tab_controls(a: Node) -> void:
+	_content.add_child(UI.label("Click a binding, then press the new key. Esc cancels.", 14, UI.DIM))
+	var remapped: Dictionary = a.remapped_keys if a.get("remapped_keys") != null else {}
+	for action in ACTION_NAMES.keys():
+		if not remapped.has(action):
+			continue
+		var row := HBoxContainer.new()
+		_content.add_child(row)
+		var l := UI.label(ACTION_NAMES[action], 18)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(l)
+		var b := UI.button(_key_text(a, action), 16, false)
+		b.custom_minimum_size = Vector2(190, 0)
+		b.pressed.connect(_begin_wait.bind(action, b))
+		row.add_child(b)
+
+
+func _tab_language(a: Node) -> void:
+	_content.add_child(UI.label("Menus and objectives change the next time a menu or scene opens. Voices and subtitles change at once.", 14, UI.DIM))
+	var langs := ["en", "ur"]
+	_option("UI language", ["English", "Urdu"], maxi(0, langs.find(a.ui_language)), func(i): _put(a, "ui_language", langs[i]))
+	_option("Voice language", ["English", "Urdu"], maxi(0, langs.find(a.voice_language)), func(i): _put(a, "voice_language", langs[i]))
+	var subs := ["en", "ur", "off"]
+	_option("Subtitles", ["English", "Urdu", "Off"], maxi(0, subs.find(a.subtitle_language)), func(i): _put(a, "subtitle_language", subs[i]))
+
+
+# ---- row builders ---------------------------------------------------------------------------------------------
+func _row_label(title: String, desc: String) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var shown := I18N.t(title)
+	v.add_child(UI.label(shown if I18N.is_ur_ui() else shown.to_upper(), 17, UI.BONE))
+	if desc != "":
+		var description := UI.label(desc, 13, UI.DIM)
+		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		description.custom_minimum_size.x = 160
+		v.add_child(description)
+	return v
+
+
+func _toggle(title: String, desc: String, value: bool, cb: Callable) -> void:
 	var row := HBoxContainer.new()
-	row.name = "Row_" + id
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_content_vbox.add_child(row)
-
-	var text_col := VBoxContainer.new()
-	text_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text_col.add_theme_constant_override("separation", 2)
-	row.add_child(text_col)
-
-	var lbl := Label.new()
-	lbl.text = label_text
-	if _f_ui: lbl.add_theme_font_override("font", _f_ui)
-	lbl.add_theme_font_size_override("font_size", 15)
-	lbl.add_theme_color_override("font_color", Color(0.90, 0.86, 0.80))
-	text_col.add_child(lbl)
-
-	if desc_text != "":
-		var sub := Label.new()
-		sub.text = desc_text
-		if _f_ui: sub.add_theme_font_override("font", _f_ui)
-		sub.add_theme_font_size_override("font_size", 12)
-		sub.add_theme_color_override("font_color", Color(0.60, 0.55, 0.48))
-		text_col.add_child(sub)
-
-	var check := CheckBox.new()
-	check.button_pressed = current_val
-	check.custom_minimum_size = Vector2(40.0, 32.0)
-	check.toggled.connect(on_changed)
-	row.add_child(check)
-	_control_widgets[id] = check
+	_content.add_child(row)
+	row.add_child(_row_label(title, desc))
+	var b := UI.button("", 17, false)
+	b.custom_minimum_size = Vector2(110, 0)
+	b.text = I18N.t("ON") if value else I18N.t("OFF")
+	b.add_theme_color_override("font_color", UI.BLOOD_HI if value else UI.DIM)
+	b.pressed.connect(func() -> void:
+		value = not value
+		b.text = I18N.t("ON") if value else I18N.t("OFF")
+		b.add_theme_color_override("font_color", UI.BLOOD_HI if value else UI.DIM)
+		cb.call(value))
+	row.add_child(b)
 
 
-func _add_slider_row(id: String, label_text: String, desc_text: String, current_val: float, min_val: float, max_val: float, step: float, on_changed: Callable, unit: String = "") -> void:
+func _slider(title: String, desc: String, value: float, lo: float, hi: float, cb: Callable, unit: String = "") -> void:
 	var row := HBoxContainer.new()
-	row.name = "Row_" + id
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_content_vbox.add_child(row)
-
-	var text_col := VBoxContainer.new()
-	text_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text_col.add_theme_constant_override("separation", 2)
-	row.add_child(text_col)
-
-	var lbl := Label.new()
-	lbl.text = label_text
-	if _f_ui: lbl.add_theme_font_override("font", _f_ui)
-	lbl.add_theme_font_size_override("font_size", 15)
-	lbl.add_theme_color_override("font_color", Color(0.90, 0.86, 0.80))
-	text_col.add_child(lbl)
-
-	if desc_text != "":
-		var sub := Label.new()
-		sub.text = desc_text
-		if _f_ui: sub.add_theme_font_override("font", _f_ui)
-		sub.add_theme_font_size_override("font_size", 12)
-		sub.add_theme_color_override("font_color", Color(0.60, 0.55, 0.48))
-		text_col.add_child(sub)
-
-	var control_col := HBoxContainer.new()
-	control_col.add_theme_constant_override("separation", 10)
-	row.add_child(control_col)
-
-	var slider := HSlider.new()
-	slider.min_value = min_val
-	slider.max_value = max_val
-	slider.step = step
-	slider.value = current_val
-	slider.custom_minimum_size = Vector2(180.0, 24.0)
-	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	control_col.add_child(slider)
-
-	var val_lbl := Label.new()
-	val_lbl.custom_minimum_size = Vector2(46.0, 0.0)
-	val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	if _f_ui: val_lbl.add_theme_font_override("font", _f_ui)
-	val_lbl.add_theme_font_size_override("font_size", 13)
-	val_lbl.add_theme_color_override("font_color", Color(0.85, 0.78, 0.65))
-	val_lbl.text = str(int(current_val)) + unit if unit != "" else ("%.2f" % current_val)
-	control_col.add_child(val_lbl)
-
-	slider.value_changed.connect(func(v: float):
-		val_lbl.text = str(int(v)) + unit if unit != "" else ("%.2f" % v)
-		on_changed.call(v))
-
-	_control_widgets[id] = slider
+	_content.add_child(row)
+	row.add_child(_row_label(title, desc))
+	var s := HSlider.new()
+	s.custom_minimum_size = Vector2(260, 24)
+	s.min_value = lo
+	s.max_value = hi
+	s.step = 1.0
+	s.value = clampf(value, lo, hi)
+	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	s.add_theme_stylebox_override("slider", UI.flat(UI.LINE, Color(0, 0, 0, 0), 0, Vector2(0, 2)))
+	s.add_theme_stylebox_override("grabber_area", UI.flat(UI.BLOOD, Color(0, 0, 0, 0), 0, Vector2(0, 2)))
+	s.add_theme_stylebox_override("grabber_area_highlight", UI.flat(UI.BLOOD_HI, Color(0, 0, 0, 0), 0, Vector2(0, 2)))
+	row.add_child(s)
+	var val := UI.label("%d%s" % [int(s.value), unit], 16, UI.BONE)
+	val.custom_minimum_size = Vector2(70, 0)
+	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row.add_child(val)
+	s.value_changed.connect(func(v: float) -> void:
+		val.text = "%d%s" % [int(v), unit]
+		cb.call(v))
 
 
-func _add_option_row(id: String, label_text: String, desc_text: String, options: Array, current_idx: int, on_selected: Callable) -> void:
+func _option(title: String, options: Array, current: int, cb: Callable) -> void:
 	var row := HBoxContainer.new()
-	row.name = "Row_" + id
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_content_vbox.add_child(row)
-
-	var text_col := VBoxContainer.new()
-	text_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text_col.add_theme_constant_override("separation", 2)
-	row.add_child(text_col)
-
-	var lbl := Label.new()
-	lbl.text = label_text
-	if _f_ui: lbl.add_theme_font_override("font", _f_ui)
-	lbl.add_theme_font_size_override("font_size", 15)
-	lbl.add_theme_color_override("font_color", Color(0.90, 0.86, 0.80))
-	text_col.add_child(lbl)
-
-	if desc_text != "":
-		var sub := Label.new()
-		sub.text = desc_text
-		if _f_ui: sub.add_theme_font_override("font", _f_ui)
-		sub.add_theme_font_size_override("font_size", 12)
-		sub.add_theme_color_override("font_color", Color(0.60, 0.55, 0.48))
-		text_col.add_child(sub)
-
-	var opt_btn := OptionButton.new()
-	opt_btn.custom_minimum_size = Vector2(180.0, 32.0)
-	if _f_ui: opt_btn.add_theme_font_override("font", _f_ui)
-	opt_btn.add_theme_font_size_override("font_size", 13)
-	for i in range(options.size()):
-		opt_btn.add_item(options[i], i)
-	opt_btn.selected = current_idx
-	opt_btn.item_selected.connect(on_selected)
-	row.add_child(opt_btn)
-	_control_widgets[id] = opt_btn
+	_content.add_child(row)
+	row.add_child(_row_label(title, ""))
+	var idx := current
+	var b := UI.button("", 17, false)
+	b.custom_minimum_size = Vector2(190, 0)
+	b.text = "< %s >" % I18N.t(String(options[clampi(idx, 0, options.size() - 1)])).to_upper()
+	b.pressed.connect(func() -> void:
+		idx = (idx + 1) % options.size()
+		b.text = "< %s >" % I18N.t(String(options[idx])).to_upper()
+		cb.call(idx))
+	row.add_child(b)
 
 
-func _add_key_remap_row(action: String, display_name: String) -> void:
-	var row := HBoxContainer.new()
-	row.name = "Row_Key_" + action
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_content_vbox.add_child(row)
-
-	var lbl := Label.new()
-	lbl.text = display_name
-	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if _f_ui: lbl.add_theme_font_override("font", _f_ui)
-	lbl.add_theme_font_size_override("font_size", 14)
-	lbl.add_theme_color_override("font_color", Color(0.88, 0.84, 0.76))
-	row.add_child(lbl)
-
-	var btn := Button.new()
-	btn.custom_minimum_size = Vector2(160.0, 32.0)
-	var a11y = _get_a11y()
-	var cur_key: int = int(a11y.remapped_keys.get(action, 0)) if (a11y and a11y.get("remapped_keys")) else 0
-	btn.text = a11y.keycode_name(cur_key) if (a11y and cur_key != 0) else _get_action_default_key_name(action)
-	if _f_ui: btn.add_theme_font_override("font", _f_ui)
-	btn.add_theme_font_size_override("font_size", 13)
-	btn.add_theme_color_override("font_color", Color(0.95, 0.88, 0.70))
-	btn.pressed.connect(_begin_remap.bind(action, btn))
-	row.add_child(btn)
-	_control_widgets["key_" + action] = btn
+# ---- state helpers --------------------------------------------------------------------------------------------
+func _put(a: Node, prop: String, value: Variant) -> void:
+	a.set(prop, value)
+	a.mark_dirty()
+	if prop == "ui_language":
+		call_deferred("_rebuild_localized")
 
 
-func _get_action_default_key_name(action: String) -> String:
-	var events = InputMap.action_get_events(action)
-	for ev in events:
+func _vol(a: Node, prop: String, _bus: String, pct: float) -> void:
+	var db := -80.0 if pct <= 0.5 else linear_to_db(pct / 100.0)
+	a.set(prop, db)
+	a.apply_audio()
+	a.mark_dirty()
+
+
+func _db_pct(db: float) -> float:
+	return clampf(db_to_linear(db) * 100.0, 0.0, 100.0)
+
+
+func _key_text(a: Node, action: String) -> String:
+	var code := int(a.remapped_keys.get(action, 0))
+	if code > 0:
+		return a.keycode_name(code)
+	for ev in InputMap.action_get_events(action):
 		if ev is InputEventKey:
 			return OS.get_keycode_string(ev.physical_keycode if ev.physical_keycode != 0 else ev.keycode)
 	return "Unassigned"
 
 
-# ---------------------------------------------------------------------------
-# KEY REMAPPING LOGIC
-# ---------------------------------------------------------------------------
-func _begin_remap(action: String, b: Button) -> void:
-	_waiting_for_action = action
-	_waiting_button = b
-	b.text = "[ Press Any Key... ]"
-	b.add_theme_color_override("font_color", Color(1.0, 0.40, 0.25))
+func _begin_wait(action: String, b: Button) -> void:
+	_cancel_wait()
+	_wait_action = action
+	_wait_button = b
+	b.text = I18N.t("PRESS A KEY...")
 
 
-func _cancel_remap() -> void:
-	if _waiting_button and _waiting_for_action != "":
-		var a11y = _get_a11y()
-		var cur_key: int = int(a11y.remapped_keys.get(_waiting_for_action, 0)) if (a11y and a11y.get("remapped_keys")) else 0
-		_waiting_button.text = a11y.keycode_name(cur_key) if (a11y and cur_key != 0) else _get_action_default_key_name(_waiting_for_action)
-		_waiting_button.add_theme_color_override("font_color", Color(0.95, 0.88, 0.70))
-	_waiting_for_action = ""
-	_waiting_button = null
+func _cancel_wait() -> void:
+	if _wait_button != null and is_instance_valid(_wait_button) and _wait_action != "":
+		var a := _a11y()
+		if a != null:
+			_wait_button.text = _key_text(a, _wait_action)
+	_wait_action = ""
+	_wait_button = null
 
 
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
-
-	if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.physical_keycode == KEY_ESCAPE and event.pressed):
-		if _waiting_for_action != "":
-			_cancel_remap()
-		else:
-			close_menu()
-		get_viewport().set_input_as_handled()
-		return
-
-	if _waiting_for_action == "":
-		return
-
-	if event is InputEventKey and event.pressed:
-		var code: int = event.physical_keycode if event.physical_keycode != 0 else event.keycode
-		var a11y = _get_a11y()
-		if a11y != null:
-			a11y.remap_action(_waiting_for_action, code)
-			a11y.save_settings()
-			if _waiting_button:
-				_waiting_button.text = a11y.keycode_name(code)
-				_waiting_button.add_theme_color_override("font_color", Color(0.95, 0.88, 0.70))
-		_waiting_for_action = ""
-		_waiting_button = null
-		get_viewport().set_input_as_handled()
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.physical_keycode == KEY_ESCAPE:
+			if _wait_action != "":
+				_cancel_wait()
+			else:
+				close_menu()
+			get_viewport().set_input_as_handled()
+			return
+		if _wait_action != "":
+			var code: int = event.physical_keycode if event.physical_keycode != 0 else event.keycode
+			var a := _a11y()
+			if a != null:
+				a.remap_action(_wait_action, code)
+				a.mark_dirty()
+				if _wait_button != null:
+					_wait_button.text = a.keycode_name(code)
+			_wait_action = ""
+			_wait_button = null
+			get_viewport().set_input_as_handled()
 
 
-# ---------------------------------------------------------------------------
-# HELPERS & RESET
-# ---------------------------------------------------------------------------
-func _db_to_pct(db: float) -> float:
-	return clamp(db_to_linear(db) * 100.0, 0.0, 100.0)
+func _on_reset() -> void:
+	_cancel_wait()
+	var a := _a11y()
+	if a != null:
+		a.reset_to_defaults()
+		a.reset_remappings()
+		a.save_settings()
+	GFX.reset_to_defaults(get_tree())
+	_rebuild_localized()
 
 
-func _pct_to_db(pct: float) -> float:
-	if pct <= 0.001:
-		return -80.0
-	return linear_to_db(pct / 100.0)
-
-
-func _apply_audio_bus(bus_name: String, db: float) -> void:
-	var idx := AudioServer.get_bus_index(bus_name)
-	if idx != -1:
-		AudioServer.set_bus_volume_db(idx, db)
-
-
-func _on_reset_pressed() -> void:
-	if _waiting_for_action != "":
-		_cancel_remap()
-	var a11y = _get_a11y()
-	if a11y != null:
-		a11y.reset_to_defaults()
-		a11y.reset_remappings()
-		a11y.save_settings()
-	_populate_active_tab()
-
-
-func _on_a11y_settings_changed() -> void:
-	if visible:
-		_populate_active_tab()
-
-
-# ---------------------------------------------------------------------------
-# PUBLIC API
-# ---------------------------------------------------------------------------
 func show_menu() -> void:
+	if visible:
+		return
+	_return_focus = get_viewport().gui_get_focus_owner()
+	_outside_focus.clear()
+	for node in get_tree().root.find_children("*", "Control", true, false):
+		var control := node as Control
+		if not is_ancestor_of(control) and control != self and control.focus_mode != Control.FOCUS_NONE:
+			_outside_focus[control] = control.focus_mode
+			control.focus_mode = Control.FOCUS_NONE
 	visible = true
-	_active_tab = TabIndex.GRAPHICS
-	_update_tab_button_styles()
-	_populate_active_tab()
+	layout_direction = Control.LAYOUT_DIRECTION_RTL if I18N.is_ur_ui() else Control.LAYOUT_DIRECTION_LTR
+	_fit_panel()
+	_tab = 0
+	_fill()
+	for b in _tab_buttons:
+		b.grab_focus()
+		break
 
 
 func close_menu() -> void:
-	if _waiting_for_action != "":
-		_cancel_remap()
+	_cancel_wait()
 	visible = false
-	var a11y = _get_a11y()
-	if a11y != null:
-		a11y.save_settings()
+	for control: Control in _outside_focus:
+		if is_instance_valid(control):
+			control.focus_mode = _outside_focus[control]
+	_outside_focus.clear()
+	if is_instance_valid(_return_focus) and _return_focus.is_visible_in_tree():
+		_return_focus.grab_focus()
+	var a := _a11y()
+	if a != null:
+		a.flush()
+	closed.emit()
+
+func _fit_panel() -> void:
+	if _panel == null or not is_inside_tree():
+		return
+	var available := get_viewport_rect().size - Vector2(32, 32)
+	_panel.custom_minimum_size = Vector2(minf(880, available.x), minf(560, available.y))
+
+func _rebuild_localized() -> void:
+	for child in get_children():
+		remove_child(child)
+		child.queue_free()
+	_tab_buttons.clear()
+	layout_direction = Control.LAYOUT_DIRECTION_RTL if I18N.is_ur_ui() else Control.LAYOUT_DIRECTION_LTR
+	_build()
+	_fill()
+	if not _tab_buttons.is_empty():
+		_tab_buttons[_tab].grab_focus()

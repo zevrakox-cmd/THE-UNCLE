@@ -11,9 +11,8 @@ const INTERACTABLE_LAYER := 3  # 1 << 3 = 8
 ## physically block the PLAYER (closed doors, big furniture). Deliberately NOT
 ## layer 1 or 8: layer 1 is world geometry (the guest's nav-mesh bake, ray
 ## occlusion and tool checks all read it) and layer 8 is the interact layer.
-## Only the player body opts into this bit, so the AI, every raycast and
-## prompt behave exactly as before — closed doors just stop the player from
-## walking through them. Bit is free repo-wide (grepped scripts + scenes; the
+## Player and hunter bodies, sight, interaction occlusion and weapon rays
+## opt into this bit. Opening a door releases it. Bit is free repo-wide (the
 ## only other `1 << 4` is guest_ai's EncounterType flags, an unrelated space).
 const SOLID_BLOCK_LAYER := 1 << 4  # 16
 
@@ -34,8 +33,7 @@ func _ready() -> void:
 
 ## Subclasses toggle this as their physical state changes (door.gd on
 ## open/close swings). Raising/lowering SOLID_BLOCK_LAYER only affects bodies
-## whose mask includes it — the player — so an opening door can never shove
-## AI, and the interact ray/rules are untouched.
+## whose mask includes it; layer 8 keeps the door itself interactable.
 func set_block_solid(active: bool) -> void:
 	if active:
 		collision_layer |= SOLID_BLOCK_LAYER

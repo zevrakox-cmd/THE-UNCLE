@@ -52,6 +52,10 @@ func _ready() -> void:
 	add_to_group("landline")
 	prompt = "Answer Phone"
 	enabled = false  # only interactable while ringing
+	# The domestic/captive narrative replaced this unrelated tape-era phone
+	# ending. Keep the prop without scheduling its old red-border/call events.
+	if get_parent().has_node("StoryQuestDirector"):
+		return
 	_schedule_ring()
 
 func _schedule_ring() -> void:

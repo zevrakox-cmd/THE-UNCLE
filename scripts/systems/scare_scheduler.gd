@@ -184,6 +184,8 @@ func _ready() -> void:
 	add_child(_random_events)
 
 func _process(delta: float) -> void:
+	if get_tree().get_first_node_in_group("story_director") != null:
+		return # story encounters own timing; legacy survival scares must not overlap dialogue
 	if Game == null or Game.is_ui_open():
 		return
 	_pacing_tick(delta)   # Tweak 1: early welcome scare + Tweak 2 plateau gate

@@ -40,15 +40,22 @@ enum StoryStage {
 	BOLT_CUTTERS_FOUND = 23,
 	ESCAPE_GATE_UNLOCKED = 24,
 	GAME_COMPLETED = 25,
+	CAPTIVE_ESCAPE = 26,
 	BLACKOUT_ACTIVE = 15
 }
 
 var current_stage: StoryStage = StoryStage.PORCH_APPROACH
+var _checkpoint_stage := -1
+var _checkpoint_saved_stage := -1
+var _checkpoint_stable_seconds := 0.0
+var _objective_source := ""
 
 # Character references
 var player: CharacterBody3D = null
 var uncle_actor: Node3D = null
 var officer_actor: Node3D = null
+var _uncle_acting: Node = null
+var _uncle_face: Node = null
 var front_door: Node = null
 
 # Physical Interactables
@@ -68,19 +75,27 @@ var window_look_interactable: StaticBody3D = null
 var uncle_room_interactable: StaticBody3D = null
 var chained_door_interactable: StaticBody3D = null
 var kitchen_window_interactable: StaticBody3D = null
-var tape1_interactable: StaticBody3D = null
-var tape2_interactable: StaticBody3D = null
 var cellar_key_interactable: StaticBody3D = null
 var cellar_door_interactable: StaticBody3D = null
 var bolt_cutters_interactable: StaticBody3D = null
 var gate_escape_interactable: StaticBody3D = null
 var wardrobe_interactable: StaticBody3D = null
+var closet_hide_spot: Node3D = null
+var captive: Node = null
+const GoreFX := preload("res://scripts/fx/gore_fx.gd")
+const I18N := preload("res://scripts/systems/i18n.gd")
+const JumpScareFX := preload("res://scripts/fx/jumpscare_fx.gd")
+var shotgun_interactable: StaticBody3D = null
+var shotgun_world_mesh: Node3D = null
+var has_shotgun: bool = false
+var gun_system: Node = null
+var _gore_placed: bool = false
+var _hide_toggle_ms: int = -1000
 
 # Story State & Inventory (Milestones 2 to 5)
 var has_flashlight: bool = false
 var has_cellar_key: bool = false
 var has_bolt_cutters: bool = false
-var tapes_collected: int = 0
 var times_spotted: int = 0
 var is_hiding: bool = false
 var window_looked: bool = false
@@ -90,8 +105,6 @@ var guest_stalker: Node3D = null
 
 # Visual & Narrative props (Milestones 2 to 5)
 var flashlight_world_mesh: Node3D = null
-var tape1_world_mesh: Node3D = null
-var tape2_world_mesh: Node3D = null
 var cellar_key_world_mesh: Node3D = null
 var bolt_cutters_world_mesh: Node3D = null
 var window_silhouette_mesh: Node3D = null
@@ -101,6 +114,8 @@ var _end_screen: Control = null
 # Visual & Narrative props
 var table_dressing: Node3D = null
 var food_container_mesh: MeshInstance3D = null
+var cellar_hatch_mesh: Node3D = null
+var gate_chain_mesh: Node3D = null
 
 # Uncle & Actor Animation State
 var _uncle_anim: AnimationPlayer = null
@@ -160,7 +175,6 @@ var _subtitle_timer: float = 0.0
 var _obj_timer: float = 0.0
 var _game_time: float = 0.0
 var _objective_history: Array[String] = []
-var _objective_visible_manually: bool = false
 
 # Lights
 var _foyer_light: OmniLight3D = null
@@ -170,6 +184,9 @@ var _dining_key_light: OmniLight3D = null
 
 
 func _ready() -> void:
+	# graphics options (shadow quality, AA, render scale, brightness...) apply to the freshly loaded level too
+	get_tree().create_timer(0.5).timeout.connect(func() -> void:
+		(load("res://scripts/systems/graphics_settings.gd") as GDScript).call("apply_all", get_tree()))
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("story_director")
 
@@ -184,7 +201,58 @@ func _ready() -> void:
 	_setup_milestones_2_to_4_props()
 
 	# Start Scene 2: Porch Approach
-	call_deferred("_start_scene2_porch_approach")
+	call_deferred("_restore_or_start")
+
+func _restore_or_start() -> void:
+	var saves := preload("res://scripts/systems/save_manager.gd")
+	var snapshot: Dictionary = saves.pending_story_restore
+	saves.pending_story_restore = {}
+	if Game.pending_load_slot >= 0:
+		var slot: int = Game.consume_pending_load()
+		var loaded: Variant = saves.read_slot(slot)
+		if typeof(loaded) == TYPE_DICTIONARY:
+			snapshot = loaded
+	player = get_parent().get_node_or_null("Player") as CharacterBody3D
+	_start_scene2_porch_approach()
+	if snapshot.is_empty():
+		return
+	saves.restore_difficulty(snapshot)
+	if snapshot.has("story"):
+		if _fade_rect != null:
+			_fade_rect.color.a = 1.0
+		var restored: bool = await preload("res://scripts/systems/story_checkpoint.gd").restore(self, snapshot.story)
+		if restored:
+			saves.apply_save(snapshot)
+			print("[STORY-SAVE] restored stage=", current_stage)
+			set_meta("restore_finished", true)
+		else:
+			Game.show_message("This save could not be restored.", 4.0)
+		if _fade_rect != null:
+			create_tween().tween_property(_fade_rect, "color:a", 0.0, 0.5)
+		var global_fade := Game.get("_flash") as ColorRect
+		if global_fade != null:
+			global_fade.color.a = 0.0
+	else:
+		Game.show_message("Older save: starting at arrival. Previous save retained.", 5.0)
+
+func _tick_story_checkpoint(delta: float) -> void:
+	if "qa-no-autosave" in OS.get_cmdline_user_args() or get_tree().paused:
+		return
+	if int(current_stage) != _checkpoint_stage:
+		_checkpoint_stage = int(current_stage)
+		_checkpoint_stable_seconds = 0.0
+		return
+	if _checkpoint_saved_stage == _checkpoint_stage:
+		return
+	var checkpoint := preload("res://scripts/systems/story_checkpoint.gd")
+	if not checkpoint.can_save(self):
+		_checkpoint_stable_seconds = 0.0
+		return
+	_checkpoint_stable_seconds += delta
+	if _checkpoint_stable_seconds >= 3.0:
+		if preload("res://scripts/systems/save_manager.gd").auto_save():
+			_checkpoint_saved_stage = _checkpoint_stage
+			Game.flash_save_indicator(-1)
 
 
 func _reposition_dining_vase() -> void:
@@ -218,6 +286,38 @@ func _setup_scene_lighting() -> void:
 		_foyer_light.shadow_enabled = true
 		add_child(_foyer_light)
 
+	# C.1: the front door/porch was pitch black (door leaf rendered as a black silhouette), so the
+	# opening read as an empty void. A warm, low-energy porch lamp lights the door and the steps
+	# while the surrounding street stays dark.
+	if get_parent() and get_parent().get_node_or_null("PorchLampLight") == null:
+		var porch := OmniLight3D.new()
+		porch.name = "PorchLampLight"
+		porch.position = Vector3(2.04, 2.45, 0.9)
+		porch.light_color = Color(1.0, 0.80, 0.58)
+		porch.light_energy = 0.6
+		porch.omni_range = 4.6
+		porch.shadow_enabled = false
+		get_parent().add_child.call_deferred(porch)
+
+	# C.3: the upstairs hall/landing/front bedroom had almost no light after the earlier energy cuts (the
+	# original room lamps sit at old coordinates). Three dim warm lamps; the blackout switches them off.
+	if get_parent():
+		var up_lamps := {
+			"UpstairsLandingLamp": Vector3(4.2, 5.6, -5.2),
+			"UpstairsHallLamp": Vector3(5.2, 5.6, -9.6),
+			"FrontBedroomLamp": Vector3(5.2, 5.6, -1.8),
+		}
+		for ln in up_lamps:
+			if get_parent().get_node_or_null(ln) == null:
+				var lamp := OmniLight3D.new()
+				lamp.name = ln
+				lamp.position = up_lamps[ln]
+				lamp.light_color = Color(1.0, 0.82, 0.6)
+				lamp.light_energy = 0.55
+				lamp.omni_range = 5.0
+				lamp.shadow_enabled = false
+				get_parent().add_child.call_deferred(lamp)
+
 	if _dining_light == null:
 		_dining_light = OmniLight3D.new()
 		_dining_light.name = "DiningChandelierLight"
@@ -227,28 +327,194 @@ func _setup_scene_lighting() -> void:
 		_dining_light.omni_range = 6.5
 		_dining_light.shadow_enabled = true
 		add_child(_dining_light)
+	_set_ambient(true)
+	_add_room_fill_lights()
+	get_tree().create_timer(1.2).timeout.connect(_setup_bedroom_tube)
+	# Compatibility has no dynamic indirect light. A low table bounce keeps
+	# the existing chin readable under the ceiling lamp without glowing skin.
+	if get_node_or_null("DiningTableBounce") == null:
+		var bounce := OmniLight3D.new()
+		bounce.name = "DiningTableBounce"
+		bounce.position = Vector3(7.0,1.45,-6.81)
+		bounce.light_color = Color(1.0,.78,.56)
+		bounce.light_energy = .3
+		bounce.omni_range = 3.2
+		bounce.omni_attenuation = 1.5
+		bounce.shadow_enabled = false
+		add_child(bounce)
+
+
+## Readable interiors in Compatibility (no GI): a brighter neutral ambient before the blackout, practical warm fill lights in rooms that had
+## none (kitchen, living room, ground-floor hall). The blackout hides every Light3D and drops the ambient back to dark moonlit blue.
+const AMBIENT_LIT := Color(0.24, 0.23, 0.26)
+const AMBIENT_LIT_ENERGY := 0.26
+const AMBIENT_DARK := Color(0.06, 0.07, 0.13)
+const AMBIENT_DARK_ENERGY := 0.4
+
+func _house_environment() -> Environment:
+	var we := get_parent().get_node_or_null("Environment") as WorldEnvironment if get_parent() else null
+	return we.environment if we != null else null
+
+
+func _set_ambient(lit: bool, seconds: float = 0.0) -> void:
+	var env := _house_environment()
+	if env == null:
+		return
+	var col := AMBIENT_LIT if lit else AMBIENT_DARK
+	var en := AMBIENT_LIT_ENERGY if lit else AMBIENT_DARK_ENERGY
+	if seconds <= 0.0:
+		env.ambient_light_color = col
+		env.ambient_light_energy = en
+		return
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(env, "ambient_light_color", col, seconds)
+	tw.tween_property(env, "ambient_light_energy", en, seconds)
+
+
+func _add_room_fill_lights() -> void:
+	var root := get_parent()
+	if root == null:
+		return
+	var fills := {
+		"KitchenFillLight": [Vector3(6.9, 2.5, -11.0), 0.42, 6.0],
+		"LivingFillLight": [Vector3(7.6, 2.5, -3.3), 0.42, 6.5],
+		"GroundHallFillLight": [Vector3(3.2, 2.5, -5.4), 0.34, 5.5],
+	}
+	for fname in fills:
+		if root.get_node_or_null(fname) != null:
+			continue
+		var l := OmniLight3D.new()
+		l.name = fname
+		l.position = fills[fname][0]
+		l.light_color = Color(1.0, 0.84, 0.64)
+		l.light_energy = fills[fname][1]
+		l.omni_range = fills[fname][2]
+		l.omni_attenuation = 1.3
+		l.shadow_enabled = false
+		root.add_child.call_deferred(l)
 
 
 func is_blackout_active() -> bool:
 	return current_stage == StoryStage.BLACKOUT_ACTIVE
 
 
-func _play_voice_line(file_path: String, speaker: String, text: String, duration: float) -> void:
+## Voice lines never interrupt each other: if a line is still playing, the next one is queued and
+## starts when it ends. Subtitle length follows the REAL stream length (the scripted durations were
+## 40-60% shorter than the audio, which cut voices off and dropped subtitles early).
+var _voice_queue: Array = []
+var _speech_serial := 0
+
+func _play_voice_line(file_path: String, speaker: String, text: String, duration: float) -> float:
+	if _audio_dialogue != null and _audio_dialogue.playing:
+		_voice_queue.append([file_path, speaker, text, duration])
+		return duration
+	return _start_voice_line(file_path, speaker, text, duration)
+
+
+func _start_voice_line(file_path: String, speaker: String, text: String, duration: float) -> float:
 	var stream: AudioStream = null
+	var line_stem := I18N.stem_of(file_path)
+	# Voice language: the Urdu take when chosen; otherwise a generated English take from voice_or/ (Piper) when it exists
+	var voiced_path := I18N.voice_path(file_path)
+	if voiced_path != file_path:
+		file_path = voiced_path
+	else:
+		var or_path := file_path.replace("/audio/voice/", "/audio/voice_or/")
+		if or_path != file_path and ResourceLoader.exists(or_path):
+			file_path = or_path
 	var mp3_path := file_path.get_basename() + ".mp3"
 	if ResourceLoader.exists(mp3_path):
 		stream = load(mp3_path) as AudioStream
+		file_path = mp3_path
 	elif ResourceLoader.exists(file_path):
 		stream = load(file_path) as AudioStream
+	var real_len := duration
 	if stream:
+		real_len = maxf(duration, stream.get_length())
 		_audio_dialogue.stream = stream
-		_audio_dialogue.volume_db = 4.0
+		_audio_dialogue.volume_db = 0.0   # Voice bus is -1 dB; master compressor/limiter handle peaks
 		_audio_dialogue.play()
 		var audio_mgr := get_node_or_null("/root/Audio")
 		if audio_mgr != null and audio_mgr.has_method("_begin_voice_duck"):
-			audio_mgr._begin_voice_duck(duration)
-	show_subtitle(speaker, text, duration)
-	print("[STORY] %s: '%s' (VOICE: %s)" % [speaker, text, file_path.get_file()])
+			audio_mgr._begin_voice_duck(real_len)
+		_duck_story_ambience(real_len)
+	_act_speaking(speaker, real_len, line_stem, file_path)
+	var sub_arr := I18N.sub(speaker, text, line_stem)
+	_show_subtitle_raw(sub_arr[0], sub_arr[1], real_len + 0.3)
+	print("[STORY] t=%.1f %s: '%s' (VOICE: %s, %.1fs)" % [Time.get_ticks_msec() / 1000.0, speaker, text.left(40), file_path.get_file(), real_len])
+	return real_len
+
+
+## Drives the speaking acting layer (head nods, hand beats) of whoever is talking for the length of the line.
+const FACE_SOFT := ["uncle_knock_response", "uncle_door_greeting", "uncle_dinner_ready", "uncle_dinner_line1", "uncle_dinner_line2"]
+const FACE_STERN := ["uncle_dinner_line3", "uncle_dinner_finish", "uncle_tv_react", "uncle_bedtime", "uncle_hallway_reply", "uncle_catch_whisper", "police_farhan_warn", "police_farhan_farewell"]
+
+func _act_speaking(speaker: String, seconds: float, stem: String = "", voice_path: String = "") -> void:
+	_speech_serial += 1
+	var serial := _speech_serial
+	var transformed_face: Node = guest_stalker.get("face") if is_instance_valid(guest_stalker) else null
+	# Facial playback is independent of the seated body's authored pose.
+	for face in [_uncle_face, transformed_face, officer_actor.get("face") if is_instance_valid(officer_actor) else null]:
+		if is_instance_valid(face):
+			face.set("speaking", false)
+	var active_face: Node = null
+	# facial expression follows the scene: warm at the door and the first dinner lines, stern when he turns cold
+	var expr := "soft" if stem in FACE_SOFT else ("stern" if stem in FACE_STERN else "neutral")
+	if speaker.begins_with("Sub-Inspector") and officer_actor != null:
+		officer_actor.call("set_expression", expr)
+		active_face = officer_actor.get("face")
+	elif speaker.begins_with("Uncle") and is_instance_valid(transformed_face) and current_stage >= StoryStage.STEALTH_SURVIVAL:
+		active_face = transformed_face
+		active_face.set("expression", "stern")
+	elif speaker.begins_with("Uncle") and _uncle_face != null:
+		_uncle_face.set("expression", expr)
+		active_face = _uncle_face
+	if is_instance_valid(active_face):
+		active_face.call("begin_speech", _audio_dialogue, voice_path)
+	var who: Node = null
+	if speaker.begins_with("Sub-Inspector") and officer_actor != null:
+		who = officer_actor
+	elif speaker.begins_with("Uncle") and _uncle_acting != null:
+		who = _uncle_acting
+	if who == null:
+		return
+	var setter := "set_speaking" if who == officer_actor else ""
+	if setter != "":
+		who.call("set_speaking", true)
+	else:
+		who.set("speaking", true)
+	get_tree().create_timer(seconds).timeout.connect(func() -> void:
+		if serial != _speech_serial:
+			return
+		if is_instance_valid(active_face):
+			active_face.set("speaking", false)
+		if is_instance_valid(who):
+			if who == officer_actor:
+				who.call("set_speaking", false)
+			else:
+				who.set("speaking", false))
+
+
+## Play a line and wait for it to finish (plus a short breath) before the caller continues.
+func _say(file_path: String, speaker: String, text: String, fallback_dur: float = 3.0, gap: float = 0.35) -> void:
+	# Wait for any earlier line (and queued lines) to finish so this one starts clean and its real
+	# length can be awaited.
+	while _audio_dialogue != null and (_audio_dialogue.playing or not _voice_queue.is_empty()):
+		await get_tree().process_frame
+	var length := _start_voice_line(file_path, speaker, text, fallback_dur)
+	await get_tree().create_timer(length + gap).timeout
+
+
+var _amb_tween: Tween = null
+func _duck_story_ambience(seconds: float) -> void:
+	if _audio_ambience == null or not _audio_ambience.playing:
+		return
+	if _amb_tween and _amb_tween.is_valid():
+		_amb_tween.kill()
+	_amb_tween = create_tween()
+	_amb_tween.tween_property(_audio_ambience, "volume_db", -14.0, 0.3)
+	_amb_tween.tween_interval(maxf(0.0, seconds - 0.3))
+	_amb_tween.tween_property(_audio_ambience, "volume_db", -8.0, 0.8)
 
 
 # =============================================================================
@@ -268,13 +534,16 @@ func _start_scene2_porch_approach() -> void:
 				front_door = dm.get_node_or_null("HouseDoor")
 
 	if front_door != null:
-		front_door.set("enabled", true)
+		# C.1: leave the door itself non-interactive until the greeting is done; otherwise "Open Front
+		# Door" competes with "Knock" and lets the player skip the Uncle's welcome (sequence break).
+		front_door.set("enabled", false)
 
 	set_objective("Walk up to the front porch and knock on Uncle Nadeem's door.")
 
 	if uncle_actor:
 		_reset_uncle_skeletal_pose()
-		uncle_actor.global_position = Vector3(2.04, 0.678, -2.4)
+		uncle_actor.global_position = Vector3(2.04, 0.704, -2.20)
+		# Face the front door / porch (+Z): rig faces +X at yaw 0, so yaw = atan2(-1, 0) = -90.
 		uncle_actor.rotation_degrees = Vector3(0, -90.0, 0)
 		uncle_actor.visible = true
 		_play_uncle_anim("guest_idle", 0.1)
@@ -294,46 +563,69 @@ func interact_front_door_knock() -> void:
 	_play_firm_knock_sfx()
 	show_subtitle("Aarav", "Uncle? It's Aarav.", 2.2)
 
-	get_tree().create_timer(1.4).timeout.connect(func() -> void:
-		_play_foyer_footsteps()
-		_play_voice_line("res://assets/audio/voice/uncle_knock_response.wav", "Uncle Nadeem", "Aray, Aarav? Just a moment, beta... Coming!", 3.2)
+	_porch_greeting_sequence()
 
-		get_tree().create_timer(3.2).timeout.connect(func() -> void:
-			_play_latch_click_sfx()
-			_door_is_open = true
-			if front_door and front_door.has_method("open"):
-				front_door.call("open")
 
-			get_tree().create_timer(0.6).timeout.connect(func() -> void:
-				_play_voice_line("res://assets/audio/voice/uncle_door_greeting.wav", "Uncle Nadeem", "Aray, Aarav! You made it. Look at you... Come in, beta. Leave your bag in the foyer.", 5.5)
-				_uncle_act_gesture("nod")
+## World position of the Uncle's face (Head bone when the rig is ready), used by the conversation camera.
+func _uncle_head_pos() -> Vector3:
+	if uncle_actor == null:
+		return Vector3.ZERO
+	if _uncle_skeleton != null:
+		var b := _sk_bone("Head")
+		if b >= 0:
+			return _bone_world_pos(b) + Vector3(0.0, 0.06, 0.0)
+	return uncle_actor.global_position + Vector3(0.0, 1.62, 0.0)
 
-				get_tree().create_timer(5.6).timeout.connect(func() -> void:
-					_play_voice_line("res://assets/audio/voice/aarav_door_reply.wav", "Aarav", "Finally. I almost missed the turn onto Briar Lane. These streets all look the same at night.", 4.5)
 
-					get_tree().create_timer(4.6).timeout.connect(func() -> void:
-						_play_voice_line("res://assets/audio/voice/uncle_dinner_ready.wav", "Uncle Nadeem", "Come inside, dinner is ready. Leave your shoes by the mat. I just put the plates on the table.", 5.0)
-						_uncle_step_aside()
-						set_objective("Enter the house and follow Uncle Nadeem to the dining room.")
-						current_stage = StoryStage.ENTER_HOUSE
-					)
-				)
-			)
-		)
-	)
+## Conversation camera: the view settles on the speaker's face with a gentle zoom; control returns with _talk_cam_off().
+func _talk_cam_on(fn: Callable, fov: float = 54.0) -> void:
+	if player != null and player.has_method("cine_follow"):
+		player.call("cine_follow", fn, fov)
+
+
+func _officer_head_pos() -> Vector3:
+	if officer_actor == null:
+		return Vector3.ZERO
+	var sk: Skeleton3D = officer_actor.get("skeleton") as Skeleton3D
+	if sk != null:
+		var b := sk.find_bone("mixamorig_Head")
+		if b >= 0:
+			return sk.global_transform * sk.get_bone_global_pose(b).origin + Vector3(0, 0.05, 0)
+	return officer_actor.global_position + Vector3(0, 1.62, 0)
+
+
+func _talk_cam_off() -> void:
+	if player != null and player.has_method("cine_release"):
+		player.call("cine_release")
+
+
+func _porch_greeting_sequence() -> void:
+	await get_tree().create_timer(1.4).timeout
+	_play_foyer_footsteps()
+	await _say("res://assets/audio/voice/uncle_knock_response.wav", "Uncle Nadeem", "Coming... one moment, beta. Don't go away.", 3.2, 0.2)
+	_play_latch_click_sfx()
+	_door_is_open = true
+	if front_door and front_door.has_method("open"):
+		front_door.call("open")
+	await get_tree().create_timer(0.6).timeout
+	_talk_cam_on(_uncle_head_pos)
+	_uncle_act_gesture("nod")
+	await _say("res://assets/audio/voice/uncle_door_greeting.wav", "Uncle Nadeem", "Aarav. You came. You look so much like your father. Come in, come in. Leave the bag by the door.", 5.5)
+	await _say("res://assets/audio/voice/aarav_door_reply.wav", "Aarav", "Sorry I'm late, Chacha. Every street here looks the same in the dark. Even your house was hard to find.", 4.5)
+	_talk_cam_off()
+	# If the player already walked in (foyer trigger advanced the stage) the Uncle is already leading
+	# them to dinner; do not rewind the stage or start a second walk.
+	if current_stage == StoryStage.PORCH_KNOCK:
+		_uncle_step_aside()
+		set_objective("Enter the house and follow Uncle Nadeem to the dining room.")
+		current_stage = StoryStage.ENTER_HOUSE
+	_play_voice_line("res://assets/audio/voice/uncle_dinner_ready.wav", "Uncle Nadeem", "Shoes by the mat. The table is set. I cooked for two... I always cook for two.", 5.0)
 
 
 func _uncle_step_aside() -> void:
 	if uncle_actor:
-		_reset_uncle_skeletal_pose()
-		_play_uncle_anim("walk", 0.2)
-		var tw := create_tween()
-		tw.set_parallel(true)
-		tw.tween_property(uncle_actor, "position", Vector3(3.2, 0.666, -3.2), 1.6)\
-			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		tw.tween_property(uncle_actor, "rotation_degrees:y", -145.0, 1.4)\
-			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		tw.chain().tween_callback(func() -> void:
+		# Step out of the doorway to the east, then turn back toward the door to welcome Aarav.
+		_uncle_walk_path([Vector3(3.1, 0.0, -2.9)], _yaw_for_dir(Vector3(-1.0, 0.0, 1.0)), func() -> void:
 			_play_uncle_anim("guest_idle", 0.3)
 		)
 
@@ -346,33 +638,206 @@ func _on_player_entered_foyer() -> void:
 
 	if front_door and front_door.has_method("close"):
 		front_door.call("close")
+	if front_door != null:
+		front_door.set("enabled", true)   # greeting finished: normal door behaviour resumes
 	_play_door_shut_sfx()
 
 	_walk_uncle_to_dining_table()
 
 
+# ----- Uncle locomotion (rig faces +X at yaw 0 -> yaw = atan2(-dz, dx)) -----
+const UNCLE_WALK_SPEED := 1.25
+var _uncle_snap_ground: bool = false
+
+func _yaw_for_dir(d: Vector3) -> float:
+	return rad_to_deg(atan2(-d.z, d.x))
+
+## Walk the Uncle along XZ waypoints (floor height comes from real collision), then turn to final_yaw.
+func _uncle_walk_path(points: Array, final_yaw: float, on_done: Callable = Callable()) -> void:
+	if uncle_actor == null:
+		return
+	_uncle_snap_ground = true
+	_play_uncle_anim("walk", 0.2)
+	var tw := create_tween()
+	var cur := uncle_actor.global_position
+	for pt in points:
+		var target: Vector3 = pt
+		var d := Vector3(target.x - cur.x, 0.0, target.z - cur.z)
+		var dist := d.length()
+		if dist < 0.01:
+			continue
+		var yaw := _yaw_for_dir(d)
+		tw.tween_method(func(w: float) -> void:
+			var cy := uncle_actor.rotation_degrees.y
+			uncle_actor.rotation_degrees.y = cy + wrapf(yaw - cy, -180.0, 180.0) * clampf(w * 1.0, 0.0, 1.0)
+		, 0.0, 1.0, 0.25)
+		var from_xz := Vector2(cur.x, cur.z)
+		var to_xz := Vector2(target.x, target.z)
+		# A waypoint with y > 0 is an explicit-height segment (stairs): the ground-snap ray starts only
+		# 1 m above the Uncle and would drop him back to the floor below, so interpolate Y instead.
+		var explicit_y: bool = target.y > 0.0
+		var from_y: Array = [uncle_actor.global_position.y]   # array: lambdas capture by value
+		var to_y: float = target.y
+		tw.tween_callback(func() -> void:
+			_uncle_snap_ground = not explicit_y
+			if explicit_y:
+				from_y[0] = uncle_actor.global_position.y
+		)
+		tw.tween_method(func(w: float) -> void:
+			var q := from_xz.lerp(to_xz, w)
+			uncle_actor.global_position.x = q.x
+			uncle_actor.global_position.z = q.y
+			if explicit_y:
+				uncle_actor.global_position.y = lerpf(float(from_y[0]), to_y, w)
+		, 0.0, 1.0, dist / UNCLE_WALK_SPEED)
+		cur = target
+	tw.tween_method(func(w: float) -> void:
+		var cy := uncle_actor.rotation_degrees.y
+		uncle_actor.rotation_degrees.y = cy + wrapf(final_yaw - cy, -180.0, 180.0) * clampf(w, 0.0, 1.0)
+	, 0.0, 1.0, 0.3)
+	tw.tween_callback(func() -> void:
+		if on_done.is_valid():
+			on_done.call()
+	)
+
+## C.5: Uncle and the officer are scripted actors with no body, so the player walked straight through them.
+## A capsule on the SOLID_BLOCK_LAYER (bit 5, already in the player's mask only) stops the player without
+## affecting the Guest, AI sight rays, interact rays or the Uncle's own ground/path raycasts (all mask 1/8).
+func _ensure_actor_collider(actor: Node3D) -> StaticBody3D:
+	var body := actor.get_node_or_null("ActorCollider") as StaticBody3D
+	if body == null:
+		body = StaticBody3D.new()
+		body.name = "ActorCollider"
+		body.collision_layer = 16
+		body.collision_mask = 0
+		var cs := CollisionShape3D.new()
+		var cap := CapsuleShape3D.new()
+		cap.radius = 0.34
+		cap.height = 1.75
+		cs.shape = cap
+		cs.position = Vector3(0, 0.875, 0)
+		body.add_child(cs)
+		actor.add_child(body)
+	return body
+
+
+func _sync_actor_colliders() -> void:
+	for a in [uncle_actor, officer_actor]:
+		if a != null and is_instance_valid(a):
+			var b := _ensure_actor_collider(a)
+			# (not during the doorway greeting: he stands in the door frame until he steps aside)
+			b.collision_layer = 16 if (a.is_visible_in_tree() and current_stage >= StoryStage.ENTER_HOUSE) else 0
+
+
+func _physics_process(_delta: float) -> void:
+	_sync_actor_colliders()
+	if not _uncle_snap_ground or uncle_actor == null or _uncle_is_seated:
+		return
+	var space := uncle_actor.get_world_3d().direct_space_state
+	var p := uncle_actor.global_position
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 1.0, 0), p + Vector3(0, -1.2, 0), 1)
+	var hit := space.intersect_ray(q)
+	if not hit.is_empty():
+		uncle_actor.global_position.y = lerpf(p.y, float(hit["position"].y), 0.5)
+
+## Plan a collision-free XZ route for the Uncle (capsule BFS over the real world colliders) so scripted
+## walks go around furniture instead of straight through it. Falls back to the direct line.
+func _plan_walk_path(from: Vector3, to: Vector3, step: float = 0.35) -> Array:
+	var space := uncle_actor.get_world_3d().direct_space_state
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.34   # a little wider than the body so thinned polylines never cut a corner through a wall
+	cap.height = 1.2
+	var y_ref := from.y
+	var free_cache := {}
+	var is_free := func(c: Vector2i) -> bool:
+		if free_cache.has(c):
+			return free_cache[c]
+		var x := c.x * step
+		var z := c.y * step
+		var ray := PhysicsRayQueryParameters3D.create(Vector3(x, y_ref + 0.7, z), Vector3(x, y_ref - 0.8, z), 1)
+		var hit := space.intersect_ray(ray)
+		var ok := false
+		if not hit.is_empty() and absf(float(hit["position"].y) - y_ref) < 0.35:
+			var q := PhysicsShapeQueryParameters3D.new()
+			q.shape = cap
+			q.collision_mask = 1
+			q.transform = Transform3D(Basis.IDENTITY, Vector3(x, float(hit["position"].y) + 0.75, z))
+			ok = space.intersect_shape(q, 1).is_empty()
+		free_cache[c] = ok
+		return ok
+	var start := Vector2i(roundi(from.x / step), roundi(from.z / step))
+	var goal := Vector2i(roundi(to.x / step), roundi(to.z / step))
+	var came := {start: start}
+	var queue: Array[Vector2i] = [start]
+	var qi := 0
+	var found := false
+	while qi < queue.size() and queue.size() < 4000:
+		var c: Vector2i = queue[qi]
+		qi += 1
+		if maxi(absi(c.x - goal.x), absi(c.y - goal.y)) <= 1:
+			goal = c
+			found = true
+			break
+		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]:
+			var n: Vector2i = c + d
+			if came.has(n) or not is_free.call(n):
+				continue
+			came[n] = c
+			queue.append(n)
+	if not found:
+		return [to]
+	var path: Array = []
+	var cur: Vector2i = goal
+	while cur != start:
+		path.append(Vector3(cur.x * step, 0.0, cur.y * step))
+		cur = came[cur]
+	path.reverse()
+	var thin: Array = []
+	for i in path.size():
+		if i % 2 == 1 or i == path.size() - 1:
+			thin.append(path[i])
+	thin.append(to)
+	return thin
+
+
+## Route validator (tests/tools): number of samples along the polyline where a standing-person capsule overlaps solid world / door colliders.
+func debug_route_hits(points: Array, ref_y: float, radius: float = 0.28) -> Array:
+	var hits: Array = []
+	if uncle_actor == null:
+		return hits
+	var space := uncle_actor.get_world_3d().direct_space_state
+	var cap := CapsuleShape3D.new()
+	cap.radius = radius
+	cap.height = 1.5
+	for i in range(points.size() - 1):
+		var a: Vector3 = points[i]
+		var b: Vector3 = points[i + 1]
+		if absf(a.y) < 0.001:
+			a.y = ref_y
+		if absf(b.y) < 0.001:
+			b.y = ref_y
+		var n := maxi(1, int(a.distance_to(b) / 0.1))
+		for k in n + 1:
+			var p := a.lerp(b, float(k) / n)
+			var y := ref_y if absf(p.y) < 0.001 else p.y
+			var q := PhysicsShapeQueryParameters3D.new()
+			q.shape = cap
+			q.collision_mask = 0xFFFFFFEF   # everything except the actors' own layer (bit 5)
+			q.transform = Transform3D(Basis.IDENTITY, Vector3(p.x, y + 0.85, p.z))
+			var r := space.intersect_shape(q, 4)
+			if not r.is_empty():
+				hits.append(Vector3(p.x, y, p.z))
+	return hits
+
+
 func _walk_uncle_to_dining_table() -> void:
 	if uncle_actor == null:
 		return
-
-	_reset_uncle_skeletal_pose()
-	_play_uncle_anim("walk", 0.25)
-
-	var tw := create_tween()
-	# Step 1: Face and walk down foyer hallway
-	tw.tween_property(uncle_actor, "rotation_degrees:y", -173.0, 0.35)
-	tw.tween_property(uncle_actor, "position", Vector3(3.4, 0.642, -4.8), 1.8)\
-		.set_trans(Tween.TRANS_LINEAR)
-	# Step 2: Turn and enter dining area
-	tw.tween_property(uncle_actor, "rotation_degrees:y", -139.0, 0.35)
-	tw.tween_property(uncle_actor, "position", Vector3(5.2, 0.6114, -6.89), 2.0)\
-		.set_trans(Tween.TRANS_LINEAR)
-	# Step 3: Turn east towards Chair_04 and approach seat
-	tw.tween_property(uncle_actor, "rotation_degrees:y", -90.0, 0.3)
-	tw.tween_property(uncle_actor, "position", Vector3(6.386, 0.6114, -6.888), 1.6)\
-		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-
-	tw.chain().tween_callback(func() -> void:
+	var seat_front := Vector3(UNCLE_SEAT_ROOT.x - 0.5, 0.0, UNCLE_SEAT_ROOT.z)
+	# collision-planned route from wherever he stands (the old hand-written waypoints cut through the foyer wall at x ~3.3)
+	var route: Array = _plan_walk_path(uncle_actor.global_position, seat_front)
+	_uncle_walk_path(route, 0.0, func() -> void:
+		_uncle_snap_ground = false
 		_sit_uncle_at_table()
 		set_objective("Take your seat at the dining table with Uncle Nadeem.")
 		if chair_interactable and chair_interactable.has_method("set_enabled"):
@@ -383,52 +848,42 @@ func _walk_uncle_to_dining_table() -> void:
 func _sit_uncle_at_table() -> void:
 	_uncle_is_seated = true
 	if uncle_actor:
-		uncle_actor.position = Vector3(6.386, 0.6114, -6.888)
-		uncle_actor.rotation_degrees = Vector3(0, -90.0, 0)
-	_apply_uncle_seated_pose()
+		# Aarav sits at the east end (+X) of the table, so Nadeem must face +X.
+		# The rig faces +X at yaw 0 (measured via hip L-R vector), so yaw 0 is correct.
+		uncle_actor.global_position = UNCLE_SEAT_ROOT
+		uncle_actor.rotation_degrees = Vector3(0, 0.0, 0)
+	_apply_uncle_seated_pose(SEATED_BASE)
 
 
 func _uncle_act_gesture(gesture: String) -> void:
 	if uncle_actor == null:
 		return
 	if _uncle_is_seated and _uncle_skeleton:
+		var target: Dictionary = SEATED_BASE.duplicate()
+		var hold := 0.5
 		if gesture == "nod":
-			if _bone_head >= 0:
-				var head_nod := _rest_head_rot * Quaternion(Vector3.RIGHT, deg_to_rad(14.0))
-				var tw := create_tween()
-				tw.tween_method(func(w: float) -> void:
-					_uncle_skeleton.set_bone_pose_rotation(_bone_head, _rest_head_rot.slerp(head_nod, w))
-				, 0.0, 1.0, 0.45).set_trans(Tween.TRANS_SINE)
-				tw.tween_method(func(w: float) -> void:
-					_uncle_skeleton.set_bone_pose_rotation(_bone_head, head_nod.slerp(_rest_head_rot, w))
-				, 0.0, 1.0, 0.40).set_trans(Tween.TRANS_SINE)
+			target["head_x"] = SEATED_BASE["head_x"] + 14.0
+			hold = 0.1
 		elif gesture == "serve":
-			if _bone_r_arm >= 0 and _bone_r_fa >= 0:
-				var arm_serve := _rest_r_arm_rot * Quaternion(Vector3.RIGHT, deg_to_rad(45.0)) * Quaternion(Vector3.FORWARD, deg_to_rad(20.0))
-				var fa_serve := _rest_r_fa_rot * Quaternion(Vector3.RIGHT, deg_to_rad(75.0))
-				var tw := create_tween()
-				tw.tween_method(func(w: float) -> void:
-					_uncle_skeleton.set_bone_pose_rotation(_bone_r_arm, _rest_r_arm_rot.slerp(arm_serve, w))
-					_uncle_skeleton.set_bone_pose_rotation(_bone_r_fa, _rest_r_fa_rot.slerp(fa_serve, w))
-				, 0.0, 1.0, 0.6).set_trans(Tween.TRANS_SINE)
-				tw.tween_interval(0.6)
-				tw.tween_method(func(w: float) -> void:
-					_uncle_skeleton.set_bone_pose_rotation(_bone_r_arm, arm_serve.slerp(_rest_r_arm_rot, w))
-					_uncle_skeleton.set_bone_pose_rotation(_bone_r_fa, fa_serve.slerp(_rest_r_fa_rot, w))
-				, 0.0, 1.0, 0.6).set_trans(Tween.TRANS_SINE)
-	else:
-		if gesture == "nod":
-			var tw := create_tween()
-			tw.tween_property(uncle_actor, "rotation_degrees:x", 6.0, 0.4)
-			tw.tween_property(uncle_actor, "rotation_degrees:x", -3.0, 0.4)
-			tw.tween_property(uncle_actor, "rotation_degrees:x", 0.0, 0.3)
-		elif gesture == "serve":
-			var tw := create_tween()
-			tw.tween_property(uncle_actor, "rotation_degrees:x", 10.0, 0.6)
-			tw.tween_property(uncle_actor, "rotation_degrees:y", 8.0, 0.6)
-			tw.tween_interval(0.5)
-			tw.tween_property(uncle_actor, "rotation_degrees:x", 0.0, 0.6)
-			tw.tween_property(uncle_actor, "rotation_degrees:y", 0.0, 0.6)
+			# Right hand lifts and opens toward the dishes, then settles back.
+			target["r_arm_x"] = -42.0
+			target["r_fore_x"] = -85.0
+			target["r_arm_z"] = 22.0
+			hold = 0.6
+		var tw := create_tween()
+		tw.tween_method(func(w: float) -> void:
+			if _uncle_is_seated:
+				_apply_uncle_seated_pose(_lerp_pose(SEATED_BASE, target, w))
+		, 0.0, 1.0, 0.5).set_trans(Tween.TRANS_SINE)
+		tw.tween_interval(hold)
+		tw.tween_method(func(w: float) -> void:
+			if _uncle_is_seated:
+				_apply_uncle_seated_pose(_lerp_pose(target, SEATED_BASE, w))
+		, 0.0, 1.0, 0.5).set_trans(Tween.TRANS_SINE)
+	elif gesture == "nod":
+		var tw2 := create_tween()
+		tw2.tween_property(uncle_actor, "rotation_degrees:x", 3.0, 0.4)
+		tw2.tween_property(uncle_actor, "rotation_degrees:x", 0.0, 0.4)
 
 
 # =============================================================================
@@ -437,6 +892,9 @@ func _uncle_act_gesture(gesture: String) -> void:
 func advance_to_dinner() -> void:
 	if current_stage != StoryStage.WAIT_FOR_DINNER_SEATING:
 		return
+
+	if not _uncle_is_seated:
+		_sit_uncle_at_table()
 
 	current_stage = StoryStage.DINNER_TABLE
 	_player_seated = true
@@ -448,51 +906,46 @@ func advance_to_dinner() -> void:
 	_seat_player_camera()
 	set_objective("Enjoy dinner with Uncle Nadeem.")
 
-	get_tree().create_timer(1.0).timeout.connect(func() -> void:
-		_play_cutlery_sfx()
-		_play_voice_line("res://assets/audio/voice/uncle_dinner_line1.wav", "Uncle Nadeem", "Eat, eat beta. It's late. How is your mother? She sounded tired when she called last Sunday.", 6.2)
-		_uncle_act_gesture("nod")
+	_dinner_sequence()
 
-		get_tree().create_timer(7.2).timeout.connect(func() -> void:
-			_play_voice_line("res://assets/audio/voice/aarav_dinner_line1.wav", "Aarav", "She's doing well, Chacha. Just busy with work.", 3.0)
 
-			get_tree().create_timer(4.0).timeout.connect(func() -> void:
-				_play_cutlery_sfx()
-				_play_voice_line("res://assets/audio/voice/uncle_dinner_line2.wav", "Uncle Nadeem", "Good. You need good food. Long drive from the station. Try the mutton salan, made with Dadi's spice blend.", 6.6)
-				_uncle_act_gesture("serve")
+func _dinner_sequence() -> void:
+	await get_tree().create_timer(1.0).timeout
+	_talk_cam_on(_uncle_head_pos, 58.0)
+	_play_cutlery_sfx()
+	_uncle_act_gesture("nod")
+	await _say("res://assets/audio/voice/uncle_dinner_line1.wav", "Uncle Nadeem", "Eat. Eat, beta. You're thin. Your mother called last Sunday. She sounded tired. She worries too much.", 6.2)
+	await _say("res://assets/audio/voice/aarav_dinner_line1.wav", "Aarav", "She's fine, Chacha. Just busy. She sends her love.", 3.0, 0.5)
+	_play_cutlery_sfx()
+	_uncle_act_gesture("serve")
+	await _say("res://assets/audio/voice/uncle_dinner_line2.wav", "Uncle Nadeem", "Good. Good. The mutton is from the cold room. Dadi's recipe. Nothing is wasted in this house.", 6.6)
+	_uncle_act_gesture("nod")
+	await _say("res://assets/audio/voice/uncle_dinner_line3.wav", "Uncle Nadeem", "It is quiet on Briar Lane. Nobody asks questions here. I like that. People should stay where they belong.", 5.7)
+	await _say("res://assets/audio/voice/uncle_dinner_finish.wav", "Uncle Nadeem", "Take your time. When you are done, stand up. Your room is ready upstairs. You will sleep well. Everyone sleeps well here.", 5.4, 0.2)
+	_talk_cam_off()
+	_conclude_dinner_scene()
 
-				get_tree().create_timer(7.5).timeout.connect(func() -> void:
-					_play_voice_line("res://assets/audio/voice/uncle_dinner_line3.wav", "Uncle Nadeem", "It's quiet here on Briar Lane. People mind their own business. I like things where they belong.", 5.7)
-					_uncle_act_gesture("nod")
 
-					get_tree().create_timer(6.8).timeout.connect(func() -> void:
-						_play_voice_line("res://assets/audio/voice/uncle_dinner_finish.wav", "Uncle Nadeem", "Take your time. When you're ready, stand up. I have your old room prepared upstairs.", 5.4)
-						_conclude_dinner_scene()
-					)
-				)
-			)
-		)
-	)
-
+## Seated eye height above the dining floor (metres). World eye Y = floor 0.6114 + this.
+const PLAYER_SEATED_EYE_LOCAL_Y := 1.25
 
 func _seat_player_camera() -> void:
 	if player == null:
 		return
-
-	var cam: Camera3D = player.get_node_or_null("Head/Camera3D") as Camera3D
 	var head: Node3D = player.get_node_or_null("Head") as Node3D
-	if cam and head:
-		# Lock horizontally behind chair safely outside tabletop footprint on dining floor (0.6114m)
-		player.global_position = Vector3(8.70, 0.6114, -6.89)
-		player.rotation_degrees.y = 90.0
-		cam.position = Vector3.ZERO
-		head.rotation_degrees.x = -4.0
-		head.position.y = 1.65
-
-		# Strictly vertical descent — zero clipping through tabletop!
-		var tw := create_tween()
-		tw.tween_property(head, "position:y", 0.85, 0.65)\
-			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	var cam: Camera3D = player.get_node_or_null("Head/Camera3D") as Camera3D
+	if cam == null or head == null:
+		return
+	# Chair_01 footprint spans x 8.27..8.88; sit inside it, facing -X toward Nadeem.
+	player.global_position = Vector3(8.62, 0.6114, -6.89)
+	player.rotation_degrees.y = 90.0
+	cam.position = Vector3.ZERO
+	if "_pitch" in player:
+		player.set("_pitch", deg_to_rad(-4.0))
+	head.rotation.x = deg_to_rad(-4.0)
+	# The player controller owns head height (it used to overwrite a tween done here every frame).
+	if player.has_method("set_seated"):
+		player.call("set_seated", true, PLAYER_SEATED_EYE_LOCAL_Y)
 
 
 func _conclude_dinner_scene() -> void:
@@ -507,6 +960,25 @@ func _conclude_dinner_scene() -> void:
 		chair_interactable.call("set_enabled", true)
 
 
+## The seat position is inside the chair's solid collider; on standing, step the player to the
+## nearest clear spot (checked against real collision) instead of leaving them embedded.
+func _move_player_to_free_spot_near_chair() -> void:
+	if player == null:
+		return
+	var space := player.get_world_3d().direct_space_state
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.30
+	cap.height = 1.6
+	for c in [Vector3(9.15, 0.0, -6.90), Vector3(8.95, 0.0, -6.05), Vector3(8.95, 0.0, -7.75), Vector3(9.15, 0.0, -7.2)]:
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = cap
+		q.collision_mask = 1
+		q.transform = Transform3D(Basis.IDENTITY, Vector3(c.x, 0.6114 + 0.05 + 0.8, c.z))
+		if space.intersect_shape(q, 1).is_empty():
+			player.global_position = Vector3(c.x, 0.6114, c.z)
+			player.velocity = Vector3.ZERO
+			return
+
 func _stand_up_from_table() -> void:
 	if not _player_seated:
 		return
@@ -517,12 +989,9 @@ func _stand_up_from_table() -> void:
 	if chair_interactable and chair_interactable.has_method("set_enabled"):
 		chair_interactable.call("set_enabled", false)
 
-	if player:
-		var head: Node3D = player.get_node_or_null("Head") as Node3D
-		if head:
-			var tw := create_tween()
-			tw.tween_property(head, "position:y", 1.65, 0.65)\
-				.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if player and player.has_method("set_seated"):
+		player.call("set_seated", false)
+		_move_player_to_free_spot_near_chair()
 
 	# Transition Uncle from seated pose back to standing
 	_uncle_is_seated = false
@@ -541,52 +1010,353 @@ func _stand_up_from_table() -> void:
 func _advance_to_living_room() -> void:
 	current_stage = StoryStage.TV_EVENING
 	set_objective("Follow Uncle Nadeem to the living room.")
+	_tv_sequence()
 
-	if uncle_actor:
-		_reset_uncle_skeletal_pose()
-		_play_uncle_anim("walk", 0.25)
-		var tw := create_tween()
-		tw.tween_property(uncle_actor, "rotation_degrees:y", 65.0, 0.35)
-		tw.tween_property(uncle_actor, "global_position", Vector3(8.20, 0.6114, -2.50), 3.2)\
-			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-		tw.chain().tween_callback(func() -> void:
-			uncle_actor.rotation_degrees = Vector3(0, 90.0, 0)
-			_play_uncle_anim("guest_idle", 0.3)
-		)
 
-	get_tree().create_timer(2.0).timeout.connect(func() -> void:
-		_play_voice_line("res://assets/audio/voice/uncle_tv_line1.wav", "Uncle Nadeem", "Let's see what's on the television before we turn in.", 4.0)
-		get_tree().create_timer(4.2).timeout.connect(_play_tv_bulletin)
-	)
+## Living-room spots (probed against the real model): the remote lies on the north arm of the L-sofa at (6.15, 1.26, -2.59), reachable from the
+## open lane north of it; the three-seater at (7.69, -4.16) faces south with its seat at the floor + 0.47 m, so he stands in the lane in front of
+## it, turns his back to it and sits. The TV is on the east wall (x 9.25, z -2.23).
+const REMOTE_SPOT := Vector3(6.20, 0.0, -3.12)
+const SOFA_STAND_SPOT := Vector3(8.20, 0.0, -3.30)
+const SOFA_SEAT_ROOT := Vector3(8.20, 0.65, -4.02)
+const SOFA_SEAT_YAW := -76.0   # the sofa faces south (-90); he angles slightly toward the TV
+const POSE_ZERO := {
+	"hips_back": 0.0, "thigh_x": 0.0, "thigh_spread": 0.0, "shin_x": 0.0, "spine_x": 0.0, "spine1_x": 0.0, "spine2_x": 0.0,
+	"neck_x": 0.0, "head_x": 0.0, "head_y": 0.0,
+	"l_arm_x": 0.0, "l_arm_z": 0.0, "l_fore_x": 0.0, "r_arm_x": 0.0, "r_arm_z": 0.0, "r_fore_x": 0.0,
+}
+var _uncle_pose_hold: bool = false
+var _uncle_pose_cur: Dictionary = {}
+var _remote_node: MeshInstance3D = null
+var _remote_carried: bool = false
+var _tv_fx: Node = null
+var _living_tv_on: bool = false
+var _bedroom_tv_active: bool = false
+signal _uncle_walk_finished
+
+
+func _uncle_walk_wait(points: Array, yaw: float) -> void:
+	_uncle_walk_path(points, yaw, func() -> void: _uncle_walk_finished.emit())
+	await _uncle_walk_finished
+
+
+## Tween the held pose (standing or seated) toward `target`.
+func _uncle_pose_to(target: Dictionary, dur: float) -> void:
+	var from: Dictionary = _uncle_pose_cur if not _uncle_pose_cur.is_empty() else POSE_ZERO
+	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(func(w: float) -> void:
+		_uncle_pose_cur = _lerp_pose(from, target, w)
+		_apply_uncle_seated_pose(_uncle_pose_cur), 0.0, 1.0, dur)
+	await tw.finished
+
+
+func _ensure_remote() -> bool:
+	if _remote_node != null and is_instance_valid(_remote_node):
+		return true
+	var hm := get_parent().get_node_or_null("HouseModel") if get_parent() else null
+	if hm == null:
+		return false
+	_remote_node = hm.find_child("Control", true, false) as MeshInstance3D
+	return _remote_node != null
+
+
+func _update_carried_remote() -> void:
+	if not _remote_carried or _remote_node == null or _uncle_skeleton == null or uncle_actor == null:
+		return
+	var hand := _sk_bone("RightHand")
+	var fore := _sk_bone("RightForeArm")
+	if hand < 0 or fore < 0:
+		return
+	var hp := _bone_world_pos(hand)
+	var dir := (hp - _bone_world_pos(fore)).normalized()
+	var ref := Vector3.UP
+	if absf(dir.dot(ref)) > 0.92:
+		ref = uncle_actor.global_transform.basis.x   # arm hanging: lay the remote across the palm
+	var yv := (ref - dir * dir.dot(ref)).normalized()
+	var zv := dir.cross(yv).normalized()
+	_remote_node.global_transform = Transform3D(Basis(dir, yv, zv), hp + dir * 0.06 + yv * 0.012)
+
+
+## Reach down to the arm of the sofa, pick the remote up and carry it.
+func _uncle_take_remote() -> void:
+	if not _ensure_remote():
+		return
+	_uncle_pose_hold = true
+	_uncle_pose_cur = POSE_ZERO.duplicate()
+	var reach := POSE_ZERO.duplicate()
+	reach["r_arm_x"] = -52.0
+	reach["r_fore_x"] = -34.0
+	reach["spine_x"] = 10.0
+	reach["spine1_x"] = 6.0
+	reach["head_x"] = 8.0
+	await _uncle_pose_to(reach, 0.75)
+	_remote_carried = true
+	await get_tree().create_timer(0.25).timeout
+	var carry := POSE_ZERO.duplicate()
+	carry["r_arm_x"] = -22.0
+	carry["r_fore_x"] = -78.0
+	await _uncle_pose_to(carry, 0.7)
+	_uncle_pose_hold = false   # the walk clip takes over again; the remote keeps following his hand
+	_uncle_pose_cur = {}
+
+
+func _uncle_sit_on_sofa() -> void:
+	_uncle_snap_ground = false
+	_uncle_is_seated = true
+	if _uncle_anim:
+		_uncle_anim.pause()
+	var a := uncle_actor
+	a.global_position = Vector3(SOFA_STAND_SPOT.x, SOFA_SEAT_ROOT.y, SOFA_STAND_SPOT.z)
+	a.rotation_degrees.y = -90.0
+	_uncle_pose_cur = POSE_ZERO.duplicate()
+	var seated := SEATED_BASE.duplicate()
+	seated["r_arm_x"] = -30.0
+	seated["r_fore_x"] = -78.0   # remote in the right hand
+	seated["r_arm_z"] = 8.0
+	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(a, "global_position", SOFA_SEAT_ROOT, 1.2)
+	tw.tween_property(a, "rotation_degrees:y", SOFA_SEAT_YAW, 1.2)
+	tw.tween_method(func(w: float) -> void:
+		_uncle_pose_cur = _lerp_pose(POSE_ZERO, seated, w)
+		_apply_uncle_seated_pose(_uncle_pose_cur), 0.0, 1.0, 1.2)
+	await tw.finished
+	_uncle_pose_cur = seated
+
+
+func _uncle_stand_from_sofa() -> void:
+	var a := uncle_actor
+	var back: Dictionary = _uncle_pose_cur if not _uncle_pose_cur.is_empty() else SEATED_BASE
+	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(a, "global_position", Vector3(SOFA_STAND_SPOT.x, SOFA_SEAT_ROOT.y, SOFA_STAND_SPOT.z), 1.0)
+	tw.tween_property(a, "rotation_degrees:y", -90.0, 1.0)
+	tw.tween_method(func(w: float) -> void:
+		_uncle_pose_cur = _lerp_pose(back, POSE_ZERO, w)
+		_apply_uncle_seated_pose(_uncle_pose_cur), 0.0, 1.0, 1.0)
+	await tw.finished
+	# put the remote down on the seat he just left, then back to the walking/standing clips
+	_remote_carried = false
+	if _remote_node != null:
+		_remote_node.global_transform = Transform3D(Basis(Vector3.UP, deg_to_rad(20.0)), Vector3(7.75, 1.14, -3.95))
+	_uncle_is_seated = false
+	_uncle_pose_cur = {}
+	_uncle_pose_hold = false
+	_reset_uncle_skeletal_pose()
+	_play_uncle_anim("guest_idle", 0.25)
+
+
+## Aim the remote at the TV and press the button; `on_click` fires at the moment of the click.
+func _uncle_press_remote(on_click: Callable = Callable()) -> void:
+	var base: Dictionary = _uncle_pose_cur if not _uncle_pose_cur.is_empty() else SEATED_BASE
+	var aim := base.duplicate()
+	aim["r_arm_x"] = -62.0
+	aim["r_fore_x"] = -34.0
+	aim["r_arm_z"] = 0.0
+	aim["head_y"] = -14.0
+	await _uncle_pose_to(aim, 0.55)
+	await get_tree().create_timer(0.25).timeout
+	_play_audio_tone(1800.0, 0.05, 0.25)   # the button click
+	if on_click.is_valid():
+		on_click.call()
+	await get_tree().create_timer(0.25).timeout
+	await _uncle_pose_to(base, 0.6)
+
+
+func _ensure_tv_fx() -> Node:
+	if _tv_fx == null or not is_instance_valid(_tv_fx):
+		_tv_fx = (load("res://scripts/fx/tv_news_screen.gd") as GDScript).new()
+		_tv_fx.name = "TvNewsScreen"
+		add_child(_tv_fx)
+	return _tv_fx
+
+
+func _living_tv_glow(on: bool) -> void:
+	var l := get_parent().get_node_or_null("LivingTVLight") as OmniLight3D
+	if on and l == null:
+		l = OmniLight3D.new()
+		l.name = "LivingTVLight"
+		l.light_color = Color(0.55, 0.7, 1.0)
+		l.light_energy = 0.6
+		l.omni_range = 4.5
+		l.shadow_enabled = false
+		get_parent().add_child(l)
+		l.global_position = Vector3(8.4, 1.9, -2.23)
+	elif not on and l != null:
+		l.queue_free()
+
+
+func _tv_sequence() -> void:
+	if uncle_actor == null:
+		return
+	var y := uncle_actor.global_position.y
+	# 1) around the table and chair to the open lane beside the sofa, where the remote lies on the arm
+	var back := Vector3(6.30, y, -5.90)   # step out sideways first: straight back runs through the chair
+	var route: Array = [back]
+	route.append_array(_plan_walk_path(back, REMOTE_SPOT))
+	await _uncle_walk_wait(route, -90.0)
+	# 2) pick the remote up off the arm
+	await _uncle_take_remote()
+	# 3) carry it round to the three-seater, turn, sit
+	var r2: Array = _plan_walk_path(Vector3(REMOTE_SPOT.x, y, REMOTE_SPOT.z), SOFA_STAND_SPOT)
+	await _uncle_walk_wait(r2, -90.0)
+	await _uncle_sit_on_sofa()
+	await _say("res://assets/audio/voice/uncle_tv_line1.wav", "Uncle Nadeem", "Sit. Let's see if the world has ended yet.", 4.0, 0.2)
+	# 4) point the remote, click: the TV comes on with the local news
+	await _uncle_press_remote(_turn_on_tv_screen)
+	await _say("res://assets/audio/voice/tv_news_bulletin.wav", "TV Anchor", "City Police advise residents of Shanti Enclave to lock all doors after dark. Two residents have been missing since Tuesday. A third report was filed this evening. Anyone with information is asked to come forward.", 9.5, 0.5)
+	await _say("res://assets/audio/voice/uncle_tv_react.wav", "Uncle Nadeem", "Missing. People go missing everywhere. They wander off. They always come back... or they don't.", 6.2, 0.3)
+	_play_voice_line("res://assets/audio/voice/uncle_bedtime.wav", "Uncle Nadeem", "I'm going up. My knees. Lock the front door before you sleep, Aarav. And whatever you hear tonight... the house is old. It talks.", 7.2)
+	await get_tree().create_timer(1.0).timeout
+	# 5) off with the TV, up from the sofa, remote left on the seat
+	await _uncle_press_remote(_turn_off_living_tv)
+	await _uncle_stand_from_sofa()
+	_advance_to_bedtime()
+
+
+func _turn_off_living_tv() -> void:
+	_play_audio_tone(250.0, 0.12, 0.3)
+	var hm := get_parent().get_node_or_null("HouseModel")
+	if hm:
+		var tv := hm.find_child("TV_03", true, false) as MeshInstance3D
+		if tv != null:
+			_set_tv_screen(tv, _tv_material("off"))
+	_living_tv_glow(false)
+	_living_tv_on = false
+	if _tv_fx != null and not _bedroom_tv_active:
+		_tv_fx.call("set_mode", "off")
 
 
 func _play_tv_bulletin() -> void:
-	_turn_on_tv_screen()
-	_play_voice_line("res://assets/audio/voice/tv_news_bulletin.wav", "TV Anchor", "City Police have issued an advisory for Shanti Enclave after two residents were reported missing earlier this week. Residents are urged to lock all doors and avoid isolated streets after dark.", 9.5)
+	pass  # superseded by _tv_sequence()
 
-	get_tree().create_timer(10.2).timeout.connect(func() -> void:
-		_play_voice_line("res://assets/audio/voice/uncle_tv_react.wav", "Uncle Nadeem", "Pah! Sensationalism. Probably ran off or had family squabbles. People always look for panic where there is none.", 6.2)
-		_uncle_act_gesture("nod")
 
-		get_tree().create_timer(6.8).timeout.connect(func() -> void:
-			_play_voice_line("res://assets/audio/voice/uncle_bedtime.wav", "Uncle Nadeem", "I'm heading up to bed, Aarav. My knees ache in this cold. If you get hungry later, check the fridge. Lock the front door before you sleep.", 7.2)
-			get_tree().create_timer(7.5).timeout.connect(_advance_to_bedtime)
-		)
-	)
+## Only the SCREEN surfaces of a TV mesh (the ones HouseModelSetup replaced with the dark "TVScreenOff" glass) take a screen material;
+## the cabinet/frame surfaces keep their own look.
+func _set_tv_screen(mi: MeshInstance3D, mat: Material) -> void:
+	if mi.mesh == null:
+		return
+	for sidx in mi.mesh.get_surface_count():
+		var ov := mi.get_surface_override_material(sidx)
+		if ov != null and (ov.resource_name == "TVScreenOff" or ov.resource_name == "TVScreenOn"):
+			mi.set_surface_override_material(sidx, mat)
+
+
+func _tv_material(kind: String) -> StandardMaterial3D:
+	if kind == "off":
+		var m := StandardMaterial3D.new()
+		m.resource_name = "TVScreenOff"
+		m.albedo_color = Color(0.02, 0.02, 0.03)
+		m.roughness = 0.2
+		return m
+	var fx := _ensure_tv_fx()
+	fx.call("set_mode", "static" if kind == "static" else "news")
+	return fx.call("screen_material") as StandardMaterial3D
+
+
+func _bedroom_tv() -> MeshInstance3D:
+	var hm := get_parent().get_node_or_null("HouseModel") if get_parent() else null
+	return hm.find_child("TV_04", true, false) as MeshInstance3D if hm != null else null
+
+
+func _bedroom_tv_on() -> void:
+	var tv := _bedroom_tv()
+	_bedroom_tv_active = true
+	if tv != null:
+		_set_tv_screen(tv, _tv_material("news"))
+		if get_parent().get_node_or_null("BedroomTVLight") == null:
+			var l := OmniLight3D.new()
+			l.name = "BedroomTVLight"
+			l.light_color = Color(0.55, 0.7, 1.0)
+			l.light_energy = 0.55
+			l.omni_range = 4.0
+			l.shadow_enabled = false
+			get_parent().add_child(l)
+			l.global_position = Vector3(6.6, 5.3, -1.54)
+	_play_audio_tone(350.0, 0.4, 0.4)
+	_play_tv_murmur()
+
+
+func _play_tv_murmur() -> void:
+	# a low, muffled broadcast murmur from the TV's position while it is on (quiet; replaced by static at the wake)
+	var path := "res://assets/audio/tv_static.tres"
+	if not ResourceLoader.exists(path):
+		return
+	var p := AudioStreamPlayer3D.new()
+	p.name = "BedroomTVSound"
+	p.stream = load(path)
+	p.bus = "SFX"
+	p.volume_db = -26.0
+	p.unit_size = 4.0
+	get_parent().add_child(p)
+	p.global_position = Vector3(7.3, 5.3, -1.54)
+	p.play()
+
+
+func _bedroom_tv_static() -> void:
+	var tv := _bedroom_tv()
+	var snd := get_parent().get_node_or_null("BedroomTVSound") as AudioStreamPlayer3D
+	if snd != null:
+		snd.volume_db = -2.0   # the signal drops: static, loud
+		snd.pitch_scale = 1.15
+	if tv != null:
+		_set_tv_screen(tv, _tv_material("static"))
+		var l := get_parent().get_node_or_null("BedroomTVLight") as OmniLight3D
+		if l != null:
+			l.light_color = Color(0.9, 0.9, 1.0)
+			l.light_energy = 1.1
+
+
+func _bedroom_tv_dead() -> void:
+	var tv := _bedroom_tv()
+	_bedroom_tv_active = false
+	if _tv_fx != null and not _living_tv_on:
+		_tv_fx.call("set_mode", "off")
+	if tv != null:
+		_set_tv_screen(tv, _tv_material("off"))
+	var snd := get_parent().get_node_or_null("BedroomTVSound")
+	if snd != null:
+		snd.queue_free()
+	var l := get_parent().get_node_or_null("BedroomTVLight")
+	if l != null:
+		l.queue_free()
 
 
 func _turn_on_tv_screen() -> void:
 	_play_audio_tone(350.0, 0.4, 0.4)
 	var hm := get_parent().get_node_or_null("HouseModel")
 	if hm:
-		for n in hm.find_children("*tv*", "MeshInstance3D", true, false):
-			var mi := n as MeshInstance3D
-			var glow := StandardMaterial3D.new()
-			glow.albedo_color = Color(0.2, 0.35, 0.45)
-			glow.emission_enabled = true
-			glow.emission = Color(0.3, 0.5, 0.7)
-			glow.emission_energy_multiplier = 1.2
-			mi.material_override = glow
+		var tv := hm.find_child("TV_03", true, false) as MeshInstance3D
+		if tv != null:
+			_set_tv_screen(tv, _tv_material("news"))
+	_living_tv_on = true
+	_living_tv_glow(true)
+
+
+## Nadeem's own bed (Bed_02, x 5.19..7.65, z -12.66..-11.02, mattress top ~4.74). He stops at the south edge, turns to face the feet end (+X),
+## sits (lowered, leaning), then swings round and lies on his back with his head toward -X: the same lying pose the player uses.
+const UNCLE_BED_EDGE := Vector3(6.95, 4.06, -10.75)
+const UNCLE_BED_LIE := Vector3(5.70, 4.80, -11.84)   # feet end; the headboard is at +X, so he lies with his head toward +X
+
+func _uncle_lie_in_bed() -> void:
+	if uncle_actor == null:
+		return
+	uncle_actor.visible = true
+	_uncle_snap_ground = false
+	_play_uncle_anim("guest_idle", 0.3)
+	var a := uncle_actor
+	var t1 := create_tween()
+	t1.tween_property(a, "rotation_degrees", Vector3(0, 0, 0), 0.7)   # turn to face +X (feet end)
+	await t1.finished
+	var t2 := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	t2.tween_property(a, "global_position", a.global_position + Vector3(0.0, -0.22, -0.28), 0.8)    # sit on the edge
+	await t2.finished
+	await get_tree().create_timer(0.5).timeout
+	var t3 := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	t3.tween_property(a, "global_position", UNCLE_BED_LIE, 1.8)
+	var q0 := Quaternion(a.global_transform.basis.orthonormalized())
+	var q1 := Quaternion(Basis(Vector3(0, 0, 1), -PI * 0.5) * Basis(Vector3.UP, PI))   # face up, head toward +X
+	t3.tween_method(func(w: float) -> void:
+		a.global_transform = Transform3D(Basis(q0.slerp(q1, w)), a.global_position), 0.0, 1.0, 1.8)
+	await t3.finished
 
 
 func _advance_to_bedtime() -> void:
@@ -594,20 +1364,19 @@ func _advance_to_bedtime() -> void:
 		return
 	current_stage = StoryStage.UNCLE_BEDTIME
 	set_objective("Wait for Uncle Nadeem to head upstairs.")
-
 	if uncle_actor:
-		_reset_uncle_skeletal_pose()
-		_play_uncle_anim("walk", 0.25)
-		var tw := create_tween()
-		tw.tween_property(uncle_actor, "rotation_degrees:y", -145.0, 0.4)
-		tw.tween_property(uncle_actor, "global_position", Vector3(4.55, 0.6114, -6.05), 2.8)
-		tw.tween_property(uncle_actor, "global_position", Vector3(1.90, 2.22, -5.50), 2.5)
-		tw.tween_property(uncle_actor, "global_position", Vector3(4.75, 3.95, -5.42), 2.5)
-		tw.tween_property(uncle_actor, "global_position", Vector3(6.42, 4.06, -11.84), 3.5)
-		tw.chain().tween_callback(func() -> void:
+		# Around the furniture to the foot of the stairs, then up both flights to the bedroom door.
+		var route: Array = _plan_walk_path(uncle_actor.global_position, Vector3(5.2, 0.0, -6.6))
+		# Real stair surface (probed with collision rays): flight 1 climbs west along z -6.2..-7.0 from
+		# (x 4.6, y 0.65) to (x 2.2, y 1.94); landing y 2.30 at x <= 2.2; flight 2 climbs east along
+		# z -5.0..-5.8 from (x 3.0, y 2.57) to about (x 4.7, y 3.97). The old waypoints ran beside the
+		# stairs and left him floating up to 1 m above the steps.
+		route.append_array([Vector3(4.8, 0.66, -6.6), Vector3(2.3, 1.97, -6.6), Vector3(1.7, 2.32, -6.0), Vector3(1.9, 2.32, -5.4), Vector3(2.9, 2.55, -5.4), Vector3(4.7, 3.97, -5.4)])
+		route.append_array(_plan_walk_path(Vector3(4.7, 3.97, -5.4), UNCLE_BED_EDGE))
+		_uncle_walk_path(route, -90.0, func() -> void:
+			_uncle_snap_ground = false
 			_play_door_shut_sfx()
-			if uncle_actor:
-				uncle_actor.visible = false
+			_uncle_lie_in_bed()
 			_trigger_kitchen_hunger()
 		)
 
@@ -619,7 +1388,7 @@ func _trigger_kitchen_hunger() -> void:
 	if current_stage >= StoryStage.KITCHEN_HUNGER:
 		return
 	current_stage = StoryStage.KITCHEN_HUNGER
-	_play_voice_line("res://assets/audio/voice/aarav_hungry.wav", "Aarav", "11:30 PM already... Actually, I'm starving. Let me check the kitchen fridge.", 4.5)
+	_play_voice_line("res://assets/audio/voice/aarav_hungry.wav", "Aarav", "Eleven thirty. That meal was strange... and I'm still starving. Fridge, then bed.", 4.5)
 	set_objective("Go to the kitchen and check the refrigerator for something to eat.")
 
 	if fridge_interactable and fridge_interactable.has_method("set_enabled"):
@@ -630,16 +1399,49 @@ func _trigger_kitchen_hunger() -> void:
 		fridge_interactable.call("set_enabled", true)
 
 
+## Physical appliances (scripts/systems/kitchen_appliances.gd): fridge door and the upper-right microwave.
+var appliances: Node3D = null
+var fridge_door_open: bool = false      # mirrored for story_checkpoint
+var micro_state: int = 0                # KitchenAppliances.MW_* (mirrored for story_checkpoint)
+
+func _ensure_appliances() -> void:
+	if appliances != null or get_parent() == null:
+		return
+	var hm := get_parent().get_node_or_null("HouseModel") as Node3D
+	if hm == null:
+		return
+	appliances = (load("res://scripts/systems/kitchen_appliances.gd") as GDScript).new() as Node3D
+	get_parent().add_child(appliances)
+	appliances.call("setup", hm)
+
+
+func _appliances_restore() -> void:
+	_ensure_appliances()
+	if appliances == null:
+		return
+	if food_container_mesh == null and (micro_state > 0 or _has_food_container):
+		food_container_mesh = _create_food_container_mesh()
+		add_child(food_container_mesh)
+	appliances.call("apply_state", fridge_door_open, micro_state, food_container_mesh)
+	_micro_refresh()
+
+
 func _on_fridge_open() -> void:
 	_play_latch_click_sfx()
 	if fridge_interactable and fridge_interactable.has_method("set_enabled"):
 		fridge_interactable.call("set_enabled", false)
+	_ensure_appliances()
+	# the door physically swings open first; the leftovers are reachable only afterwards
+	if appliances != null:
+		appliances.call("set_fridge", true)
+		fridge_door_open = true
+		await get_tree().create_timer(1.0).timeout
 
-	# Spawn leftover mutton container inside fridge
 	if food_container_mesh == null:
 		food_container_mesh = _create_food_container_mesh()
-		food_container_mesh.position = Vector3(8.25, 1.05, -12.30)
 		add_child(food_container_mesh)
+	food_container_mesh.visible = true
+	food_container_mesh.position = Vector3(8.80, 1.60, -9.25)   # on the upper shelf of the open fridge
 
 	set_objective("Pick up the food container from the refrigerator.")
 
@@ -658,42 +1460,62 @@ func _on_food_pickup() -> void:
 		food_container_mesh.visible = false
 	if food_pickup_interactable and food_pickup_interactable.has_method("set_enabled"):
 		food_pickup_interactable.call("set_enabled", false)
-
+	# fridge door swings shut behind you
+	if appliances != null:
+		appliances.call("set_fridge", false)
+		fridge_door_open = false
 	_play_door_shut_sfx()
-	set_objective("Place the food container in the kitchen oven.")
-
-	if oven_interactable and oven_interactable.has_method("set_enabled"):
-		oven_interactable.set_meta("prompt", "Place Food in Oven")
-		oven_interactable.set_meta("callback", func():
-			_on_oven_place()
-		)
-		oven_interactable.call("set_enabled", true)
+	micro_state = 0
+	set_objective("Put the food in the microwave: the one on the upper right of the counter.")
+	_micro_refresh()
 
 
-func _on_oven_place() -> void:
-	current_stage = StoryStage.OVEN_COOKING
+## One proxy (OvenInteractable, in front of the microwave) drives the whole microwave state machine, so its callback never changes and a saved
+## game only has to remember `micro_state`.
+func _micro_prompt_for(state: int) -> String:
+	match state:
+		0: return "Open Microwave"
+		1: return "Place Food in Microwave" if _has_food_container and not _food_heated else "Close Microwave Door"
+		2: return "Close Microwave Door"
+		3: return "Start Microwave"
+		5: return "Open Microwave"
+		6: return "Take the Heated Food"
+	return ""
+
+
+func _micro_refresh() -> void:
+	if oven_interactable == null:
+		return
+	var st := micro_state
+	var enabled := false
+	if st in [0, 1, 2, 3]:
+		enabled = _has_food_container and not _food_heated and current_stage in [StoryStage.KITCHEN_HUNGER, StoryStage.OVEN_COOKING]
+	elif st in [5, 6]:
+		enabled = not _food_heated and current_stage >= StoryStage.DOOR_LOCKED and current_stage < StoryStage.OVEN_RETRIEVED
+	oven_interactable.set_meta("prompt", _micro_prompt_for(st))
+	oven_interactable.call("set_enabled", enabled)
+
+
+func _microwave_interact() -> void:
+	_ensure_appliances()
+	if appliances == null:
+		return
+	var before := micro_state
+	if food_container_mesh != null:
+		appliances.call("set_bowl", food_container_mesh)
+	micro_state = int(appliances.call("interact_microwave", _has_food_container and not _food_heated))
 	_play_latch_click_sfx()
-	if oven_interactable and oven_interactable.has_method("set_enabled"):
-		oven_interactable.call("set_enabled", false)
-
-	set_objective("Turn on the oven cooking timer dial.")
-
-	if oven_dial_interactable and oven_dial_interactable.has_method("set_enabled"):
-		oven_dial_interactable.set_meta("prompt", "Turn Timer Dial")
-		oven_dial_interactable.set_meta("callback", func():
-			_on_oven_timer_dial()
-		)
-		oven_dial_interactable.call("set_enabled", true)
+	if before == 3 and micro_state == 4:
+		_on_oven_timer_dial()
+	elif before == 6 and not _food_heated:
+		_on_oven_retrieve()
+	_micro_refresh()
 
 
 func _on_oven_timer_dial() -> void:
-	_play_latch_click_sfx()
-	if oven_dial_interactable and oven_dial_interactable.has_method("set_enabled"):
-		oven_dial_interactable.call("set_enabled", false)
-
-	_start_oven_ticking()
+	current_stage = StoryStage.OVEN_COOKING
 	set_objective("Wait for your food to heat up.")
-
+	_start_oven_ticking()
 	# After 2.5 seconds of ticking, sudden police knocking at front door!
 	get_tree().create_timer(2.5).timeout.connect(_trigger_police_encounter)
 
@@ -711,29 +1533,46 @@ func _trigger_police_encounter() -> void:
 	if current_stage >= StoryStage.POLICE_ENCOUNTER:
 		return
 	current_stage = StoryStage.POLICE_ENCOUNTER
-	_play_police_knock_sfx()
-
-	show_subtitle("Aarav", "Who could that be at this hour?", 3.0)
-	set_objective("Answer the knocking at the front door.")
-
+	set_objective("Someone is outside...")
 	_spawn_police_officer()
 
-	if police_door_interactable and police_door_interactable.has_method("set_enabled"):
-		police_door_interactable.set_meta("prompt", "Open Front Door")
-		police_door_interactable.set_meta("callback", func():
-			_on_open_door_for_police()
-		)
-		police_door_interactable.call("set_enabled", true)
 
-
+## The officer walks in from the colony gate, climbs the porch steps, stops at the door and knocks (then waits, looking at it).
 func _spawn_police_officer() -> void:
 	if officer_actor == null:
-		var officer_mesh := _create_officer_mesh()
-		officer_actor = officer_mesh
+		officer_actor = _create_officer_mesh()
 		add_child(officer_actor)
-	officer_actor.global_position = Vector3(2.04, 0.45, -0.60)
-	officer_actor.rotation_degrees = Vector3(0, 0, 0)
 	officer_actor.visible = true
+	officer_actor.global_position = Vector3(2.04, 0.40, 6.0)
+	officer_actor.rotation_degrees = Vector3(0, OFFICER_YAW_NORTH, 0)
+	officer_actor.call("play", "walk", 0.1)
+	var path := [Vector3(2.04, 0.40, 2.3), Vector3(2.04, 0.75, 1.4), Vector3(2.04, 0.74, -0.45)]
+	var tw := create_tween()
+	var prev: Vector3 = officer_actor.global_position
+	for p in path:
+		var dur: float = maxf(0.4, Vector2(p.x - prev.x, p.z - prev.z).length() / 1.45)
+		tw.tween_property(officer_actor, "global_position", p, dur)
+		prev = p
+	tw.tween_callback(func() -> void:
+		officer_actor.call("play", "idle", 0.3)
+		_play_police_knock_sfx()
+		show_subtitle("Aarav", "Who could that be at this hour?", 3.0)
+		set_objective("Answer the knocking at the front door.")
+		# the story's own door interaction must be the only way to answer: the door rig's generic "open" would skip the whole police scene
+		if front_door != null:
+			front_door.set("enabled", false)
+		if police_door_interactable and police_door_interactable.has_method("set_enabled"):
+			police_door_interactable.set_meta("prompt", "Open Front Door")
+			police_door_interactable.set_meta("callback", func():
+				_on_open_door_for_police()
+			)
+			police_door_interactable.call("set_enabled", true)
+	)
+
+
+## Rig yaw that faces -Z (north, into the house) / +Z (south, to the gate); the rig faces +X at yaw 0.
+const OFFICER_YAW_NORTH := 90.0
+const OFFICER_YAW_SOUTH := -90.0
 
 
 func _on_open_door_for_police() -> void:
@@ -743,40 +1582,41 @@ func _on_open_door_for_police() -> void:
 	_play_latch_click_sfx()
 	if front_door and front_door.has_method("open"):
 		front_door.call("open")
+	if officer_actor != null:
+		officer_actor.call("look_at_world", func() -> Vector3: return player.global_position + Vector3(0, 1.55, 0) if player != null else Vector3.ZERO)
 
-	get_tree().create_timer(0.8).timeout.connect(func() -> void:
-		_play_voice_line("res://assets/audio/voice/police_farhan_greet.wav", "Sub-Inspector Farhan Ali", "Good evening. Sub-Inspector Farhan Ali, Colony Patrol. Sorry to disturb you so late.", 5.0)
+	_police_dialogue_sequence()
 
-		get_tree().create_timer(5.4).timeout.connect(func() -> void:
-			_play_voice_line("res://assets/audio/voice/police_farhan_ask.wav", "Sub-Inspector Farhan Ali", "We are checking every house along Briar Lane. Have you seen anyone lurking outside or heard anything unusual tonight?", 6.2)
 
-			get_tree().create_timer(6.6).timeout.connect(func() -> void:
-				_play_voice_line("res://assets/audio/voice/aarav_police_reply.wav", "Aarav", "No, officer. I just arrived from out of town to visit my uncle, Nadeem.", 4.2)
-
-				get_tree().create_timer(4.6).timeout.connect(func() -> void:
-					_play_voice_line("res://assets/audio/voice/police_farhan_warn.wav", "Sub-Inspector Farhan Ali", "Keep your doors deadbolted and don't open for strangers. If you notice anything out of place, call the precinct immediately.", 6.8)
-
-					get_tree().create_timer(7.2).timeout.connect(func() -> void:
-						_play_voice_line("res://assets/audio/voice/aarav_police_thanks.wav", "Aarav", "Understood, officer. Thank you.", 2.2)
-
-						get_tree().create_timer(2.6).timeout.connect(func() -> void:
-							_play_voice_line("res://assets/audio/voice/police_farhan_farewell.wav", "Sub-Inspector Farhan Ali", "Stay safe, son.", 2.0)
-							_officer_depart()
-						)
-					)
-				)
-			)
-		)
-	)
+func _police_dialogue_sequence() -> void:
+	await get_tree().create_timer(0.8).timeout
+	_talk_cam_on(_officer_head_pos, 56.0)
+	await _say("res://assets/audio/voice/police_farhan_greet.wav", "Sub-Inspector Farhan Ali", "Good evening. Sub-Inspector Farhan Ali, Colony Patrol. Sorry for the hour.", 5.0)
+	await _say("res://assets/audio/voice/police_farhan_ask.wav", "Sub-Inspector Farhan Ali", "We are going house to house on Briar Lane. Have you seen or heard anything strange tonight? Anything at all?", 6.2)
+	await _say("res://assets/audio/voice/aarav_police_reply.wav", "Aarav", "No, officer. I only arrived tonight. I'm here to see my uncle. Nadeem.", 4.2)
+	await _say("res://assets/audio/voice/police_farhan_warn.wav", "Sub-Inspector Farhan Ali", "Nadeem. Yes. Is he with you right now? ... Never mind. Keep the doors deadbolted. If something feels wrong, you call the precinct. Not your uncle. Us.", 6.8)
+	await _say("res://assets/audio/voice/aarav_police_thanks.wav", "Aarav", "Okay. Thank you, officer.", 2.2)
+	await _say("res://assets/audio/voice/police_farhan_farewell.wav", "Sub-Inspector Farhan Ali", "Lock it, son. Right now.", 2.0, 0.2)
+	_talk_cam_off()
+	_officer_depart()
 
 
 func _officer_depart() -> void:
 	if officer_actor:
+		officer_actor.call("set_speaking", false)
+		officer_actor.call("look_at_world", Callable())
 		var tw := create_tween()
-		tw.tween_property(officer_actor, "global_position", Vector3(2.04, 0.45, 6.0), 3.5)
-		tw.chain().tween_callback(func() -> void:
+		tw.tween_callback(func() -> void:
+			officer_actor.rotation_degrees.y = OFFICER_YAW_SOUTH
+			officer_actor.call("play", "walk", 0.3))
+		tw.tween_property(officer_actor, "global_position", Vector3(2.04, 0.74, 1.4), 1.9).set_delay(0.5)
+		tw.tween_property(officer_actor, "global_position", Vector3(2.04, 0.40, 2.3), 0.7)
+		tw.tween_property(officer_actor, "global_position", Vector3(2.04, 0.40, 6.0), 2.6)
+		# he keeps walking down the colony road until he is far out of sight (no gate any more), then is removed
+		tw.tween_property(officer_actor, "global_position", Vector3(2.04, 0.40, 22.0), 11.0)
+		tw.tween_callback(func() -> void:
 			officer_actor.visible = false
-		)
+			officer_actor.call("play", "idle", 0.0))
 
 	set_objective("Lock the front door deadbolt.")
 
@@ -791,6 +1631,8 @@ func _officer_depart() -> void:
 func _on_lock_deadbolt() -> void:
 	current_stage = StoryStage.DOOR_LOCKED
 	_door_deadbolted = true
+	if front_door != null:
+		front_door.set("enabled", true)
 	if deadbolt_interactable and deadbolt_interactable.has_method("set_enabled"):
 		deadbolt_interactable.call("set_enabled", false)
 
@@ -799,19 +1641,20 @@ func _on_lock_deadbolt() -> void:
 	_play_door_shut_sfx()
 	get_tree().create_timer(0.4).timeout.connect(_play_deadbolt_lock_sfx)
 
-	# Ding! Oven timer rings
-	get_tree().create_timer(1.2).timeout.connect(func() -> void:
-		_play_oven_ding_sfx()
-		_oven_ticking = false
-		set_objective("Return to the kitchen and retrieve your heated food.")
+	# The microwave finishes on its own timer; once the door is locked AND the countdown is over, the food can be taken out
+	_after_lock_check_ding()
 
-		if oven_retrieve_interactable and oven_retrieve_interactable.has_method("set_enabled"):
-			oven_retrieve_interactable.set_meta("prompt", "Retrieve Heated Food")
-			oven_retrieve_interactable.set_meta("callback", func():
-				_on_oven_retrieve()
-			)
-			oven_retrieve_interactable.call("set_enabled", true)
-	)
+
+func _after_lock_check_ding() -> void:
+	if appliances == null or _food_heated:
+		return
+	if bool(appliances.call("cooking_done")):
+		_oven_ticking = false
+		micro_state = int(appliances.get("micro_state"))
+		set_objective("Return to the kitchen and take your heated food out of the microwave.")
+		_micro_refresh()
+	elif not appliances.is_connected("cook_finished", _after_lock_check_ding):
+		appliances.connect("cook_finished", _after_lock_check_ding, CONNECT_ONE_SHOT)
 
 
 func _on_oven_retrieve() -> void:
@@ -820,6 +1663,8 @@ func _on_oven_retrieve() -> void:
 	_play_latch_click_sfx()
 	if oven_retrieve_interactable and oven_retrieve_interactable.has_method("set_enabled"):
 		oven_retrieve_interactable.call("set_enabled", false)
+	if food_container_mesh != null:
+		food_container_mesh.visible = false   # the warm bowl is in your hands now
 
 	set_objective("Head upstairs to the guest bedroom.")
 
@@ -840,18 +1685,20 @@ func _trigger_upstairs_startle() -> void:
 		uncle_actor.visible = true
 
 	_play_door_shut_sfx()
-	_play_voice_line("res://assets/audio/voice/aarav_hallway_startle.wav", "Aarav", "Chacha? You startled me... I thought you were asleep.", 3.2)
+	_play_voice_line("res://assets/audio/voice/aarav_hallway_startle.wav", "Aarav", "Chacha?! You scared me. I thought you were asleep.", 3.2)
 
 	get_tree().create_timer(3.6).timeout.connect(func() -> void:
-		_play_voice_line("res://assets/audio/voice/uncle_hallway_reply.wav", "Uncle Nadeem", "Could not sleep. House makes sounds when the weather turns. Go to bed, Aarav. Don't wander in the dark.", 6.4)
+		_play_voice_line("res://assets/audio/voice/uncle_hallway_reply.wav", "Uncle Nadeem", "I don't sleep much. The house makes sounds when the weather turns. When it is hungry. Go to bed, Aarav. Don't wander in the dark.", 6.4)
 
 		get_tree().create_timer(6.8).timeout.connect(func() -> void:
 			if uncle_actor:
 				var tw := create_tween()
-				tw.tween_property(uncle_actor, "global_position", Vector3(6.42, 4.06, -11.84), 2.2)
+				_play_uncle_anim("walk", 0.3)
+				uncle_actor.rotation_degrees = Vector3(0, _yaw_for_dir(UNCLE_BED_EDGE - uncle_actor.global_position), 0)
+				tw.tween_property(uncle_actor, "global_position", UNCLE_BED_EDGE, 2.2)
 				tw.chain().tween_callback(func() -> void:
 					_play_door_shut_sfx()
-					uncle_actor.visible = false
+					_uncle_lie_in_bed()
 				)
 			set_objective("Enter the guest bedroom and go to sleep.")
 			if bed_interactable and bed_interactable.has_method("set_enabled"):
@@ -872,20 +1719,78 @@ func _on_player_sleep() -> void:
 	_play_chair_slide_sfx()
 	set_objective("Resting for the night...")
 
-	if player:
-		var head: Node3D = player.get_node_or_null("Head") as Node3D
-		if head:
-			var tw := create_tween().set_parallel(true)
-			tw.tween_property(player, "global_position", Vector3(2.40, 4.06, -11.80), 1.2)
-			tw.tween_property(head, "position:y", 0.50, 1.2)
-			tw.tween_property(head, "rotation_degrees:z", 15.0, 1.2)
+	# Get into bed, drift off, overhead shot of the sleeper (scripts/fx/sleep_sequence.gd); the blackout follows and the same node wakes Aarav.
+	_sleep_seq = (load("res://scripts/fx/sleep_sequence.gd") as GDScript).new()
+	add_child(_sleep_seq)
+	if player != null and _fade_rect != null:
+		await _sleep_seq.call("play", player, _fade_rect, Callable(self, "_bedroom_tv_on"), func(t: String) -> void: show_subtitle("Aarav", t, 3.2))
+	else:
+		await get_tree().create_timer(2.5).timeout
+	_start_blackout_sequence()
 
-	# Eyelid transition to black
-	var t := create_tween()
-	t.tween_property(_fade_rect, "color:a", 1.0, 2.5)
-	t.chain().tween_callback(func() -> void:
-		_start_blackout_sequence()
-	)
+
+var _sleep_seq: Node = null
+
+var _blackout_hidden_lights: Array[Light3D] = []
+
+## Switch off every house lamp (not the player's flashlight, not the faint directional moonlight) and
+## leave a very dim cool glow by the bed so the flashlight on the bedside table is findable.
+func _set_house_lights_for_blackout() -> void:
+	var root := get_parent()
+	if root == null:
+		return
+	for n in root.find_children("*", "Light3D", true, false):
+		var l := n as Light3D
+		if l is DirectionalLight3D or not l.visible:
+			continue
+		if player != null and player.is_ancestor_of(l):
+			continue
+		if l.name == "BlackoutMoonGlow":
+			continue
+		l.visible = false
+		_blackout_hidden_lights.append(l)
+	# Lamp / bulb fixtures keep their emissive glow unless their material is switched off too (a glowing bulb in a blackout).
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null or (player != null and player.is_ancestor_of(mi)) or mi.name.begins_with("Tube") or mi.get_parent().name == "TubeLightFX":
+			continue
+		for si in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(si) as StandardMaterial3D
+			if m != null and m.emission_enabled and (m.emission.r + m.emission.g + m.emission.b > 0.03 or m.emission_texture != null) and m.emission_energy_multiplier > 0.05 and not String(mi.name).to_lower().contains("tv"):
+				var off := m.duplicate() as StandardMaterial3D
+				off.emission_enabled = false
+				off.albedo_color = off.albedo_color.darkened(0.55)
+				mi.set_surface_override_material(si, off)
+	_set_ambient(false, 1.5)
+	if _tube_fx != null:
+		_tube_fx.call("power_cut")
+	if root.get_node_or_null("BlackoutMoonGlow") == null:
+		var glow := OmniLight3D.new()
+		glow.name = "BlackoutMoonGlow"
+		glow.position = Vector3(4.3, 5.2, -2.2)
+		glow.light_color = Color(0.45, 0.55, 0.95)
+		glow.light_energy = 0.16
+		glow.omni_range = 4.5
+		glow.shadow_enabled = false
+		root.add_child(glow)
+
+
+var _rain: Node3D = null
+
+## C.5: visible rain around the player from the blackout on (audio layers already come from audio_manager).
+var _ambience_node: Node = null
+
+func _start_rain() -> void:
+	if _ambience_node == null and player != null:
+		_ambience_node = (load("res://scripts/systems/horror_ambience.gd") as GDScript).new()
+		add_child(_ambience_node)
+		_ambience_node.call("setup", player, self)
+	if _rain != null or player == null:
+		return
+	_rain = (load("res://scripts/fx/rain_fx.gd") as GDScript).new() as Node3D
+	_rain.name = "RainFX"
+	add_child(_rain)
+	_rain.call("setup", player)
 
 
 func _start_blackout_sequence() -> void:
@@ -893,38 +1798,35 @@ func _start_blackout_sequence() -> void:
 		return
 	current_stage = StoryStage.BLACKOUT_WAKE
 	print("[STORY] Milestone 1 Complete. Blackout begins (Milestone 2 active).")
+	_start_rain()
 
-	# Plunge house into absolute blackout
-	if _foyer_light: _foyer_light.light_energy = 0.0
-	if _dining_light: _dining_light.light_energy = 0.0
-	if _door_key_light: _door_key_light.light_energy = 0.0
-	if _dining_key_light: _dining_key_light.light_energy = 0.0
+	# Plunge house into absolute blackout. C.2: only four named lights used to be zeroed, leaving ~29
+	# lamps (room lights, shadow spots, chandeliers, porch lamp) burning through the "blackout".
+	_set_house_lights_for_blackout()
 	if uncle_actor: uncle_actor.visible = false
 
-	# Extinguish TV screen
+	# Both TVs lose power (screens only; the sets themselves keep their look)
 	var hm := get_parent().get_node_or_null("HouseModel")
 	if hm:
-		for n in hm.find_children("*tv*", "MeshInstance3D", true, false):
-			var mi := n as MeshInstance3D
-			var dark := StandardMaterial3D.new()
-			dark.albedo_color = Color(0.04, 0.04, 0.05)
-			dark.roughness = 0.95
-			mi.material_override = dark
+		for tvn in ["TV_03", "TV_04", "TV_03_001"]:
+			var tvm := hm.find_child(tvn, true, false) as MeshInstance3D
+			if tvm != null:
+				_set_tv_screen(tvm, _tv_material("off"))
 
-	# Fade in from black to pitch darkness
-	get_tree().create_timer(1.6).timeout.connect(func() -> void:
-		if _fade_rect:
-			var tw := create_tween()
-			tw.tween_property(_fade_rect, "color:a", 0.0, 2.0)
-
-		if player:
-			var head: Node3D = player.get_node_or_null("Head") as Node3D
-			if head:
-				var tw2 := create_tween().set_parallel(true)
-				tw2.tween_property(head, "position:y", 1.65, 1.2)
-				tw2.tween_property(head, "rotation_degrees:z", 0.0, 1.2)
-
-		_play_voice_line("res://assets/audio/voice/aarav_blackout_wake.wav", "Aarav", "Power is out... It is completely pitch dark. I left my flashlight on the bedside table.", 4.8)
+	# Waking in the dark: eyelids flutter open, the dialogue starts as Aarav pushes up, turns and sits on the bed edge, then stands
+	get_tree().create_timer(0.8).timeout.connect(func() -> void:
+		if _sleep_seq != null and is_instance_valid(_sleep_seq) and player != null and _fade_rect != null:
+			await _sleep_seq.call("wake_up", player, _fade_rect, func() -> void:
+				_play_voice_line("res://assets/audio/voice/aarav_blackout_wake.wav", "Aarav", "The power is out. Totally black. My flashlight... it was on the bedside table.", 4.8),
+				Callable(self, "_bedroom_tv_static"), Callable(self, "_bedroom_tv_dead"))
+			_sleep_seq.queue_free()
+			_sleep_seq = null
+		else:
+			if _fade_rect:
+				create_tween().tween_property(_fade_rect, "color:a", 0.0, 2.0)
+			if player and player.has_method("set_seated"):
+				player.call("set_seated", false)
+			_play_voice_line("res://assets/audio/voice/aarav_blackout_wake.wav", "Aarav", "The power is out. Totally black. My flashlight... it was on the bedside table.", 4.8)
 		set_objective("Find your flashlight on the bedside table.")
 
 		if flashlight_pickup_interactable and flashlight_pickup_interactable.has_method("set_enabled"):
@@ -944,14 +1846,14 @@ func _on_pickup_flashlight() -> void:
 
 	# Equip player flashlight with unlimited battery
 	if player:
-		player.set("flashlight_on", true)
+		player.call("equip_flashlight", true)
 		var spot: SpotLight3D = player.find_child("FlashlightSpot", true, false) as SpotLight3D
 		if spot:
-			spot.light_energy = 0.85
+			spot.light_energy = float(player.get("flashlight_energy"))
 			spot.spot_range = 16.0
 			spot.visible = true
 
-	_play_voice_line("res://assets/audio/voice/aarav_flashlight_found.wav", "Aarav", "Found it. Thank God.", 2.0)
+	_play_voice_line("res://assets/audio/voice/aarav_flashlight_found.wav", "Aarav", "Got it. Okay. Okay.", 2.0)
 	set_objective("Check the bedroom light switch, then look outside.")
 
 	if light_switch_interactable and light_switch_interactable.has_method("set_enabled"):
@@ -960,36 +1862,109 @@ func _on_pickup_flashlight() -> void:
 		window_look_interactable.call("set_enabled", true)
 
 
+## Bedroom wall switch (Light_switch_013 on the north wall by the door) and the ceiling tube above the bed.
+const LIGHT_SWITCH_POS := Vector3(4.65, 5.40, -4.57)
+var _tube_fx: Node3D = null
+
+func _ensure_tube_fx() -> void:
+	if _tube_fx != null or player == null:
+		return
+	var ceil_y := 6.4
+	var q := PhysicsRayQueryParameters3D.create(Vector3(4.6, 4.8, -2.4), Vector3(4.6, 10.0, -2.4))
+	q.collision_mask = 1
+	var hit := player.get_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty():
+		ceil_y = float(hit["position"].y) - 0.05
+	_tube_fx = (load("res://scripts/fx/tube_light_fx.gd") as GDScript).new() as Node3D
+	get_parent().add_child(_tube_fx)
+	_tube_fx.call("setup", Vector3(4.6, ceil_y, -2.4), LIGHT_SWITCH_POS, 4.06, Vector3(0, 0, 1))
+
+
+var _tube_broken: bool = false
+
+## The bedroom tube light exists from the start and is a normal switchable light until the blackout; after the blackout and once the
+## torch is in hand, the switch makes it fail (flicker, burst) for good.
+func _setup_bedroom_tube() -> void:
+	_ensure_tube_fx()
+	if _tube_fx == null:
+		return
+	if _tube_broken:
+		_tube_fx.call("set_broken")
+	elif current_stage >= StoryStage.BLACKOUT_WAKE:
+		_tube_fx.call("power_cut")
+	else:
+		_tube_fx.call("set_lit", true)
+	if light_switch_interactable and not _tube_broken:
+		light_switch_interactable.set_meta("prompt", "Switch Bedroom Light Off" if bool(_tube_fx.get("lit")) else "Switch Bedroom Light On")
+		light_switch_interactable.call("set_enabled", true)
+
+
 func _on_interact_light_switch() -> void:
-	_play_latch_click_sfx()
+	_ensure_tube_fx()
+	if _tube_broken or _tube_fx == null:
+		return
+	if current_stage < StoryStage.BLACKOUT_WAKE:
+		# ordinary switch: on / off with a short flicker-on
+		light_switch_interactable.call("set_enabled", false)
+		await _tube_fx.call("toggle")
+		light_switch_interactable.set_meta("prompt", "Switch Bedroom Light Off" if bool(_tube_fx.get("lit")) else "Switch Bedroom Light On")
+		light_switch_interactable.call("set_enabled", true)
+		return
+	if current_stage < StoryStage.FLASHLIGHT_ACQUIRED:
+		_play_latch_click_sfx()
+		show_subtitle("Aarav", "Nothing. The power is out. I need my torch first.", 3.0)
+		return
+	_tube_broken = true
 	if light_switch_interactable and light_switch_interactable.has_method("set_enabled"):
 		light_switch_interactable.call("set_enabled", false)
-
-	_play_voice_line("res://assets/audio/voice/aarav_light_switch_dead.wav", "Aarav", "Nothing. The breaker tripped, or the entire colony is in blackout.", 3.5)
+	_ensure_tube_fx()
+	# Hand reaches for the switch (free-hand clip), camera follows the action: switch first, then up at the tube.
+	if player != null and player.has_method("_play_arms_clip"):
+		player.call("_play_arms_clip", "grab_L", 0.12)
+		get_tree().create_timer(1.1).timeout.connect(func() -> void:
+			if player != null and player.has_method("_pickup_settle_back"):
+				player.call("_pickup_settle_back"))
+	_talk_cam_on(func() -> Vector3: return LIGHT_SWITCH_POS, 62.0)
+	if _tube_fx != null:
+		get_tree().create_timer(0.9).timeout.connect(func() -> void:
+			if _tube_fx != null and is_instance_valid(_tube_fx):
+				_talk_cam_on(func() -> Vector3: return _tube_fx.global_position, 60.0))
+		await _tube_fx.call("flip")
+	else:
+		_play_latch_click_sfx()
+	_talk_cam_off()
+	_play_voice_line("res://assets/audio/voice/aarav_light_switch_dead.wav", "Aarav", "Dead. The whole colony must be out.", 3.5)
 	if not window_looked:
 		set_objective("Look out the second floor window towards the colony road.")
 
+
+## The bedroom window (Window_frame_011) is centred at x 5.44 and faces +Z; the figure stands on the road right in front of it.
+const WINDOW_FIGURE_POS := Vector3(5.44, 0.45, 9.0)
+const WINDOW_LOOK_POS := Vector3(5.44, 1.5, 9.0)
 
 func _on_interact_window_look() -> void:
 	if window_looked:
 		return
 	window_looked = true
+	# Camera: swing to the window, ease in towards the road, hold through the lightning, then give control back.
+	_talk_cam_on(func() -> Vector3: return WINDOW_LOOK_POS, 48.0)
+	get_tree().create_timer(5.2).timeout.connect(_talk_cam_off)
 	if window_look_interactable and window_look_interactable.has_method("set_enabled"):
 		window_look_interactable.call("set_enabled", false)
 
-	# Show distant silhouette on road
-	if window_silhouette_mesh:
-		window_silhouette_mesh.visible = true
-
-	# Lightning flash & thunder
-	_trigger_lightning_flash()
-
-	get_tree().create_timer(0.3).timeout.connect(func() -> void:
+	# Show the distant silhouette on the road once the camera has settled on the window (lightning + thunder)
+	get_tree().create_timer(1.6).timeout.connect(func() -> void:
 		if window_silhouette_mesh:
-			window_silhouette_mesh.visible = false
+			window_silhouette_mesh.visible = true
+		_trigger_lightning_flash()
+		get_tree().create_timer(0.55).timeout.connect(func() -> void:
+			if window_silhouette_mesh:
+				window_silhouette_mesh.visible = false
+		)
 	)
 
-	_play_voice_line("res://assets/audio/voice/aarav_window_silhouette.wav", "Aarav", "Who is standing out in the rain like that... right in front of the gate?", 3.5)
+	get_tree().create_timer(2.4).timeout.connect(func() -> void:
+		_play_voice_line("res://assets/audio/voice/aarav_window_silhouette.wav", "Aarav", "There is someone standing at the gate. In the rain. Not moving. Just looking at the house.", 3.5))
 	current_stage = StoryStage.CHECK_UNCLE_ROOM
 	set_objective("Check Uncle Nadeem's bedroom across the hall.")
 
@@ -997,8 +1972,6 @@ func _on_interact_window_look() -> void:
 		uncle_room_interactable.call("set_enabled", true)
 	if cellar_key_interactable and cellar_key_interactable.has_method("set_enabled"):
 		cellar_key_interactable.call("set_enabled", true)
-	if tape2_interactable and tape2_interactable.has_method("set_enabled"):
-		tape2_interactable.call("set_enabled", true)
 
 
 func _on_check_uncle_room() -> void:
@@ -1008,7 +1981,7 @@ func _on_check_uncle_room() -> void:
 	if uncle_room_interactable and uncle_room_interactable.has_method("set_enabled"):
 		uncle_room_interactable.call("set_enabled", false)
 
-	_play_voice_line("res://assets/audio/voice/aarav_uncle_room_empty.wav", "Aarav", "Uncle Nadeem? His bed is empty... Where did he go?", 3.5)
+	_play_voice_line("res://assets/audio/voice/aarav_uncle_room_empty.wav", "Aarav", "Chacha? The bed is empty... and cold. Like nobody has slept here in years.", 3.5)
 
 	# After 2.5 seconds, environmental crash downstairs!
 	get_tree().create_timer(2.5).timeout.connect(_trigger_downstairs_crash)
@@ -1028,7 +2001,7 @@ func _trigger_downstairs_crash() -> void:
 			tw.tween_property(cam, "rotation_degrees:x", -2.5, 0.08)
 			tw.tween_property(cam, "rotation_degrees:x", 0.0, 0.1)
 
-	_play_voice_line("res://assets/audio/voice/aarav_crash_react.wav", "Aarav", "What was that crash downstairs?!", 2.2)
+	_play_voice_line("res://assets/audio/voice/aarav_crash_react.wav", "Aarav", "Something just broke downstairs. Something heavy.", 2.2)
 	set_objective("Investigate the crash downstairs. Check the front door.")
 
 	if chained_door_interactable and chained_door_interactable.has_method("set_enabled"):
@@ -1043,7 +2016,7 @@ func _on_interact_chained_door() -> void:
 	if chained_door_interactable and chained_door_interactable.has_method("set_enabled"):
 		chained_door_interactable.call("set_enabled", false)
 
-	_play_voice_line("res://assets/audio/voice/aarav_front_door_chained.wav", "Aarav", "What?! The front door is chained from the outside! I am locked in!", 3.8)
+	_play_voice_line("res://assets/audio/voice/aarav_front_door_chained.wav", "Aarav", "Chained. From the outside. Chacha locked me in...", 3.8)
 	set_objective("Find another way out of the house. Check the kitchen rear window.")
 
 	if kitchen_window_interactable and kitchen_window_interactable.has_method("set_enabled"):
@@ -1058,7 +2031,7 @@ func _on_interact_kitchen_window() -> void:
 	if kitchen_window_interactable and kitchen_window_interactable.has_method("set_enabled"):
 		kitchen_window_interactable.call("set_enabled", false)
 
-	_play_voice_line("res://assets/audio/voice/aarav_kitchen_window.wav", "Aarav", "The latch is loose. I can squeeze through this kitchen window into the backyard.", 3.8)
+	_play_voice_line("res://assets/audio/voice/aarav_kitchen_window.wav", "Aarav", "The latch is loose. I can fit through. Quietly. Don't make a sound.", 3.8)
 
 	# Player slips through window to backyard
 	if player:
@@ -1078,7 +2051,13 @@ func _start_stealth_horror_survival() -> void:
 		return
 	current_stage = StoryStage.STEALTH_SURVIVAL
 	print("[STORY] Milestone 2 Complete. Stealth Survival Active (Milestones 3 & 4).")
-	set_objective("Avoid Uncle Nadeem! Search the grounds and find a way out of the colony.")
+	set_objective("He is awake and he is hunting. Find a way out of the colony.")
+	get_tree().create_timer(1.0).timeout.connect(_place_story_gore)
+	if player != null and player.get_node_or_null("StealthHUD") == null:
+		var shud: Node = (load("res://scripts/ui/stealth_hud.gd") as GDScript).new()
+		shud.name = "StealthHUD"
+		player.add_child(shud)
+		shud.call("setup", player)
 
 	# Instantiate Guest Enemy AI
 	if guest_stalker == null:
@@ -1087,7 +2066,7 @@ func _start_stealth_horror_survival() -> void:
 			guest_stalker = guest_scene.instantiate()
 			guest_stalker.name = "GuestStalker"
 			add_child(guest_stalker)
-			guest_stalker.global_position = Vector3(4.55, 0.55, -6.05)
+			guest_stalker.global_position = GUEST_SPAWN
 			if guest_stalker.get("state") != null:
 				guest_stalker.set("state", 1) # PATROL
 
@@ -1095,51 +2074,143 @@ func _start_stealth_horror_survival() -> void:
 	if wardrobe_interactable and wardrobe_interactable.has_method("set_enabled"):
 		wardrobe_interactable.call("set_enabled", true)
 
-	# Enable exploration interactables (Cassettes, Cellar Door)
-	if tape1_interactable and tape1_interactable.has_method("set_enabled"):
-		tape1_interactable.call("set_enabled", true)
+	# Enable exploration interactables (Cellar Door)
 	if cellar_door_interactable and cellar_door_interactable.has_method("set_enabled"):
 		cellar_door_interactable.call("set_enabled", true)
 
 
+func _floor_y_at(x: float, z: float, from_y: float, fallback: float) -> float:
+	if player == null:
+		return fallback
+	var space := player.get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(Vector3(x, from_y + 0.6, z), Vector3(x, from_y - 3.0, z), 1)
+	var h := space.intersect_ray(q)
+	return float(h["position"].y) if not h.is_empty() else fallback
+
+
+## C.5 gore set-dressing revealed when the stealth chapter starts: the house shows what happened to the missing
+## residents. Floor smears are placed by raycast; the cellar walls are known planes so prints go there.
+func _place_story_gore() -> void:
+	if _gore_placed:
+		return
+	_gore_placed = true
+	var root: Node = get_parent()
+	# upstairs hall: a drag trail from Uncle's room toward the stairs
+	var hy := _floor_y_at(6.4, -10.5, 4.0, 3.97)
+	GoreFX.drag_trail(root, Vector3(6.4, hy, -11.2), Vector3(5.2, hy, -7.6), hy)
+	# kitchen to back door
+	var ky := _floor_y_at(7.0, -12.0, 0.8, 0.6)
+	GoreFX.drag_trail(root, Vector3(7.2, ky, -12.0), Vector3(5.8, ky, -13.4), ky)
+	# yard: trail to the cellar hatch
+	GoreFX.drag_trail(root, Vector3(5.0, 0.4, -16.8), Vector3(5.0, 0.4, -19.6), 0.4)
+	# cellar: pools, smeared walls and prints
+	GoreFX.floor_splat(root, Vector3(5.0, -2.4, -24.4), 1.5, 4)
+	GoreFX.floor_splat(root, Vector3(4.3, -2.4, -23.9), 0.9, 7)
+	GoreFX.floor_splat(root, Vector3(6.4, -2.4, -24.9), 1.0, 9)
+	GoreFX.wall_splat(root, Vector3(4.0, -1.2, -25.99), Vector3(0, 0, 1), 1.2, 2)
+	GoreFX.wall_splat(root, Vector3(6.3, -1.0, -25.99), Vector3(0, 0, 1), 0.9, 6)
+	GoreFX.handprint(root, Vector3(5.6, -1.3, -25.99), Vector3(0, 0, 1))
+	GoreFX.handprint(root, Vector3(2.01, -1.1, -24.2), Vector3(1, 0, 0))
+	GoreFX.wall_splat(root, Vector3(2.01, -0.9, -25.2), Vector3(1, 0, 0), 1.1, 8)
+	# dark dried streaks running down the cellar walls, old stains on the lane walls and the stone floor under the bench
+	GoreFX.wall_streak(root, Vector3(4.0, -0.7, -25.99), Vector3(0, 0, 1), 0.22, 1.5, 3)
+	GoreFX.wall_streak(root, Vector3(4.55, -0.9, -25.99), Vector3(0, 0, 1), 0.14, 1.1, 5)
+	GoreFX.wall_streak(root, Vector3(6.3, -0.55, -25.99), Vector3(0, 0, 1), 0.2, 1.7, 7)
+	GoreFX.wall_streak(root, Vector3(2.01, -0.6, -24.2), Vector3(1, 0, 0), 0.18, 1.4, 2)
+	GoreFX.wall_splat(root, Vector3(4.01, -1.0, -21.4), Vector3(1, 0, 0), 0.9, 11)
+	GoreFX.wall_streak(root, Vector3(4.01, -0.5, -21.4), Vector3(1, 0, 0), 0.16, 1.3, 4)
+	GoreFX.wall_splat(root, Vector3(5.99, -0.9, -22.1), Vector3(-1, 0, 0), 1.0, 6)
+	GoreFX.handprint(root, Vector3(5.99, -1.2, -21.0), Vector3(-1, 0, 0))
+	GoreFX.drag_trail(root, Vector3(5.0, -1.2, -21.0), Vector3(5.0, -2.4, -23.6), -2.4)
+	GoreFX.floor_splat(root, Vector3(5.0, -2.4, -25.2), 1.8, 10)
+	GoreFX.floor_splat(root, Vector3(7.3, -2.4, -24.7), 0.8, 5)
+	# old dried blood on the real walls: the upstairs hall by the Uncle's room, the kitchen back door, the yard fence, the cellar
+	GoreFX.dress_walls(root, [Vector3(5.4, 4.1, -10.2), Vector3(4.2, 4.1, -8.4)], 9, 11)
+	GoreFX.dress_walls(root, [Vector3(7.0, 0.65, -12.6), Vector3(6.0, 0.65, -11.0)], 7, 21)
+	GoreFX.dress_walls(root, [Vector3(5.0, -2.2, -24.2), Vector3(5.0, -2.2, -21.5)], 12, 31, 3.2)
+	get_tree().create_timer(2.5).timeout.connect(func() -> void:
+		_play_voice_line("res://assets/audio/voice/aarav_blood_trail.wav", "Aarav", "That is blood. Someone was dragged through here. Toward the garden.", 5.0))
+
+
+var _active_hide: Node3D = null
+var _active_hide_ia: StaticBody3D = null
+
 func _on_toggle_wardrobe_hide() -> void:
-	if not is_hiding:
-		is_hiding = true
-		_play_door_shut_sfx()
-		show_subtitle("Aarav", "Holding breath inside wardrobe...", 2.5)
-		if wardrobe_interactable:
-			wardrobe_interactable.set_meta("prompt", "Exit Wardrobe")
-		if player:
-			player.global_position = Vector3(1.60, 4.06, -11.80)
+	toggle_hide_spot(closet_hide_spot, wardrobe_interactable)
+
+
+## Enter / leave any StoryHideSpot (upstairs closet, or the captive-house closets). The body stays where it is,
+## frozen at a low eye height; player.hidden_in_spot blinds the Guest's sight test.
+func toggle_hide_spot(spot: Node3D, ia: StaticBody3D) -> void:
+	if spot == null or player == null:
+		return
+	var now_ms := Time.get_ticks_msec()
+	if now_ms - _hide_toggle_ms < 450:
+		return
+	_hide_toggle_ms = now_ms
+	_active_hide = spot
+	_active_hide_ia = ia
+	spot.call("toggle", player)
+	is_hiding = bool(spot.call("is_player_inside"))
+	_play_door_shut_sfx()
+	if is_hiding:
+		show_subtitle("Aarav", "Holding breath inside the closet...", 2.5)
+		if ia:
+			ia.set_meta("prompt", "Exit Closet")
 	else:
-		is_hiding = false
-		_play_door_shut_sfx()
 		show_subtitle("Aarav", "Stepping out...", 2.0)
-		if wardrobe_interactable:
-			wardrobe_interactable.set_meta("prompt", "Hide in Wardrobe")
-		if player:
-			player.global_position = Vector3(2.40, 4.06, -11.80)
+		if ia:
+			ia.set_meta("prompt", "Hide in Closet")
+
+
+var _catch_active: bool = false
+## Where the player / Guest reappear after a catch (the captive chapter moves them to the abandoned house).
+var respawn_point: Vector3 = Vector3(5.30, 3.99, -4.30)
+var respawn_guest_point: Vector3 = Vector3(-2.00, 0.40, -8.00)
+const GUEST_SPAWN := Vector3(-2.00, 0.40, -8.00)   # garage, far from the stair base / checkpoint route (the old spawn sat against the stair base)
+
+## Called by the Guest AI when its own catch resolves (Game.on_player_caught does not exist).
+func on_guest_caught() -> void:
+	if current_stage < StoryStage.STEALTH_SURVIVAL or is_hiding:
+		return
+	_trigger_uncle_catch_jumpscare()
 
 
 func _trigger_uncle_catch_jumpscare() -> void:
+	# C.3: this fired every frame while the Guest stayed within 1.8 m (39 triggers in one catch).
+	if _catch_active:
+		return
+	_catch_active = true
 	times_spotted += 1
 	_play_audio_tone(90.0, 0.6, 1.0)
-	_play_voice_line("res://assets/audio/voice/uncle_catch_whisper.wav", "Uncle Nadeem", "There you are, Aarav. Where did you think you were going?", 3.2)
+	# The grab is SEEN: the camera snaps to the Guest's face for a beat (his grab clip plays), then the red flash and the fade.
+	if player != null and player.has_method("cine_follow") and guest_stalker != null:
+		player.call("cine_follow", func() -> Vector3:
+			return guest_stalker.global_position + Vector3(0, 1.55, 0) if is_instance_valid(guest_stalker) else Vector3.ZERO, 62.0, 8.0)
+	get_tree().create_timer(0.4).timeout.connect(func() -> void: GoreFX.screen_splatter(self, 1.6))
+	_play_voice_line("res://assets/audio/voice/uncle_catch_whisper.wav", "Uncle Nadeem", "There you are, beta. Where would you go? This is your family's house. Stay.", 3.2)
 
 	# Flash screen red then black
 	if _fade_rect:
-		_fade_rect.color = Color(0.65, 0.05, 0.05, 0.8)
 		var tw := create_tween()
+		tw.tween_interval(0.55)
+		tw.tween_callback(func() -> void: _fade_rect.color = Color(0.65, 0.05, 0.05, 0.8))
 		tw.tween_property(_fade_rect, "color:a", 1.0, 0.4)
 		tw.tween_interval(1.8)
 		tw.tween_callback(func() -> void:
-			# Respawn at bedroom checkpoint
+			# Respawn at the front-bedroom checkpoint (landing beside the real bed)
 			if player:
-				player.global_position = Vector3(2.40, 4.06, -11.80)
+				if player.has_method("cine_release"):
+					player.call("cine_release")
+				if player.has_method("set_seated"):
+					player.call("set_seated", false)
+				is_hiding = false
+				player.global_position = respawn_point
 			if guest_stalker:
-				guest_stalker.global_position = Vector3(4.55, 0.55, -6.05)
+				guest_stalker.global_position = respawn_guest_point
 				if guest_stalker.get("state") != null:
 					guest_stalker.set("state", 1)
+			_catch_active = false
 			_fade_rect.color = Color(0, 0, 0, 1.0)
 			var tw2 := create_tween()
 			tw2.tween_property(_fade_rect, "color:a", 0.0, 1.2)
@@ -1150,23 +2221,11 @@ func _trigger_uncle_catch_jumpscare() -> void:
 # =============================================================================
 # MILESTONE 4: EXPLORATION AND ESCAPE
 # =============================================================================
-func _on_interact_tape(tape_id: int) -> void:
-	tapes_collected += 1
-	_play_latch_click_sfx()
-
-	if tape_id == 1:
-		if tape1_world_mesh: tape1_world_mesh.visible = false
-		if tape1_interactable and tape1_interactable.has_method("set_enabled"):
-			tape1_interactable.call("set_enabled", false)
-		_play_voice_line("res://assets/audio/voice/tape1_audio.wav", "Recorded Tape", "If anyone finds this cassette... Uncle Nadeem is not who he claims to be. I saw him dragging heavy bags into the cellar under the garden. God help me, I think he heard me...", 8.5)
-	elif tape_id == 2:
-		if tape2_world_mesh: tape2_world_mesh.visible = false
-		if tape2_interactable and tape2_interactable.has_method("set_enabled"):
-			tape2_interactable.call("set_enabled", false)
-		_play_voice_line("res://assets/audio/voice/tape2_audio.wav", "Police Log", "Colony Patrol Log. Case 412: Neighbor Imran Siddiqui reported missing from 14 Briar Lane. Blood traces recovered near drainage canal. Suspect vehicle seen near house 12.", 9.5)
-
-
 func _on_pickup_cellar_key() -> void:
+	# jump scare: a few seconds after taking the key from his desk, he is standing right behind you
+	get_tree().create_timer(5.5).timeout.connect(func() -> void:
+		if player != null and current_stage < StoryStage.STEALTH_SURVIVAL and not is_hiding:
+			JumpScareFX.full(self, player))
 	has_cellar_key = true
 	_play_latch_click_sfx()
 
@@ -1175,7 +2234,7 @@ func _on_pickup_cellar_key() -> void:
 	if cellar_key_interactable and cellar_key_interactable.has_method("set_enabled"):
 		cellar_key_interactable.call("set_enabled", false)
 
-	_play_voice_line("res://assets/audio/voice/aarav_cellar_key_found.wav", "Aarav", "A brass key labeled Cellar. This must open the locked cellar door downstairs.", 3.8)
+	_play_voice_line("res://assets/audio/voice/aarav_cellar_key_found.wav", "Aarav", "A brass key. It says Cellar. So that is where he keeps them.", 3.8)
 	set_objective("Use the brass key to unlock the cellar entrance in the backyard.")
 
 
@@ -1190,7 +2249,16 @@ func _on_interact_cellar_door() -> void:
 	if cellar_door_interactable and cellar_door_interactable.has_method("set_enabled"):
 		cellar_door_interactable.call("set_enabled", false)
 
-	set_objective("Search the cellar workshop for tools to escape.")
+	if cellar_hatch_mesh:
+		var lid := cellar_hatch_mesh.get_node_or_null("HatchLid") as Node3D
+		if lid:
+			create_tween().tween_property(lid, "rotation_degrees:z", 100.0, 0.8)
+	if cellar_lid_body != null and is_instance_valid(cellar_lid_body):
+		cellar_lid_body.queue_free()
+		cellar_lid_body = null
+	if cellar_pit_mesh:
+		cellar_pit_mesh.visible = true
+	set_objective("Go down the cellar stairs and search the workshop for tools to escape.")
 	show_subtitle("Aarav", "The cellar door opened... Cold air smelling of iron.", 3.5)
 
 	# Reveal bolt cutters on cellar bench
@@ -1198,6 +2266,26 @@ func _on_interact_cellar_door() -> void:
 		bolt_cutters_world_mesh.visible = true
 	if bolt_cutters_interactable and bolt_cutters_interactable.has_method("set_enabled"):
 		bolt_cutters_interactable.call("set_enabled", true)
+	if shotgun_world_mesh:
+		shotgun_world_mesh.visible = true
+	if shotgun_interactable:
+		shotgun_interactable.call("set_enabled", true)
+
+
+func _on_pickup_shotgun() -> void:
+	if has_shotgun or player == null:
+		return
+	has_shotgun = true
+	_play_latch_click_sfx()
+	if shotgun_world_mesh:
+		shotgun_world_mesh.visible = false
+	shotgun_interactable.call("set_enabled", false)
+	gun_system = (load("res://scripts/player/gun_system.gd") as GDScript).new()
+	gun_system.name = "GunSystem"
+	player.add_child(gun_system)
+	gun_system.call("setup", player)
+	_play_voice_line("res://assets/audio/voice/aarav_shotgun_found.wav", "Aarav", "His shotgun. Two shells. That is all he left down here. It will not kill him... but it might stop him.", 6.0)
+	set_objective("Shotgun: [2] raise / lower, Left Click fires. Two shells. He will get back up.")
 
 
 func _on_pickup_bolt_cutters() -> void:
@@ -1210,8 +2298,17 @@ func _on_pickup_bolt_cutters() -> void:
 	if bolt_cutters_interactable and bolt_cutters_interactable.has_method("set_enabled"):
 		bolt_cutters_interactable.call("set_enabled", false)
 
-	_play_voice_line("res://assets/audio/voice/aarav_cutters_found.wav", "Aarav", "Heavy bolt cutters! I can cut the chains on the outer gate with these!", 3.8)
-	set_objective("Sprint to the Colony Outer Gate and cut the chains to escape!")
+	_play_voice_line("res://assets/audio/voice/aarav_cutters_found.wav", "Aarav", "Bolt cutters. Heavy. The gate chain... I can break it.", 3.8)
+	# C.5 captive chapter: instead of walking to the colony gate, a new door appears in the cellar wall.
+	var cc := (load("res://scripts/systems/captive_chapter.gd") as GDScript).new() as Node
+	if cc.call("available"):
+		captive = cc
+		add_child(cc)
+		cc.call("setup", self)
+		cc.call("begin_door_appears")
+		return
+	cc.free()
+	set_objective("The colony gate is chained. Run to it and cut the chain.")
 
 	if gate_escape_interactable and gate_escape_interactable.has_method("set_enabled"):
 		gate_escape_interactable.call("set_enabled", true)
@@ -1227,16 +2324,23 @@ func _on_interact_gate_escape() -> void:
 	if gate_escape_interactable and gate_escape_interactable.has_method("set_enabled"):
 		gate_escape_interactable.call("set_enabled", false)
 
+	if gate_chain_mesh:
+		gate_chain_mesh.visible = false
 	# Snapping chains SFX
 	_play_firm_knock_sfx()
 	_play_deadbolt_lock_sfx()
-	_play_voice_line("res://assets/audio/voice/aarav_escape_success.wav", "Aarav", "The chain snapped! I am out... I have to run!", 3.0)
+	_play_voice_line("res://assets/audio/voice/aarav_escape_success.wav", "Aarav", "It's open. Run. Don't look back. Just run.", 3.0)
 
-	if player:
-		var tw := create_tween()
-		tw.tween_property(player, "global_position", Vector3(2.04, 0.45, 24.0), 2.5)
-
-	get_tree().create_timer(2.0).timeout.connect(_trigger_game_completion_ending)
+	# C.4: the chain falls, the leaf swings open and the gap in the perimeter wall is free: the player must walk out.
+	if gate_block != null and is_instance_valid(gate_block):
+		gate_block.queue_free()
+		gate_block = null
+	var gate_prop := get_node_or_null("ColonyGateProp")
+	if gate_prop:
+		var leaf := gate_prop.get_node_or_null("GateLeaf") as Node3D
+		if leaf:
+			create_tween().tween_property(leaf, "rotation_degrees:y", 100.0, 1.4)
+	set_objective("The gate is open - run through it!")
 
 
 func _trigger_game_completion_ending() -> void:
@@ -1244,8 +2348,26 @@ func _trigger_game_completion_ending() -> void:
 	game_ended = true
 	print("[STORY] ALPHA COMPLETE: Player successfully escaped 12 Briar Lane!")
 
+	# C.3 post-ending behaviour: stop the Guest, freeze the player, release the mouse so the button works.
+	if guest_stalker != null and is_instance_valid(guest_stalker):
+		guest_stalker.set_physics_process(false)
+		guest_stalker.set_process(false)
+	if player != null and player.has_method("set_seated"):
+		player.call("set_seated", true, 1.6)
+	Game.begin_story_ending()
+	# Gameplay meters belong to separate canvas layers. Hide their owners,
+	# keeping this director's terminal panel and the world background intact.
+	if player != null:
+		for layer: CanvasLayer in player.find_children("*","CanvasLayer",true,false):
+			layer.hide()
+	if _obj_container != null: _obj_container.hide()
+	if _subtitle_container != null: _subtitle_container.hide()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	set_objective("")
 	if _end_screen:
 		_end_screen.visible = true
+		var actions := _end_screen.find_children("*","Button",true,false)
+		if not actions.is_empty(): (actions[0] as Button).grab_focus()
 		var tw := create_tween()
 		tw.tween_property(_end_screen, "modulate:a", 1.0, 1.5)
 
@@ -1254,19 +2376,27 @@ func _trigger_game_completion_ending() -> void:
 # PROCESS LOOP & TAB INPUT
 # =============================================================================
 func _process(delta: float) -> void:
+	_tick_story_checkpoint(delta)
+	if _uncle_acting != null and uncle_actor != null:
+		_uncle_acting.set("enabled", not _uncle_is_seated and not _uncle_pose_hold and uncle_actor.visible)
+	_update_carried_remote()
 	_game_time += delta
+	if not _voice_queue.is_empty() and _audio_dialogue != null and not _audio_dialogue.playing:
+		var nxt: Array = _voice_queue.pop_front()
+		_start_voice_line(nxt[0], nxt[1], nxt[2], nxt[3])
 
 	if _subtitle_timer > 0.0:
 		_subtitle_timer -= delta
 		if _subtitle_timer <= 0.0 and _subtitle_container:
-			var tw := create_tween()
-			tw.tween_property(_subtitle_container, "modulate:a", 0.0, 0.35)
+			if _sub_tween and _sub_tween.is_valid():
+				_sub_tween.kill()
+			_sub_tween = create_tween()
+			_sub_tween.tween_property(_subtitle_container, "modulate:a", 0.0, 0.35)
 
 	if _obj_timer > 0.0:
 		_obj_timer -= delta
-		if _obj_timer <= 0.0 and not _objective_visible_manually and _obj_container:
-			var tw := create_tween()
-			tw.tween_property(_obj_container, "modulate:a", 0.0, 0.6)
+		if _obj_timer <= 0.0:
+			_dim_objective()   # stays readable at all times (no Tab needed); a new objective / Tab brings it back to full strength
 
 	if player == null:
 		player = get_parent().get_node_or_null("Player") as CharacterBody3D
@@ -1291,32 +2421,48 @@ func _process(delta: float) -> void:
 		if pos.z < -10.0 and pos.x > 5.0 and pos.y > 3.5:
 			_on_check_uncle_room()
 
+	# C.4: the ending fires when the player physically walks out through the open gate
+	if current_stage == StoryStage.ESCAPE_GATE_UNLOCKED and not _gate_exit_done and pos.z > 8.2 and absf(pos.x - 2.04) < 2.2:
+		_gate_exit_done = true
+		_trigger_game_completion_ending()
+
 	# Guest AI proximity check during stealth horror
-	if (current_stage == StoryStage.STEALTH_SURVIVAL or current_stage == StoryStage.CELLAR_EXPLORATION) and not is_hiding and guest_stalker != null:
+	if (current_stage == StoryStage.STEALTH_SURVIVAL or current_stage == StoryStage.CELLAR_EXPLORATION or current_stage == StoryStage.CAPTIVE_ESCAPE) and not is_hiding and guest_stalker != null:
 		var dist: float = pos.distance_to(guest_stalker.global_position)
-		if dist < 1.8:
-			_trigger_uncle_catch_jumpscare()
+		if dist < 1.8 and not _catch_active:
+			# Route through the Guest AI so the grab clip, recovery timer and catch counters run; the AI hands
+			# back to on_guest_caught() for the flash/whisper/respawn.
+			if guest_stalker.has_method("_catch_player"):
+				guest_stalker.call("_catch_player")
+			else:
+				_trigger_uncle_catch_jumpscare()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_TAB:
 			_toggle_objective_display()
+	# C.1: the seated camera sits INSIDE the chair interact volume, so the world interact ray can never
+	# hit it and the player was locked in the chair. Standing up is therefore handled directly.
+	# C.4: while hidden the controller is frozen (no interact poll), so E leaves the closet directly.
+	if is_hiding and event.is_action_pressed("interact"):
+		get_viewport().set_input_as_handled()
+		if _active_hide != null:
+			toggle_hide_spot(_active_hide, _active_hide_ia)
+		else:
+			_on_toggle_wardrobe_hide()
+		return
+	if _player_seated and current_stage == StoryStage.DINNER_FINISHED and event.is_action_pressed("interact"):
+		get_viewport().set_input_as_handled()
+		_stand_up_from_table()
 
 
 func _toggle_objective_display() -> void:
-	if _obj_container == null:
+	if _obj_container == null or _obj_label == null or _obj_label.text == "":
 		return
-	if _obj_container.modulate.a > 0.2:
-		_objective_visible_manually = false
-		_obj_timer = 0.0
-		var tw := create_tween()
-		tw.tween_property(_obj_container, "modulate:a", 0.0, 0.25)
-	else:
-		_objective_visible_manually = true
-		_obj_timer = 6.0
-		var tw := create_tween()
-		tw.tween_property(_obj_container, "modulate:a", 1.0, 0.25)
+	# TAB: recall the current objective for 6 s (it auto-fades like any other update);
+	# pressing TAB again while it is showing dismisses it. Never pins the HUD.
+	_show_objective(6.0)
 
 
 # =============================================================================
@@ -1336,7 +2482,12 @@ func _spawn_uncle_nadeem() -> void:
 			add_child(uncle_actor)
 
 	if uncle_actor:
+		preload("res://scripts/characters/character_appearance.gd").apply(uncle_actor, "res://assets/characters/Uncle_Nadeem_baked.png")
 		_uncle_anim = uncle_actor.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		# Skeleton is needed before animations are sanitised (hips rest height).
+		for c0 in uncle_actor.find_children("*", "Skeleton3D", true, false):
+			_uncle_skeleton = c0 as Skeleton3D
+			break
 		var walk_scene: PackedScene = load("res://assets/animations/guest_walk.glb")
 		if walk_scene and _uncle_anim and not _uncle_anim.has_animation("walk"):
 			var walk_temp = walk_scene.instantiate()
@@ -1351,6 +2502,13 @@ func _spawn_uncle_nadeem() -> void:
 				lib.add_animation("walk", w_anim)
 			walk_temp.free()
 
+		# Upright symmetric "stand" clip (from the police rig's rest pose) replaces the guest idle for standing: that clip leans hard to one side
+		if _uncle_anim and not _uncle_anim.has_animation("stand"):
+			var stand_a: Animation = (load("res://scripts/characters/officer_actor.gd") as GDScript).call("stand_clip", "Armature/Skeleton3D", true)
+			var stand_lib := _uncle_anim.get_animation_library("")
+			if stand_lib != null and stand_a != null:
+				stand_lib.add_animation("stand", stand_a)
+
 		# Setup animation loops
 		if _uncle_anim:
 			if _uncle_anim.has_animation("guest_idle"):
@@ -1363,6 +2521,14 @@ func _spawn_uncle_nadeem() -> void:
 				wlk.loop_mode = Animation.LOOP_LINEAR
 
 		# Cache Skeleton and bone indices for procedural seating and acting
+		# The supplied PSX library has been baked to this exact rig. Only the
+		# standing/walking clips change; the authored dinner pose is preserved.
+		if _uncle_anim != null:
+			var upright_lib := _uncle_anim.get_animation_library("")
+			for pair in [["stand", "idle"], ["walk", "walk"]]:
+				if upright_lib.has_animation(pair[0]):
+					upright_lib.remove_animation(pair[0])
+				upright_lib.add_animation(pair[0], load("res://assets/animations/retargeted/uncle_%s.tres" % pair[1]) as Animation)
 		for c in uncle_actor.find_children("*", "Skeleton3D", true, false):
 			_uncle_skeleton = c as Skeleton3D
 			break
@@ -1403,6 +2569,21 @@ func _spawn_uncle_nadeem() -> void:
 			if _bone_r_fa >= 0:
 				_rest_r_fa_rot = _uncle_skeleton.get_bone_rest(_bone_r_fa).basis.get_rotation_quaternion()
 
+		# Acting layer: breathing, glances at the player, speech beats (disabled while the seated pose owns the skeleton)
+		if _uncle_skeleton != null and _uncle_acting == null:
+			_uncle_acting = (load("res://scripts/characters/actor_acting.gd") as GDScript).new()
+			uncle_actor.add_child(_uncle_acting)
+			_uncle_acting.call("setup", uncle_actor, _uncle_skeleton)
+			_uncle_acting.set("anim", _uncle_anim)
+			_uncle_acting.set("authored_posture", true)
+			_uncle_face = (load("res://scripts/characters/face_rig.gd") as GDScript).new()
+			uncle_actor.add_child(_uncle_face)
+			_uncle_face.call("setup", uncle_actor, _uncle_skeleton, "res://assets/characters/Uncle_Nadeem_baked.png")
+			_uncle_acting.set("face", _uncle_face)
+			_uncle_acting.set("look_fn", func() -> Vector3:
+				var cam: Node3D = player.get_node_or_null("Head/Camera3D") as Node3D if player != null else null
+				return cam.global_position if cam != null else Vector3.ZERO)
+
 		# Position on foyer floor (0.678m) facing front entrance
 		uncle_actor.position = Vector3(2.04, 0.678, -2.4)
 		uncle_actor.rotation_degrees = Vector3(0, -90.0, 0)
@@ -1411,73 +2592,165 @@ func _spawn_uncle_nadeem() -> void:
 
 
 func _play_uncle_anim(clip: String, blend: float = 0.2) -> void:
+	if clip == "guest_idle" and _uncle_anim and _uncle_anim.has_animation("stand"):
+		clip = "stand"
 	if _uncle_anim and _uncle_anim.has_animation(clip):
 		if _uncle_anim.current_animation != clip or not _uncle_anim.is_playing():
 			_uncle_anim.play(clip, blend)
 
 
-func _apply_uncle_seated_pose() -> void:
-	if not _uncle_skeleton:
+# ----- Seated pose (world-space authored, so it does not depend on Mixamo's local bone axes) -----
+# MEASURED: at yaw 0 the Nadeem rig faces +X (hip L-R vector lies on Z, left hip at -Z).
+# Angles are degrees about ACTOR-space axes. Pitch axis = -Z (so negative angle swings a
+# down-pointing limb FORWARD and a positive angle leans the torso FORWARD), roll axis = +X.
+const UNCLE_SEAT_ROOT := Vector3(6.314, 0.6114, -6.888)
+const SEATED_BASE := {
+	"hips_back": 0.0,
+	"thigh_x": -90.0, "thigh_spread": 4.0,
+	"shin_x": 94.0,
+	"spine_x": 5.0, "spine1_x": 4.0, "spine2_x": 2.0,
+	"neck_x": -3.0, "head_x": -4.0, "head_y": 0.0,
+	"l_arm_x": -14.0, "l_arm_z": -12.0, "l_fore_x": -62.0,
+	"r_arm_x": -14.0, "r_arm_z": 12.0, "r_fore_x": -62.0,
+}
+
+## The glb BIND pose is not the standing pose (it faces a different way), so the seated pose is
+## authored on top of frame 0 of guest_idle, snapshotted once.
+var _stand_snap: Array[Transform3D] = []
+
+func _capture_standing_snapshot() -> void:
+	var sk := _uncle_skeleton
+	if _uncle_anim and _uncle_anim.has_animation("guest_idle"):
+		_uncle_anim.play("guest_idle")
+		_uncle_anim.seek(0.0, true)
+		_uncle_anim.pause()
+	_stand_snap.clear()
+	for i in sk.get_bone_count():
+		_stand_snap.append(sk.get_bone_pose(i))
+
+func _restore_standing_snapshot() -> void:
+	if _stand_snap.is_empty():
+		_capture_standing_snapshot()
+	var sk := _uncle_skeleton
+	for i in mini(sk.get_bone_count(), _stand_snap.size()):
+		sk.set_bone_pose(i, _stand_snap[i])
+
+func _lerp_pose(a: Dictionary, b: Dictionary, w: float) -> Dictionary:
+	var out := {}
+	for k in a.keys():
+		out[k] = lerpf(float(a[k]), float(b.get(k, a[k])), w)
+	return out
+
+func _sk_bone(nm: String) -> int:
+	return _uncle_skeleton.find_bone("mixamorig_" + nm)
+
+## Rotate a bone about an actor-space axis (pre-multiplying its current global rotation).
+## Must be called parent-first so each bone sees its parents' final pose.
+func _rot_bone_world(bone: int, axis_actor: Vector3, deg: float) -> void:
+	if bone < 0 or absf(deg) < 0.001:
 		return
-	if _uncle_anim:
-		_uncle_anim.stop()
-	if _bone_hips >= 0:
-		_uncle_skeleton.set_bone_pose_position(_bone_hips, _rest_hips_pos + Vector3(0.0, -0.44, 0.0))
-	if _bone_l_upleg >= 0:
-		_uncle_skeleton.set_bone_pose_rotation(_bone_l_upleg, _rest_l_upleg_rot * Quaternion(Vector3.RIGHT, deg_to_rad(85.0)))
-	if _bone_r_upleg >= 0:
-		_uncle_skeleton.set_bone_pose_rotation(_bone_r_upleg, _rest_r_upleg_rot * Quaternion(Vector3.RIGHT, deg_to_rad(85.0)))
-	if _bone_l_leg >= 0:
-		_uncle_skeleton.set_bone_pose_rotation(_bone_l_leg, _rest_l_leg_rot * Quaternion(Vector3.RIGHT, deg_to_rad(-85.0)))
-	if _bone_r_leg >= 0:
-		_uncle_skeleton.set_bone_pose_rotation(_bone_r_leg, _rest_r_leg_rot * Quaternion(Vector3.RIGHT, deg_to_rad(-85.0)))
-	if _bone_l_arm >= 0:
-		_uncle_skeleton.set_bone_pose_rotation(_bone_l_arm, _rest_l_arm_rot * Quaternion(Vector3.RIGHT, deg_to_rad(30.0)) * Quaternion(Vector3.FORWARD, deg_to_rad(-10.0)))
-	if _bone_r_arm >= 0:
-		_uncle_skeleton.set_bone_pose_rotation(_bone_r_arm, _rest_r_arm_rot * Quaternion(Vector3.RIGHT, deg_to_rad(30.0)) * Quaternion(Vector3.FORWARD, deg_to_rad(10.0)))
-	if _bone_l_fa >= 0:
-		_uncle_skeleton.set_bone_pose_rotation(_bone_l_fa, _rest_l_fa_rot * Quaternion(Vector3.RIGHT, deg_to_rad(55.0)))
-	if _bone_r_fa >= 0:
-		_uncle_skeleton.set_bone_pose_rotation(_bone_r_fa, _rest_r_fa_rot * Quaternion(Vector3.RIGHT, deg_to_rad(55.0)))
+	var sk := _uncle_skeleton
+	var sk_basis := sk.global_transform.basis.orthonormalized()
+	var act_basis := uncle_actor.global_transform.basis.orthonormalized()
+	var axis_sk: Vector3 = (sk_basis.inverse() * (act_basis * axis_actor)).normalized()
+	var parent := sk.get_bone_parent(bone)
+	var parent_g := sk.get_bone_global_pose(parent).basis.orthonormalized() if parent >= 0 else Basis.IDENTITY
+	var cur_g := (parent_g * Basis(sk.get_bone_pose_rotation(bone))).orthonormalized()
+	var new_g := Basis(axis_sk, deg_to_rad(deg)) * cur_g
+	sk.set_bone_pose_rotation(bone, (parent_g.inverse() * new_g).get_rotation_quaternion())
+
+func _set_bone_world_basis_actor(bone: int, basis_actor: Basis) -> void:
+	var sk := _uncle_skeleton
+	var sk_basis := sk.global_transform.basis.orthonormalized()
+	var act_basis := uncle_actor.global_transform.basis.orthonormalized()
+	var parent := sk.get_bone_parent(bone)
+	var parent_g := sk.get_bone_global_pose(parent).basis.orthonormalized() if parent >= 0 else Basis.IDENTITY
+	var g_sk := sk_basis.inverse() * act_basis * basis_actor
+	sk.set_bone_pose_rotation(bone, (parent_g.inverse() * g_sk).get_rotation_quaternion())
+
+func _bone_basis_actor(bone: int) -> Basis:
+	var sk := _uncle_skeleton
+	var g := sk.global_transform.basis.orthonormalized() * sk.get_bone_global_pose(bone).basis.orthonormalized()
+	return uncle_actor.global_transform.basis.orthonormalized().inverse() * g
+
+func _bone_world_pos(bone: int) -> Vector3:
+	return _uncle_skeleton.global_transform * _uncle_skeleton.get_bone_global_pose(bone).origin
+
+func _apply_uncle_seated_pose(p: Dictionary) -> void:
+	if not _uncle_skeleton or uncle_actor == null:
+		return
+	if _stand_snap.is_empty():
+		_capture_standing_snapshot()
+	if _uncle_anim and _uncle_anim.is_playing():
+		_uncle_anim.pause()
+	_restore_standing_snapshot()
+	var sk := _uncle_skeleton
+	var X := Vector3(0, 0, -1)   # pitch axis (see header comment)
+	var Y := Vector3.UP
+	var Z := Vector3.RIGHT       # roll axis == actor forward (+X)
+	var hips := _sk_bone("Hips")
+	var l_up := _sk_bone("LeftUpLeg"); var r_up := _sk_bone("RightUpLeg")
+	var l_leg := _sk_bone("LeftLeg"); var r_leg := _sk_bone("RightLeg")
+	var l_ft := _sk_bone("LeftFoot"); var r_ft := _sk_bone("RightFoot")
+	# Remember the standing foot orientation (flat soles) and standing ankle height.
+	var l_ft_basis := _bone_basis_actor(l_ft)
+	var r_ft_basis := _bone_basis_actor(r_ft)
+	var floor_y := uncle_actor.global_position.y
+	var ankle_rest_h := _bone_world_pos(l_ft).y - floor_y
+	var act_basis := uncle_actor.global_transform.basis.orthonormalized()
+	var rest_hips := sk.get_bone_pose(hips).origin
+	var back_w: Vector3 = act_basis * (Vector3.RIGHT * -float(p["hips_back"]))
+	# Legs: thighs forward (about actor X), slight outward spread, shins down, flat feet.
+	_rot_bone_world(l_up, X, float(p["thigh_x"])); _rot_bone_world(r_up, X, float(p["thigh_x"]))
+	_rot_bone_world(l_up, Y, float(p["thigh_spread"])); _rot_bone_world(r_up, Y, -float(p["thigh_spread"]))
+	_rot_bone_world(l_leg, X, float(p["shin_x"])); _rot_bone_world(r_leg, X, float(p["shin_x"]))
+	_set_bone_world_basis_actor(l_ft, l_ft_basis); _set_bone_world_basis_actor(r_ft, r_ft_basis)
+	# Drop hips so the lowest ankle rests on the floor.
+	var ankle_y := minf(_bone_world_pos(l_ft).y, _bone_world_pos(r_ft).y)
+	var drop := (ankle_y - (floor_y + ankle_rest_h))
+	var hips_parent := sk.get_bone_parent(hips)
+	var hp_basis := sk.get_bone_global_pose(hips_parent).basis if hips_parent >= 0 else Basis.IDENTITY
+	var delta_world := Vector3(0, -drop, 0) + back_w
+	var delta_local: Vector3 = hp_basis.inverse() * (sk.global_transform.basis.inverse() * delta_world)
+	sk.set_bone_pose_position(hips, rest_hips + delta_local)
+	# Spine / neck / head (parent-first).
+	_rot_bone_world(_sk_bone("Spine"), X, float(p["spine_x"]))
+	_rot_bone_world(_sk_bone("Spine1"), X, float(p["spine1_x"]))
+	_rot_bone_world(_sk_bone("Spine2"), X, float(p["spine2_x"]))
+	_rot_bone_world(_sk_bone("Neck"), X, float(p["neck_x"]))
+	_rot_bone_world(_sk_bone("Head"), X, float(p["head_x"]))
+	_rot_bone_world(_sk_bone("Head"), Y, float(p["head_y"]))
+	# Arms: hands rest in the lap, below the table top and well clear of the camera line.
+	for side in ["Left", "Right"]:
+		var k := "l" if side == "Left" else "r"
+		_rot_bone_world(_sk_bone(side + "Arm"), X, float(p[k + "_arm_x"]))
+		_rot_bone_world(_sk_bone(side + "Arm"), Z, float(p[k + "_arm_z"]))
+		_rot_bone_world(_sk_bone(side + "ForeArm"), X, float(p[k + "_fore_x"]))
 
 
 func _reset_uncle_skeletal_pose() -> void:
 	if not _uncle_skeleton:
 		return
-	if _bone_hips >= 0:
-		_uncle_skeleton.set_bone_pose_position(_bone_hips, _rest_hips_pos)
-	if _bone_l_upleg >= 0:
-		_uncle_skeleton.set_bone_pose_rotation(_bone_l_upleg, _rest_l_upleg_rot)
-	if _bone_r_upleg >= 0:
-		_uncle_skeleton.set_bone_pose_rotation(_bone_r_upleg, _rest_r_upleg_rot)
-	if _bone_l_leg >= 0:
-		_uncle_skeleton.set_bone_pose_rotation(_bone_l_leg, _rest_l_leg_rot)
-	if _bone_r_leg >= 0:
-		_uncle_skeleton.set_bone_pose_rotation(_bone_r_leg, _rest_r_leg_rot)
-	if _bone_spine1 >= 0:
-		_uncle_skeleton.set_bone_pose_rotation(_bone_spine1, _rest_spine1_rot)
-	if _bone_head >= 0:
-		_uncle_skeleton.set_bone_pose_rotation(_bone_head, _rest_head_rot)
-	if _bone_l_arm >= 0:
-		_uncle_skeleton.set_bone_pose_rotation(_bone_l_arm, _rest_l_arm_rot)
-	if _bone_r_arm >= 0:
-		_uncle_skeleton.set_bone_pose_rotation(_bone_r_arm, _rest_r_arm_rot)
-	if _bone_l_fa >= 0:
-		_uncle_skeleton.set_bone_pose_rotation(_bone_l_fa, _rest_l_fa_rot)
-	if _bone_r_fa >= 0:
-		_uncle_skeleton.set_bone_pose_rotation(_bone_r_fa, _rest_r_fa_rot)
+	_uncle_skeleton.reset_bone_poses()
 
 
+## The Mixamo clips ship with the hips position track baked to (0,0,0). Playing them as-is
+## collapses the pelvis onto the actor origin, so the Uncle stands waist-deep in the floor
+## (measured: hips y == floor, feet 0.9 m below it). Bake the skeleton's standing hips position
+## into every key so the clips play in place at the correct height.
 func _sanitize_animation_in_place(anim: Animation) -> void:
-	if anim == null:
+	if anim == null or _uncle_skeleton == null:
 		return
+	var hips := _uncle_skeleton.find_bone("mixamorig_Hips")
+	if hips < 0:
+		return
+	var rest_pos: Vector3 = _uncle_skeleton.get_bone_rest(hips).origin
 	for t in range(anim.get_track_count()):
 		if anim.track_get_type(t) == Animation.TYPE_POSITION_3D:
 			var path_str := str(anim.track_get_path(t))
-			if "hips" in path_str.to_lower() or "root" in path_str.to_lower():
+			if "hips" in path_str.to_lower():
 				for k in range(anim.track_get_key_count(t)):
-					var pos: Vector3 = anim.track_get_key_value(t, k)
-					anim.track_set_key_value(t, k, Vector3(0.0, pos.y, 0.0))
+					anim.track_set_key_value(t, k, rest_pos)
 
 
 func _dress_dining_table() -> void:
@@ -1488,6 +2761,12 @@ func _dress_dining_table() -> void:
 	table_dressing.name = "TableDressing"
 	add_child(table_dressing)
 
+	# C.2: the house model's Cereal_bowl_001 sits at Nadeem's seat (x 6.53, z -6.95) and covered his chest in
+	# Aarav's seated view. (The TableDressing meshes below sit at y 1.13, UNDER the 1.5 m table top, so they
+	# were never visible; the visible plates/bowl belong to the house model.) Shift the bowl to the table's
+	# north side, clear of the Aarav -> Nadeem sight line.
+	# (the house model's own bowl of food stays exactly where the model puts it: no shifting)
+
 	var plate_nadeem := _create_plate_mesh()
 	plate_nadeem.position = Vector3(6.95, 1.14, -6.89)
 	table_dressing.add_child(plate_nadeem)
@@ -1497,7 +2776,7 @@ func _dress_dining_table() -> void:
 	table_dressing.add_child(plate_aarav)
 
 	var platter := _create_food_platter()
-	platter.position = Vector3(7.57, 1.14, -6.89)
+	platter.position = Vector3(7.45, 1.14, -6.34)   # C.2: moved off the Aarav->Nadeem sight line (it hid his chest)
 	table_dressing.add_child(platter)
 
 	var tumbler1 := _create_tumbler_mesh()
@@ -1556,64 +2835,86 @@ func _create_tumbler_mesh() -> MeshInstance3D:
 
 
 func _create_food_container_mesh() -> MeshInstance3D:
+	# a covered ceramic bowl of leftovers (rounded: 20-segment cones, rim, food surface)
 	var mi := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(0.24, 0.12, 0.18)
-	mi.mesh = box
+	var bowl := CylinderMesh.new()
+	bowl.top_radius = 0.105
+	bowl.bottom_radius = 0.06
+	bowl.height = 0.085
+	bowl.radial_segments = 20
+	mi.mesh = bowl
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.95, 0.65, 0.25)
+	mat.albedo_color = Color(0.88, 0.86, 0.8)
 	mat.roughness = 0.35
 	mi.material_override = mat
+	var food := MeshInstance3D.new()
+	var fm := CylinderMesh.new()
+	fm.top_radius = 0.094
+	fm.bottom_radius = 0.094
+	fm.height = 0.012
+	fm.radial_segments = 20
+	food.mesh = fm
+	var fmat := StandardMaterial3D.new()
+	fmat.albedo_color = Color(0.62, 0.3, 0.12)
+	fmat.roughness = 0.8
+	food.material_override = fmat
+	food.position = Vector3(0, 0.036, 0)
+	mi.add_child(food)
+	var rim := MeshInstance3D.new()
+	var rm := TorusMesh.new()
+	rm.inner_radius = 0.098
+	rm.outer_radius = 0.112
+	rm.rings = 20
+	rm.ring_segments = 8
+	rim.mesh = rm
+	rim.material_override = mat
+	rim.position = Vector3(0, 0.043, 0)
+	mi.add_child(rim)
 	return mi
 
 
 func _create_officer_mesh() -> Node3D:
-	var root_node := Node3D.new()
-	root_node.name = "SubInspectorFarhanAli"
-	var mi := MeshInstance3D.new()
-	var cap := CapsuleMesh.new()
-	cap.radius = 0.32
-	cap.height = 1.80
-	mi.mesh = cap
-	mi.position = Vector3(0, 0.9, 0)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.12, 0.16, 0.24)
-	mat.roughness = 0.6
-	mi.material_override = mat
-	root_node.add_child(mi)
-	return root_node
+	# Sub-Inspector Farhan Ali: rigged police model + retargeted Mixamo clips + acting layer (scripts/characters/officer_actor.gd)
+	return (load("res://scripts/characters/officer_actor.gd") as GDScript).new() as Node3D
 
 
 # =============================================================================
 # INTERACTIVE TRIGGERS SETUP
 # =============================================================================
+## C.2: the kitchen props were authored for a different layout. The real refrigerator mesh is at
+## x 8.7-9.5, z -9.75..-8.77 (the old box sat at z -12.4 inside the counter run), and the stove face is
+## behind a 1.6 m deep counter whose collider shielded the old oven boxes. Boxes below start in front of
+## those colliders (x ~7.95) so the interact ray reaches them from the walkable floor (x <= 7.7).
 func _build_interactive_triggers() -> void:
 	knock_interactable = _create_interactable("PorchKnockInteractable", Vector3(2.04, 1.4, -1.60), Vector3(1.2, 2.0, 0.6), "Knock on Front Door", func():
 		interact_front_door_knock()
 	)
 	knock_interactable.call("set_enabled", true)
 
-	chair_interactable = _create_interactable("ChairInteractable", Vector3(8.50, 0.8, -6.90), Vector3(1.4, 1.2, 1.4), "Sit Down for Dinner", func():
+	# C.1: the old box (centre y 0.8, top 1.4) sat entirely inside Chair_01's solid world collider
+	# (x 8.27..8.88, y 0.60..1.98), so the interact ray always hit the chair first and the prompt never
+	# appeared in real play. This box is taller and wider than the chair so the ray meets it first.
+	chair_interactable = _create_interactable("ChairInteractable", Vector3(8.58, 1.4, -6.90), Vector3(1.7, 1.6, 1.7), "Sit Down for Dinner", func():
 		advance_to_dinner()
 	)
 	chair_interactable.call("set_enabled", false)
 
-	fridge_interactable = _create_interactable("FridgeInteractable", Vector3(8.25, 1.0, -12.36), Vector3(1.0, 1.8, 0.9), "Open Refrigerator", func():
+	fridge_interactable = _create_interactable("FridgeInteractable", Vector3(8.45, 1.5, -9.25), Vector3(1.0, 2.0, 1.0), "Open Refrigerator", func():
 		_on_fridge_open()
 	)
 	fridge_interactable.call("set_enabled", false)
 
-	food_pickup_interactable = _create_interactable("FoodPickupInteractable", Vector3(8.25, 1.05, -12.30), Vector3(0.8, 0.8, 0.8), "Pick up Leftovers", func():
+	food_pickup_interactable = _create_interactable("FoodPickupInteractable", Vector3(8.45, 1.5, -9.25), Vector3(1.0, 1.4, 1.0), "Pick up Leftovers", func():
 		_on_food_pickup()
 	)
 	food_pickup_interactable.call("set_enabled", false)
 
-	oven_interactable = _create_interactable("OvenInteractable", Vector3(9.10, 1.0, -11.60), Vector3(1.0, 1.2, 1.0), "Place Food in Oven", func():
-		_on_oven_place()
+	oven_interactable = _create_interactable("OvenInteractable", Vector3(8.74, 1.80, -10.54), Vector3(0.9, 0.55, 0.9), "Open Microwave", func():
+		_microwave_interact()
 	)
 	oven_interactable.call("set_enabled", false)
 
-	oven_dial_interactable = _create_interactable("OvenDialInteractable", Vector3(9.10, 1.25, -11.60), Vector3(0.8, 0.6, 0.8), "Turn Timer Dial", func():
+	oven_dial_interactable = _create_interactable("OvenDialInteractable", Vector3(8.20, 1.5, -11.75), Vector3(1.0, 1.3, 1.0), "Turn Timer Dial", func():
 		_on_oven_timer_dial()
 	)
 	oven_dial_interactable.call("set_enabled", false)
@@ -1628,12 +2929,12 @@ func _build_interactive_triggers() -> void:
 	)
 	deadbolt_interactable.call("set_enabled", false)
 
-	oven_retrieve_interactable = _create_interactable("OvenRetrieveInteractable", Vector3(9.10, 1.0, -11.60), Vector3(1.0, 1.2, 1.0), "Retrieve Heated Food", func():
+	oven_retrieve_interactable = _create_interactable("OvenRetrieveInteractable", Vector3(8.20, 1.5, -11.75), Vector3(1.0, 1.3, 1.0), "Retrieve Heated Food", func():
 		_on_oven_retrieve()
 	)
 	oven_retrieve_interactable.call("set_enabled", false)
 
-	bed_interactable = _create_interactable("BedInteractable", Vector3(2.40, 4.40, -11.80), Vector3(1.8, 1.0, 2.0), "Lie Down and Sleep", func():
+	bed_interactable = _create_interactable("BedInteractable", Vector3(4.60, 4.60, -1.55), Vector3(2.9, 1.4, 2.1), "Lie Down and Sleep", func():
 		_on_player_sleep()
 	)
 	bed_interactable.call("set_enabled", false)
@@ -1665,8 +2966,10 @@ func _create_interactable(node_name: String, pos: Vector3, size: Vector3, defaul
 # AUDIO SFX & CUES
 # =============================================================================
 func _setup_audio() -> void:
+	# C.1: route to the real buses (they previously all played straight into Master, so the
+	# Voice duck in audio_manager could never lower ambience or SFX under dialogue).
 	_audio_sfx = AudioStreamPlayer.new()
-	_audio_sfx.bus = "Master"
+	_audio_sfx.bus = "SFX"
 	add_child(_audio_sfx)
 
 	_audio_dialogue = AudioStreamPlayer.new()
@@ -1674,15 +2977,15 @@ func _setup_audio() -> void:
 	add_child(_audio_dialogue)
 
 	_audio_ambience = AudioStreamPlayer.new()
-	_audio_ambience.bus = "Master"
+	_audio_ambience.bus = "Ambient"
 	add_child(_audio_ambience)
 
 	_audio_footsteps = AudioStreamPlayer.new()
-	_audio_footsteps.bus = "Master"
+	_audio_footsteps.bus = "SFX"
 	add_child(_audio_footsteps)
 
 	_audio_ticking = AudioStreamPlayer.new()
-	_audio_ticking.bus = "Master"
+	_audio_ticking.bus = "SFX"
 	add_child(_audio_ticking)
 
 	if ResourceLoader.exists("res://assets/audio/amb_wind_trees.tres"):
@@ -1752,7 +3055,7 @@ func _play_chair_slide_sfx() -> void:
 func _play_cutlery_sfx() -> void:
 	if ResourceLoader.exists("res://assets/audio/sfx/glass_clink.tres"):
 		_audio_sfx.stream = load("res://assets/audio/sfx/glass_clink.tres")
-		_audio_sfx.volume_db = -4.0
+		_audio_sfx.volume_db = -12.0
 		_audio_sfx.play()
 	elif ResourceLoader.exists("res://assets/audio/sfx/metal_clank.tres"):
 		_audio_sfx.stream = load("res://assets/audio/sfx/metal_clank.tres")
@@ -1780,94 +3083,66 @@ func _play_audio_tone(freq: float, duration: float, vol: float = 0.5) -> void:
 # =============================================================================
 # CLEAN MINIMALIST NARRATIVE HUD (ZERO OPAQUE CARDS)
 # =============================================================================
+var _obj_tween: Tween = null
+var _sub_tween: Tween = null
+
+func _outline(l: Label, size_px: int, outline: int) -> void:
+	l.add_theme_font_size_override("font_size", size_px)
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
+	l.add_theme_constant_override("shadow_offset_x", 1)
+	l.add_theme_constant_override("shadow_offset_y", 1)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.92))
+	l.add_theme_constant_override("outline_size", outline)
+
 func _build_narrative_hud() -> void:
 	_ui = CanvasLayer.new()
 	_ui.layer = 95
 	add_child(_ui)
 
-	# Clean top-left objective text container (no panel, no box)
-	_obj_container = Control.new()
-	_obj_container.name = "ObjectiveContainer"
-	_obj_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_obj_container.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	_obj_container.offset_left = 36.0
-	_obj_container.offset_top = 28.0
-	_obj_container.offset_right = 520.0
-	_obj_container.offset_bottom = 120.0
-	_obj_container.modulate.a = 0.0
-
-	var obj_vbox := VBoxContainer.new()
-	obj_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	obj_vbox.add_theme_constant_override("separation", 2)
-	_obj_container.add_child(obj_vbox)
+	# Objective: auto-sizing top-left block. Width is derived from the viewport in _layout_hud()
+	# and height comes from the wrapped text, so nothing is clipped at any resolution.
+	var obj := VBoxContainer.new()
+	obj.name = "ObjectiveContainer"
+	obj.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	obj.add_theme_constant_override("separation", 3)
+	obj.modulate.a = 0.0
+	_obj_container = obj
 
 	_obj_header = Label.new()
-	_obj_header.text = "OBJECTIVE"
-	_obj_header.add_theme_font_size_override("font_size", 11)
-	_obj_header.add_theme_color_override("font_color", Color(0.88, 0.72, 0.36, 0.9))
-	_obj_header.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
-	_obj_header.add_theme_constant_override("shadow_offset_x", 1)
-	_obj_header.add_theme_constant_override("shadow_offset_y", 1)
-	_obj_header.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	_obj_header.add_theme_constant_override("outline_size", 2)
-	obj_vbox.add_child(_obj_header)
+	_obj_header.text = I18N.t("OBJECTIVE")
+	_obj_header.add_theme_color_override("font_color", Color(0.86, 0.10, 0.09, 0.97))   # Chilla HUD: blood-red header
+	_outline(_obj_header, 11, 2)
+	obj.add_child(_obj_header)
 
 	_obj_label = Label.new()
 	_obj_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_obj_label.add_theme_font_size_override("font_size", 14)
-	_obj_label.add_theme_color_override("font_color", Color(0.92, 0.92, 0.90, 0.95))
-	_obj_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
-	_obj_label.add_theme_constant_override("shadow_offset_x", 1)
-	_obj_label.add_theme_constant_override("shadow_offset_y", 1)
-	_obj_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	_obj_label.add_theme_constant_override("outline_size", 2)
-	obj_vbox.add_child(_obj_label)
+	_obj_label.add_theme_color_override("font_color", Color(0.86, 0.83, 0.76, 0.97))
+	_outline(_obj_label, 14, 2)
+	obj.add_child(_obj_label)
+	_ui.add_child(obj)
 
-	_ui.add_child(_obj_container)
-
-	# Clean bottom dialogue container (no panel, no box)
-	_subtitle_container = Control.new()
-	_subtitle_container.name = "SubtitleContainer"
-	_subtitle_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_subtitle_container.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_subtitle_container.offset_top = -88.0
-	_subtitle_container.offset_bottom = -20.0
-	_subtitle_container.offset_left = 140.0
-	_subtitle_container.offset_right = -140.0
-	_subtitle_container.modulate.a = 0.0
-
-	var sub_vbox := VBoxContainer.new()
-	sub_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sub_vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
-	sub_vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	sub_vbox.add_theme_constant_override("separation", 2)
-	_subtitle_container.add_child(sub_vbox)
+	# Subtitles: bottom-anchored block that grows UPWARD with its wrapped text.
+	var sub := VBoxContainer.new()
+	sub.name = "SubtitleContainer"
+	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sub.alignment = BoxContainer.ALIGNMENT_END
+	sub.add_theme_constant_override("separation", 2)
+	sub.modulate.a = 0.0
+	_subtitle_container = sub
 
 	_subtitle_speaker = Label.new()
 	_subtitle_speaker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_subtitle_speaker.add_theme_font_size_override("font_size", 12)
-	_subtitle_speaker.add_theme_color_override("font_color", Color(0.96, 0.78, 0.38))
-	_subtitle_speaker.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
-	_subtitle_speaker.add_theme_constant_override("shadow_offset_x", 1)
-	_subtitle_speaker.add_theme_constant_override("shadow_offset_y", 1)
-	_subtitle_speaker.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	_subtitle_speaker.add_theme_constant_override("outline_size", 2)
-	sub_vbox.add_child(_subtitle_speaker)
+	_subtitle_speaker.add_theme_color_override("font_color", Color(0.86, 0.10, 0.09))
+	_outline(_subtitle_speaker, 12, 2)
+	sub.add_child(_subtitle_speaker)
 
 	_subtitle_text = Label.new()
 	_subtitle_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_subtitle_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_subtitle_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_subtitle_text.add_theme_font_size_override("font_size", 15)
 	_subtitle_text.add_theme_color_override("font_color", Color(0.95, 0.95, 0.92))
-	_subtitle_text.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
-	_subtitle_text.add_theme_constant_override("shadow_offset_x", 1)
-	_subtitle_text.add_theme_constant_override("shadow_offset_y", 1)
-	_subtitle_text.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
-	_subtitle_text.add_theme_constant_override("outline_size", 3)
-	sub_vbox.add_child(_subtitle_text)
-
-	_ui.add_child(_subtitle_container)
+	_outline(_subtitle_text, 15, 3)
+	sub.add_child(_subtitle_text)
+	_ui.add_child(sub)
 
 	# Fullscreen fade rect for bedtime eyelid closure
 	_fade_rect = ColorRect.new()
@@ -1876,45 +3151,133 @@ func _build_narrative_hud() -> void:
 	_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui.add_child(_fade_rect)
 
+	get_viewport().size_changed.connect(_layout_hud)
+	_layout_hud()
+
+
+## Responsive layout: margins/width/font scale with the viewport (tested 1280x720 and smaller).
+func _layout_hud() -> void:
+	if not is_inside_tree() or get_viewport() == null:
+		return
+	if _obj_container == null or _subtitle_container == null:
+		return
+	var vp := get_viewport().get_visible_rect().size
+	var scale_h := clampf(vp.y / 720.0, 0.75, 1.6)
+	var margin_x := clampf(vp.x * 0.04, 16.0, 56.0)
+	# Objective block
+	var obj_w := clampf(vp.x * 0.36, 220.0, 560.0)
+	_obj_container.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_obj_container.position = Vector2(margin_x, clampf(vp.y * 0.04, 14.0, 40.0))
+	_obj_label.custom_minimum_size = Vector2(obj_w, 0.0)
+	_obj_header.custom_minimum_size = Vector2(obj_w, 0.0)
+	_obj_label.add_theme_font_size_override("font_size", int(round(14.0 * scale_h)))
+	_obj_header.add_theme_font_size_override("font_size", int(round(11.0 * scale_h)))
+	_obj_container.reset_size()
+	# Subtitle block: full width minus margins, capped for readability, anchored to the bottom.
+	var sub_w := minf(vp.x - margin_x * 2.0, 1000.0)
+	var bottom_margin := clampf(vp.y * 0.07, 28.0, 90.0)
+	_subtitle_container.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_subtitle_text.custom_minimum_size = Vector2(sub_w, 0.0)
+	_subtitle_speaker.custom_minimum_size = Vector2(sub_w, 0.0)
+	_subtitle_text.add_theme_font_size_override("font_size", int(round(15.0 * scale_h)))
+	_subtitle_speaker.add_theme_font_size_override("font_size", int(round(12.0 * scale_h)))
+	_subtitle_container.reset_size()
+	_subtitle_container.position = Vector2((vp.x - sub_w) * 0.5, vp.y - bottom_margin - _subtitle_container.size.y)
+
 
 func set_objective(text: String) -> void:
+	_objective_source = text
+	if text == "":
+		_hide_objective(0.4)
+		return
+	text = I18N.t(text)   # written language (English source strings are translated; already-translated text passes through)
 	if _obj_label:
+		I18N.style_text(_obj_label, I18N.ui_lang(), 14)
 		_obj_label.text = text
 	if not _objective_history.has(text):
 		_objective_history.append(text)
-	_obj_timer = 5.0
-	if _obj_container:
-		var tw := create_tween()
-		tw.tween_property(_obj_container, "modulate:a", 1.0, 0.35)
+	_show_objective(5.5)
+
+
+## Fade the objective in and (re)start the auto-fade timer. Always kills the previous fade tween so
+## repeated updates can neither flicker nor leave a stale fade-out running.
+func _show_objective(seconds: float) -> void:
+	if _obj_container == null:
+		return
+	_obj_timer = seconds
+	if _obj_tween and _obj_tween.is_valid():
+		_obj_tween.kill()
+	_obj_tween = create_tween()
+	_obj_tween.tween_property(_obj_container, "modulate:a", 1.0, 0.3)
+	_obj_container.reset_size.call_deferred()
+
+
+## Objective settles to a calm, still readable level instead of vanishing.
+func _dim_objective() -> void:
+	if _obj_container == null or _obj_label == null or _obj_label.text == "":
+		return
+	_obj_timer = 0.0
+	if _obj_tween and _obj_tween.is_valid():
+		_obj_tween.kill()
+	_obj_tween = create_tween()
+	_obj_tween.tween_property(_obj_container, "modulate:a", 0.68, 1.2)
+
+
+func _hide_objective(duration: float) -> void:
+	if _obj_container == null:
+		return
+	_obj_timer = 0.0
+	if _obj_tween and _obj_tween.is_valid():
+		_obj_tween.kill()
+	_obj_tween = create_tween()
+	_obj_tween.tween_property(_obj_container, "modulate:a", 0.0, duration)
 
 
 func show_subtitle(speaker: String, text: String, duration: float = 4.0) -> void:
+	var tr_sub := I18N.sub_text(speaker, text)   # subtitle language (English / Urdu / off)
+	if tr_sub[1] == "" and I18N.sub_lang() == "off":
+		return
+	_show_subtitle_raw(tr_sub[0], tr_sub[1], duration)
+
+
+## Show an already-localised subtitle (voiced lines resolve their own Urdu text by voice-file stem).
+func _show_subtitle_raw(speaker: String, text: String, duration: float) -> void:
+	if I18N.sub_lang() == "off" or text == "":
+		return
+	var sl := I18N.sub_lang()
 	if _subtitle_speaker:
-		_subtitle_speaker.text = speaker.to_upper()
+		I18N.style_text(_subtitle_speaker, sl, 12, true)
+		_subtitle_speaker.text = speaker if sl == "ur" else speaker.to_upper()
 	if _subtitle_text:
+		I18N.style_text(_subtitle_text, sl, 16, true)
 		_subtitle_text.text = "\"" + text + "\""
 	_subtitle_timer = duration
-
 	if _subtitle_container:
-		var tw := create_tween()
-		tw.tween_property(_subtitle_container, "modulate:a", 1.0, 0.2)
+		if _sub_tween and _sub_tween.is_valid():
+			_sub_tween.kill()
+		_sub_tween = create_tween()
+		_sub_tween.tween_property(_subtitle_container, "modulate:a", 1.0, 0.2)
+	# Re-measure after the new text wraps so the block stays inside the screen margins.
+	_layout_hud.call_deferred()
 
 
 # =============================================================================
 # MILESTONES 2 TO 5: INTERACTABLES & PROP CREATION
 # =============================================================================
+## C.2: the guest bed/flashlight used to sit at (2.4/3.2, -11.8) - behind a wall with no bed mesh. They now
+## use the real front bedroom bed (bed_03, x 3.35-5.85, z -2.37..-0.68), reachable from the stair landing.
 func _build_milestones_2_to_4_interactables() -> void:
-	flashlight_pickup_interactable = _create_interactable("FlashlightPickupInteractable", Vector3(3.20, 4.40, -11.80), Vector3(0.8, 0.8, 0.8), "Pick up Flashlight", func():
+	flashlight_pickup_interactable = _create_interactable("FlashlightPickupInteractable", Vector3(3.58, 5.05, -2.78), Vector3(0.7, 0.5, 0.7), "Pick up Flashlight", func():
 		_on_pickup_flashlight()
 	)
 	flashlight_pickup_interactable.call("set_enabled", false)
 
-	light_switch_interactable = _create_interactable("LightSwitchInteractable", Vector3(1.70, 4.80, -9.80), Vector3(0.6, 0.6, 0.6), "Flip Light Switch", func():
+	light_switch_interactable = _create_interactable("LightSwitchInteractable", Vector3(4.65, 5.40, -4.35), Vector3(0.55, 0.55, 0.4), "Flip Light Switch", func():
 		_on_interact_light_switch()
 	)
 	light_switch_interactable.call("set_enabled", false)
 
-	window_look_interactable = _create_interactable("WindowLookInteractable", Vector3(2.04, 4.80, -5.20), Vector3(1.2, 1.2, 0.8), "Look Outside Front Window", func():
+	window_look_interactable = _create_interactable("WindowLookInteractable", Vector3(5.44, 5.10, -0.35), Vector3(2.0, 1.6, 0.9), "Look Outside Front Window", func():
 		_on_interact_window_look()
 	)
 	window_look_interactable.call("set_enabled", false)
@@ -1929,11 +3292,6 @@ func _build_milestones_2_to_4_interactables() -> void:
 	)
 	cellar_key_interactable.call("set_enabled", false)
 
-	tape2_interactable = _create_interactable("Tape2Interactable", Vector3(7.40, 4.20, -10.30), Vector3(0.6, 0.6, 0.6), "Play Cassette Tape 2", func():
-		_on_interact_tape(2)
-	)
-	tape2_interactable.call("set_enabled", false)
-
 	chained_door_interactable = _create_interactable("ChainedDoorInteractable", Vector3(2.04, 1.40, -1.80), Vector3(1.2, 2.0, 0.8), "Open Front Door", func():
 		_on_interact_chained_door()
 	)
@@ -1944,27 +3302,37 @@ func _build_milestones_2_to_4_interactables() -> void:
 	)
 	kitchen_window_interactable.call("set_enabled", false)
 
-	wardrobe_interactable = _create_interactable("WardrobeInteractable", Vector3(1.60, 4.06, -11.80), Vector3(1.2, 2.2, 1.2), "Hide in Wardrobe", func():
+	wardrobe_interactable = _create_interactable("WardrobeInteractable", Vector3(6.20, 4.80, -9.90), Vector3(1.6, 2.4, 1.4), "Hide in Closet", func():
 		_on_toggle_wardrobe_hide()
 	)
 	wardrobe_interactable.call("set_enabled", false)
-
-	tape1_interactable = _create_interactable("Tape1Interactable", Vector3(6.20, 1.05, -8.20), Vector3(0.6, 0.6, 0.6), "Play Cassette Tape 1", func():
-		_on_interact_tape(1)
+	closet_hide_spot = (load("res://scripts/systems/story_hide_spot.gd") as GDScript).new() as Node3D
+	closet_hide_spot.name = "ClosetHideSpot"
+	add_child(closet_hide_spot)
+	closet_hide_spot.global_position = Vector3(6.20, 3.97, -9.90)
+	closet_hide_spot.set("search_point", Vector3(6.20, 3.97, -9.00))
+	closet_hide_spot.connect("hidden_changed", func(h: bool) -> void:
+		is_hiding = h   # also fires when the Guest finds the player and drags them out
+		if wardrobe_interactable:
+			wardrobe_interactable.set_meta("prompt", "Exit Closet" if h else "Hide in Closet")
 	)
-	tape1_interactable.call("set_enabled", false)
 
-	cellar_door_interactable = _create_interactable("CellarDoorInteractable", Vector3(3.50, 0.45, -14.20), Vector3(1.6, 1.6, 1.6), "Unlock Cellar Door", func():
+	cellar_door_interactable = _create_interactable("CellarDoorInteractable", Vector3(5.00, 0.80, -20.00), Vector3(1.8, 1.2, 1.8), "Unlock Cellar Door", func():
 		_on_interact_cellar_door()
 	)
 	cellar_door_interactable.call("set_enabled", false)
 
-	bolt_cutters_interactable = _create_interactable("BoltCuttersInteractable", Vector3(3.50, 0.45, -16.0), Vector3(0.8, 0.8, 0.8), "Pick up Heavy Bolt Cutters", func():
+	bolt_cutters_interactable = _create_interactable("BoltCuttersInteractable", Vector3(5.00, -1.30, -25.20), Vector3(1.6, 0.5, 1.0), "Pick up Heavy Bolt Cutters", func():
 		_on_pickup_bolt_cutters()
 	)
 	bolt_cutters_interactable.call("set_enabled", false)
 
-	gate_escape_interactable = _create_interactable("GateEscapeInteractable", Vector3(2.04, 0.45, 14.50), Vector3(2.5, 2.0, 1.5), "Cut Gate Chains", func():
+	shotgun_interactable = _create_interactable("ShotgunInteractable", Vector3(2.90, -1.25, -25.00), Vector3(0.9, 0.5, 0.8), "Take the Shotgun", func():
+		_on_pickup_shotgun()
+	)
+	shotgun_interactable.call("set_enabled", false)
+
+	gate_escape_interactable = _create_interactable("GateEscapeInteractable", Vector3(2.04, 1.00, 5.80), Vector3(3.0, 2.0, 1.2), "Cut Gate Chains", func():
 		_on_interact_gate_escape()
 	)
 	gate_escape_interactable.call("set_enabled", false)
@@ -1973,7 +3341,7 @@ func _build_milestones_2_to_4_interactables() -> void:
 func _setup_milestones_2_to_4_props() -> void:
 	# Flashlight on bedside table
 	flashlight_world_mesh = _create_flashlight_mesh()
-	flashlight_world_mesh.position = Vector3(3.20, 4.40, -11.80)
+	flashlight_world_mesh.position = Vector3(3.58, 4.90, -2.82)   # on the south nightstand top (Chest_drawers_03_012, top y ~4.87)
 	add_child(flashlight_world_mesh)
 
 	# Cellar key on Uncle's desk
@@ -1981,25 +3349,35 @@ func _setup_milestones_2_to_4_props() -> void:
 	cellar_key_world_mesh.position = Vector3(7.20, 4.20, -10.50)
 	add_child(cellar_key_world_mesh)
 
-	# Tape 2 on Uncle's desk
-	tape2_world_mesh = _create_cassette_mesh("Tape 2")
-	tape2_world_mesh.position = Vector3(7.40, 4.20, -10.30)
-	add_child(tape2_world_mesh)
-
-	# Tape 1 on Dining room sideboard
-	tape1_world_mesh = _create_cassette_mesh("Tape 1")
-	tape1_world_mesh.position = Vector3(6.20, 1.05, -8.20)
-	add_child(tape1_world_mesh)
-
 	# Bolt Cutters in Cellar
 	bolt_cutters_world_mesh = _create_bolt_cutters_mesh()
-	bolt_cutters_world_mesh.position = Vector3(3.50, 0.45, -16.0)
+	bolt_cutters_world_mesh.position = Vector3(5.00, -1.42, -25.70)
 	bolt_cutters_world_mesh.visible = false
 	add_child(bolt_cutters_world_mesh)
 
+	# C.5: the Uncle's sawed-off double-barrel lies on the crate in the cellar (revealed with the hatch).
+	shotgun_world_mesh = (load("res://scripts/player/gun_system.gd") as GDScript).make_fitted_model(0.72)
+	shotgun_world_mesh.name = "ShotgunWorldMesh"
+	shotgun_world_mesh.position = Vector3(2.90, -1.43, -25.40)
+	shotgun_world_mesh.rotation_degrees = Vector3(0, 20, 0)
+	shotgun_world_mesh.visible = false
+	add_child(shotgun_world_mesh)
+
+	# C.3: the colony gate and cellar hatch had no visible geometry at all (invisible interact boxes).
+	# The property is walled by an invisible perimeter at z 6..7, so the gate sits on the front boundary
+	# (z 5.4) and the cellar hatch in the open backyard. Both are simple props.
+	# (the artificial house-front gate prop and its collider are removed: the colony is open to explore; the real gate is in the captive house)
+	cellar_hatch_mesh = _create_cellar_hatch_mesh()
+	cellar_hatch_mesh.name = "CellarHatchProp"
+	cellar_hatch_mesh.position = Vector3(5.00, 0.40, -20.00)
+	add_child(cellar_hatch_mesh)
+	_build_cellar_environment()
+	# (no front-gate collider)
+	_build_car_collision.call_deferred()
+
 	# Silhouette outside on street
 	window_silhouette_mesh = _create_silhouette_mesh()
-	window_silhouette_mesh.position = Vector3(2.04, 0.45, 14.0)
+	window_silhouette_mesh.position = WINDOW_FIGURE_POS   # straight out of the bedroom window (frame centre x 5.44), out on the colony road
 	window_silhouette_mesh.visible = false
 	add_child(window_silhouette_mesh)
 
@@ -2016,12 +3394,15 @@ func _setup_milestones_2_to_4_props() -> void:
 
 func _trigger_lightning_flash() -> void:
 	if storm_lightning_light:
-		storm_lightning_light.light_energy = 2.4
 		_play_audio_tone(80.0, 0.4, 0.9)
+		if A11y.reduce_flashing:
+			storm_lightning_light.light_energy = 0.0
+			return
+		storm_lightning_light.light_energy = 2.4
 		get_tree().create_timer(0.12).timeout.connect(func():
 			storm_lightning_light.light_energy = 0.0
 			get_tree().create_timer(0.08).timeout.connect(func():
-				storm_lightning_light.light_energy = 1.8
+				storm_lightning_light.light_energy = 0.0 if A11y.reduce_flashing else 1.8
 				get_tree().create_timer(0.14).timeout.connect(func():
 					storm_lightning_light.light_energy = 0.0
 				)
@@ -2029,37 +3410,232 @@ func _trigger_lightning_flash() -> void:
 		)
 
 
+func _prop_box(parent: Node3D, size: Vector3, pos: Vector3, color: Color, metallic := 0.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.metallic = metallic
+	mat.roughness = 0.7
+	mi.material_override = mat
+	mi.position = pos
+	parent.add_child(mi)
+	return mi
+
+
+func _create_gate_mesh() -> Node3D:
+	# C.4: posts + top rail are fixed; the bars, rails and chain live on a "GateLeaf" hinged at the west post so
+	# the leaf can swing open after the chain is cut.
+	var g := Node3D.new()
+	var iron := Color(0.12, 0.12, 0.13)
+	_prop_box(g, Vector3(0.25, 2.4, 0.25), Vector3(-1.5, 1.2, 0), iron, 0.6)
+	_prop_box(g, Vector3(0.25, 2.4, 0.25), Vector3(1.5, 1.2, 0), iron, 0.6)
+	var leaf := Node3D.new()
+	leaf.name = "GateLeaf"
+	leaf.position = Vector3(-1.375, 0, 0)
+	g.add_child(leaf)
+	for i in 7:
+		_prop_box(leaf, Vector3(0.08, 2.0, 0.08), Vector3(0.175 + i * 0.4, 1.1, 0), iron, 0.6)
+	_prop_box(leaf, Vector3(2.75, 0.1, 0.1), Vector3(1.375, 1.9, 0), iron, 0.6)
+	_prop_box(leaf, Vector3(2.75, 0.1, 0.1), Vector3(1.375, 0.4, 0), iron, 0.6)
+	gate_chain_mesh = Node3D.new()
+	_prop_box(gate_chain_mesh, Vector3(1.2, 0.07, 0.12), Vector3(1.375, 1.2, 0.1), Color(0.35, 0.34, 0.32), 0.8)
+	_prop_box(gate_chain_mesh, Vector3(0.18, 0.22, 0.14), Vector3(1.375, 1.2, 0.1), Color(0.55, 0.45, 0.15), 0.8)
+	leaf.add_child(gate_chain_mesh)
+	return g
+
+
+## Solid collider that closes the colony-gate gap in the front perimeter wall until the chain is cut.
+var gate_block: StaticBody3D = null
+var cellar_lid_body: StaticBody3D = null
+var cellar_pit_mesh: MeshInstance3D = null
+var _gate_exit_done: bool = false
+
+func _static_box(parent: Node, size: Vector3, pos: Vector3, nm: String = "") -> StaticBody3D:
+	var sb := StaticBody3D.new()
+	sb.collision_layer = 1
+	sb.collision_mask = 0
+	if nm != "":
+		sb.name = nm
+	var cs := CollisionShape3D.new()
+	var bx := BoxShape3D.new()
+	bx.size = size
+	cs.shape = bx
+	sb.add_child(cs)
+	parent.add_child(sb)
+	sb.position = pos
+	return sb
+
+
+## The parked SUV (house.tscn "CarModel", the exterior suv.glb from the PSX car pack) had no collision.
+func _build_car_collision() -> void:
+	var car := get_parent().get_node_or_null("CarModel") as Node3D if get_parent() else null
+	if car == null:
+		return
+	var box := AABB()
+	var first := true
+	for mi in car.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null:
+			continue
+		var wb: AABB = m.global_transform * m.mesh.get_aabb()
+		box = wb if first else box.merge(wb)
+		first = false
+	if first or box.size.x < 0.5:
+		return
+	var sb := _static_box(get_parent(), box.size * Vector3(0.95, 1.0, 0.95), box.get_center(), "ParkedCarCollision")
+	sb.global_position = box.get_center()
+
+
+func _build_gate_collision() -> void:
+	gate_block = _static_box(self, Vector3(3.0, 2.6, 0.2), Vector3(2.04, 1.7, 6.50), "ColonyGateBlock")
+
+
+func _build_cellar_environment() -> void:
+	# C.4: a real, walkable cellar under the open back garden (z <= -19; the area behind the house up to z -18 is a
+	# sloped model deck). A stair trench (x 4..6, z -19.2..-23.2, open to the sky) descends 2.8 m to a 6 x 2.8 m
+	# stone room (floor y -2.4, ceiling = the ground slab). The shaft is carved in the ground collider by
+	# HouseCollisionBuilder; CellarLid closes it until the hatch is opened.
+	var root := Node3D.new()
+	root.name = "CellarWorld"
+	add_child(root)
+	var stone := Color(0.17, 0.16, 0.15)
+	var damp := Color(0.11, 0.10, 0.10)
+	var zt := -19.2        # top of the stairs
+	var zb := -23.2        # bottom of the stairs / room front edge
+	var zl := (zt + zb) * 0.5
+	var zr := -24.6        # room centre (interior z -23.2 .. -26.0)
+	var ang := atan2(2.8, 4.0)
+	# --- collision
+	_static_box(root, Vector3(6.0, 0.2, 2.8), Vector3(5.0, -2.5, zr), "CellarFloor")
+	_static_box(root, Vector3(2.0, 0.2, 4.0), Vector3(5.0, -2.5, zl), "CellarLaneFloor")
+	_static_box(root, Vector3(0.2, 3.0, 4.0), Vector3(3.9, -1.1, zl), "CellarLaneWallW")
+	_static_box(root, Vector3(0.2, 3.0, 4.0), Vector3(6.1, -1.1, zl), "CellarLaneWallE")
+	_static_box(root, Vector3(6.4, 3.0, 0.2), Vector3(5.0, -1.1, -26.1), "CellarWallN")
+	_static_box(root, Vector3(0.2, 3.0, 3.0), Vector3(1.9, -1.1, -24.7), "CellarWallWest")
+	_static_box(root, Vector3(0.2, 3.0, 3.0), Vector3(8.1, -1.1, -24.7), "CellarWallEast")
+	_static_box(root, Vector3(2.0, 3.0, 0.2), Vector3(3.0, -1.1, zb - 0.1), "CellarWallSW")
+	_static_box(root, Vector3(2.0, 3.0, 0.2), Vector3(7.0, -1.1, zb - 0.1), "CellarWallSE")
+	cellar_lid_body = _static_box(root, Vector3(2.0, 0.4, 4.0), Vector3(5.0, 0.2, zl), "CellarLid")
+	var ramp := _static_box(root, Vector3(2.0, 0.2, 4.883), Vector3(5.0, -1.082, zl + 0.057), "CellarStairRamp")
+	ramp.rotation.x = -ang
+	_static_box(root, Vector3(2.4, 0.9, 0.6), Vector3(5.0, -1.95, -25.7), "CellarBench")
+	_static_box(root, Vector3(0.9, 0.9, 0.9), Vector3(2.9, -1.95, -25.4), "CellarCrateA")
+	_static_box(root, Vector3(0.8, 0.7, 0.8), Vector3(7.3, -2.05, -24.2), "CellarCrateB")
+	# --- visuals (dark stone / wood)
+	_prop_box(root, Vector3(6.0, 0.1, 2.8), Vector3(5.0, -2.42, zr), stone)
+	_prop_box(root, Vector3(2.0, 0.1, 4.0), Vector3(5.0, -2.42, zl), stone)
+	_prop_box(root, Vector3(6.4, 3.0, 0.2), Vector3(5.0, -1.1, -26.1), damp)
+	_prop_box(root, Vector3(0.2, 3.0, 3.0), Vector3(1.9, -1.1, -24.7), damp)
+	_prop_box(root, Vector3(0.2, 3.0, 3.0), Vector3(8.1, -1.1, -24.7), damp)
+	_prop_box(root, Vector3(2.0, 3.0, 0.2), Vector3(3.0, -1.1, zb - 0.1), damp)
+	_prop_box(root, Vector3(2.0, 3.0, 0.2), Vector3(7.0, -1.1, zb - 0.1), damp)
+	_prop_box(root, Vector3(0.2, 3.0, 4.0), Vector3(3.9, -1.1, zl), damp)
+	_prop_box(root, Vector3(0.2, 3.0, 4.0), Vector3(6.1, -1.1, zl), damp)
+	_prop_box(root, Vector3(6.4, 0.1, 3.0), Vector3(5.0, -0.05, -24.7), damp)   # ceiling (ground visuals are one-sided)
+	var ramp_vis := _prop_box(root, Vector3(2.0, 0.2, 4.883), Vector3(5.0, -1.082, zl + 0.057), Color(0.2, 0.13, 0.08))
+	ramp_vis.rotation.x = -ang
+	for i in 9:
+		var f := (float(i) + 0.5) / 9.0 - 0.5   # -0.5 .. 0.5 along the ramp
+		var along := f * 4.883
+		var tread := _prop_box(root, Vector3(1.9, 0.05, 0.42), Vector3.ZERO, Color(0.30, 0.20, 0.12))
+		tread.rotation.x = -ang
+		tread.position = Vector3(5.0, -1.082 + 0.07 * cos(ang) + sin(ang) * along, zl + 0.057 + cos(ang) * along)
+	_prop_box(root, Vector3(2.4, 0.9, 0.6), Vector3(5.0, -1.95, -25.7), Color(0.25, 0.17, 0.10))
+	_prop_box(root, Vector3(0.9, 0.9, 0.9), Vector3(2.9, -1.95, -25.4), Color(0.28, 0.2, 0.12))
+	_prop_box(root, Vector3(0.8, 0.7, 0.8), Vector3(7.3, -2.05, -24.2), Color(0.24, 0.18, 0.11))
+	_texture_cellar(root)
+	# --- lighting
+	for lp in [[Vector3(5.0, -0.7, zr), 2.4, 9.0], [Vector3(5.0, 0.0, zl), 1.3, 7.0]]:
+		var ol := OmniLight3D.new()
+		ol.light_color = Color(1.0, 0.78, 0.5)
+		ol.light_energy = lp[1]
+		ol.omni_range = lp[2]
+		root.add_child(ol)
+		ol.position = lp[0]
+	# --- dark stairwell cover seen from above once the hatch is open (the ground visual has no hole)
+	cellar_pit_mesh = MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(2.0, 4.0)
+	cellar_pit_mesh.mesh = pm
+	var pmat := StandardMaterial3D.new()
+	pmat.albedo_color = Color(0.01, 0.01, 0.01)
+	pmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	cellar_pit_mesh.material_override = pmat
+	cellar_pit_mesh.visible = false
+	root.add_child(cellar_pit_mesh)
+	cellar_pit_mesh.position = Vector3(5.0, 0.43, zl)
+
+
+## Real surface textures (Abandoned House pack: brick wall, concrete floor, old planks) on the cellar boxes, triplanar so they never
+## stretch on any face; tinted dark and damp. Walls get bricks, floors/ceiling concrete, benches/crates/steps wood.
+func _texture_cellar(root: Node3D) -> void:
+	var cache := {}
+	for n in root.get_children():
+		var mi := n as MeshInstance3D
+		if mi == null or not (mi.mesh is BoxMesh):
+			continue
+		var sz: Vector3 = (mi.mesh as BoxMesh).size
+		var tex_path := ""
+		var tint := Color(0.55, 0.5, 0.47)
+		var tscale := 0.55
+		if sz.y >= 2.9:
+			tex_path = "res://assets/environment/cellar/Ladrillos.jpg"
+			tint = Color(0.5, 0.42, 0.4)
+		elif sz.y <= 0.11 and sz.x >= 1.9:
+			tex_path = "res://assets/environment/cellar/Piso2.jpg"
+			tint = Color(0.42, 0.4, 0.38)
+		elif mi.material_override is StandardMaterial3D and (mi.material_override as StandardMaterial3D).albedo_color.r > 0.19:
+			tex_path = "res://assets/environment/cellar/Madera4.jpg"
+			tint = Color(0.62, 0.5, 0.42)
+			tscale = 0.9
+		if tex_path == "" or not ResourceLoader.exists(tex_path):
+			continue
+		if not cache.has(tex_path):
+			var m := StandardMaterial3D.new()
+			m.albedo_texture = load(tex_path) as Texture2D
+			m.albedo_color = tint
+			m.uv1_triplanar = true
+			m.uv1_world_triplanar = true
+			m.uv1_scale = Vector3(tscale, tscale, tscale)
+			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			m.roughness = 0.9
+			cache[tex_path] = m
+		mi.material_override = cache[tex_path]
+
+
+func _create_cellar_hatch_mesh() -> Node3D:
+	var h := Node3D.new()
+	_prop_box(h, Vector3(2.0, 0.12, 1.6), Vector3(0, 0.06, 0), Color(0.07, 0.06, 0.05))
+	var door := Node3D.new()
+	door.name = "HatchLid"
+	door.position = Vector3(-0.9, 0.14, 0)
+	_prop_box(door, Vector3(1.8, 0.1, 1.4), Vector3(0.9, 0.05, 0), Color(0.22, 0.14, 0.08))
+	_prop_box(door, Vector3(0.2, 0.14, 0.1), Vector3(1.6, 0.12, 0), Color(0.55, 0.45, 0.15), 0.8)
+	h.add_child(door)
+	return h
+
+
 func _create_flashlight_mesh() -> Node3D:
+	# the supplied PSX flashlight model (TheUncle_Assets/23_PSX Style FlashLights), lying on the nightstand; same model the hand holds
 	var root_fl := Node3D.new()
 	root_fl.name = "FlashlightPickupMesh"
+	var path := "res://assets/player/flashlight/FlashLight_001.glb"
+	if ResourceLoader.exists(path):
+		var m := (load(path) as PackedScene).instantiate() as Node3D
+		root_fl.add_child(m)
+		m.rotation_degrees = Vector3(0, 90, 0)
+		return root_fl
 	var mi := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = 0.035
 	cyl.bottom_radius = 0.028
 	cyl.height = 0.22
-	cyl.radial_segments = 12
 	mi.mesh = cyl
 	mi.rotation_degrees = Vector3(0, 0, 90.0)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.18, 0.20, 0.22)
-	mat.metallic = 0.8
-	mat.roughness = 0.3
-	mi.material_override = mat
 	root_fl.add_child(mi)
-
-	var bulb := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.025
-	sphere.height = 0.05
-	bulb.mesh = sphere
-	bulb.position = Vector3(0.11, 0, 0)
-	var glow := StandardMaterial3D.new()
-	glow.albedo_color = Color(0.95, 0.90, 0.70)
-	glow.emission_enabled = true
-	glow.emission = Color(0.95, 0.90, 0.70)
-	glow.emission_energy_multiplier = 0.8
-	bulb.material_override = glow
-	root_fl.add_child(bulb)
 	return root_fl
 
 
@@ -2077,32 +3653,6 @@ func _create_key_mesh() -> Node3D:
 	mi.material_override = mat
 	root_k.add_child(mi)
 	return root_k
-
-
-func _create_cassette_mesh(lbl_text: String) -> Node3D:
-	var root_c := Node3D.new()
-	root_c.name = "CassetteMesh_" + lbl_text.replace(" ", "_")
-	var mi := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(0.10, 0.064, 0.012)
-	mi.mesh = box
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.12, 0.12, 0.14)
-	mat.roughness = 0.6
-	mi.material_override = mat
-	root_c.add_child(mi)
-
-	# Label strip
-	var lbl := MeshInstance3D.new()
-	var lbox := BoxMesh.new()
-	lbox.size = Vector3(0.07, 0.035, 0.013)
-	lbl.mesh = lbox
-	var lmat := StandardMaterial3D.new()
-	lmat.albedo_color = Color(0.88, 0.85, 0.75)
-	lmat.roughness = 0.8
-	lbl.material_override = lmat
-	root_c.add_child(lbl)
-	return root_c
 
 
 func _create_bolt_cutters_mesh() -> Node3D:
@@ -2153,37 +3703,46 @@ func _build_alpha_ending_screen() -> void:
 	bg.color = Color(0.03, 0.04, 0.06, 0.92)
 	_end_screen.add_child(bg)
 
+	# C.3: PRESET_CENTER on a zero-size VBox put the block right/below centre; a full-rect CenterContainer centres it.
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_end_screen.add_child(cc)
 	var center := VBoxContainer.new()
-	center.set_anchors_preset(Control.PRESET_CENTER)
+	center.custom_minimum_size = Vector2(520, 0)
 	center.alignment = BoxContainer.ALIGNMENT_CENTER
 	center.add_theme_constant_override("separation", 14)
-	_end_screen.add_child(center)
+	cc.add_child(center)
 
 	var title := Label.new()
-	title.text = "THE UNCLE"
+	title.text = I18N.t("THE UNCLE")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 36)
 	title.add_theme_color_override("font_color", Color(0.96, 0.78, 0.38))
+	I18N.style_text(title,I18N.ui_lang(),36)
 	center.add_child(title)
 
 	var sub := Label.new()
-	sub.text = "CHAPTER 1: ESCAPE FROM BRIAR LANE — SURVIVED"
+	sub.text = I18N.t("CHAPTER 1: BRIAR LANE — SURVIVED")
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_font_size_override("font_size", 16)
 	sub.add_theme_color_override("font_color", Color(0.92, 0.92, 0.90))
+	I18N.style_text(sub,I18N.ui_lang(),16)
 	center.add_child(sub)
 
 	var desc := Label.new()
-	desc.text = "Aarav severed the chains and fled into the morning mist with the recorded evidence.\nBy dawn, Sub-Inspector Farhan Ali and Colony Patrol breached 12 Briar Lane.\nUncle Nadeem was nowhere to be found... leaving only an open storm cellar and empty rooms."
+	desc.text = I18N.t("Aarav cut the chain and ran into the grey morning.\nBy dawn, Sub-Inspector Farhan Ali and Colony Patrol forced the door of 12 Briar Lane.\nThe cellar stood open. The rooms were empty. Uncle Nadeem was gone.\nOn the dining table, the plates were still set for two.")
+	# This is panel prose, so use the compact UI Urdu face rather than the
+	# tall spoken-subtitle Nastaliq metrics on short landscape screens.
+	I18N.style_text(desc, I18N.ui_lang(), 14)
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.add_theme_font_size_override("font_size", 13)
 	desc.add_theme_color_override("font_color", Color(0.78, 0.80, 0.82))
 	center.add_child(desc)
 
 	var btn := Button.new()
-	btn.text = "PLAY AGAIN / MAIN MENU"
+	btn.text = I18N.t("PLAY AGAIN / MAIN MENU")
 	btn.add_theme_font_size_override("font_size", 14)
+	I18N.style_text(btn,I18N.ui_lang(),14)
 	btn.pressed.connect(func():
 		get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
 	)

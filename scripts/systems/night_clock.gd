@@ -32,6 +32,8 @@ var survived_handled: bool = false
 func _process(delta: float) -> void:
 	if not running or survived:
 		return
+	if get_tree().get_first_node_in_group("story_director") != null:
+		return
 	# NG+3 — clocks tick backwards from the start
 	# Reverse Mode (Challenge Mode "reverse") — same backward-clock effect
 	# but flag-driven so it survives without NG+ being at level 3.

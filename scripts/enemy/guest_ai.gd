@@ -358,8 +358,12 @@ var _recent_noise_times: Array[float] = []
 # disable this via the NGPlus bedroom_unsafe modifier â€” see ng_plus.gd.
 # Coordinates match paranoid_events.gd's bedroom area check: x in [4..10],
 # y > 3.0 (upstairs), z in [0..8] (the upstairs hallway + bedroom).
-const BEDROOM_MIN := Vector3(-4.0, 3.0, -8.0)
-const BEDROOM_MAX := Vector3(0.0, 6.5, -4.0)
+# C.3: the safe "childhood bedroom" is the real front bedroom (bed_03): x 3.0..7.4, z -3.9..0.6 on the 2nd floor,
+# entered through a doorway at x ~5.8 on its north (-Z) wall (measured from collision cells). The old box
+# (-4..0, -8..-4) was the west bedroom of the removed procedural layout.
+const BEDROOM_MIN := Vector3(3.0, 3.0, -3.9)
+const BEDROOM_MAX := Vector3(7.4, 6.5, 0.6)
+const BEDROOM_THRESHOLD := Vector3(5.8, 3.97, -4.8)
 
 # Friendly state-name table (passed into the vocalizer so it can pick the
 # right sound category â€” weeping only in DORMANT, etc).
@@ -1124,6 +1128,16 @@ func _physics_process(delta: float) -> void:
 		_gravity_vel = -0.5
 		velocity.y = -0.5
 
+	# C.5: shotgun stagger - the Guest reels (no AI, no catch) until the timer runs out, then hunts the shooter.
+	if _stagger_t > 0.0:
+		_stagger_t -= delta
+		velocity.x = move_toward(velocity.x, 0.0, 12.0 * delta)
+		velocity.z = move_toward(velocity.z, 0.0, 12.0 * delta)
+		move_and_slide()
+		if _stagger_t <= 0.0:
+			_end_stagger()
+		return
+
 	# --- Personality + vocalizer (cheap; runs every frame) -------------------
 	# Tick personality smoothing first so reads below see current values.
 	if _personality:
@@ -1166,11 +1180,17 @@ func _physics_process(delta: float) -> void:
 			# Body is wedged. Force a target re-set so the agent re-plans.
 			_nav.navigate_to(_target_point)
 
+	var desired_dir := Vector3(velocity.x, 0, velocity.z)
 	move_and_slide()
 
 	# Face movement direction (or dormant facing). When in HUNTING (high
 	# curiosity) the head turns side to side rather than facing movement.
 	var look_dir := Vector3(velocity.x, 0, velocity.z)
+	# C.3: if the body is blocked its post-slide velocity is ~0, so it never turned and (with the chase lean
+	# tilting the capsule toward the OLD facing) stayed jammed against the porch ramp forever. Face where the
+	# AI is trying to go.
+	if look_dir.length() < 0.1 and desired_dir.length() > 0.1 and state != State.DORMANT:
+		look_dir = desired_dir
 	if state == State.DORMANT:
 		look_dir = _dormant_facing
 	var hunting_head_turn: float = 0.0
@@ -1200,7 +1220,12 @@ func _physics_process(delta: float) -> void:
 	var still_factor: float = 1.0
 	if _personality and _player_still_timer > PLAYER_STILL_THRESHOLD:
 		still_factor = 0.8
-	rotation.x = lerp(rotation.x, target_lean_x * still_factor, clamp(5.0 * delta, 0.0, 1.0))
+	# C.3: lean the VISUAL only. Tilting the CharacterBody3D tilted its collision capsule 16 deg and wedged the
+	# Guest against the porch ramp/ceiling (it stood still in CHASE forever).
+	rotation.x = 0.0
+	var visual_node := get_node_or_null("Visual") as Node3D
+	if visual_node != null:
+		visual_node.rotation.x = lerp(visual_node.rotation.x, target_lean_x * still_factor, clamp(5.0 * delta, 0.0, 1.0))
 
 	# Catch check
 	var player = Game.player
@@ -1329,6 +1354,22 @@ func _do_chase(delta: float) -> void:
 		state = State.PATROL
 		return
 	var seen := _can_see_player()
+	# C.3: while already hunting, the field-of-view cone alone dropped sight the instant the path bent away from
+	# the player (CHASE lasted 0.1 s). Keep sight on a clear line within view range regardless of facing, and
+	# allow a short grace period before giving up to SEARCH.
+	if not seen and _has_clear_line_to_player():
+		seen = true
+	if _player_is_hidden():
+		seen = false
+		_chase_lost_t = CHASE_LOST_GRACE
+	if seen:
+		_chase_lost_t = 0.0
+	else:
+		_chase_lost_t += delta
+		if _chase_lost_t < CHASE_LOST_GRACE:
+			seen = true
+		else:
+			_chase_lost_t = 0.0
 	if seen:
 		_target_point = player.global_position
 		_last_known_player_pos = player.global_position
@@ -1345,6 +1386,7 @@ func _do_chase(delta: float) -> void:
 			_nav.maybe_repath(chase_target)
 	else:
 		# Lost sight. Switch to SEARCH around the last known position.
+		_lunging = false
 		if not _stalking and not _patience_for_player:
 			# First frame of "lost sight": start a stalk + patience check.
 			_stalking = true
@@ -1352,9 +1394,12 @@ func _do_chase(delta: float) -> void:
 			_behavior.start_stalk(_last_known_player_pos)
 			# If the player is in a hiding spot we can see, wait outside it.
 			var spot: Node3D = _behavior.nearest_hiding_spot(_last_known_player_pos)
-			if spot and global_position.distance_to(spot.global_position) < 6.0:
+			if spot and _saw_hide_entry and _player_is_hidden() and global_position.distance_to(spot.global_position) < 10.0:
+				# C.4: only wait outside a spot when the Guest actually watched the player go in.
 				_behavior.begin_patience(spot)
 				_behavior.note_player_hiding(spot)
+			else:
+				_build_spot_queue(_last_known_player_pos)
 			_search_started_at = float(Time.get_ticks_msec()) / 1000.0
 			state = State.SEARCH
 			_state_timer = 18.0
@@ -1367,6 +1412,15 @@ func _do_chase(delta: float) -> void:
 
 	# Move via navigation agent at chase speed. Aggression contributes a
 	# small speed bonus so the Guest gets visibly faster as he gets angrier.
+	# C.3: lunge (attack clip) when close enough to strike, one-shot, before the catch resolves.
+	if seen and not _lunging and global_position.distance_to(player.global_position) <= catch_distance * 1.9:
+		_lunging = true
+		_play_clip_direct(&"attack", false)
+	elif _lunging and global_position.distance_to(player.global_position) > catch_distance * 2.6:
+		_lunging = false   # player broke away: abandon the lunge and resume the run cycle
+		if _anim_current == &"attack" and _anim_player != null:
+			_anim_player.stop()
+			_anim_current = &""
 	var chase_spd: float = _effective_chase_speed()
 	chase_spd *= _variant_chase_mult()
 	if _personality:
@@ -1379,8 +1433,94 @@ func _do_chase(delta: float) -> void:
 	velocity.x = vel.x
 	velocity.z = vel.z
 
+# --- C.4: hiding-spot search ---------------------------------------------------------------------------
+## Probability that a check of an occupied hiding spot actually finds the player (1.0 = always).
+var search_check_chance: float = 0.5
+const SPOT_SEARCH_RADIUS: float = 10.0
+const SPOT_INVESTIGATE_SECONDS: float = 4.0     # first investigate the last-known position
+const SPOT_CHECK_SECONDS: float = 2.5
+var _saw_hide_entry: bool = false
+var _spot_queue: Array = []
+var _spot_current: Node3D = null
+var _spot_wait: float = 0.0
+var _search_elapsed: float = 0.0
+var spot_checks_log: Array = []   # debug / test evidence: [{spot, occupied, found}]
+
+## Called by the story hide spot the moment the player conceals themselves.
+func on_player_hide_started(_spot: Node3D) -> void:
+	_saw_hide_entry = _can_see_player_raw()
+
+## Sight test that ignores the hidden flag (used only to decide whether the Guest watched the player hide).
+func _can_see_player_raw() -> bool:
+	var player = Game.player
+	if player == null:
+		return false
+	var d: float = player.global_position.distance_to(global_position)
+	if d > view_distance:
+		return false
+	var to_player: Vector3 = player.global_position-global_position
+	var horizontal := Vector3(to_player.x,0,to_player.z)
+	if horizontal.length() > .001 and rad_to_deg((-global_basis.z).angle_to(horizontal.normalized())) > view_angle_deg*.5:
+		return false
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 1.5, 0), player.global_position + Vector3(0, 1.2, 0), 1 | Interactable.SOLID_BLOCK_LAYER)
+	return space.intersect_ray(q).is_empty()
+
+func _build_spot_queue(around: Vector3) -> void:
+	_spot_queue.clear()
+	_spot_current = null
+	_search_elapsed = 0.0
+	var spots: Array = []
+	for n in get_tree().get_nodes_in_group("hiding_spot"):
+		if n is Node3D and around.distance_to((n as Node3D).global_position) <= SPOT_SEARCH_RADIUS:
+			spots.append(n)
+	spots.sort_custom(func(a, b): return around.distance_to(a.global_position) < around.distance_to(b.global_position))
+	_spot_queue = spots
+
+func _spot_phase_active() -> bool:
+	return (_spot_current != null or not _spot_queue.is_empty()) and _search_elapsed >= SPOT_INVESTIGATE_SECONDS
+
+func _spot_stand_point(spot: Node3D) -> Vector3:
+	if spot.has_method("get_search_point"):
+		return spot.call("get_search_point")
+	return spot.global_position
+
+func _tick_spot_check(delta: float) -> void:
+	if _spot_current == null:
+		_spot_current = _spot_queue.pop_front()
+		_spot_wait = 0.0
+	var stand: Vector3 = _spot_stand_point(_spot_current)
+	var flat: float = Vector2(global_position.x - stand.x, global_position.z - stand.z).length()
+	if flat > 1.0 or absf(global_position.y - stand.y) >= 1.5:
+		_target_point = stand
+		if _nav.is_navigation_ready():
+			_nav.navigate_to(stand)
+		return
+	# At the spot: stop, face it, open it and look inside.
+	_nav.navigate_to(global_position)
+	_spot_wait += delta
+	var to: Vector3 = _spot_current.global_position - global_position
+	to.y = 0.0
+	if to.length() > 0.05:
+		rotation.y = lerp_angle(rotation.y, atan2(-to.x, -to.z), 6.0 * delta)
+	if _spot_wait < SPOT_CHECK_SECONDS:
+		return
+	var occupied: bool = _player_is_hidden() and _spot_current.has_method("is_player_inside") and bool(_spot_current.call("is_player_inside"))
+	var found: bool = occupied and randf() <= search_check_chance
+	spot_checks_log.append({"spot": String(_spot_current.name), "occupied": occupied, "found": found})
+	print("[GUEST] checked hiding spot %s occupied=%s found=%s" % [_spot_current.name, str(occupied), str(found)])
+	var spot := _spot_current
+	_spot_current = null
+	if found:
+		_spot_queue.clear()
+		if spot.has_method("reveal_player"):
+			spot.call("reveal_player")
+		_saw_hide_entry = false
+		_enter_chase()
+
 func _do_search(delta: float) -> void:
 	_state_timer -= delta
+	_search_elapsed += delta
 	if _can_see_player():
 		_enter_chase()
 		return
@@ -1396,12 +1536,28 @@ func _do_search(delta: float) -> void:
 		# If patience is fully satisfied and we still can't see the player,
 		# escalate: we're "at" the door. Trigger a brief peek into the spot
 		# by raycasting â€” if we see the player we switch to CHASE.
-		if _behavior.patience_satisfied() or (_personality and _personality.wants_to_give_up()):
-			if _behavior.get_patience_target() and _can_see_player_through_hide():
+		# C.4: patience_satisfied() compares against the un-scaled patience_max while the clock is capped at the
+		# personality-scaled value, so it could never fire; also open the spot after 8 s of waiting.
+		if _behavior.patience_satisfied() or _behavior.get_patience_seconds() >= 8.0 or (_personality and _personality.wants_to_give_up()):
+			var ptgt: Node3D = _behavior.get_patience_target()
+			var at_door: bool = ptgt != null and global_position.distance_to(_spot_stand_point(ptgt)) < 1.2
+			# C.4: the Guest WATCHED the player go in, so once its patience runs out it opens the spot and drags them out.
+			if ptgt != null and at_door and _player_is_hidden() and _saw_hide_entry:
+				print("[GUEST] patience over - opening %s (player seen going in)" % ptgt.name)
+				if ptgt.has_method("reveal_player"):
+					ptgt.call("reveal_player")
+				_saw_hide_entry = false
 				_behavior.end_patience()
 				_patience_for_player = false
 				_enter_chase()
 				return
+			if ptgt and _can_see_player_through_hide():
+				_behavior.end_patience()
+				_patience_for_player = false
+				_enter_chase()
+				return
+	elif _spot_phase_active():
+		_tick_spot_check(delta)
 	elif _stalking and _behavior.is_stalking():
 		# Circle the last known position rather than beelining.
 		var pt: Vector3 = _behavior.tick_stalk(delta)
@@ -1654,7 +1810,13 @@ func _pick_available_encounter() -> Variant:
 	return pick
 
 # --- Helpers -------------------------------------------------------------------
+## C.5: explicit patrol route (captive chapter: the abandoned house has no RoomBuilder waypoints or doors).
+var patrol_override: Array = []
+
 func _pick_new_wander() -> void:
+	if not patrol_override.is_empty():
+		_target_point = patrol_override[randi() % patrol_override.size()]
+		return
 	# Improvement #5: if the lead has assigned this Guest a flank target and
 	# it's still fresh, use it as the wander target. Followers coordinate
 	# this way (improvement #5).
@@ -1724,34 +1886,67 @@ func _clamp_outside_bedroom(p: Vector3) -> Vector3:
 		return p
 	# Push the target just south of the bedroom doorway (z = ROOM_SIZE * 2.0)
 	# so the Guest lingers at the threshold instead of crossing it.
-	return Vector3(clampf(p.x, BEDROOM_MIN.x, BEDROOM_MAX.x), p.y, BEDROOM_MAX.z + 0.2)
+	return BEDROOM_THRESHOLD
 
 func _can_see_player() -> bool:
 	var player = Game.player
 	if player == null:
 		return false
+	var stealth_mult: float = _player_stealth_mult(player)
+	if stealth_mult <= 0.0:
+		return false   # C.4: hidden in a closet - cannot be seen
 	var to_player: Vector3 = player.global_position - global_position
 	var dist: float = to_player.length()
-	if dist > view_distance:
+	if dist > view_distance * stealth_mult:
 		return false
 	# Field of view
 	var fwd := -global_transform.basis.z
 	if rad_to_deg(fwd.angle_to(Vector3(to_player.x, 0, to_player.z).normalized())) > view_angle_deg * 0.5:
 		return false
-	# Occlusion: raycast against world (layer 1) only
+	# World surfaces and the solid blockers on closed interactive doors.
 	var space := get_world_3d().direct_space_state
 	var query := PhysicsRayQueryParameters3D.create(
 		global_position + Vector3(0, 1.5, 0),
-		player.global_position + Vector3(0, 1.2, 0),
-		1)
+		player.global_position + Vector3(0, _player_sight_height(player), 0),
+		1 | Interactable.SOLID_BLOCK_LAYER)
 	var hit := space.intersect_ray(query)
 	return hit.is_empty()
+
+## C.4: crouching / hiding shrink how far away the player can be noticed.
+func _player_stealth_mult(player: Node) -> float:
+	if player != null and player.has_method("get_stealth_visibility"):
+		return float(player.call("get_stealth_visibility"))
+	return 1.0
+
+func _player_sight_height(player: Node) -> float:
+	if player != null and player.has_method("get_sight_height"):
+		return float(player.call("get_sight_height"))
+	return 1.2
+
+func _player_is_hidden() -> bool:
+	var player = Game.player
+	return player != null and bool(player.get("hidden_in_spot"))
+
+const CHASE_LOST_GRACE: float = 1.5
+var _chase_lost_t: float = 0.0
+
+## Clear world line to the player within view range, ignoring the facing cone (used only while chasing).
+func _has_clear_line_to_player() -> bool:
+	var player = Game.player
+	if player == null:
+		return false
+	var sm: float = _player_stealth_mult(player)
+	if sm <= 0.0 or global_position.distance_to(player.global_position) > view_distance * maxf(sm, 0.6):
+		return false
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 1.5, 0), player.global_position + Vector3(0, _player_sight_height(player), 0), 1 | Interactable.SOLID_BLOCK_LAYER)
+	return space.intersect_ray(q).is_empty()
 
 ## Like _can_see_player but ignores layer 1 occlusion â€” used when the Guest is
 ## right outside the player's hide spot (doorway peek).
 func _can_see_player_through_hide() -> bool:
 	var player = Game.player
-	if player == null:
+	if player == null or not bool(player.get("hidden_in_spot")) or not _saw_hide_entry:
 		return false
 	var to_player: Vector3 = player.global_position - global_position
 	if to_player.length() > 4.0:
@@ -1759,13 +1954,14 @@ func _can_see_player_through_hide() -> bool:
 	var fwd := -global_transform.basis.z
 	if rad_to_deg(fwd.angle_to(Vector3(to_player.x, 0, to_player.z).normalized())) > view_angle_deg * 0.5:
 		return false
-	return true
+	return _can_see_player_raw()
 
 func _enter_chase() -> void:
 	if not is_blackout_active():
 		return
 	if state != State.CHASE:
 		state = State.CHASE
+		_lunging = false
 		_behavior.end_patience()
 		_behavior.stop_stalk()
 		_stalking = false
@@ -1828,7 +2024,41 @@ func _effective_patrol_speed() -> float:
 func _effective_chase_speed() -> float:
 	return chase_speed * _speed_multiplier * _difficulty_speed_mult * _memory_chase_bump() * fatigue_speed_mult()
 
+## C.5: called by the shotgun. The Guest is knocked back, plays the grab/flinch clip and is helpless for `seconds`.
+var _stagger_t: float = 0.0
+func stagger(seconds: float, from_pos: Vector3 = Vector3.INF) -> void:
+	_stagger_t = maxf(_stagger_t, seconds)
+	_lunging = false
+	if from_pos != Vector3.INF:
+		var away := global_position - from_pos
+		away.y = 0.0
+		if away.length() > 0.01:
+			velocity.x = away.normalized().x * 5.0
+			velocity.z = away.normalized().z * 5.0
+	_play_clip_direct(&"grab", false)
+	print("[GUEST] staggered for %.1fs" % seconds)
+
+func _end_stagger() -> void:
+	_stagger_t = 0.0
+	var player = Game.player
+	if player != null:
+		_last_known_player_pos = player.global_position
+		_stalking = false
+		_patience_for_player = false
+		state = State.CHASE   # he gets back up and comes straight for the shooter
+		_target_point = player.global_position
+
 func _catch_player() -> void:
+	if bool(get_meta("story_cinematic_lock", false)):
+		return
+	# Proximity callbacks also reach here: distance alone permits grabs through
+	# a closed door or the floor above the cellar stairs.
+	if not _has_clear_line_to_player():
+		return
+	if _stagger_t > 0.0:
+		return
+	if _player_is_hidden():
+		return   # C.4: a concealed player cannot be grabbed until the Guest actually finds them
 	# Arm the local recovery before state changes, counter updates, or the
 	# GameManager handoff can interrupt this sequence.
 	if not _schedule_catch_recovery():
@@ -1871,12 +2101,15 @@ func _catch_player() -> void:
 	if Audio != null and Audio.has_method("play_voice"):
 		Audio.call("play_voice", "catch", -2.0)
 
-	# The recovery timer is already armed. Keep this handoff guarded because
-	# the GameManager presentation/respawn API is currently absent.
-	if Game != null and Game.has_method("on_player_caught"):
+	# C.3: while the story director is running its stealth chapter it owns the catch presentation and the
+	# checkpoint respawn (Game.on_player_caught would send the player back to the world spawn point).
+	var director = get_tree().root.find_child("StoryQuestDirector", true, false)
+	if director != null and director.has_method("on_guest_caught") and int(director.get("current_stage")) >= 21:
+		director.call("on_guest_caught")
+	elif Game != null and Game.has_method("on_player_caught"):
 		Game.call("on_player_caught", line)
 	else:
-		push_warning("[GuestAI] Game.on_player_caught(line) is unavailable; catch presentation and player respawn were skipped.")
+		push_warning("[GuestAI] No catch handler available (Game.on_player_caught / StoryQuestDirector.on_guest_caught).")
 
 
 func _schedule_catch_recovery() -> bool:
@@ -1906,6 +2139,7 @@ func _recover_after_catch() -> void:
 	if not is_inside_tree():
 		return
 	state = State.DORMANT
+	_lunging = false
 	_state_timer = randf_range(dormant_time.x, dormant_time.y)
 	# Re-enable physics before optional cleanup calls so no later failure can
 	# leave the Guest permanently disabled.
@@ -2442,7 +2676,9 @@ func _apply_variant() -> void:
 	if vis != null:
 		vis.scale = sc
 	if _model != null:
-		_model.rotation.x = float(VARIANT_ROTATION_X.get(_variant, 0.0))
+		# A rigid model pitch after the facing correction tips the whole body
+		# sideways and lifts its feet. Skeletal clips own the actual posture.
+		_model.rotation.x = 0.0 if _anim_player != null else float(VARIANT_ROTATION_X.get(_variant, 0.0))
 		var tint: Color = VARIANT_TINT.get(_variant, Color(1, 1, 1, 1))
 		for child in _model.find_children("*", "MeshInstance3D", true, false):
 			_apply_tint_to_mesh(child as MeshInstance3D, tint)
@@ -2517,7 +2753,8 @@ void fragment() {
 }
 """
 
-const RAVI_TEXTURE_PATH := "res://assets/characters/Character_01.png"
+const RAVI_TEXTURE_PATH := "res://assets/characters/Uncle_Nadeem_monster_baked.png"
+var face: Node = null
 
 func _apply_tint_to_mesh(mesh_node: MeshInstance3D, tint: Color) -> void:
 	if mesh_node == null or mesh_node.mesh == null:
@@ -2582,6 +2819,7 @@ func _variant_hearing_mult() -> float:
 ## clip list is never an error â€” code-facing/lean/bob keeps the build alive.
 var _anim_player: AnimationPlayer = null
 var _anim_current: StringName = &""
+var _lunging: bool = false
 
 const ANIM_CLIP_NAMES := {
 	State.CHASE:     ["run", "sprint", "chase", "fast"],
@@ -2595,6 +2833,10 @@ const ANIM_CLIP_NAMES := {
 func _init_animation_bridge() -> void:
 	if _model == null:
 		return
+	# C.2: the Mixamo model faces +X at identity (measured from the hip L-R vector) but this body moves
+	# and looks along -Z (rotation.y = atan2(-x, -z)), so the Guest walked/chased sideways. Yaw the model
+	# +90 deg so its front is the body's -Z.
+	_model.rotation.y = deg_to_rad(90.0)
 	for ap in _model.find_children("*", "AnimationPlayer", true, false):
 		_anim_player = ap as AnimationPlayer
 		break
@@ -2608,6 +2850,23 @@ func _init_animation_bridge() -> void:
 	_load_enemy_clip("walk", "res://assets/animations/guest_walk.glb")
 	_load_enemy_clip("chase", "res://assets/animations/guest_chase.glb")
 	_load_enemy_clip("grab", "res://assets/animations/guest_grab.glb")
+	# C.2: attack / lurk clips existed but were never loaded. Loaded now so they can be played
+	# (play via _play_clip_direct("attack") / ("lurk")).
+	_load_enemy_clip("attack", "res://assets/animations/guest_attack.glb")
+	_load_enemy_clip("lurk", "res://assets/animations/guest_lurk.glb")
+	# Retargeted locomotion/crouch keeps feet grounded; retain original grab
+	# and attack articulation without the legacy sideways lurking pose.
+	var library := _anim_player.get_animation_library("")
+	for pair in [["idle", "idle"], ["walk", "walk"], ["chase", "run"], ["lurk", "crouch_idle"]]:
+		if library.has_animation(pair[0]):
+			library.remove_animation(pair[0])
+		library.add_animation(pair[0], load("res://assets/animations/retargeted/uncle_%s.tres" % pair[1]) as Animation)
+	var skeletons := _model.find_children("*", "Skeleton3D", true, false)
+	if not skeletons.is_empty():
+		face = (load("res://scripts/characters/face_rig.gd") as GDScript).new()
+		_model.add_child(face)
+		face.call("setup", _model, skeletons[0] as Skeleton3D, RAVI_TEXTURE_PATH)
+		face.set("expression", "stern")
 
 func _load_enemy_clip(clip_name: String, glb_path: String) -> void:
 	if _anim_player == null or not ResourceLoader.exists(glb_path):
@@ -2634,14 +2893,46 @@ func _load_enemy_clip(clip_name: String, glb_path: String) -> void:
 		lib = AnimationLibrary.new()
 		_anim_player.add_animation_library("", lib)
 
+	var skel_for_bake: Skeleton3D = null
+	for sk in scene_root.find_children("*", "Skeleton3D", true, false):
+		skel_for_bake = sk as Skeleton3D
+		break
+
 	var anim_list := found_ap.get_animation_list()
 	for clip in anim_list:
 		var anim := found_ap.get_animation(clip)
+		_bake_zeroed_hips(anim, skel_for_bake)
 		if anim != null and lib != null:
 			var target_name: StringName = StringName(clip_name if clip_name != "" else clip)
 			if not lib.has_animation(target_name):
 				lib.add_animation(target_name, anim)
 	scene_root.queue_free()
+
+## C.2: the in-place idle/walk Mixamo clips ship with the hips position track baked to (0,0,0), which
+## collapses the pelvis onto the body origin (waist-deep in the floor, feet ~0.9 m underground). If a
+## hips position track is entirely zero, bake in the skeleton's standing hips position. Idempotent, and
+## it no longer depends on another script having fixed the shared Animation resource first.
+func _bake_zeroed_hips(anim: Animation, skel: Skeleton3D) -> void:
+	if anim == null or skel == null:
+		return
+	var hips := skel.find_bone("mixamorig_Hips")
+	if hips < 0:
+		return
+	var rest_pos: Vector3 = skel.get_bone_rest(hips).origin
+	for t in range(anim.get_track_count()):
+		if anim.track_get_type(t) != Animation.TYPE_POSITION_3D:
+			continue
+		if String(anim.track_get_path(t)).to_lower().find("hips") == -1:
+			continue
+		var all_zero := true
+		for k in range(anim.track_get_key_count(t)):
+			if (anim.track_get_key_value(t, k) as Vector3).length() > 0.01:
+				all_zero = false
+				break
+		if all_zero:
+			for k in range(anim.track_get_key_count(t)):
+				anim.track_set_key_value(t, k, rest_pos)
+
 
 func _find_animation_player(node: Node) -> AnimationPlayer:
 	if node is AnimationPlayer:
@@ -2670,6 +2961,10 @@ func _play_state_clip() -> void:
 	if _anim_player == null:
 		return
 	var candidates: Array = ANIM_CLIP_NAMES.get(state, [])
+	# C.3: lurking posture while the Guest waits/creeps outside a hiding spot or circles the last-known
+	# position; falls back to the walk clip if it is actually travelling.
+	if state == State.SEARCH and (_patience_for_player or _stalking):
+		candidates = ["lurk"] if Vector2(velocity.x, velocity.z).length() < 0.35 else ["walk", "patrol"]
 	if candidates.is_empty():
 		return
 	var list := _anim_player.get_animation_list()
@@ -2680,12 +2975,12 @@ func _play_state_clip() -> void:
 					return
 				# Locomotion/stand names loop; the rest keep import flags.
 				var loop_names := ["walk", "run", "stand", "idle", "breath",
-					"sprint", "chase", "patrol", "fast"]
+					"sprint", "chase", "patrol", "fast", "lurk"]
 				var anim := _anim_player.get_animation(clip_name)
 				if anim != null:
 					anim.loop_mode = (Animation.LOOP_LINEAR if key in loop_names
 						else Animation.LOOP_NONE)
-				_anim_player.play(clip_name)
+				_anim_player.play(clip_name, 0.22)
 				_anim_current = StringName(clip_name)
 				return
 
@@ -2704,7 +2999,9 @@ func _sync_animation_state(delta: float) -> void:
 
 	var has_clips := _anim_player != null and not _anim_player.get_animation_list().is_empty()
 	if has_clips:
-		if _anim_current != &"grab" or not _anim_player.is_playing():
+		# C.3: one-shot clips (grab on catch, attack lunge) own the model until they finish.
+		var one_shot_active: bool = (_anim_current == &"grab" or _anim_current == &"attack") and _anim_player.is_playing()
+		if not one_shot_active:
 			_play_state_clip()
 
 	var moving_speed: float = Vector2(velocity.x, velocity.z).length()
@@ -2741,7 +3038,8 @@ func _sync_animation_state(delta: float) -> void:
 		_model.rotation.z = lerp(_model.rotation.z, target_z, clamp(8.0 * delta, 0.0, 1.0))
 	else:
 		_model.position.y = lerp(_model.position.y, 0.0, clamp(8.0 * delta, 0.0, 1.0))
-		_model.rotation.z = lerp(_model.rotation.z, base_z, clamp(8.0 * delta, 0.0, 1.0))
+		_model.rotation.x = 0.0
+		_model.rotation.z = 0.0
 
 	# Head accents (procedural only â€” a clip owns the head when present).
 	if _head != null:

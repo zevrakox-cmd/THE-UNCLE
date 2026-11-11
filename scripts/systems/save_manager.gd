@@ -64,7 +64,9 @@ const SAVE_DIR := "user://saves"
 ## Number of save slots (slot 0 = quicksave/auto-save/death-save, slots 1..3 = manual).
 const SLOT_COUNT := 4               # slot 0 (quicksave) + slots 1..3
 ## Current save format version — bump when the dictionary shape changes incompatibly.
-const CURRENT_FORMAT_VERSION := 2
+const CURRENT_FORMAT_VERSION := 3
+const StoryCheckpoint := preload("res://scripts/systems/story_checkpoint.gd")
+static var pending_story_restore: Dictionary = {}
 
 # Pending Guest variant to honour on next Guest _ready(). Set by apply_save
 # from the saved dict; read by guest_ai._assign_variant_for_run() in the same
@@ -97,7 +99,7 @@ static func ensure_save_dir() -> void:
 static func has_save(slot: int) -> bool:
 	if slot < 0 or slot >= SLOT_COUNT:
 		return false
-	return FileAccess.file_exists(slot_path(slot))
+	return FileAccess.file_exists(slot_path(slot)) or FileAccess.file_exists(slot_path(slot) + ".bak")
 
 ## Returns the saved timestamp string for a slot (or "" if empty / invalid).
 static func slot_timestamp(slot: int) -> String:
@@ -455,6 +457,7 @@ static func build_save_dict(is_quicksave: bool = false) -> Dictionary:
 	save["player"] = player
 	# Game state
 	var game := {
+		"difficulty": Game.selected_difficulty,
 		"inventory": Game.inventory.duplicate(),
 		"tapes_found": Game.tapes_found.duplicate(),
 		"catch_count": Game._catch_count,
@@ -465,6 +468,9 @@ static func build_save_dict(is_quicksave: bool = false) -> Dictionary:
 	save["game"] = game
 	# Interactables
 	save["interactables"] = _collect_interactables()
+	var director := (Engine.get_main_loop() as SceneTree).get_first_node_in_group("story_director")
+	if director != null:
+		save["story"] = StoryCheckpoint.capture(director)
 	return save
 
 ## Pull the active Guest variant from the live scene if present. Returns -1
@@ -562,25 +568,79 @@ static func write_slot(slot: int, data: Dictionary) -> bool:
 		push_error("[SaveManager] invalid slot %d" % slot)
 		return false
 	ensure_save_dir()
-	var path := slot_path(slot)
-	var fa := FileAccess.open(path, FileAccess.WRITE)
+	return write_atomic_json(slot_path(slot), data)
+
+## Stage a complete file, retain the last valid primary, then replace it.
+## The backup also covers Windows' remove-then-rename replacement behavior.
+static func write_atomic_json(path: String, data: Dictionary) -> bool:
+	var temp := path + ".tmp"
+	var fa := FileAccess.open(temp, FileAccess.WRITE)
 	if fa == null:
-		push_error("[SaveManager] could not open %s for write (err %d)" % [path, FileAccess.get_open_error()])
 		return false
 	fa.store_string(JSON.stringify(data, "\t"))
+	fa.flush()
+	var error := fa.get_error()
 	fa.close()
+	if error != OK or typeof(_read_json(temp)) != TYPE_DICTIONARY:
+		return false
+	if typeof(_read_json(path)) == TYPE_DICTIONARY:
+		if DirAccess.copy_absolute(path, path + ".bak") != OK:
+			return false
+	var replaced := DirAccess.rename_absolute(temp, path)
+	if replaced != OK:
+		if not FileAccess.file_exists(path) and FileAccess.file_exists(path + ".bak"):
+			DirAccess.copy_absolute(path + ".bak", path)
+		return false
 	return true
+
+static func _read_json(path: String) -> Variant:
+	if not FileAccess.file_exists(path):
+		return null
+	var parser := JSON.new()
+	return parser.data if parser.parse(FileAccess.get_file_as_string(path)) == OK else null
+
+static func read_json_with_backup(path: String) -> Variant:
+	for candidate in [path, path + ".bak"]:
+		var value: Variant = _read_json(candidate)
+		if typeof(value) == TYPE_DICTIONARY:
+			return value
+	return null
 
 static func read_slot(slot: int) -> Variant:
 	if not has_save(slot):
 		return null
-	var fa := FileAccess.open(slot_path(slot), FileAccess.READ)
-	if fa == null:
-		return null
-	var text := fa.get_as_text()
-	fa.close()
-	var parsed: Variant = JSON.parse_string(text)
-	return parsed
+	for path: String in [slot_path(slot), slot_path(slot) + ".bak"]:
+		var data: Variant = _read_json(path)
+		if is_valid_save(data):
+			return data
+	return null
+
+static func is_valid_save(data: Variant) -> bool:
+	if not data is Dictionary or int(data.get("format_version", 1)) > CURRENT_FORMAT_VERSION:
+		return false
+	for key: String in ["player", "game", "night"]:
+		if not data.get(key) is Dictionary: return false
+	var origin: Variant = data.player.get("origin")
+	var basis: Variant = data.player.get("basis")
+	if not _valid_vector(origin) or not basis is Array or basis.size() != 3: return false
+	for axis: Variant in basis:
+		if not _valid_vector(axis): return false
+	if data.has("story"):
+		if not data.story is Dictionary or not data.story.get("flags") is Dictionary: return false
+		var stage := int(data.story.get("stage", -1))
+		if stage < 0 or stage > 26 or stage == 25: return false
+	return true
+
+static func _valid_vector(value: Variant) -> bool:
+	if not value is Array or value.size() != 3: return false
+	for number: Variant in value:
+		if not (number is int or number is float) or not is_finite(float(number)): return false
+	return true
+
+static func restore_difficulty(data: Dictionary) -> void:
+	var difficulty := String((data.get("game", {}) as Dictionary).get("difficulty", "normal"))
+	if difficulty in ["practice", "normal", "hard", "nightmare"]:
+		Game.selected_difficulty = difficulty
 
 # -----------------------------------------------------------------------------
 # Apply a save dict to the live scene.
@@ -589,6 +649,7 @@ static func read_slot(slot: int) -> Variant:
 # finished _ready() before invoking this (we wait one frame internally too).
 # -----------------------------------------------------------------------------
 static func apply_save(data: Dictionary) -> bool:
+	restore_difficulty(data)
 	if typeof(data) != TYPE_DICTIONARY:
 		push_warning("[SaveManager] apply_save: data is not a dictionary")
 		return false
@@ -710,6 +771,8 @@ static func _find_by_name(name: String, e: Dictionary) -> Node:
 # Convenience: capture a full save to slot 0 (quicksave) with a marker.
 # -----------------------------------------------------------------------------
 static func quick_save() -> bool:
+	if not _story_can_save():
+		return false
 	var d := build_save_dict(true)
 	d["slot"] = 0
 	_emit_saving("quick", 0)
@@ -720,6 +783,8 @@ static func quick_save() -> bool:
 	return ok
 
 static func save_to_slot(slot: int) -> bool:
+	if not _story_can_save():
+		return false
 	if slot <= 0 or slot >= SLOT_COUNT:
 		push_warning("[SaveManager] save_to_slot out of range: %d" % slot)
 		return false
@@ -733,6 +798,8 @@ static func save_to_slot(slot: int) -> bool:
 	return ok
 
 static func auto_save() -> bool:
+	if not _story_can_save():
+		return false
 	# Auto-saves go to slot 0 with a quiet flag (no overwrite-protection
 	# because slot 0 is the "latest" slot).
 	var d := build_save_dict(false)
@@ -741,6 +808,10 @@ static func auto_save() -> bool:
 	var ok := write_slot(0, d)
 	_emit_saved("auto", 0, ok)
 	return ok
+
+static func _story_can_save() -> bool:
+	var director := (Engine.get_main_loop() as SceneTree).get_first_node_in_group("story_director")
+	return director == null or StoryCheckpoint.can_save(director)
 
 static func death_save() -> bool:
 	# Pre-catch save: snapshot current state, overwrite slot 0. The player

@@ -15,9 +15,10 @@ const SAVE_DEBOUNCE_SEC := 0.35
 
 # Public flag so game_manager / settings_menu can wait on it.
 var settings_loaded: bool = false
+var _authored_audio_db: Dictionary = {}
 
 # --- Graphics --------------------------------------------------------------
-var psx_effects_enabled: bool = false
+var psx_effects_enabled: bool = true
 var scanline_intensity: float = 0.18
 var vignette_enabled: bool = true
 var brightness: float = 1.0
@@ -52,6 +53,12 @@ var haptic_footsteps: bool = false
 var haptic_strength: float = 1.0
 var voice_acting_enabled: bool = false
 var locale: String = "en"
+## Language setup (first-run screen + Settings > Language): written language of menus/objectives ("en"/"ur"), language of the
+## spoken lines ("en"/"ur"), and the subtitle language ("en"/"ur"/"off").
+var ui_language: String = "en"
+var voice_language: String = "en"
+var subtitle_language: String = "en"
+var first_run_done: bool = false
 
 # Photosensitive-epilepsy safety: cap flashes at 0.3 alpha so rapid screen
 # flashes don't trigger seizures. ON by default for medical safety.
@@ -72,6 +79,8 @@ var large_buttons: bool = false
 var show_direction_to_objective: bool = false
 ## Reduce jump scare intensity: 50% volume on stinger, no flash.
 var reduce_jump_scares: bool = false
+## Disables blood splatter, drag trails, wound bursts and the catch splatter (GoreFX).
+var reduce_gore: bool = false
 ## Hold-vs-toggle for jump action.
 var jump_toggle: bool = false
 ## Hold-vs-toggle for flashlight action.
@@ -155,6 +164,8 @@ func audio_descriptions_active() -> bool:
 # --- Input remapping -------------------------------------------------------
 # Each action stores the chosen physical keycode (or 0 for unset / gamepad).
 var remapped_keys: Dictionary = {
+	"throw": 0,
+	"drop": 0,
 	"interact": 0,
 	"flashlight": 0,
 	"sprint": 0,
@@ -167,6 +178,8 @@ var remapped_keys: Dictionary = {
 }
 
 const DEFAULT_KEYCODES := {
+	"throw": KEY_Q,
+	"drop": KEY_G,
 	"interact": KEY_E,
 	"flashlight": KEY_F,
 	"sprint": KEY_SHIFT,
@@ -182,11 +195,17 @@ const DEFAULT_KEYCODES := {
 var first_launch_done: bool = false
 
 func _ready() -> void:
+	# User sliders are offsets from the project's authored bus mix. A 100%
+	# slider preserves, for example, Ambient -4dB and Voice -1dB in the layout.
+	for bus: String in ["Master", "Music", "SFX", "Voice", "Ambient"]:
+		var index := AudioServer.get_bus_index(bus)
+		if index >= 0: _authored_audio_db[bus] = AudioServer.get_bus_volume_db(index)
 	# Load BEFORE any node reads our values — this is an autoload so _ready
 	# fires before main_menu.gd._ready(). Make sure first_launch_done is
 	# in sync with what's actually on disk.
 	load_settings()
 	settings_loaded = true
+	apply_audio()
 	# Cache the platform's TTS capability so narrate_scene() can skip work
 	# without re-querying OS.has_feature() every frame.
 	_detect_tts_support()
@@ -230,6 +249,11 @@ func load_settings() -> void:
 	large_buttons = cf.get_value("accessibility", "large_buttons", large_buttons)
 	show_direction_to_objective = cf.get_value("accessibility", "show_direction_to_objective", show_direction_to_objective)
 	reduce_jump_scares = cf.get_value("accessibility", "reduce_jump_scares", reduce_jump_scares)
+	reduce_gore = cf.get_value("accessibility", "reduce_gore", reduce_gore)
+	ui_language = cf.get_value("language", "ui_language", ui_language)
+	voice_language = cf.get_value("language", "voice_language", voice_language)
+	subtitle_language = cf.get_value("language", "subtitle_language", subtitle_language)
+	first_run_done = cf.get_value("language", "first_run_done", first_run_done)
 	jump_toggle = cf.get_value("gameplay", "jump_toggle", jump_toggle)
 	flashlight_toggle = cf.get_value("gameplay", "flashlight_toggle", flashlight_toggle)
 	subtitle_size = cf.get_value("accessibility", "subtitle_size", subtitle_size)
@@ -282,6 +306,11 @@ func save_settings() -> void:
 	cf.set_value("accessibility", "large_buttons", large_buttons)
 	cf.set_value("accessibility", "show_direction_to_objective", show_direction_to_objective)
 	cf.set_value("accessibility", "reduce_jump_scares", reduce_jump_scares)
+	cf.set_value("accessibility", "reduce_gore", reduce_gore)
+	cf.set_value("language", "ui_language", ui_language)
+	cf.set_value("language", "voice_language", voice_language)
+	cf.set_value("language", "subtitle_language", subtitle_language)
+	cf.set_value("language", "first_run_done", first_run_done)
 	cf.set_value("gameplay", "jump_toggle", jump_toggle)
 	cf.set_value("gameplay", "flashlight_toggle", flashlight_toggle)
 	cf.set_value("accessibility", "subtitle_size", subtitle_size)
@@ -321,6 +350,24 @@ func _on_save_pending_timeout() -> void:
 
 ## Forces an immediate write (cancels any debounce). Use on app-quit hooks
 ## or when the player is about to leave the menu.
+func reset_to_defaults() -> void:
+	# Read the script's declared defaults without running another autoload.
+	# Preserve onboarding/tutorial history: this button resets preferences.
+	var defaults := (get_script() as GDScript).new() as Node
+	for property: Dictionary in (get_script() as GDScript).get_script_property_list():
+		var key := String(property.name)
+		if key.begins_with("_") or key in ["settings_loaded", "first_run_done", "first_launch_done"]:
+			continue
+		if not (int(property.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE):
+			continue
+		var value: Variant = defaults.get(key)
+		if value is Dictionary or value is Array:
+			value = value.duplicate(true)
+		if typeof(value) in [TYPE_BOOL, TYPE_INT, TYPE_FLOAT, TYPE_STRING, TYPE_DICTIONARY, TYPE_ARRAY]:
+			set(key, value)
+	defaults.free()
+	apply_audio()
+
 func flush() -> void:
 	if _save_pending != null and is_instance_valid(_save_pending):
 		_save_pending = null
@@ -344,27 +391,27 @@ func crosshair_color(hot: bool) -> Color:
 	if high_contrast_prompts:
 		return Color(1.0, 1.0, 1.0, 1.0) if hot else Color(1.0, 1.0, 1.0, 0.9)
 	if hot:
-		return Color(0.95, 0.85, 0.5, 1.0)
-	return Color(0.95, 0.92, 0.85, 0.85)
+		return Color(0.86, 0.10, 0.09, 1.0)   # Chilla palette: the crosshair turns blood-red on an interactable
+	return Color(0.86, 0.83, 0.76, 0.8)
 
 func prompt_color() -> Color:
 	if high_contrast_prompts or color_blind_mode == ColorBlind.CYAN:
 		return Color(1.0, 1.0, 1.0)
-	return Color(0.95, 0.88, 0.75)
+	return Color(0.86, 0.83, 0.76)
 
 ## UI foreground color for high-contrast mode. Returns pure white when
 ## `high_contrast_ui` is on, otherwise the normal warm label color.
 func ui_text_color() -> Color:
 	if high_contrast_ui:
 		return Color(1.0, 1.0, 1.0, 1.0)
-	return Color(0.85, 0.8, 0.7, 1.0)
+	return Color(0.86, 0.83, 0.76, 1.0)
 
 ## UI background color for high-contrast mode. Returns pure black when
 ## `high_contrast_ui` is on, otherwise the dim panel color.
 func ui_bg_color() -> Color:
 	if high_contrast_ui:
 		return Color(0.0, 0.0, 0.0, 1.0)
-	return Color(0.04, 0.04, 0.05, 0.96)
+	return Color(0.028, 0.026, 0.030, 0.97)
 
 ## Effective motion scale: 0.0 (no reduction) to 1.0 (all motion killed).
 ## Honors the master `reduce_motion` bool first; otherwise returns the
@@ -568,16 +615,15 @@ func _finish_haptic_seq() -> void:
 # Apply master volume to AudioServer immediately.
 # ----------------------------------------------------------------------------
 func apply_audio() -> void:
-	AudioServer.set_bus_volume_db(0, master_volume_db)
-	# Apply per-bus volume if the bus exists. Missing buses (e.g. on a build
-	# that doesn't define "Music") are silently skipped — get_bus_index returns
-	# -1 in that case, which we treat as "no-op".
-	var music_idx: int = AudioServer.get_bus_index("Music")
-	if music_idx >= 0:
-		AudioServer.set_bus_volume_db(music_idx, music_volume_db)
-	var voice_idx: int = AudioServer.get_bus_index("Voice")
-	if voice_idx >= 0:
-		AudioServer.set_bus_volume_db(voice_idx, voice_volume_db)
+	for bus: String in ["Master", "Music", "SFX", "Voice", "Ambient"]:
+		var index := AudioServer.get_bus_index(bus)
+		if index >= 0: AudioServer.set_bus_volume_db(index, effective_audio_db(bus))
+
+func effective_audio_db(bus: String, dynamic_offset: float = 0.0) -> float:
+	var preferences := {"Master":master_volume_db, "Music":music_volume_db, "SFX":sfx_volume_db, "Voice":voice_volume_db, "Ambient":ambient_volume_db}
+	var setting := float(preferences.get(bus, 0.0))
+	if setting <= -79.0: return -80.0
+	return float(_authored_audio_db.get(bus, 0.0)) + setting + dynamic_offset
 
 # ----------------------------------------------------------------------------
 # Flash alpha cap (photosensitive-epilepsy safety)
