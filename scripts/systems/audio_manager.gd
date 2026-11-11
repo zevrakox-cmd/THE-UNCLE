@@ -7300,6 +7300,34 @@ func get_voice_pitch_offsets() -> Dictionary:
 # ---------------------------------------------------------------------------
 # Public API — Audio ducking (feature 4)
 # ---------------------------------------------------------------------------
+## Engineered silence (reference rule: dread = near-silence before a reveal, then a burst). Drops the Ambient and Music buses to
+## near-silence for `hold` seconds (fade in `fade`, slow return) using an Amplify effect on each bus, so it never fights the
+## zone/volume logic. Voice and SFX stay untouched. Safe to call repeatedly.
+var _silence_fx: Dictionary = {}
+var _silence_tween: Tween = null
+
+func silence_window(hold: float = 3.0, depth_db: float = -42.0, fade: float = 0.6) -> void:
+	for bus_name in ["Ambient", "Music"]:
+		var idx: int = AudioServer.get_bus_index(bus_name)
+		if idx < 0:
+			continue
+		if not _silence_fx.has(bus_name) or not is_instance_valid(_silence_fx[bus_name]):
+			var fx := AudioEffectAmplify.new()
+			fx.volume_db = 0.0
+			AudioServer.add_bus_effect(idx, fx)
+			_silence_fx[bus_name] = fx
+	if _silence_tween != null and _silence_tween.is_valid():
+		_silence_tween.kill()
+	_silence_tween = create_tween().set_parallel(false)
+	for bus_name in _silence_fx.keys():
+		var fx2: AudioEffectAmplify = _silence_fx[bus_name]
+		_silence_tween.parallel().tween_property(fx2, "volume_db", depth_db, fade)
+	_silence_tween.tween_interval(maxf(hold, 0.0))
+	for bus_name in _silence_fx.keys():
+		var fx3: AudioEffectAmplify = _silence_fx[bus_name]
+		_silence_tween.parallel().tween_property(fx3, "volume_db", 0.0, fade * 2.5)
+
+
 func _begin_voice_duck(duration: float) -> void:
 	## Internal — called from play_voice() / play_character_voice() to start
 	## the music duck. `duration` is the length of the voice stream.

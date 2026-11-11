@@ -43,12 +43,129 @@ func available() -> bool:
 	return ResourceLoader.exists(AbandonedHouse.MODEL)
 
 
-# ---- 1. the door that was not there --------------------------------------------------------------------------------------
+# ---- 0. the cellar trap (current story): he follows you down and hits you from behind while you look in the box -------------
+func prepare() -> void:
+	if house == null:
+		_build_house()
+
+
+func cellar_trap() -> void:
+	if active:
+		return
+	active = true
+	if house == null:
+		_build_house()
+	var player: CharacterBody3D = sqd.player
+	if player.has_method("set_seated"):
+		player.call("set_seated", true, 1.55)
+	await _blow_from_behind(player)
+	_start_captive()
+
+
+## Turn the player round: Uncle is on the bottom step, a length of wooden stick raised; one swing, white flash, hard cut to black.
+func _blow_from_behind(player: CharacterBody3D) -> void:
+	var uncle: Node3D = sqd.get("uncle_actor")
+	JumpScareFX.uncle_behind(sqd, player, 1.25)
+	# he holds the stick in his right hand, arm raised over his head; the arm itself swings (bone pose, not a floating prop)
+	var anim: AnimationPlayer = sqd.get("_uncle_anim")
+	if anim != null:
+		anim.pause()
+	sqd.set("_uncle_pose_hold", true)
+	var raised := {"hips_back": 0.0, "thigh_x": 0.0, "thigh_spread": 0.0, "shin_x": 0.0, "spine_x": 0.0, "spine1_x": 0.0, "spine2_x": 0.0,
+		"neck_x": 0.0, "head_x": 0.0, "head_y": 0.0, "l_arm_x": 0.0, "l_arm_z": 0.0, "l_fore_x": 0.0, "r_arm_x": 0.0, "r_arm_z": 0.0, "r_fore_x": 0.0}
+	raised["r_arm_x"] = -155.0
+	raised["r_arm_z"] = 12.0
+	raised["r_fore_x"] = -45.0
+	raised["spine1_x"] = -6.0
+	raised["head_x"] = 8.0
+	var strike: Dictionary = raised.duplicate()
+	strike["r_arm_x"] = -40.0
+	strike["r_arm_z"] = 4.0
+	strike["r_fore_x"] = -8.0
+	strike["spine1_x"] = 14.0
+	sqd.call("_apply_uncle_seated_pose", raised)
+	var grip: BoneAttachment3D = null
+	var skel: Skeleton3D = sqd.get("_uncle_skeleton")
+	if skel != null:
+		grip = BoneAttachment3D.new()
+		grip.name = "StickGrip"
+		grip.bone_name = "mixamorig_RightHand"
+		skel.add_child(grip)
+		var stick := _make_stick()
+		grip.add_child(stick)
+		stick.position = Vector3(0.0, 0.07, 0.0)
+		stick.rotation_degrees = Vector3(90.0, 0.0, 0.0)   # across the palm, out past the thumb
+	if player.has_method("cine_follow") and uncle != null:
+		player.call("cine_follow", func() -> Vector3:
+			return uncle.global_position + Vector3(0, 1.6, 0) if is_instance_valid(uncle) else Vector3.ZERO, 58.0, 14.0)
+	JumpScareFX.sting(sqd, 0.9)
+	sqd._play_audio_tone(70.0, 0.5, 1.0)
+	await get_tree().create_timer(0.75).timeout
+	var sw := create_tween()
+	sw.tween_method(func(w: float) -> void:
+		sqd.call("_apply_uncle_seated_pose", sqd.call("_lerp_pose", raised, strike, w)), 0.0, 1.0, 0.14).set_ease(Tween.EASE_IN)
+	await sw.finished
+	var stick: Node3D = grip
+	# the hit: one white frame, a crack, a jolt, and nothing
+	JumpScareFX.flash(sqd, Color(1, 1, 1), 0.05)
+	JumpScareFX.shake(player, 0.18, 0.4)
+	sqd._play_audio_tone(55.0, 0.7, 1.0)
+	var fade: ColorRect = sqd.get("_fade_rect")
+	if fade != null:
+		fade.color = Color(0, 0, 0, 1.0)   # hard cut, no fade
+	var audio_mgr := sqd.get_node_or_null("/root/Audio")
+	if audio_mgr != null and audio_mgr.has_method("silence_window"):
+		audio_mgr.call("silence_window", 2.5)
+	if player.has_method("cine_release"):
+		player.call("cine_release")
+	if stick != null and is_instance_valid(stick):
+		stick.queue_free()
+	sqd.set("_uncle_pose_hold", false)
+	sqd.call("_reset_uncle_skeletal_pose")
+	if anim != null:
+		anim.play()
+	await get_tree().create_timer(2.2).timeout
+	await sqd._say("res://assets/audio/voice/uncle_abduct.wav", "Uncle Nadeem", "Shh. Sleep now, beta. Family stays.", 3.5)
+	sqd.has_bolt_cutters = false
+	sqd.set("has_shotgun", false)
+	var gs: Node = sqd.get("gun_system")
+	if gs != null and is_instance_valid(gs):
+		gs.queue_free()
+		sqd.set("gun_system", null)
+
+
+## A rough length of wood (a broken charpai leg): textured box with a little taper, 0.85 m.
+func _make_stick() -> Node3D:
+	var root := Node3D.new()
+	root.name = "UncleStick"
+	var mi := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.028
+	cyl.bottom_radius = 0.036
+	cyl.height = 0.85
+	cyl.radial_segments = 6
+	mi.mesh = cyl
+	mi.position = Vector3(0, 0.38, 0)
+	var m := StandardMaterial3D.new()
+	var tex_path := "res://assets/interior/geometry/floorWood_albedo.png"
+	if ResourceLoader.exists(tex_path):
+		m.albedo_texture = load(tex_path) as Texture2D
+		m.uv1_scale = Vector3(0.3, 2.0, 1.0)
+	m.albedo_color = Color(0.5, 0.36, 0.24)
+	m.roughness = 0.95
+	mi.material_override = m
+	root.add_child(mi)
+	return root
+
+
+# ---- 1. the door that was not there (older route, kept for saves that reached it) ------------------------------------------
 func begin_door_appears() -> void:
 	_build_house()
 	get_tree().create_timer(2.5).timeout.connect(_show_door)
 
 func _build_house() -> void:
+	if house != null:
+		return
 	# build the plot now (a one-off hitch while the player reads the cutters line); collision is ready long before the grab
 	house = AbandonedHouse.new()
 	house.name = "AbandonedHouse"
@@ -193,10 +310,10 @@ func _start_captive() -> void:
 	player.call("set_seated", true, 0.4)   # waking on the floor
 	if fade != null:
 		create_tween().tween_property(fade, "color:a", 0.0, 2.5)
-	sqd._play_voice_line("res://assets/audio/voice/aarav_wake_captive.wav", "Aarav", "My head... This is not his house. The cutters are gone. He took everything.", 5.5)
+	sqd._play_voice_line("res://assets/audio/voice/aarav_wake_captive_v3.wav", "Aarav", "My head... This isn't Chacha's house. Boarded windows. Dust. He brought me somewhere else.", 5.5)
 	await get_tree().create_timer(5.0).timeout
 	player.call("set_seated", false)
-	sqd.set_objective("Find the three things the gate needs: bolt cutters, a padlock key and a winch lever. Do not make noise.")
+	sqd.set_objective("Get out. The gate needs bolt cutters, a padlock key and a winch lever. Stay quiet.")
 	set_process(true)
 
 func capture_state() -> Dictionary:
@@ -393,7 +510,7 @@ func _open_gate() -> void:
 		_gate_ready = true
 	sqd._play_firm_knock_sfx()
 	sqd._play_voice_line("res://assets/audio/voice/aarav_escape_success.wav", "Aarav", "It's open. Run. Don't look back. Just run.", 3.0)
-	sqd.set_objective("The gate is open - run through it!")
+	sqd.set_objective("Run.")
 	JumpScareFX.sting(sqd, 0.6)
 	# the Uncle roars awake: force a chase
 	var g = sqd.guest_stalker

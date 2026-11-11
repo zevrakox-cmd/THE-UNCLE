@@ -796,28 +796,34 @@ func _post_from_tv() -> void:
 	say("== SCENE 5: kitchen")
 	var okk: bool = await walk_via(Vector3(7.3, 0.62, -9.25))
 	say("  walk to fridge ok=%s pos=%s" % [str(okk), str(player.global_position)])
-	var f1: bool = await aim_and_press(Vector3(8.45, 1.7, -9.25), "Refrigerator")
+	var f1: bool = await aim_and_press(Vector3(8.45, 1.7, -9.25), "Take Leftovers")
+	await get_tree().create_timer(1.6).timeout   # the cut hides the fridge steps
 	await shot("post_06_fridge")
-	await get_tree().create_timer(1.6).timeout   # the fridge door swings open first
-	var f2: bool = await aim_and_press(Vector3(8.45, 1.6, -9.25), "Leftovers")
-	await get_tree().create_timer(1.0).timeout
+	var f2: bool = sqd._has_food_container
 	var okv: bool = await walk_via(Vector3(7.9, 0.62, -9.4))
-	var f3: bool = await aim_and_press(Vector3(8.74, 1.8, -10.54), "Open Microwave")
-	await get_tree().create_timer(0.9).timeout
-	var f3b: bool = await aim_and_press(Vector3(8.74, 1.8, -10.54), "Place Food")
-	await get_tree().create_timer(0.6).timeout
-	var f3c: bool = await aim_and_press(Vector3(8.74, 1.8, -10.54), "Close Microwave")
-	await get_tree().create_timer(0.9).timeout
-	var f4: bool = await aim_and_press(Vector3(8.74, 1.8, -10.54), "Start Microwave")
+	var f3: bool = await aim_and_press(Vector3(8.74, 1.8, -10.54), "Heat the Leftovers")
+	await get_tree().create_timer(1.6).timeout
+	var f4: bool = sqd.micro_state == 4
 	say("  fridge=%s food=%s oven_walk=%s oven=%s dial=%s stage=%s" % [str(f1), str(f2), str(okv), str(f3), str(f4), stage_name()])
 	say("== SCENE 6: police")
 	await wait_stage(sqd.StoryStage.POLICE_ENCOUNTER, 10.0)
 	await shot("post_07_police_knock")
 	sqd.knock_interactable.call("set_enabled", false)
+	var kw := 0.0
+	while not sqd.police_door_interactable.get_meta("enabled", false) and kw < 30.0:   # the officer must reach the door and knock first
+		await get_tree().create_timer(0.5).timeout
+		kw += 0.5
+	say("  officer knocked after %.1fs (police door enabled=%s)" % [kw, str(sqd.police_door_interactable.get_meta("enabled", false))])
 	var okd: bool = await walk_via(Vector3(2.04, 0.70, -2.6))
 	say("  walk to front door ok=%s pos=%s" % [str(okd), str(player.global_position)])
 	var d1: bool = await aim_and_press(Vector3(2.04, 1.4, -1.7), "Open Front Door")
-	await get_tree().create_timer(3.0).timeout
+	for retry in 3:
+		await get_tree().create_timer(1.5).timeout
+		if bool(sqd.front_door.get("is_open")):
+			break
+		say("  police door still closed (cine_lock=%s ui_open=%s frozen=%s): pressing again" % [str(player.get("cine_lock")), str(Game.is_ui_open()), str(player.get("_freeze_timer"))])
+		d1 = await aim_and_press(Vector3(2.04, 1.4, -1.7), "Open Front Door")
+	await get_tree().create_timer(1.5).timeout
 	await shot("post_08_police_door_open")
 	say("  officer at %s visible=%s (floor ~0.72)" % [str(sqd.officer_actor.global_position), str(sqd.officer_actor.visible)])
 	var w := 0.0
@@ -835,9 +841,8 @@ func _post_from_tv() -> void:
 	while sqd.micro_state < 5 and mw < 60.0:   # the microwave countdown (30 s) must finish
 		await get_tree().create_timer(0.5).timeout
 		mw += 0.5
-	var r0: bool = await aim_and_press(Vector3(8.74, 1.8, -10.54), "Open Microwave")
-	await get_tree().create_timer(0.9).timeout
 	var r1: bool = await aim_and_press(Vector3(8.74, 1.8, -10.54), "Take the Heated")
+	await get_tree().create_timer(1.2).timeout   # the cut
 	say("  retrieve=%s stage=%s" % [str(r1), stage_name()])
 	say("== SCENE 7: upstairs (player climbs the real stairs)")
 	var okb: bool = await walk_via(Vector3(5.2, 0.65, -6.6))
@@ -868,7 +873,7 @@ func _post_from_tv() -> void:
 	await get_tree().create_timer(0.8).timeout
 	hold("ui_up", false)
 	say("  walk attempt during sleep: pos=%s" % str(player.global_position))
-	await wait_stage(sqd.StoryStage.BLACKOUT_WAKE, 15.0)
+	await wait_stage(sqd.StoryStage.BLACKOUT_WAKE, 60.0)   # the sleep scene now includes the TV, eating and drowsy phase
 	await get_tree().create_timer(5.5).timeout
 	look_at_point(Vector3(3.58, 4.95, -2.82))
 	await shot("post_12_blackout_wake")
@@ -3084,3 +3089,102 @@ func run_policetest() -> void:
 		await get_tree().create_timer(2.0).timeout
 		say("t=%d playing=%s queue=%d stage=%s door_open=%s" % [i * 2, str(sqd._audio_dialogue.playing), sqd._voice_queue.size(), stage_name(), str(sqd.front_door.get("is_open"))])
 	_finish()
+
+
+## Screenshots only (no pass/fail): the rebuilt cellar stairwell, padlocked door, open door, room, garden figure, window figure.
+func _place_and_shot(pos: Vector3, look: Vector3, name: String, settle: int = 12) -> void:
+	player.global_position = pos
+	player.velocity = Vector3.ZERO
+	look_at_point(look)
+	for i in settle:
+		player.global_position = pos
+		player.velocity = Vector3.ZERO
+		look_at_point(look)
+		await get_tree().process_frame
+	await shot(name)
+
+func run_cellarshots() -> void:
+	_shot_prefix = "cellar_"
+	player.set_physics_process(false)
+	sqd.call("_set_house_lights_for_blackout")
+	sqd.current_stage = sqd.StoryStage.STEALTH_SURVIVAL
+	await get_tree().create_timer(5.0).timeout   # ground hole cut runs at 1 s and 4 s
+	await _place_and_shot(Vector3(5.0, 0.42, -15.5), Vector3(5.0, -0.6, -22.0), "garden_view")
+	await _place_and_shot(Vector3(5.0, 0.42, -18.4), Vector3(5.0, -2.0, -23.2), "stair_top")
+	await _place_and_shot(Vector3(5.0, -1.55, -21.9), Vector3(5.0, -1.3, -23.3), "door_locked")
+	await _place_and_shot(Vector3(4.6, -1.7, -22.4), Vector3(5.45, -1.4, -23.2), "padlock_close")
+	sqd.cellar_world.call("open_door")
+	await get_tree().create_timer(3.4).timeout
+	await _place_and_shot(Vector3(5.0, -1.55, -21.9), Vector3(5.0, -1.6, -24.6), "door_open")
+	await _place_and_shot(Vector3(5.0, -2.35, -23.7), Vector3(5.0, -1.7, -25.9), "room_north")
+	await _place_and_shot(Vector3(4.0, -2.35, -24.2), Vector3(7.8, -1.6, -25.4), "room_east")
+	await _place_and_shot(Vector3(6.6, -2.35, -24.0), Vector3(2.2, -1.6, -25.2), "room_west")
+	await _place_and_shot(Vector3(5.0, -2.35, -25.0), Vector3(5.0, -1.0, -20.0), "room_back_to_stairs")
+	for t in get_tree().get_processed_tweens():
+		t.kill()   # the opening porch scene still tweens the Uncle in this harness mode
+	sqd.current_stage = sqd.StoryStage.STEALTH_SURVIVAL
+	sqd.call("_presence_watch", Vector3(9.2, 0.4, -24.6), Vector3(5.0, 0.4, -21.0))
+	say("uncle vis=%s pos=%s" % [str(sqd.uncle_actor.visible), str(sqd.uncle_actor.global_position)])
+	await _place_and_shot(Vector3(5.6, 0.42, -16.0), Vector3(7.6, 1.2, -27.0), "garden_figure", 4)
+	say("garden uncle vis_tree=%s" % str((sqd.uncle_actor.find_children("*", "GeometryInstance3D", true, false)[0] as GeometryInstance3D).is_visible_in_tree()))
+	sqd.set("_presence_active", false)
+	sqd.call("_window_figure_on")
+	say("uncle vis=%s pos=%s" % [str(sqd.uncle_actor.visible), str(sqd.uncle_actor.global_position)])
+	await _place_and_shot(Vector3(5.44, 0.42, 3.2), Vector3(6.5, 1.3, 11.2), "window_figure_from_porch")
+	await _place_and_shot(Vector3(5.44, 3.99, -0.6), Vector3(6.2, 1.3, 11.2), "window_figure_from_bedroom")
+	sqd.call("_window_figure_off")
+	await _place_and_shot(Vector3(5.25, -2.35, -24.95), Vector3(5.25, -1.5, -25.7), "trap_00_box", 6)
+	var cc: Node = (load("res://scripts/systems/captive_chapter.gd") as GDScript).new()
+	sqd.add_child(cc)
+	cc.call("setup", sqd)
+	cc.call("prepare")
+	await get_tree().create_timer(1.0).timeout
+	player.set_physics_process(true)
+	cc.call("cellar_trap")
+	await get_tree().create_timer(0.55).timeout
+	await shot("trap_01_turned")
+	await get_tree().create_timer(0.22).timeout
+	await shot("trap_02_swing")
+	await get_tree().create_timer(0.6).timeout
+	await shot("trap_03_cut")
+	for n in house.find_children("*", "GeometryInstance3D", true, false):
+		var gi := n as GeometryInstance3D
+		if not gi.is_visible_in_tree() or sqd.cellar_world.is_ancestor_of(gi): continue
+		var bb: AABB = gi.global_transform * gi.get_aabb()
+		if bb.position.x < 5.0 and bb.end.x > 5.0 and bb.position.z < -21.0 and bb.end.z > -21.0 and bb.position.y < 0.6 and bb.end.y > 0.2:
+			var mat = gi.material_override
+			if mat == null and gi is MeshInstance3D and (gi as MeshInstance3D).mesh != null and (gi as MeshInstance3D).mesh.get_surface_count() > 0:
+				mat = (gi as MeshInstance3D).get_active_material(0)
+			say("AT-HOLE %s %s %s aabb=%s mat=%s" % [gi.get_class(), gi.name, str(gi.get_path()).right(70), str(bb), str(mat)])
+	var ua: Node3D = sqd.uncle_actor
+	for n in ua.find_children("*", "GeometryInstance3D", true, false):
+		var gi := n as GeometryInstance3D
+		say("UNCLE-MESH %s vis_tree=%s layers=%d range_end=%.1f aabb=%s" % [gi.name, str(gi.is_visible_in_tree()), gi.layers, gi.visibility_range_end, str(gi.global_transform * gi.get_aabb())])
+	say("uncle parent=%s top=%s scale=%s" % [str(ua.get_parent().name), str(ua.top_level), str(ua.global_transform.basis.get_scale())])
+	sqd.call("_play_epilogue", ["Then she asked who was calling."])
+	await get_tree().create_timer(3.4).timeout
+	await shot("text_epilogue")
+	await get_tree().create_timer(4.0).timeout
+	sqd.call("_show_result_card", "CAUGHT", "He carried you back to the room. He was not angry. That was the worst part.", 3.0)
+	await get_tree().create_timer(1.8).timeout
+	await shot("text_caught")
+	say("cellarshots done")
+	get_tree().quit()
+
+
+## Screenshots only: the parked wagon from the side, wheel level.
+func run_carshots() -> void:
+	_shot_prefix = "car_"
+	player.set_physics_process(false)
+	await get_tree().create_timer(3.0).timeout
+	var car: Node3D = house.find_child("CarModel", true, false)
+	var c := car.global_position
+	say("car at %s" % str(c))
+	await _place_and_shot(c + Vector3(4.5, 0.0, 0.0), c + Vector3(0, 0.4, 0), "side")
+	await _place_and_shot(c + Vector3(3.0, -0.9, 1.5), c + Vector3(0, 0.1, 0), "wheel_level")
+	var space := player.get_world_3d().direct_space_state
+	for off in [Vector3(0.9, 0, 1.6), Vector3(-0.9, 0, 1.6), Vector3(0.9, 0, -1.6), Vector3(-0.9, 0, -1.6)]:
+		var q := PhysicsRayQueryParameters3D.create(c + off + Vector3(0, 3, 0), c + off + Vector3(0, -3, 0), 1)
+		var h := space.intersect_ray(q)
+		say("ground under %s = %s (%s)" % [str(off), str(h.get("position", "none")), str(h.get("collider", null))])
+	get_tree().quit()

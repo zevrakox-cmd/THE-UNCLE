@@ -115,6 +115,7 @@ var _end_screen: Control = null
 var table_dressing: Node3D = null
 var food_container_mesh: MeshInstance3D = null
 var cellar_hatch_mesh: Node3D = null
+var cellar_world: Node3D = null
 var gate_chain_mesh: Node3D = null
 
 # Uncle & Actor Animation State
@@ -538,7 +539,7 @@ func _start_scene2_porch_approach() -> void:
 		# Door" competes with "Knock" and lets the player skip the Uncle's welcome (sequence break).
 		front_door.set("enabled", false)
 
-	set_objective("Walk up to the front porch and knock on Uncle Nadeem's door.")
+	set_objective("Knock on Chacha's door.")
 
 	if uncle_actor:
 		_reset_uncle_skeletal_pose()
@@ -617,7 +618,7 @@ func _porch_greeting_sequence() -> void:
 	# them to dinner; do not rewind the stage or start a second walk.
 	if current_stage == StoryStage.PORCH_KNOCK:
 		_uncle_step_aside()
-		set_objective("Enter the house and follow Uncle Nadeem to the dining room.")
+		set_objective("Follow Chacha inside.")
 		current_stage = StoryStage.ENTER_HOUSE
 	_play_voice_line("res://assets/audio/voice/uncle_dinner_ready.wav", "Uncle Nadeem", "Shoes by the mat. The table is set. I cooked for two... I always cook for two.", 5.0)
 
@@ -839,7 +840,7 @@ func _walk_uncle_to_dining_table() -> void:
 	_uncle_walk_path(route, 0.0, func() -> void:
 		_uncle_snap_ground = false
 		_sit_uncle_at_table()
-		set_objective("Take your seat at the dining table with Uncle Nadeem.")
+		set_objective("Sit at the table.")
 		if chair_interactable and chair_interactable.has_method("set_enabled"):
 			chair_interactable.call("set_enabled", true)
 	)
@@ -904,7 +905,7 @@ func advance_to_dinner() -> void:
 
 	_play_chair_slide_sfx()
 	_seat_player_camera()
-	set_objective("Enjoy dinner with Uncle Nadeem.")
+	set_objective("Eat.")
 
 	_dinner_sequence()
 
@@ -950,7 +951,7 @@ func _seat_player_camera() -> void:
 
 func _conclude_dinner_scene() -> void:
 	current_stage = StoryStage.DINNER_FINISHED
-	set_objective("Press [E] to stand up from the dining table.")
+	set_objective("Stand up when you are done. [E]")
 
 	if chair_interactable and chair_interactable.has_method("set_enabled"):
 		chair_interactable.set_meta("prompt", "Stand Up")
@@ -998,8 +999,8 @@ func _stand_up_from_table() -> void:
 	_reset_uncle_skeletal_pose()
 	_play_uncle_anim("guest_idle", 0.3)
 
-	set_objective("Follow Uncle Nadeem to the living room.")
-	show_subtitle("Aarav", "That was wonderful. Thanks, Uncle.", 3.5)
+	set_objective("Go to the living room.")
+	show_subtitle("Aarav", "Thank you, Chacha. That was... a lot of meat.", 3.5)
 
 	get_tree().create_timer(1.8).timeout.connect(_advance_to_living_room)
 
@@ -1009,7 +1010,7 @@ func _stand_up_from_table() -> void:
 # =============================================================================
 func _advance_to_living_room() -> void:
 	current_stage = StoryStage.TV_EVENING
-	set_objective("Follow Uncle Nadeem to the living room.")
+	set_objective("Go to the living room.")
 	_tv_sequence()
 
 
@@ -1184,31 +1185,69 @@ func _living_tv_glow(on: bool) -> void:
 		l.queue_free()
 
 
+## Hard cut (Chilla's Art style): quick fade to black, `setup` changes the scene while it is dark, hold, fade back in.
+## Replaces long scripted walks/carries: fewer moving parts, nothing to get stuck.
+func _cut(setup: Callable, hold: float = 0.4) -> void:
+	if _fade_rect == null:
+		setup.call()
+		return
+	_fade_rect.color = Color(0, 0, 0, _fade_rect.color.a)
+	var t1 := create_tween()
+	t1.tween_property(_fade_rect, "color:a", 1.0, 0.25)
+	await t1.finished
+	setup.call()
+	await get_tree().create_timer(hold).timeout
+	var t2 := create_tween()
+	t2.tween_property(_fade_rect, "color:a", 0.0, 0.5)
+	await t2.finished
+
+
+## Instant seated pose on the three-seater (no walk, no sit-down tween).
+func _uncle_place_on_sofa() -> void:
+	if uncle_actor == null:
+		return
+	_uncle_snap_ground = false
+	_uncle_is_seated = true
+	if _uncle_anim:
+		_uncle_anim.pause()
+	uncle_actor.visible = true
+	uncle_actor.global_position = SOFA_SEAT_ROOT
+	uncle_actor.rotation_degrees = Vector3(0, SOFA_SEAT_YAW, 0)
+	var seated := SEATED_BASE.duplicate()
+	seated["r_arm_x"] = -30.0
+	seated["r_fore_x"] = -78.0
+	seated["r_arm_z"] = 8.0
+	_uncle_pose_cur = seated
+	_apply_uncle_seated_pose(seated)
+
+
+## Instant: Uncle lying on his own bed upstairs (same end pose the old walk + lie-down produced).
+func _uncle_place_in_bed() -> void:
+	if uncle_actor == null:
+		return
+	_uncle_is_seated = false
+	_uncle_pose_cur = {}
+	_uncle_pose_hold = false
+	_reset_uncle_skeletal_pose()
+	_play_uncle_anim("guest_idle", 0.0)
+	_uncle_snap_ground = false
+	uncle_actor.visible = true
+	var q1 := Quaternion(Basis(Vector3(0, 0, 1), -PI * 0.5) * Basis(Vector3.UP, PI))   # face up, head toward +X
+	uncle_actor.global_transform = Transform3D(Basis(q1), UNCLE_BED_LIE)
+
+
 func _tv_sequence() -> void:
 	if uncle_actor == null:
 		return
-	var y := uncle_actor.global_position.y
-	# 1) around the table and chair to the open lane beside the sofa, where the remote lies on the arm
-	var back := Vector3(6.30, y, -5.90)   # step out sideways first: straight back runs through the chair
-	var route: Array = [back]
-	route.append_array(_plan_walk_path(back, REMOTE_SPOT))
-	await _uncle_walk_wait(route, -90.0)
-	# 2) pick the remote up off the arm
-	await _uncle_take_remote()
-	# 3) carry it round to the three-seater, turn, sit
-	var r2: Array = _plan_walk_path(Vector3(REMOTE_SPOT.x, y, REMOTE_SPOT.z), SOFA_STAND_SPOT)
-	await _uncle_walk_wait(r2, -90.0)
-	await _uncle_sit_on_sofa()
+	# cut: he is already on the sofa, the news is on
+	await _cut(func() -> void:
+		_uncle_place_on_sofa()
+		_turn_on_tv_screen(), 0.6)
 	await _say("res://assets/audio/voice/uncle_tv_line1.wav", "Uncle Nadeem", "Sit. Let's see if the world has ended yet.", 4.0, 0.2)
-	# 4) point the remote, click: the TV comes on with the local news
-	await _uncle_press_remote(_turn_on_tv_screen)
 	await _say("res://assets/audio/voice/tv_news_bulletin.wav", "TV Anchor", "City Police advise residents of Shanti Enclave to lock all doors after dark. Two residents have been missing since Tuesday. A third report was filed this evening. Anyone with information is asked to come forward.", 9.5, 0.5)
 	await _say("res://assets/audio/voice/uncle_tv_react.wav", "Uncle Nadeem", "Missing. People go missing everywhere. They wander off. They always come back... or they don't.", 6.2, 0.3)
 	_play_voice_line("res://assets/audio/voice/uncle_bedtime.wav", "Uncle Nadeem", "I'm going up. My knees. Lock the front door before you sleep, Aarav. And whatever you hear tonight... the house is old. It talks.", 7.2)
-	await get_tree().create_timer(1.0).timeout
-	# 5) off with the TV, up from the sofa, remote left on the seat
-	await _uncle_press_remote(_turn_off_living_tv)
-	await _uncle_stand_from_sofa()
+	await get_tree().create_timer(7.6).timeout   # let the bedtime line finish before the cut
 	_advance_to_bedtime()
 
 
@@ -1363,22 +1402,14 @@ func _advance_to_bedtime() -> void:
 	if current_stage >= StoryStage.UNCLE_BEDTIME:
 		return
 	current_stage = StoryStage.UNCLE_BEDTIME
-	set_objective("Wait for Uncle Nadeem to head upstairs.")
-	if uncle_actor:
-		# Around the furniture to the foot of the stairs, then up both flights to the bedroom door.
-		var route: Array = _plan_walk_path(uncle_actor.global_position, Vector3(5.2, 0.0, -6.6))
-		# Real stair surface (probed with collision rays): flight 1 climbs west along z -6.2..-7.0 from
-		# (x 4.6, y 0.65) to (x 2.2, y 1.94); landing y 2.30 at x <= 2.2; flight 2 climbs east along
-		# z -5.0..-5.8 from (x 3.0, y 2.57) to about (x 4.7, y 3.97). The old waypoints ran beside the
-		# stairs and left him floating up to 1 m above the steps.
-		route.append_array([Vector3(4.8, 0.66, -6.6), Vector3(2.3, 1.97, -6.6), Vector3(1.7, 2.32, -6.0), Vector3(1.9, 2.32, -5.4), Vector3(2.9, 2.55, -5.4), Vector3(4.7, 3.97, -5.4)])
-		route.append_array(_plan_walk_path(Vector3(4.7, 3.97, -5.4), UNCLE_BED_EDGE))
-		_uncle_walk_path(route, -90.0, func() -> void:
-			_uncle_snap_ground = false
-			_play_door_shut_sfx()
-			_uncle_lie_in_bed()
-			_trigger_kitchen_hunger()
-		)
+	set_objective("")
+	# cut: TV off, he has gone up to bed (no stair walk); a door shuts somewhere upstairs
+	await _cut(func() -> void:
+		_turn_off_living_tv()
+		_uncle_place_in_bed(), 1.2)
+	_play_door_shut_sfx()
+	await get_tree().create_timer(1.5).timeout
+	_trigger_kitchen_hunger()
 
 
 # =============================================================================
@@ -1388,13 +1419,13 @@ func _trigger_kitchen_hunger() -> void:
 	if current_stage >= StoryStage.KITCHEN_HUNGER:
 		return
 	current_stage = StoryStage.KITCHEN_HUNGER
-	_play_voice_line("res://assets/audio/voice/aarav_hungry.wav", "Aarav", "Eleven thirty. That meal was strange... and I'm still starving. Fridge, then bed.", 4.5)
-	set_objective("Go to the kitchen and check the refrigerator for something to eat.")
+	_play_voice_line("res://assets/audio/voice/aarav_hungry_v3.wav", "Aarav", "Half past eleven. I barely touched the meat. It tasted sweet. Something from the fridge, then sleep.", 4.8)
+	set_objective("Find something to eat in the kitchen.")
 
 	if fridge_interactable and fridge_interactable.has_method("set_enabled"):
-		fridge_interactable.set_meta("prompt", "Open Refrigerator")
+		fridge_interactable.set_meta("prompt", "Take Leftovers from the Refrigerator")
 		fridge_interactable.set_meta("callback", func():
-			_on_fridge_open()
+			_on_fridge_take_leftovers()
 		)
 		fridge_interactable.call("set_enabled", true)
 
@@ -1426,6 +1457,55 @@ func _appliances_restore() -> void:
 	_micro_refresh()
 
 
+## One prompt: short cut, the leftovers are in your hands, the fridge is shut again.
+func _on_fridge_take_leftovers() -> void:
+	if fridge_interactable and fridge_interactable.has_method("set_enabled"):
+		fridge_interactable.call("set_enabled", false)
+	_ensure_appliances()
+	_play_latch_click_sfx()
+	await _cut(func() -> void:
+		_has_food_container = true
+		if food_container_mesh == null:
+			food_container_mesh = _create_food_container_mesh()
+			add_child(food_container_mesh)
+		food_container_mesh.visible = false
+		if appliances != null:
+			appliances.call("set_fridge", false, false)
+		fridge_door_open = false, 0.35)
+	_play_door_shut_sfx()
+	show_subtitle("Aarav", "Cold dal and rice. It'll do.", 2.8)
+	micro_state = 0
+	set_objective("Heat it in the microwave.")
+	_micro_refresh()
+
+
+## One prompt: food goes in, door shuts, it starts (a cut hides the steps).
+func _microwave_heat_food() -> void:
+	_ensure_appliances()
+	if appliances == null:
+		return
+	oven_interactable.call("set_enabled", false)
+	await _cut(func() -> void:
+		appliances.call("apply_state", false, 3, food_container_mesh)   # MW_CLOSED_FOOD
+		appliances.call("start_cooking")
+		micro_state = 4, 0.35)
+	_on_oven_timer_dial()
+	_micro_refresh()
+
+
+## One prompt: the heated bowl comes out (door left shut, oven empty).
+func _microwave_take_food() -> void:
+	_ensure_appliances()
+	oven_interactable.call("set_enabled", false)
+	await _cut(func() -> void:
+		if appliances != null:
+			appliances.call("apply_state", false, 0, food_container_mesh)   # MW_CLOSED_EMPTY
+		micro_state = 0, 0.3)
+	_on_oven_retrieve()
+	_micro_refresh()
+
+
+## Legacy multi-step fridge (kept only for old saves that stopped with the fridge open).
 func _on_fridge_open() -> void:
 	_play_latch_click_sfx()
 	if fridge_interactable and fridge_interactable.has_method("set_enabled"):
@@ -1474,12 +1554,11 @@ func _on_food_pickup() -> void:
 ## game only has to remember `micro_state`.
 func _micro_prompt_for(state: int) -> String:
 	match state:
-		0: return "Open Microwave"
+		0: return "Heat the Leftovers" if _has_food_container and not _food_heated else "Open Microwave"
 		1: return "Place Food in Microwave" if _has_food_container and not _food_heated else "Close Microwave Door"
 		2: return "Close Microwave Door"
 		3: return "Start Microwave"
-		5: return "Open Microwave"
-		6: return "Take the Heated Food"
+		5, 6: return "Take the Heated Food"
 	return ""
 
 
@@ -1501,6 +1580,12 @@ func _microwave_interact() -> void:
 	if appliances == null:
 		return
 	var before := micro_state
+	if before == 0 and _has_food_container and not _food_heated:
+		_microwave_heat_food()
+		return
+	if before in [5, 6] and not _food_heated:
+		_microwave_take_food()
+		return
 	if food_container_mesh != null:
 		appliances.call("set_bowl", food_container_mesh)
 	micro_state = int(appliances.call("interact_microwave", _has_food_container and not _food_heated))
@@ -1514,7 +1599,7 @@ func _microwave_interact() -> void:
 
 func _on_oven_timer_dial() -> void:
 	current_stage = StoryStage.OVEN_COOKING
-	set_objective("Wait for your food to heat up.")
+	set_objective("Wait for the food.")
 	_start_oven_ticking()
 	# After 2.5 seconds of ticking, sudden police knocking at front door!
 	get_tree().create_timer(2.5).timeout.connect(_trigger_police_encounter)
@@ -1539,6 +1624,10 @@ func _trigger_police_encounter() -> void:
 
 ## The officer walks in from the colony gate, climbs the porch steps, stops at the door and knocks (then waits, looking at it).
 func _spawn_police_officer() -> void:
+	# from the first knock-preparation moment only the story's own door interaction may answer (otherwise the player can open the door
+	# while the officer is still walking up and skip the whole scene)
+	if front_door != null:
+		front_door.set("enabled", false)
 	if officer_actor == null:
 		officer_actor = _create_officer_mesh()
 		add_child(officer_actor)
@@ -1557,7 +1646,7 @@ func _spawn_police_officer() -> void:
 		officer_actor.call("play", "idle", 0.3)
 		_play_police_knock_sfx()
 		show_subtitle("Aarav", "Who could that be at this hour?", 3.0)
-		set_objective("Answer the knocking at the front door.")
+		set_objective("Someone is knocking. Answer the door.")
 		# the story's own door interaction must be the only way to answer: the door rig's generic "open" would skip the whole police scene
 		if front_door != null:
 			front_door.set("enabled", false)
@@ -1618,7 +1707,7 @@ func _officer_depart() -> void:
 			officer_actor.visible = false
 			officer_actor.call("play", "idle", 0.0))
 
-	set_objective("Lock the front door deadbolt.")
+	set_objective("Lock the deadbolt.")
 
 	if deadbolt_interactable and deadbolt_interactable.has_method("set_enabled"):
 		deadbolt_interactable.set_meta("prompt", "Lock Front Door Deadbolt")
@@ -1640,6 +1729,8 @@ func _on_lock_deadbolt() -> void:
 		front_door.call("close")
 	_play_door_shut_sfx()
 	get_tree().create_timer(0.4).timeout.connect(_play_deadbolt_lock_sfx)
+	get_tree().create_timer(1.6).timeout.connect(func() -> void:
+		show_subtitle("Aarav", "\"Is he with you right now?\" ...Why would he ask that?", 4.0))
 
 	# The microwave finishes on its own timer; once the door is locked AND the countdown is over, the food can be taken out
 	_after_lock_check_ding()
@@ -1651,7 +1742,7 @@ func _after_lock_check_ding() -> void:
 	if bool(appliances.call("cooking_done")):
 		_oven_ticking = false
 		micro_state = int(appliances.get("micro_state"))
-		set_objective("Return to the kitchen and take your heated food out of the microwave.")
+		set_objective("The food is ready.")
 		_micro_refresh()
 	elif not appliances.is_connected("cook_finished", _after_lock_check_ding):
 		appliances.connect("cook_finished", _after_lock_check_ding, CONNECT_ONE_SHOT)
@@ -1666,7 +1757,7 @@ func _on_oven_retrieve() -> void:
 	if food_container_mesh != null:
 		food_container_mesh.visible = false   # the warm bowl is in your hands now
 
-	set_objective("Head upstairs to the guest bedroom.")
+	set_objective("Go up to bed.")
 
 
 # =============================================================================
@@ -1700,7 +1791,7 @@ func _trigger_upstairs_startle() -> void:
 					_play_door_shut_sfx()
 					_uncle_lie_in_bed()
 				)
-			set_objective("Enter the guest bedroom and go to sleep.")
+			set_objective("Go to sleep.")
 			if bed_interactable and bed_interactable.has_method("set_enabled"):
 				bed_interactable.set_meta("prompt", "Lie Down and Sleep")
 				bed_interactable.set_meta("callback", func():
@@ -1747,6 +1838,8 @@ func _set_house_lights_for_blackout() -> void:
 			continue
 		if l.name == "BlackoutMoonGlow":
 			continue
+		if cellar_world != null and cellar_world.is_ancestor_of(l):
+			continue   # the cellar bulb is on its own line: he keeps it lit
 		l.visible = false
 		_blackout_hidden_lights.append(l)
 	# Lamp / bulb fixtures keep their emissive glow unless their material is switched off too (a glowing bulb in a blackout).
@@ -1827,7 +1920,7 @@ func _start_blackout_sequence() -> void:
 			if player and player.has_method("set_seated"):
 				player.call("set_seated", false)
 			_play_voice_line("res://assets/audio/voice/aarav_blackout_wake.wav", "Aarav", "The power is out. Totally black. My flashlight... it was on the bedside table.", 4.8)
-		set_objective("Find your flashlight on the bedside table.")
+		set_objective("Find the torch. Bedside table.")
 
 		if flashlight_pickup_interactable and flashlight_pickup_interactable.has_method("set_enabled"):
 			flashlight_pickup_interactable.call("set_enabled", true)
@@ -1854,7 +1947,7 @@ func _on_pickup_flashlight() -> void:
 			spot.visible = true
 
 	_play_voice_line("res://assets/audio/voice/aarav_flashlight_found.wav", "Aarav", "Got it. Okay. Okay.", 2.0)
-	set_objective("Check the bedroom light switch, then look outside.")
+	set_objective("Try the light switch.")
 
 	if light_switch_interactable and light_switch_interactable.has_method("set_enabled"):
 		light_switch_interactable.call("set_enabled", true)
@@ -1935,43 +2028,83 @@ func _on_interact_light_switch() -> void:
 	_talk_cam_off()
 	_play_voice_line("res://assets/audio/voice/aarav_light_switch_dead.wav", "Aarav", "Dead. The whole colony must be out.", 3.5)
 	if not window_looked:
-		set_objective("Look out the second floor window towards the colony road.")
+		set_objective("Look outside.")
 
 
 ## The bedroom window (Window_frame_011) is centred at x 5.44 and faces +Z; the figure stands on the road right in front of it.
-const WINDOW_FIGURE_POS := Vector3(5.44, 0.45, 9.0)
-const WINDOW_LOOK_POS := Vector3(5.44, 1.5, 9.0)
+const WINDOW_FIGURE_POS := Vector3(6.5, 0.45, 11.2)   # on the pavement, clear of the hedge and the window mullion
+const WINDOW_LOOK_POS := Vector3(6.2, 1.3, 11.2)
+
+## Reference rule: near-silence just before a reveal. Ambient/music drop; voice and SFX stay.
+func _silence_before_reveal(hold: float) -> void:
+	var audio_mgr := get_node_or_null("/root/Audio")
+	if audio_mgr != null and audio_mgr.has_method("silence_window"):
+		audio_mgr.call("silence_window", hold)
+
 
 func _on_interact_window_look() -> void:
 	if window_looked:
 		return
 	window_looked = true
+	_silence_before_reveal(2.4)
 	# Camera: swing to the window, ease in towards the road, hold through the lightning, then give control back.
 	_talk_cam_on(func() -> Vector3: return WINDOW_LOOK_POS, 48.0)
 	get_tree().create_timer(5.2).timeout.connect(_talk_cam_off)
 	if window_look_interactable and window_look_interactable.has_method("set_enabled"):
 		window_look_interactable.call("set_enabled", false)
 
-	# Show the distant silhouette on the road once the camera has settled on the window (lightning + thunder)
-	get_tree().create_timer(1.6).timeout.connect(func() -> void:
-		if window_silhouette_mesh:
-			window_silhouette_mesh.visible = true
-		_trigger_lightning_flash()
-		get_tree().create_timer(0.55).timeout.connect(func() -> void:
-			if window_silhouette_mesh:
-				window_silhouette_mesh.visible = false
-		)
-	)
-
+	# He is out there: the real Uncle model at the gate, still, lit by one cold street light, for the whole look. Lightning once.
+	# When the camera comes back he is gone, and his bed upstairs is empty.
+	_window_figure_on()
+	get_tree().create_timer(1.6).timeout.connect(_trigger_lightning_flash)
 	get_tree().create_timer(2.4).timeout.connect(func() -> void:
 		_play_voice_line("res://assets/audio/voice/aarav_window_silhouette.wav", "Aarav", "There is someone standing at the gate. In the rain. Not moving. Just looking at the house.", 3.5))
+	get_tree().create_timer(5.4).timeout.connect(_window_figure_off)
 	current_stage = StoryStage.CHECK_UNCLE_ROOM
-	set_objective("Check Uncle Nadeem's bedroom across the hall.")
+	set_objective("Check on Chacha.")
 
 	if uncle_room_interactable and uncle_room_interactable.has_method("set_enabled"):
 		uncle_room_interactable.call("set_enabled", true)
 	if cellar_key_interactable and cellar_key_interactable.has_method("set_enabled"):
 		cellar_key_interactable.call("set_enabled", true)
+
+
+var _window_lamp: OmniLight3D = null
+
+func _window_figure_on() -> void:
+	if uncle_actor == null:
+		return
+	var pos := WINDOW_FIGURE_POS
+	pos.y = _floor_y_at(pos.x, pos.z, 1.0, pos.y)
+	_uncle_is_seated = false
+	_uncle_pose_cur = {}
+	_uncle_pose_hold = false
+	_reset_uncle_skeletal_pose()
+	_play_uncle_anim("guest_idle", 0.0)
+	if _uncle_anim:
+		_uncle_anim.pause()
+	_uncle_snap_ground = false
+	# facing the house (north, -Z): rig faces +X at yaw 0
+	uncle_actor.global_transform = Transform3D(Basis(Vector3.UP, deg_to_rad(90.0)), pos)
+	uncle_actor.visible = true
+	if _window_lamp == null:
+		_window_lamp = OmniLight3D.new()
+		_window_lamp.name = "GateStreetLight"
+		_window_lamp.light_color = Color(0.62, 0.72, 0.9)
+		_window_lamp.light_energy = 1.4
+		_window_lamp.omni_range = 5.0
+		get_parent().add_child(_window_lamp)
+	_window_lamp.global_position = pos + Vector3(0.8, 3.2, 0.6)
+	_window_lamp.visible = true
+
+
+func _window_figure_off() -> void:
+	if uncle_actor != null:
+		uncle_actor.visible = false
+		if _uncle_anim:
+			_uncle_anim.play()
+	if _window_lamp != null:
+		_window_lamp.visible = false
 
 
 func _on_check_uncle_room() -> void:
@@ -1982,6 +2115,7 @@ func _on_check_uncle_room() -> void:
 		uncle_room_interactable.call("set_enabled", false)
 
 	_play_voice_line("res://assets/audio/voice/aarav_uncle_room_empty.wav", "Aarav", "Chacha? The bed is empty... and cold. Like nobody has slept here in years.", 3.5)
+	get_tree().create_timer(4.2).timeout.connect(func() -> void: show_subtitle("Aarav", "His slippers are by the bed. There is dust on them.", 3.4))
 
 	# After 2.5 seconds, environmental crash downstairs!
 	get_tree().create_timer(2.5).timeout.connect(_trigger_downstairs_crash)
@@ -2002,7 +2136,7 @@ func _trigger_downstairs_crash() -> void:
 			tw.tween_property(cam, "rotation_degrees:x", 0.0, 0.1)
 
 	_play_voice_line("res://assets/audio/voice/aarav_crash_react.wav", "Aarav", "Something just broke downstairs. Something heavy.", 2.2)
-	set_objective("Investigate the crash downstairs. Check the front door.")
+	set_objective("Downstairs. The front door.")
 
 	if chained_door_interactable and chained_door_interactable.has_method("set_enabled"):
 		chained_door_interactable.call("set_enabled", true)
@@ -2017,7 +2151,7 @@ func _on_interact_chained_door() -> void:
 		chained_door_interactable.call("set_enabled", false)
 
 	_play_voice_line("res://assets/audio/voice/aarav_front_door_chained.wav", "Aarav", "Chained. From the outside. Chacha locked me in...", 3.8)
-	set_objective("Find another way out of the house. Check the kitchen rear window.")
+	set_objective("Another way out. The kitchen window.")
 
 	if kitchen_window_interactable and kitchen_window_interactable.has_method("set_enabled"):
 		kitchen_window_interactable.call("set_enabled", true)
@@ -2051,32 +2185,71 @@ func _start_stealth_horror_survival() -> void:
 		return
 	current_stage = StoryStage.STEALTH_SURVIVAL
 	print("[STORY] Milestone 2 Complete. Stealth Survival Active (Milestones 3 & 4).")
-	set_objective("He is awake and he is hunting. Find a way out of the colony.")
+	set_objective("Follow the trail into the garden.")
 	get_tree().create_timer(1.0).timeout.connect(_place_story_gore)
-	if player != null and player.get_node_or_null("StealthHUD") == null:
-		var shud: Node = (load("res://scripts/ui/stealth_hud.gd") as GDScript).new()
-		shud.name = "StealthHUD"
-		player.add_child(shud)
-		shud.call("setup", player)
-
-	# Instantiate Guest Enemy AI
-	if guest_stalker == null:
-		var guest_scene: PackedScene = load("res://scenes/enemy/Guest.tscn")
-		if guest_scene:
-			guest_stalker = guest_scene.instantiate()
-			guest_stalker.name = "GuestStalker"
-			add_child(guest_stalker)
-			guest_stalker.global_position = GUEST_SPAWN
-			if guest_stalker.get("state") != null:
-				guest_stalker.set("state", 1) # PATROL
-
-	# Enable wardrobe hiding spot
+	# No chase out here (the captive house is where he hunts). He is only SEEN: standing at the far end of the garden, gone when
+	# you look back. Then the cellar.
+	_presence_watch(Vector3(7.6, 0.4, -27.0), Vector3(5.0, 0.4, -17.0))
 	if wardrobe_interactable and wardrobe_interactable.has_method("set_enabled"):
 		wardrobe_interactable.call("set_enabled", true)
-
-	# Enable exploration interactables (Cellar Door)
 	if cellar_door_interactable and cellar_door_interactable.has_method("set_enabled"):
 		cellar_door_interactable.call("set_enabled", true)
+
+
+## "Seen once, gone on look-back": Uncle stands motionless at `spot`, facing `face_to`. Once the player has had him in view for
+## a moment and turns away, he is simply not there any more. Uses the real Uncle model, no stand-in.
+var _presence_spot := Vector3.INF
+var _presence_seen_t := 0.0
+var _presence_active := false
+var _presence_light: OmniLight3D = null
+
+func _presence_watch(spot: Vector3, face_to: Vector3) -> void:
+	if uncle_actor == null:
+		return
+	_uncle_is_seated = false
+	_uncle_pose_cur = {}
+	_uncle_pose_hold = false
+	_reset_uncle_skeletal_pose()
+	_play_uncle_anim("guest_idle", 0.0)
+	if _uncle_anim:
+		_uncle_anim.pause()   # not even breathing
+	_uncle_snap_ground = false
+	uncle_actor.global_transform = Transform3D(Basis(Vector3.UP, atan2(-(face_to.z - spot.z), face_to.x - spot.x)), spot)
+	uncle_actor.visible = true
+	# backlit: one cold light just behind him (a neighbour's yard light over the fence), so he reads as a dark shape
+	if _presence_light == null:
+		_presence_light = OmniLight3D.new()
+		_presence_light.name = "PresenceBacklight"
+		_presence_light.light_color = Color(0.6, 0.7, 0.95)
+		_presence_light.light_energy = 2.2
+		_presence_light.omni_range = 4.5
+		get_parent().add_child(_presence_light)
+	var away := Vector3(spot.x - face_to.x, 0.0, spot.z - face_to.z).normalized()
+	_presence_light.global_position = spot + away * 1.6 + Vector3(0, 2.4, 0)
+	_presence_light.visible = true
+	_presence_spot = spot
+	_presence_seen_t = 0.0
+	_presence_active = true
+
+
+func _presence_tick(delta: float) -> void:
+	if not _presence_active or player == null or uncle_actor == null:
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var to := (_presence_spot + Vector3(0, 1.3, 0)) - cam.global_position
+	var looking := (-cam.global_transform.basis.z).dot(to.normalized()) > 0.93 and to.length() < 30.0
+	if looking:
+		_presence_seen_t += delta
+	elif _presence_seen_t > 0.6:
+		_presence_active = false
+		uncle_actor.visible = false
+		get_tree().create_timer(0.9).timeout.connect(func() -> void: show_subtitle("Aarav", "...He was right there.", 2.6))
+		if _presence_light != null:
+			_presence_light.visible = false
+		if _uncle_anim:
+			_uncle_anim.play()
 
 
 func _floor_y_at(x: float, z: float, from_y: float, fallback: float) -> float:
@@ -2183,6 +2356,7 @@ func _trigger_uncle_catch_jumpscare() -> void:
 	_catch_active = true
 	times_spotted += 1
 	_play_audio_tone(90.0, 0.6, 1.0)
+	_silence_before_reveal(1.6)
 	# The grab is SEEN: the camera snaps to the Guest's face for a beat (his grab clip plays), then the red flash and the fade.
 	if player != null and player.has_method("cine_follow") and guest_stalker != null:
 		player.call("cine_follow", func() -> Vector3:
@@ -2190,32 +2364,78 @@ func _trigger_uncle_catch_jumpscare() -> void:
 	get_tree().create_timer(0.4).timeout.connect(func() -> void: GoreFX.screen_splatter(self, 1.6))
 	_play_voice_line("res://assets/audio/voice/uncle_catch_whisper.wav", "Uncle Nadeem", "There you are, beta. Where would you go? This is your family's house. Stay.", 3.2)
 
-	# Flash screen red then black
+	# The grab, then a hard cut to a result card: this is a failure, not a free revive. Retry from where he left you.
+	await get_tree().create_timer(0.75).timeout
 	if _fade_rect:
-		var tw := create_tween()
-		tw.tween_interval(0.55)
-		tw.tween_callback(func() -> void: _fade_rect.color = Color(0.65, 0.05, 0.05, 0.8))
-		tw.tween_property(_fade_rect, "color:a", 1.0, 0.4)
-		tw.tween_interval(1.8)
-		tw.tween_callback(func() -> void:
-			# Respawn at the front-bedroom checkpoint (landing beside the real bed)
-			if player:
-				if player.has_method("cine_release"):
-					player.call("cine_release")
-				if player.has_method("set_seated"):
-					player.call("set_seated", false)
-				is_hiding = false
-				player.global_position = respawn_point
-			if guest_stalker:
-				guest_stalker.global_position = respawn_guest_point
-				if guest_stalker.get("state") != null:
-					guest_stalker.set("state", 1)
+		_fade_rect.color = Color(0, 0, 0, 1.0)
+	if player != null and player.has_method("cine_release"):
+		player.call("cine_release")
+	if current_stage == StoryStage.CAPTIVE_ESCAPE:
+		_captive_catches += 1
+		if _captive_catches >= 3:
 			_catch_active = false
-			_fade_rect.color = Color(0, 0, 0, 1.0)
-			var tw2 := create_tween()
-			tw2.tween_property(_fade_rect, "color:a", 0.0, 1.2)
-			show_subtitle("Aarav", "He found me... Need to be more careful.", 3.0)
-		)
+			_trigger_bad_ending()
+			return
+	await _show_result_card("CAUGHT", "He carried you back to the room. He was not angry. That was the worst part." if _captive_catches < 2 else "Once more and he will not let you go.", 4.2)
+	if player:
+		if player.has_method("set_seated"):
+			player.call("set_seated", false)
+		is_hiding = false
+		player.global_position = respawn_point
+		player.velocity = Vector3.ZERO
+	if guest_stalker:
+		guest_stalker.global_position = respawn_guest_point
+		if guest_stalker.get("state") != null:
+			guest_stalker.set("state", 0)
+		if guest_stalker.get("_state_timer") != null:
+			guest_stalker.set("_state_timer", 10.0)   # a head start after waking
+	_catch_active = false
+	if _fade_rect:
+		var tw2 := create_tween()
+		tw2.tween_property(_fade_rect, "color:a", 0.0, 2.0)
+	show_subtitle("Aarav", "Again. Quieter this time.", 3.0)
+
+
+## Chilla's-Art style result card: white serif title and one line on black, then gone.
+func _show_result_card(title: String, line: String, hold: float) -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 120
+	add_child(layer)
+	var bg := ColorRect.new()
+	bg.color = Color(0, 0, 0, 1)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(bg)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(center)
+	var box := VBoxContainer.new()
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 18)
+	center.add_child(box)
+	var t := Label.new()
+	t.text = I18N.t(title)
+	I18N.style_text(t, I18N.ui_lang(), 46)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.add_theme_font_size_override("font_size", 46)
+	t.add_theme_color_override("font_color", Color(0.86, 0.84, 0.8))
+	box.add_child(t)
+	var l := Label.new()
+	l.text = I18N.t(line)
+	I18N.style_text(l, I18N.ui_lang(), 20)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(620, 0)
+	l.add_theme_font_size_override("font_size", 20)
+	l.add_theme_color_override("font_color", Color(0.6, 0.58, 0.55))
+	box.add_child(l)
+	box.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_interval(0.6)
+	tw.tween_property(box, "modulate:a", 1.0, 0.8)
+	tw.tween_interval(hold)
+	tw.tween_property(box, "modulate:a", 0.0, 0.6)
+	await tw.finished
+	layer.queue_free()
 
 
 # =============================================================================
@@ -2223,6 +2443,7 @@ func _trigger_uncle_catch_jumpscare() -> void:
 # =============================================================================
 func _on_pickup_cellar_key() -> void:
 	# jump scare: a few seconds after taking the key from his desk, he is standing right behind you
+	get_tree().create_timer(2.4).timeout.connect(func() -> void: _silence_before_reveal(3.0))
 	get_tree().create_timer(5.5).timeout.connect(func() -> void:
 		if player != null and current_stage < StoryStage.STEALTH_SURVIVAL and not is_hiding:
 			JumpScareFX.full(self, player))
@@ -2235,41 +2456,82 @@ func _on_pickup_cellar_key() -> void:
 		cellar_key_interactable.call("set_enabled", false)
 
 	_play_voice_line("res://assets/audio/voice/aarav_cellar_key_found.wav", "Aarav", "A brass key. It says Cellar. So that is where he keeps them.", 3.8)
-	set_objective("Use the brass key to unlock the cellar entrance in the backyard.")
+	set_objective("The cellar. In the garden, behind the house.")
 
 
 func _on_interact_cellar_door() -> void:
 	if not has_cellar_key:
 		_play_deadbolt_lock_sfx()
-		show_subtitle("Aarav", "It's padlocked shut. Needs a small brass key.", 2.5)
+		show_subtitle("Aarav", "Padlocked. A small brass lock... newer than the door.", 3.0)
 		return
-
+	if current_stage >= StoryStage.CELLAR_EXPLORATION:
+		return
 	current_stage = StoryStage.CELLAR_EXPLORATION
-	_play_door_shut_sfx()
 	if cellar_door_interactable and cellar_door_interactable.has_method("set_enabled"):
 		cellar_door_interactable.call("set_enabled", false)
+	_play_latch_click_sfx()
+	get_tree().create_timer(0.35).timeout.connect(_play_deadbolt_lock_sfx)
+	if cellar_world != null:
+		cellar_world.call("open_door")
+	set_objective("")
+	_play_voice_line("res://assets/audio/voice/aarav_cellar_open.wav", "Aarav", "The key turns. The air down here is cold... and it smells of iron.", 3.8)
+	# build the other house now, while the player is still on the stairs (one hitch here instead of at the blow)
+	if captive == null:
+		var cc := (load("res://scripts/systems/captive_chapter.gd") as GDScript).new() as Node
+		if cc.call("available"):
+			captive = cc
+			add_child(cc)
+			cc.call("setup", self)
+			cc.call("prepare")
+		else:
+			cc.free()
+	_enable_cellar_belongings()
 
-	if cellar_hatch_mesh:
-		var lid := cellar_hatch_mesh.get_node_or_null("HatchLid") as Node3D
-		if lid:
-			create_tween().tween_property(lid, "rotation_degrees:z", 100.0, 0.8)
-	if cellar_lid_body != null and is_instance_valid(cellar_lid_body):
-		cellar_lid_body.queue_free()
-		cellar_lid_body = null
-	if cellar_pit_mesh:
-		cellar_pit_mesh.visible = true
-	set_objective("Go down the cellar stairs and search the workshop for tools to escape.")
-	show_subtitle("Aarav", "The cellar door opened... Cold air smelling of iron.", 3.5)
 
-	# Reveal bolt cutters on cellar bench
-	if bolt_cutters_world_mesh:
-		bolt_cutters_world_mesh.visible = true
-	if bolt_cutters_interactable and bolt_cutters_interactable.has_method("set_enabled"):
-		bolt_cutters_interactable.call("set_enabled", true)
-	if shotgun_world_mesh:
-		shotgun_world_mesh.visible = true
-	if shotgun_interactable:
-		shotgun_interactable.call("set_enabled", true)
+var cellar_belongings_interactable: StaticBody3D = null
+var _cellar_trap_started := false
+
+## The cardboard box on the workbench: what is left of the missing residents. Reading it is the last thing he lets you do.
+func _enable_cellar_belongings() -> void:
+	if cellar_belongings_interactable == null:
+		cellar_belongings_interactable = _create_interactable("CellarBelongingsInteractable", Vector3(5.25, -1.3, -25.6), Vector3(0.9, 0.6, 0.8), "Look in the Box", func() -> void: _cellar_trap())
+	cellar_belongings_interactable.call("set_enabled", true)
+	set_objective("Look around the cellar.")
+
+
+func _cellar_trap() -> void:
+	if _cellar_trap_started:
+		return
+	_cellar_trap_started = true
+	cellar_belongings_interactable.call("set_enabled", false)
+	set_objective("")
+	if player != null and player.has_method("set_seated"):
+		player.call("set_seated", true, 1.55)   # crouched over the box: no walking away mid-read
+	await _say("res://assets/audio/voice/aarav_box_1.wav", "Aarav", "Shoes. A school ID card... the boy from the news.", 3.6, 0.6)
+	await _say("res://assets/audio/voice/aarav_box_2.wav", "Aarav", "A woman's bangle. A bus pass. Shanti Enclave. All of them.", 3.8, 0.6)
+	await _say("res://assets/audio/voice/aarav_box_3.wav", "Aarav", "And under them... a photo of me. From Mum's album.", 3.8, 0.2)
+	# engineered silence, then one creak on the stairs behind
+	_silence_before_reveal(3.2)
+	await get_tree().create_timer(2.4).timeout
+	if cellar_world != null:
+		cellar_world.call("bulb_flicker")
+	_play_foyer_footsteps()
+	await get_tree().create_timer(0.8).timeout
+	if captive == null or not is_instance_valid(captive):
+		var cc := (load("res://scripts/systems/captive_chapter.gd") as GDScript).new() as Node
+		if cc.call("available"):
+			captive = cc
+			add_child(cc)
+			cc.call("setup", self)
+		else:
+			cc.free()
+	if captive != null:
+		captive.call("cellar_trap")
+	else:
+		# no captive house on this build: the old ending route (colony gate) still works
+		if player != null and player.has_method("set_seated"):
+			player.call("set_seated", false)
+		set_objective("The colony gate is chained. Find something to cut it.")
 
 
 func _on_pickup_shotgun() -> void:
@@ -2340,7 +2602,76 @@ func _on_interact_gate_escape() -> void:
 		var leaf := gate_prop.get_node_or_null("GateLeaf") as Node3D
 		if leaf:
 			create_tween().tween_property(leaf, "rotation_degrees:y", 100.0, 1.4)
-	set_objective("The gate is open - run through it!")
+	set_objective("Run.")
+
+
+var _end_sub: Label = null
+var _end_desc: Label = null
+var _captive_catches := 0
+const ENDING_A_LINES := [
+	"You ran until the road had streetlights again.",
+	"At dawn the police went into 12 Briar Lane. The cellar was open. The box was empty. Chacha was not there.",
+	"You called your mother from the station. She was quiet for a long time.",
+	"Then she asked who was calling.",
+	"At home, in her album, there is an empty square where a photo used to be.",
+	"On her table, every night, she sets one plate.",
+]
+const ENDING_B_LINES := [
+	"He was not angry. He washed your face. He set a second plate.",
+	"In the morning the colony was quiet.",
+	"Nobody asked questions. Nobody ever does on Briar Lane.",
+]
+var _ending_lines: Array = ENDING_A_LINES
+
+
+## Caught three times in the other house: he keeps you.
+func _trigger_bad_ending() -> void:
+	_ending_lines = ENDING_B_LINES
+	if _end_sub != null:
+		_end_sub.text = I18N.t("ENDING B — FAMILY STAYS")
+	if _end_desc != null:
+		_end_desc.text = I18N.t("You stayed.")
+	_trigger_game_completion_ending()
+
+
+## Text on black, one line at a time (the reference's epilogue). Crisp UI font over nothing.
+func _play_epilogue(lines: Array) -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 110
+	add_child(layer)
+	var bg := ColorRect.new()
+	bg.color = Color(0, 0, 0, 0)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(bg)
+	var fade_in := create_tween()
+	fade_in.tween_property(bg, "color:a", 1.0, 1.4)
+	await fade_in.finished
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(center)
+	var l := Label.new()
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(760, 0)
+	l.add_theme_font_size_override("font_size", 22)
+	l.add_theme_color_override("font_color", Color(0.84, 0.83, 0.8))
+	I18N.style_text(l, I18N.ui_lang(), 22)
+	center.add_child(l)
+	var audio_mgr := get_node_or_null("/root/Audio")
+	if audio_mgr != null and audio_mgr.has_method("silence_window"):
+		audio_mgr.call("silence_window", 3.0)
+	await get_tree().create_timer(1.2).timeout
+	for line in lines:
+		l.text = I18N.t(String(line))
+		l.modulate.a = 0.0
+		var tw := create_tween()
+		tw.tween_property(l, "modulate:a", 1.0, 0.9)
+		tw.tween_interval(clampf(String(line).length() * 0.055, 2.4, 5.2))
+		tw.tween_property(l, "modulate:a", 0.0, 0.7)
+		await tw.finished
+		await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.8).timeout
+	layer.queue_free()
 
 
 func _trigger_game_completion_ending() -> void:
@@ -2362,8 +2693,9 @@ func _trigger_game_completion_ending() -> void:
 			layer.hide()
 	if _obj_container != null: _obj_container.hide()
 	if _subtitle_container != null: _subtitle_container.hide()
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	set_objective("")
+	await _play_epilogue(_ending_lines)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if _end_screen:
 		_end_screen.visible = true
 		var actions := _end_screen.find_children("*","Button",true,false)
@@ -2376,6 +2708,7 @@ func _trigger_game_completion_ending() -> void:
 # PROCESS LOOP & TAB INPUT
 # =============================================================================
 func _process(delta: float) -> void:
+	_presence_tick(delta)
 	_tick_story_checkpoint(delta)
 	if _uncle_acting != null and uncle_actor != null:
 		_uncle_acting.set("enabled", not _uncle_is_seated and not _uncle_pose_hold and uncle_actor.visible)
@@ -2899,8 +3232,8 @@ func _build_interactive_triggers() -> void:
 	)
 	chair_interactable.call("set_enabled", false)
 
-	fridge_interactable = _create_interactable("FridgeInteractable", Vector3(8.45, 1.5, -9.25), Vector3(1.0, 2.0, 1.0), "Open Refrigerator", func():
-		_on_fridge_open()
+	fridge_interactable = _create_interactable("FridgeInteractable", Vector3(8.45, 1.5, -9.25), Vector3(1.0, 2.0, 1.0), "Take Leftovers from the Refrigerator", func():
+		_on_fridge_take_leftovers()
 	)
 	fridge_interactable.call("set_enabled", false)
 
@@ -3317,7 +3650,7 @@ func _build_milestones_2_to_4_interactables() -> void:
 			wardrobe_interactable.set_meta("prompt", "Exit Closet" if h else "Hide in Closet")
 	)
 
-	cellar_door_interactable = _create_interactable("CellarDoorInteractable", Vector3(5.00, 0.80, -20.00), Vector3(1.8, 1.2, 1.8), "Unlock Cellar Door", func():
+	cellar_door_interactable = _create_interactable("CellarDoorInteractable", Vector3(5.00, -1.35, -23.05), Vector3(1.3, 2.1, 0.5), "Unlock the Cellar Door", func():
 		_on_interact_cellar_door()
 	)
 	cellar_door_interactable.call("set_enabled", false)
@@ -3367,19 +3700,13 @@ func _setup_milestones_2_to_4_props() -> void:
 	# The property is walled by an invisible perimeter at z 6..7, so the gate sits on the front boundary
 	# (z 5.4) and the cellar hatch in the open backyard. Both are simple props.
 	# (the artificial house-front gate prop and its collider are removed: the colony is open to explore; the real gate is in the captive house)
-	cellar_hatch_mesh = _create_cellar_hatch_mesh()
-	cellar_hatch_mesh.name = "CellarHatchProp"
-	cellar_hatch_mesh.position = Vector3(5.00, 0.40, -20.00)
-	add_child(cellar_hatch_mesh)
+	cellar_hatch_mesh = null   # replaced by the padlocked door at the bottom of the cellar stairwell (cellar_world.gd)
 	_build_cellar_environment()
 	# (no front-gate collider)
 	_build_car_collision.call_deferred()
 
 	# Silhouette outside on street
-	window_silhouette_mesh = _create_silhouette_mesh()
-	window_silhouette_mesh.position = WINDOW_FIGURE_POS   # straight out of the bedroom window (frame centre x 5.44), out on the colony road
-	window_silhouette_mesh.visible = false
-	add_child(window_silhouette_mesh)
+	# (the window figure is now the real Uncle model, placed by _window_figure_on)
 
 	# Lightning Light
 	storm_lightning_light = DirectionalLight3D.new()
@@ -3494,79 +3821,20 @@ func _build_gate_collision() -> void:
 
 
 func _build_cellar_environment() -> void:
-	# C.4: a real, walkable cellar under the open back garden (z <= -19; the area behind the house up to z -18 is a
-	# sloped model deck). A stair trench (x 4..6, z -19.2..-23.2, open to the sky) descends 2.8 m to a 6 x 2.8 m
-	# stone room (floor y -2.4, ceiling = the ground slab). The shaft is carved in the ground collider by
-	# HouseCollisionBuilder; CellarLid closes it until the hatch is opened.
-	var root := Node3D.new()
-	root.name = "CellarWorld"
-	add_child(root)
-	var stone := Color(0.17, 0.16, 0.15)
-	var damp := Color(0.11, 0.10, 0.10)
-	var zt := -19.2        # top of the stairs
-	var zb := -23.2        # bottom of the stairs / room front edge
-	var zl := (zt + zb) * 0.5
-	var zr := -24.6        # room centre (interior z -23.2 .. -26.0)
-	var ang := atan2(2.8, 4.0)
-	# --- collision
-	_static_box(root, Vector3(6.0, 0.2, 2.8), Vector3(5.0, -2.5, zr), "CellarFloor")
-	_static_box(root, Vector3(2.0, 0.2, 4.0), Vector3(5.0, -2.5, zl), "CellarLaneFloor")
-	_static_box(root, Vector3(0.2, 3.0, 4.0), Vector3(3.9, -1.1, zl), "CellarLaneWallW")
-	_static_box(root, Vector3(0.2, 3.0, 4.0), Vector3(6.1, -1.1, zl), "CellarLaneWallE")
-	_static_box(root, Vector3(6.4, 3.0, 0.2), Vector3(5.0, -1.1, -26.1), "CellarWallN")
-	_static_box(root, Vector3(0.2, 3.0, 3.0), Vector3(1.9, -1.1, -24.7), "CellarWallWest")
-	_static_box(root, Vector3(0.2, 3.0, 3.0), Vector3(8.1, -1.1, -24.7), "CellarWallEast")
-	_static_box(root, Vector3(2.0, 3.0, 0.2), Vector3(3.0, -1.1, zb - 0.1), "CellarWallSW")
-	_static_box(root, Vector3(2.0, 3.0, 0.2), Vector3(7.0, -1.1, zb - 0.1), "CellarWallSE")
-	cellar_lid_body = _static_box(root, Vector3(2.0, 0.4, 4.0), Vector3(5.0, 0.2, zl), "CellarLid")
-	var ramp := _static_box(root, Vector3(2.0, 0.2, 4.883), Vector3(5.0, -1.082, zl + 0.057), "CellarStairRamp")
-	ramp.rotation.x = -ang
-	_static_box(root, Vector3(2.4, 0.9, 0.6), Vector3(5.0, -1.95, -25.7), "CellarBench")
-	_static_box(root, Vector3(0.9, 0.9, 0.9), Vector3(2.9, -1.95, -25.4), "CellarCrateA")
-	_static_box(root, Vector3(0.8, 0.7, 0.8), Vector3(7.3, -2.05, -24.2), "CellarCrateB")
-	# --- visuals (dark stone / wood)
-	_prop_box(root, Vector3(6.0, 0.1, 2.8), Vector3(5.0, -2.42, zr), stone)
-	_prop_box(root, Vector3(2.0, 0.1, 4.0), Vector3(5.0, -2.42, zl), stone)
-	_prop_box(root, Vector3(6.4, 3.0, 0.2), Vector3(5.0, -1.1, -26.1), damp)
-	_prop_box(root, Vector3(0.2, 3.0, 3.0), Vector3(1.9, -1.1, -24.7), damp)
-	_prop_box(root, Vector3(0.2, 3.0, 3.0), Vector3(8.1, -1.1, -24.7), damp)
-	_prop_box(root, Vector3(2.0, 3.0, 0.2), Vector3(3.0, -1.1, zb - 0.1), damp)
-	_prop_box(root, Vector3(2.0, 3.0, 0.2), Vector3(7.0, -1.1, zb - 0.1), damp)
-	_prop_box(root, Vector3(0.2, 3.0, 4.0), Vector3(3.9, -1.1, zl), damp)
-	_prop_box(root, Vector3(0.2, 3.0, 4.0), Vector3(6.1, -1.1, zl), damp)
-	_prop_box(root, Vector3(6.4, 0.1, 3.0), Vector3(5.0, -0.05, -24.7), damp)   # ceiling (ground visuals are one-sided)
-	var ramp_vis := _prop_box(root, Vector3(2.0, 0.2, 4.883), Vector3(5.0, -1.082, zl + 0.057), Color(0.2, 0.13, 0.08))
-	ramp_vis.rotation.x = -ang
-	for i in 9:
-		var f := (float(i) + 0.5) / 9.0 - 0.5   # -0.5 .. 0.5 along the ramp
-		var along := f * 4.883
-		var tread := _prop_box(root, Vector3(1.9, 0.05, 0.42), Vector3.ZERO, Color(0.30, 0.20, 0.12))
-		tread.rotation.x = -ang
-		tread.position = Vector3(5.0, -1.082 + 0.07 * cos(ang) + sin(ang) * along, zl + 0.057 + cos(ang) * along)
-	_prop_box(root, Vector3(2.4, 0.9, 0.6), Vector3(5.0, -1.95, -25.7), Color(0.25, 0.17, 0.10))
-	_prop_box(root, Vector3(0.9, 0.9, 0.9), Vector3(2.9, -1.95, -25.4), Color(0.28, 0.2, 0.12))
-	_prop_box(root, Vector3(0.8, 0.7, 0.8), Vector3(7.3, -2.05, -24.2), Color(0.24, 0.18, 0.11))
-	_texture_cellar(root)
-	# --- lighting
-	for lp in [[Vector3(5.0, -0.7, zr), 2.4, 9.0], [Vector3(5.0, 0.0, zl), 1.3, 7.0]]:
-		var ol := OmniLight3D.new()
-		ol.light_color = Color(1.0, 0.78, 0.5)
-		ol.light_energy = lp[1]
-		ol.omni_range = lp[2]
-		root.add_child(ol)
-		ol.position = lp[0]
-	# --- dark stairwell cover seen from above once the hatch is open (the ground visual has no hole)
-	cellar_pit_mesh = MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(2.0, 4.0)
-	cellar_pit_mesh.mesh = pm
-	var pmat := StandardMaterial3D.new()
-	pmat.albedo_color = Color(0.01, 0.01, 0.01)
-	pmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	cellar_pit_mesh.material_override = pmat
-	cellar_pit_mesh.visible = false
-	root.add_child(cellar_pit_mesh)
-	cellar_pit_mesh.position = Vector3(5.0, 0.43, zl)
+	# The cellar under the back garden: an open stone stairwell down to a padlocked wooden door and a brick room, built from the
+	# supplied PSX retro interior pack (scripts/world/cellar_world.gd). Same footprint as the old box cellar.
+	cellar_world = (load("res://scripts/world/cellar_world.gd") as GDScript).new() as Node3D
+	add_child(cellar_world)
+	cellar_world.call("build")
+	cellar_lid_body = null
+	cellar_pit_mesh = null
+	# the yard ground is part of the house model: cut its opening once the scene (and the static batcher) has settled
+	get_tree().create_timer(1.0).timeout.connect(func() -> void:
+		if is_instance_valid(cellar_world):
+			cellar_world.call("cut_ground_hole", get_parent()))
+	get_tree().create_timer(4.0).timeout.connect(func() -> void:
+		if is_instance_valid(cellar_world):
+			cellar_world.call("cut_ground_hole", get_parent()))
 
 
 ## Real surface textures (Abandoned House pack: brick wall, concrete floor, old planks) on the cellar boxes, triplanar so they never
@@ -3722,7 +3990,8 @@ func _build_alpha_ending_screen() -> void:
 	center.add_child(title)
 
 	var sub := Label.new()
-	sub.text = I18N.t("CHAPTER 1: BRIAR LANE — SURVIVED")
+	_end_sub = sub
+	sub.text = I18N.t("ENDING A — THE ONE WHO LEFT")
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_font_size_override("font_size", 16)
 	sub.add_theme_color_override("font_color", Color(0.92, 0.92, 0.90))
@@ -3730,7 +3999,8 @@ func _build_alpha_ending_screen() -> void:
 	center.add_child(sub)
 
 	var desc := Label.new()
-	desc.text = I18N.t("Aarav cut the chain and ran into the grey morning.\nBy dawn, Sub-Inspector Farhan Ali and Colony Patrol forced the door of 12 Briar Lane.\nThe cellar stood open. The rooms were empty. Uncle Nadeem was gone.\nOn the dining table, the plates were still set for two.")
+	_end_desc = desc
+	desc.text = I18N.t("You survived. Nobody is waiting for you any more.")
 	# This is panel prose, so use the compact UI Urdu face rather than the
 	# tall spoken-subtitle Nastaliq metrics on short landscape screens.
 	I18N.style_text(desc, I18N.ui_lang(), 14)

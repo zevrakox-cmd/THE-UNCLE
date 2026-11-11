@@ -207,7 +207,7 @@ transform = Transform3D(1.6, 0, 0, 0, 1.6, 0, 0, 0, 1.6, 24, 0, 19)
 transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 9.731419, 0, 9.153096)
 
 [node name="CarModel" parent="." unique_id=701795253 groups=["static_batch_exclude"] instance=ExtResource("27_ltd37")]
-transform = Transform3D(-0.72, 0, -0.00948, 0, 0.72, 0, 0.00948, 0, -0.72, -1.7524426, 0.40, 3.904542)
+transform = Transform3D(-0.72, 0, -0.00948, 0, 0.72, 0, 0.00948, 0, -0.72, -1.7524426, 0.08, 3.904542)
 
 [node name="ParkedCarCollision" type="StaticBody3D" parent="CarModel"]
 collision_layer = 1

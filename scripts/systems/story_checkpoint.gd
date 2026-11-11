@@ -82,6 +82,15 @@ static func restore(d: Node, state: Dictionary) -> bool:
 		if is_instance_valid(lid):
 			lid.queue_free()
 			d.set("cellar_lid_body", null)
+		var cw := d.get("cellar_world") as Node3D
+		if cw != null and cw.get("door_pivot") != null:
+			var pl := cw.get("padlock") as Node3D
+			if pl != null:
+				pl.queue_free()
+				cw.set("padlock", null)
+			(cw.get("door_pivot") as Node3D).rotation_degrees.y = 96.0
+			if stage == 22:
+				d.call("_enable_cellar_belongings")
 		var hatch := d.get("cellar_hatch_mesh") as Node3D
 		if hatch != null and hatch.has_node("HatchLid"):
 			(hatch.get_node("HatchLid") as Node3D).rotation_degrees.z = 100.0

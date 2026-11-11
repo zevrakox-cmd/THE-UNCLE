@@ -2,7 +2,7 @@ extends Node3D
 ## FaceRig: subtle motion of the EXISTING chin/lower-face vertices, driven by each recording.
 ## No mouth cards, replacement lips, teeth, cavity, or face shader are drawn.
 ## A runtime SpeechJaw morph preserves the supplied skin, UVs, skeleton and material.
-## Eyelids blink and stay closed for sleep.
+## (Eyelid overlay removed: only the jaw/chin geometry animates for speech.)
 ## It follows the Head bone every frame. Calibrated on the Mixamo-based rigs of TheUncle_Assets (rig faces +X, up +Y).
 ##   var f := FaceRig.new(); actor.add_child(f); f.setup(actor, skeleton, "res://.../Character_17_Police.png"); f.speaking = true
 ##   f.expression = "stern" | "neutral" | "soft" | "worry" | "rest"
@@ -166,22 +166,7 @@ func setup(a: Node3D, skeleton: Skeleton3D, texture_path: String = "") -> void:
 	_head_i = sk.find_bone("mixamorig_Head")
 	_skin = sample_skin(texture_path) if texture_path != "" else _skin
 	_voice_bus = AudioServer.get_bus_index("Voice")
-	# eyelids
-	var lid_tex := _lid_texture()
-	for side in [-1.0, 1.0]:
-		var lid := MeshInstance3D.new()
-		lid.mesh = _curved_quad(Vector2(0.046, 0.026), 0.006)
-		var lm := StandardMaterial3D.new()
-		lm.albedo_texture = lid_tex
-		lm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		lm.roughness = 0.9
-		lm.cull_mode = BaseMaterial3D.CULL_DISABLED
-		lid.material_override = lm
-		lid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		lid.visible = false
-		lid.set_meta("side", side)
-		add_child(lid)
-		_lids.append(lid)
+	# (no eyelid overlay: the flat lid cards looked cheap when they closed; the eyes stay as painted on the texture)
 
 
 ## Shallow bulged grid (normal +Z): centre pushed along +Z by `bulge`, edges flat. UV 0..1.
