@@ -1462,7 +1462,7 @@ func is_top_tenth_speedrun() -> bool:
 # Permadeath flow
 # -----------------------------------------------------------------------------
 ## Called by Game.player_caught when the catch happens inside a permadeath run.
-## Returns true if the run should now end with the "PERMADEATH — AARAV'S NIGHT
+## Returns true if the run should now end with the "PERMADEATH — ARHAM'S NIGHT
 ## HAS ENDED" banner.
 func on_permadeath_catch() -> bool:
 	if not permadeath_active:

@@ -101,12 +101,14 @@ func _blow_from_behind(player: CharacterBody3D) -> void:
 	JumpScareFX.sting(sqd, 0.9)
 	sqd._play_audio_tone(70.0, 0.5, 1.0)
 	await get_tree().create_timer(0.75).timeout
-	var sw := create_tween()
+	_one_shot("res://assets/audio/foley/fs_stick_swing.ogg", -4.0)
+	var sw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	sw.tween_method(func(w: float) -> void:
 		sqd.call("_apply_uncle_seated_pose", sqd.call("_lerp_pose", raised, strike, w)), 0.0, 1.0, 0.14).set_ease(Tween.EASE_IN)
 	await sw.finished
 	var stick: Node3D = grip
 	# the hit: one white frame, a crack, a jolt, and nothing
+	_one_shot("res://assets/audio/foley/fs_body_hit.ogg", -1.0)
 	JumpScareFX.flash(sqd, Color(1, 1, 1), 0.05)
 	JumpScareFX.shake(player, 0.18, 0.4)
 	sqd._play_audio_tone(55.0, 0.7, 1.0)
@@ -132,6 +134,18 @@ func _blow_from_behind(player: CharacterBody3D) -> void:
 	if gs != null and is_instance_valid(gs):
 		gs.queue_free()
 		sqd.set("gun_system", null)
+
+
+func _one_shot(path: String, db: float) -> void:
+	if not ResourceLoader.exists(path):
+		return
+	var p := AudioStreamPlayer.new()
+	p.stream = load(path)
+	p.bus = "SFX"
+	p.volume_db = db
+	p.finished.connect(p.queue_free)
+	add_child(p)
+	p.play()
 
 
 ## A rough length of wood (a broken charpai leg): textured box with a little taper, 0.85 m.
@@ -172,6 +186,7 @@ func _build_house() -> void:
 	sqd.get_parent().add_child(house)
 	house.position = HOUSE_OFFSET
 	house.build()
+	(load("res://scripts/systems/perf_tuner.gd") as GDScript).call("apply", house)
 
 
 func _show_door() -> void:
@@ -197,7 +212,7 @@ func _show_door() -> void:
 	JumpScareFX.sting(sqd, 0.8)
 	JumpScareFX.flash(sqd, Color(0.8, 0.1, 0.1), 0.05)
 	door_ia = sqd._create_interactable("StrangeDoorInteractable", Vector3(2.22, -1.35, -24.38), Vector3(0.3, 2.0, 1.1), "Open the Door", func() -> void: _open_door())
-	sqd.show_subtitle("Aarav", "That door... was not there before.", 4.0)
+	sqd.show_subtitle("Arham", "That door... was not there before.", 4.0)
 	sqd.set_objective("A door has appeared in the cellar wall.")
 
 
@@ -310,10 +325,11 @@ func _start_captive() -> void:
 	player.call("set_seated", true, 0.4)   # waking on the floor
 	if fade != null:
 		create_tween().tween_property(fade, "color:a", 0.0, 2.5)
-	sqd._play_voice_line("res://assets/audio/voice/aarav_wake_captive_v3.wav", "Aarav", "My head... This isn't Chacha's house. Boarded windows. Dust. He brought me somewhere else.", 5.5)
+	sqd._play_voice_line("res://assets/audio/voice/aarav_wake_captive_v3.wav", "Arham", "My head... This isn't Chacha's house. Boarded windows. Dust. He brought me somewhere else.", 5.5)
 	await get_tree().create_timer(5.0).timeout
-	player.call("set_seated", false)
-	sqd.set_objective("Get out. The gate needs bolt cutters, a padlock key and a winch lever. Stay quiet.")
+	if is_instance_valid(player):
+		player.call("set_seated", false)
+	sqd.set_objective("Get out. The gate is out on the patio. It needs bolt cutters, a padlock key and a winch lever. Stay quiet.")
 	set_process(true)
 
 func capture_state() -> Dictionary:
@@ -426,13 +442,15 @@ func _pickup(id: String) -> void:
 	for k in items:
 		if items[k]["have"]:
 			n += 1
-	sqd.show_subtitle("Aarav", I18N.tf("%s. (%d / 3)", [I18N.t(ITEM_NAMES[id]), n]), 2.5)
+	if I18N.sub_lang() != "off":
+		sqd._show_subtitle_raw(I18N.speaker("Arham"), I18N.sub_str("%s.") % [I18N.sub_str(ITEM_NAMES[id])], 2.5)
 	# The latch and emitted physical noise carry the pickup; reserve the
 	# full horror sting for authored encounters rather than every item.
-	sqd.set_objective(I18N.tf("Items: %d / 3. Bring them to the gate on the patio.", [n]))
+	sqd.set_objective(I18N.t("Bring them to the gate on the patio."))
 	var g := get_node_or_null("/root/Game")
 	if g != null and g.has_method("emit_noise"):
-		g.call("emit_noise", sqd.player.global_position, 0.55)
+		if is_instance_valid(sqd) and is_instance_valid(sqd.player):
+			g.call("emit_noise", sqd.player.global_position, 0.55)
 
 
 func _make_gate() -> void:
@@ -491,11 +509,12 @@ func _use_gate() -> void:
 			if left == 0:
 				_open_gate()
 			else:
-				sqd.show_subtitle("Aarav", I18N.tf("%s done. %d more.", [I18N.t(ITEM_NAMES[id]), left]), 3.0)
+				if I18N.sub_lang() != "off":
+					sqd._show_subtitle_raw(I18N.speaker("Arham"), I18N.sub_str("%s done. %d more.") % [I18N.sub_str(ITEM_NAMES[id]), left], 3.0)
 				gate_ia.set_meta("prompt", I18N.tf("Use the gate (%d more needed)", [left]))
 			return
 	sqd._play_deadbolt_lock_sfx()
-	sqd.show_subtitle("Aarav", "The gate is chained, padlocked and its winch is missing a lever. I need all three.", 3.5)
+	sqd.show_subtitle("Arham", "The gate is chained, padlocked and its winch is missing a lever. I need all three.", 3.5)
 
 
 func _open_gate() -> void:
@@ -509,7 +528,7 @@ func _open_gate() -> void:
 	else:
 		_gate_ready = true
 	sqd._play_firm_knock_sfx()
-	sqd._play_voice_line("res://assets/audio/voice/aarav_escape_success.wav", "Aarav", "It's open. Run. Don't look back. Just run.", 3.0)
+	sqd._play_voice_line("res://assets/audio/voice/aarav_escape_success.wav", "Arham", "It's open. Run. Don't look back. Just run.", 3.0)
 	sqd.set_objective("Run.")
 	JumpScareFX.sting(sqd, 0.6)
 	# the Uncle roars awake: force a chase
@@ -553,6 +572,7 @@ func _start_guest(cells: Array[Vector3]) -> void:
 	if g == null or not is_instance_valid(g):
 		var scene: PackedScene = load("res://scenes/enemy/Guest.tscn")
 		g = scene.instantiate()
+		g.add_child((load("res://scripts/audio/actor_footsteps.gd") as GDScript).new())
 		g.name = "GuestStalker"
 		sqd.add_child(g)
 		sqd.guest_stalker = g

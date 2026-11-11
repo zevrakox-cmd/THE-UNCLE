@@ -1,5 +1,7 @@
 extends Control
 
+const I18N := preload("res://scripts/systems/i18n.gd")
+
 ## EndingCard — fullscreen 7-frame end card sequence.
 ##
 ## Frame 1: black, white text "ENDING X — TITLE"        (1.5s)
@@ -379,67 +381,11 @@ func _build_credits_panel() -> void:
 
 
 func _build_credits_text() -> String:
-	# Procedural: pick "actors" by seeding from the ending letter so each
-	# ending shows a distinct (but stable) cast. Names are pulled from
-	# a small pool to keep things readable.
-	var cast_pool := [
-		"Aarav (the nephew)", "The Uncle", "Mother", "Auntie Vasanthi",
-		"Inspector Daniel", "The Postman", "The Realtor", "The Cat",
-		"Young Ravi", "The Neighbor", "Dr. Patel", "The Stranger"
-	]
-	var role_pool := [
-		"as the one who stayed",
-		"as the voice on the line",
-		"as the one who left",
-		"as the reason you came back",
-		"as the keeper of the phone",
-		"as the silence at the door",
-		"as the answer to the question",
-		"as the last plate set"
-	]
-	var seed_value := 0
-	for c in _letter.unicode_at(0) if _letter.length() > 0 else 65:
-		seed_value += int(c)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value
-	# Pick 5 cast + roles, no repeats.
-	var used: Array[int] = []
-	var lines: Array[String] = []
-	while lines.size() < 5:
-		var ci := rng.randi_range(0, cast_pool.size() - 1)
-		var ri := rng.randi_range(0, role_pool.size() - 1)
-		if ci in used:
-			continue
-		used.append(ci)
-		lines.append("%s  %s" % [cast_pool[ci], role_pool[ri]])
-
-	# Music + sound + engine credits.
-	var music_line := "Procedural score generated in real time"
-	var sfx_line := "All SFX synthesised at runtime (no external samples)"
-	var engine_line := "Built with %s %s" % [ENGINE_NAME, ENGINE_VERSION]
-	var studio_line := "A one-room horror experiment"
-
-	# Header + body.
-	var parts: Array[String] = []
-	parts.append("THE UNCLE")
-	parts.append("ENDING %s — %s" % [_letter, _title])
-	parts.append("")
-	parts.append("CAST")
-	parts.append_array(lines)
-	parts.append("")
-	parts.append("MUSIC")
-	parts.append(music_line)
-	parts.append("")
-	parts.append("SOUND DESIGN")
-	parts.append(sfx_line)
-	parts.append("")
-	parts.append("ENGINE")
-	parts.append(engine_line)
-	parts.append("")
-	parts.append(studio_line)
-	parts.append("")
-	parts.append("Thank you for staying the night.")
-	return "\n".join(parts)
+	var parts: Array[String] = [I18N.t("THE UNCLE")]
+	for part in FileAccess.get_file_as_string("res://assets/licenses/GAME_CREDITS.txt").strip_edges().split("\n\n", false):
+		var translated := I18N.t(part)
+		parts.append(part + "\n" + translated if translated != part else translated)
+	return "\n\n".join(parts)
 
 
 # ---------------------------------------------------------------------------

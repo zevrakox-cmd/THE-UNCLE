@@ -43,7 +43,7 @@ var unlocks_by_ending: Dictionary = {}      # String ("A"/"B"/"C"/"D") -> bool
 var death_causes: Dictionary = {}           # String -> int  (catch/blackout/gas/...)
 var hiding_spot_usage: Dictionary = {}      # String spot_name -> int
 
-# --- Story-branch counters (subtle Aarav personality lines on catch) ------
+# --- Story-branch counters (subtle Arham personality lines on catch) ------
 # Persistent across runs. Drives the Guest's catch-line flavor:
 #   * front_door_runs   — how many runs the player tried to leave through
 #                         the front door (>=3 unlocks "You keep trying to
@@ -324,7 +324,7 @@ func record_hiding_time(seconds: float) -> void:
 		return
 	total_hiding_secs += seconds
 	# Persist every 30 seconds of accumulation so a crash mid-hide doesn't
-	# wipe the player's progress toward the Aarav-fearful catch line.
+	# wipe the player's progress toward the Arham-fearful catch line.
 	if fmod(total_hiding_secs, 30.0) < seconds:
 		_save()
 

@@ -1,4 +1,5 @@
 extends RefCounted
+const AudioMix := preload("res://scripts/audio/audio_mix.gd")
 ## JumpScareFX: instant, loud, Granny-style scares. Everything is procedural (stinger audio included) and respects the
 ## accessibility options (A11y.reduce_jump_scares halves the sting and removes flash/shake; reduce_flashing caps the flash;
 ## screen_shake_enabled gates the camera shake).
@@ -54,16 +55,42 @@ static func _make_sting() -> AudioStreamWAV:
 	return w
 
 
+## Recorded stinger (CC0 Kenney Impact Sounds): a heavy body hit pitched down for the low thump, and a heavy metal
+## clang pitched far down for the dissonant ring under it. Falls back to the old synthesized stab if files are missing.
+const STING_LAYERS := [
+	["res://assets/audio/sfx/impacts/impactPunch_heavy_00%d.ogg", 0.62, "punch", 0.0],
+	["res://assets/audio/sfx/impacts/impactMetal_heavy_00%d.ogg", 0.42, "metal", -5.0],
+	["res://assets/audio/sfx/impacts/impactWood_heavy_00%d.ogg", 0.55, "wood", -3.0],
+]
+
 static func sting(host: Node, loud: float = 1.0) -> void:
 	if host == null or not host.is_inside_tree():
 		return
-	var p := AudioStreamPlayer.new()
-	p.stream = _make_sting()
-	p.bus = "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
-	p.volume_db = linear_to_db(clampf(loud * (0.5 if _reduced() else 1.0), 0.05, 1.5))
-	p.finished.connect(p.queue_free)
-	host.add_child(p)
-	p.play()
+	var base_db := linear_to_db(clampf(loud * (0.5 if _reduced() else 1.0), 0.05, 1.5))
+	var bus := "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
+	var played := false
+	for layer in STING_LAYERS:
+		var path := String(layer[0]) % (randi() % 5)
+		if not ResourceLoader.exists(path):
+			continue
+		var p := AudioStreamPlayer.new()
+		p.stream = load(path)
+		p.bus = bus
+		p.pitch_scale = float(layer[1]) * randf_range(0.97, 1.03)
+		p.volume_db = base_db + AudioMix.db("sting." + String(layer[2]), float(layer[3]))
+		p.finished.connect(p.queue_free)
+		host.add_child(p)
+		p.play()
+		played = true
+	if played:
+		return
+	var f := AudioStreamPlayer.new()
+	f.stream = _make_sting()
+	f.bus = bus
+	f.volume_db = base_db
+	f.finished.connect(f.queue_free)
+	host.add_child(f)
+	f.play()
 
 
 static func flash(host: Node, color: Color = Color(1, 1, 1), hold: float = 0.07) -> void:

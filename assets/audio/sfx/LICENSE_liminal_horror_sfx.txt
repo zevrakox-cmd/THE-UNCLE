@@ -1,0 +1,4 @@
+Liminal Games - Free Horror SFX Vol. 1 (horror_sfx_vol_1.zip)
+https://liminal-space-dev.itch.io/free-horror-sfx-sounds
+Licence: Creative Commons Zero v1.0 Universal (CC0), as stated on the itch.io page (checked 2026-11-11).
+Used: Creaking Door 1-12 -> sfx/doors/door_creak_XX.ogg (normalised to -3 dBFS peak), Ambient Wind 1 and 6 -> ambience/wind_outside_a/b.mp3

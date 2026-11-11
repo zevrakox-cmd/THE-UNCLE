@@ -1,0 +1,58 @@
+{
+  "_about": "THE UNCLE mix, in dB. Targets: master peaks <= -6 dBFS, overall around -16..-18 LUFS. Calm play has no music: the beds are the soundtrack. Read by scripts/audio/audio_mix.gd.",
+  "beds": {
+    "outside": {
+      "crickets": -10,
+      "wind": -12,
+      "rain": -4,
+      "rain_in": -80
+    },
+    "inside": {
+      "crickets": -26,
+      "wind": -22,
+      "rain": -24,
+      "rain_in": -14
+    },
+    "cellar": {
+      "crickets": -80,
+      "wind": -34,
+      "rain": -30,
+      "rain_in": -80
+    },
+    "duck_during_dialogue": -6
+  },
+  "footsteps": {
+    "walk": -12,
+    "sprint": -7,
+    "crouch": -19,
+    "actor": -9
+  },
+  "doors": {
+    "latch": -14,
+    "creak_open": -11,
+    "creak_close": -18,
+    "thud": -9
+  },
+  "sources": {
+    "car": {
+      "interior": -19,
+      "exterior": -27
+    },
+    "tv": {
+      "static": -35
+    }
+  },
+  "house_alive": {
+    "step": -12,
+    "creak": -15,
+    "iron": -14,
+    "bang": -10,
+    "dog": -16
+  },
+  "sting": {
+    "punch": 0,
+    "metal": -5,
+    "wood": -3
+  },
+  "_measured": "2026-11-11 movie capture after chain fix: footsteps loudest100ms -21.5, sting peak -0.3 (limiter), beds raised +13 dB to reach ~-31 RMS outside."
+}

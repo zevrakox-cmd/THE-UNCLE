@@ -300,6 +300,19 @@ func _cine_update(delta: float) -> void:
 # Base head Y is written by the crouch system; we add bob on top in _process.
 var _head_base_y: float = 0.0
 var _bob_time: float = 0.0
+var _last_step_i: int = 0
+var _bob_pref_t := 0.0
+var _bob_pref := true
+
+const ExtraPrefs := preload("res://scripts/ui/mobile/extra_prefs.gd")
+
+## Settings > Display > Head-bob (stored by scripts/ui/mobile/extra_prefs.gd); re-read once a second.
+func _head_bob_on() -> bool:
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _bob_pref_t > 1.0:
+		_bob_pref_t = now
+		_bob_pref = bool(ExtraPrefs.get_bool("head_bob_enabled"))
+	return _bob_pref
 # Mouse-look velocity for arms sway (decayed each frame).
 var _look_delta: Vector2 = Vector2.ZERO
 # Base positions captured at setup for the visible arms + flashlight model.
@@ -483,7 +496,7 @@ func _setup_immersion() -> void:
 	# Disabled immersion camera rolling and jolts to guarantee clean, smooth vision
 	immersion = null
 
-## Actual supplied Aarav rig, animated and rendered to shadows only in first person.
+## Actual supplied Arham rig, animated and rendered to shadows only in first person.
 var _body_shadow: Node3D = null
 
 func _setup_body_shadow() -> void:
@@ -979,13 +992,23 @@ func _process(delta: float) -> void:
 	var bob_speed_scale: float = 0.0
 	if is_on_floor() and horizontal_speed > 0.5 and not cine_lock and not seated:
 		bob_speed_scale = clamp(horizontal_speed / walk_speed, 0.6, 1.8)
-		_bob_time += horizontal_speed * delta * 1.6
+		# one step = PI of _bob_time; step length per gait (walk 1.9 m, sprint 1.5 m, crouch 2.2 m)
+		var step_len: float = 1.5 if is_sprinting else (2.2 if is_crouching else 1.9)
+		_bob_time += horizontal_speed * delta * PI / step_len
+		# footstep exactly when the head reaches the bottom of its dip (the foot plants): same clock as the bob
+		var step_i := int(floor(_bob_time / PI))
+		if step_i != _last_step_i:
+			_last_step_i = step_i
+			_play_footstep_sound()
 	var bob_amp: float = 0.035
 	if is_sprinting:
 		bob_amp = 0.06 * bob_speed_scale
 	else:
 		bob_amp = 0.035 * bob_speed_scale
-	var bob_offset: float = sin(_bob_time) * bob_amp if bob_speed_scale > 0.6 else 0.0
+	# one dip per step (lowest at each footfall), not one per two steps
+	var bob_offset: float = (0.5 - absf(cos(_bob_time))) * 1.6 * bob_amp if bob_speed_scale > 0.6 else 0.0
+	if not _head_bob_on():
+		bob_offset = 0.0   # Settings > Display > Head-bob off (footsteps still follow the step clock)
 
 	# ---- Rock-solid smooth head positioning (crystal clear vision) -----------
 	if head:
@@ -1031,7 +1054,7 @@ func _process(delta: float) -> void:
 	var breathe := sin(_vm_idle_t * 1.6) * 0.0022
 	var walk_amp: float = clampf(bob_speed_scale, 0.0, 1.8)
 	var bob_sway := Vector3(
-		cos(_bob_time * 0.5) * 0.005 * walk_amp,
+		cos(_bob_time) * 0.005 * walk_amp,
 		sin(_bob_time) * 0.006 * walk_amp + breathe,
 		0.0
 	)
@@ -1462,6 +1485,8 @@ func _handle_crouch_transition(delta: float) -> void:
 var _last_bob_sin: float = 0.0
 
 func _handle_footsteps(_delta: float) -> void:
+	# Footsteps now fire from the head-bob clock in _process (same phase as the camera dip). Kept for the old callers.
+	return
 	if not is_on_floor():
 		return
 
@@ -1550,24 +1575,67 @@ func _play_heavy_breath() -> void:
 	stream.stereo = false
 	Audio.play_sfx(stream, -8.0)
 
+## Recorded footsteps (Kenney Impact Sounds, CC0) chosen by the surface under the player; never the same take twice.
+const STEP_DIR := "res://assets/audio/sfx/footsteps/footstep_%s_%03d.ogg"
+const AudioMix := preload("res://scripts/audio/audio_mix.gd")
+var _step_streams: Dictionary = {}
+var _last_step_take: int = -1
+
+func _footstep_surface() -> String:
+	if global_position.y < -1.0:
+		return "concrete"   # cellar
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 0.3, 0), global_position - Vector3(0, 0.6, 0), 1)
+	q.exclude = [get_rid()]
+	var h := get_world_3d().direct_space_state.intersect_ray(q)
+	if h.is_empty():
+		return "wood"
+	var col: Object = h.get("collider")
+	var shape_name := ""
+	if col is CollisionObject3D and h.has("shape"):
+		var owner_id: int = (col as CollisionObject3D).shape_find_owner(int(h["shape"]))
+		var owner_node: Object = (col as CollisionObject3D).shape_owner_get_owner(owner_id)
+		if owner_node is Node:
+			shape_name = String((owner_node as Node).name)
+	var n := (shape_name + " " + (String((col as Node).name) if col is Node else "")).to_lower()
+	if n.contains("ground"):
+		return "grass"
+	if n.contains("porch") or n.contains("drive") or n.contains("road") or n.contains("step") or n.contains("cellar") or n.contains("concrete"):
+		return "concrete"
+	if n.contains("rug") or n.contains("carpet") or n.contains("bed"):
+		return "carpet"
+	return "wood"
+
+
+func _footstep_stream() -> AudioStream:
+	var surface := _footstep_surface()
+	var take := randi() % 5
+	if take == _last_step_take:
+		take = (take + 1 + randi() % 4) % 5
+	_last_step_take = take
+	var path := STEP_DIR % [surface, take]
+	if not _step_streams.has(path):
+		_step_streams[path] = load(path) if ResourceLoader.exists(path) else null
+	return _step_streams[path]
+
+
 func _play_footstep_sound() -> void:
 	var state_label: String = "Walk"
 	var loudness: float = 0.6
-	var vol_db: float = -3.0
+	var vol_db: float = AudioMix.db("footsteps.walk", -12.0)
 	if is_crouching:
 		state_label = "Crouch"
 		loudness = 0.2
-		vol_db = -8.0
+		vol_db = AudioMix.db("footsteps.crouch", -19.0)
 	elif is_sprinting:
 		state_label = "Sprint"
 		loudness = 1.0
-		vol_db = 1.0
+		vol_db = AudioMix.db("footsteps.sprint", -7.0)
 	# The Guest listens to every step
 	Game.emit_noise(global_position, loudness)
 	# Play 3D footstep via Audio autoload
 	var audio_mgr := get_node_or_null("/root/Audio")
 	if audio_mgr != null and audio_mgr.has_method("play_footstep"):
-		audio_mgr.play_footstep(global_position, null, vol_db)
+		audio_mgr.play_footstep(global_position, _footstep_stream(), vol_db)
 	_footstep_event_pending = true
 	if OS.is_debug_build():
 		print("[Footstep Audio]: Player stepped (", state_label, " at ", vol_db, " dB)")

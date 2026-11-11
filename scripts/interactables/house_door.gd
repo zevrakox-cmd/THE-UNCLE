@@ -246,7 +246,7 @@ func toggle() -> void:
 		set_block_solid(false)
 		solid = false
 	
-	_play_door_audio(is_open)
+	_play_door_audio(is_open, swing_speed)
 	Game.emit_noise(global_position, 0.6 if is_open else 0.8)
 	
 	if _swing_tween and _swing_tween.is_valid():
@@ -256,6 +256,7 @@ func toggle() -> void:
 	_swing_tween.tween_method(_set_open_ratio, _open_ratio, target_ratio, swing_speed)\
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	
+	_swing_tween.tween_callback(_on_swing_finished.bind(is_open))
 	if not is_open:
 		_swing_tween.tween_callback(func() -> void:
 			set_block_solid(true)
@@ -288,13 +289,85 @@ func _rattle_animation() -> void:
 		_door_mesh.transform.basis = _closed_basis.rotated(Vector3.UP, deg_to_rad(a))
 	, -rattle_deg * 0.6, 0.0, 0.08)
 
-func _play_door_audio(opening: bool) -> void:
+## Door audio, synced to the swing (recorded CC0: Liminal Games creaks, Kenney Impact Sounds latch/thud).
+## Open: latch click now, a creak that lasts exactly as long as the swing. Close: soft creak during the swing, the
+## thud when the door actually meets the frame (_on_swing_finished). Positional, at the door.
+const CREAK_OPEN := [5, 6, 7, 11, 12]          # the short creak takes
+const CREAK_DIR := "res://assets/audio/sfx/doors/door_creak_%02d.ogg"
+const LATCH := "res://assets/audio/sfx/impacts/impactWood_light_00%d.ogg"
+const THUD := "res://assets/audio/sfx/impacts/impactWood_heavy_00%d.ogg"
+const AudioMix := preload("res://scripts/audio/audio_mix.gd")
+var _door_player: AudioStreamPlayer3D = null
+var _door_fade: Tween = null
+var _last_creak_take := -1
+var _last_latch_take := -1
+var _last_thud_take := -1
+
+
+func _different_take(count: int, previous: int) -> int:
+	var index := randi() % count
+	if count > 1 and index == previous:
+		index = (index + 1 + randi() % (count - 1)) % count
+	return index
+
+func _door_audio() -> AudioStreamPlayer3D:
+	if _door_player == null:
+		_door_player = AudioStreamPlayer3D.new()
+		_door_player.name = "DoorAudio"
+		_door_player.bus = "SFX"
+		_door_player.unit_size = 3.0
+		_door_player.max_distance = 22.0
+		add_child(_door_player)
+	return _door_player
+
+
+func _one_shot(path: String, db: float, pitch: float = 1.0) -> void:
+	if not ResourceLoader.exists(path):
+		return
+	var p := AudioStreamPlayer3D.new()
+	p.bus = "SFX"
+	p.stream = load(path)
+	p.volume_db = db
+	p.pitch_scale = pitch
+	p.unit_size = 3.0
+	add_child(p)
+	p.play()
+	p.finished.connect(p.queue_free)
+
+
+func _play_door_audio(opening: bool, swing: float = 0.8) -> void:
+	_last_creak_take = _different_take(CREAK_OPEN.size(), _last_creak_take)
+	var creak := CREAK_DIR % CREAK_OPEN[_last_creak_take]
+	if not ResourceLoader.exists(creak):
+		_legacy_door_audio(opening)
+		return
+	if opening:
+		_last_latch_take = _different_take(5, _last_latch_take)
+		_one_shot(LATCH % _last_latch_take, AudioMix.db("doors.latch", -14.0), randf_range(0.95, 1.05))
+	var pl := _door_audio()
+	if _door_fade != null and _door_fade.is_valid():
+		_door_fade.kill()
+	pl.stream = load(creak)
+	pl.pitch_scale = randf_range(0.95, 1.05)
+	pl.volume_db = AudioMix.db("doors.creak_open", -11.0) if opening else AudioMix.db("doors.creak_close", -18.0)
+	pl.play(0.0)
+	# the creak lives exactly as long as the swing, then fades in 0.2 s
+	_door_fade = create_tween()
+	_door_fade.tween_interval(maxf(swing - 0.15, 0.1))
+	_door_fade.tween_property(pl, "volume_db", -60.0, 0.2)
+	_door_fade.tween_callback(pl.stop)
+
+
+func _on_swing_finished(opened: bool) -> void:
+	if not opened:
+		_last_thud_take = _different_take(5, _last_thud_take)
+		_one_shot(THUD % _last_thud_take, AudioMix.db("doors.thud", -9.0), randf_range(0.95, 1.05))
+
+
+func _legacy_door_audio(opening: bool) -> void:
 	var audio_mgr: Node = get_tree().root.get_node_or_null("Audio")
 	if audio_mgr:
 		if opening and audio_mgr.has_method("play_creak"):
 			audio_mgr.call("play_creak", global_position)
 		elif not opening and audio_mgr.has_method("play_door_shut"):
 			audio_mgr.call("play_door_shut")
-		elif audio_mgr.has_method("play_sfx_3d_by_id"):
-			var sfx_name: String = "door_creak" if opening else "door_slam"
-			audio_mgr.call("play_sfx_3d_by_id", sfx_name, global_position)

@@ -12,18 +12,18 @@ extends CanvasLayer
 		enabled = value
 		if is_node_ready():
 			_apply_enabled()
-@export var dither_strength: float = 0.22
-@export var scanline_strength: float = 0.20
-@export var vignette_strength: float = 0.45
+@export var dither_strength: float = 0.10
+@export var scanline_strength: float = 0.0
+@export var vignette_strength: float = 0.38
 @export var color_temperature: float = 0.02
 @export var wobble_enabled: bool = true
-@export var wobble_strength: float = 0.0012
+@export var wobble_strength: float = 0.0005
 ## 0.0 = flat, ~0.10 = noticeable CRT bulge
-@export var crt_curve: float = 0.05
+@export var crt_curve: float = 0.0
 ## 0..1 — how much film grain is added on top
-@export var grain_strength: float = 0.16
+@export var grain_strength: float = 0.04
 ## 0..1 — VHS-style horizontal bleed
-@export var phosphor_strength: float = 0.06
+@export var phosphor_strength: float = 0.03
 ## 0..1 — distance fog noise density
 @export var depth_fog: float = 0.5
 ## 0..1 — 2x2 ordered dither strength on top of the existing Bayer
@@ -78,6 +78,7 @@ func _ready() -> void:
 		enabled = bool(a11y.get("psx_effects_enabled"))
 	_apply_enabled()
 	(load("res://scripts/systems/graphics_settings.gd") as GDScript).call("apply_display_look", get_tree())
+	(load("res://scripts/ui/mobile/extra_prefs.gd") as GDScript).call("apply_grain", get_tree())   # Film grain setting at startup
 
 func _sync_with_settings() -> void:
 	var a11y := _try_get_autoload("A11y")
@@ -101,6 +102,7 @@ func _apply_enabled() -> void:
 	_was_ui_open = false
 	# C.5: Chilla's-Art-style PSX look: render the 3D world at low resolution (UI stays sharp) when the effect is on.
 	(load("res://scripts/systems/graphics_settings.gd") as GDScript).call("apply_scale", get_tree())   # PSX low-res factor x the Render scale option
+	_apply_world_materials(enabled)
 	if not enabled:
 		return
 	if _shader == null:
@@ -115,6 +117,36 @@ func _apply_enabled() -> void:
 	# Populate every uniform before the first visible frame.
 	_process(0.0)
 	visible = true
+
+## PS1 world materials (vertex wobble + affine warp) on every mesh, now and as new ones enter the tree.
+const PsxMaterials := preload("res://scripts/fx/psx_materials.gd")
+
+func _apply_world_materials(on: bool) -> void:
+	var tree := get_tree()
+	if tree == null:
+		return
+	if on:
+		PsxMaterials.apply_tree.call_deferred(tree.root)
+		if not tree.node_added.is_connected(_on_node_added):
+			tree.node_added.connect(_on_node_added)
+	else:
+		if tree.node_added.is_connected(_on_node_added):
+			tree.node_added.disconnect(_on_node_added)
+		PsxMaterials.revert_tree(tree.root)
+
+
+func _on_node_added(n: Node) -> void:
+	if is_instance_valid(n) and n is GeometryInstance3D:
+		PsxMaterials.apply_node.call_deferred(n)
+
+func _exit_tree() -> void:
+	var tree := get_tree()
+	if tree != null and tree.node_added.is_connected(_on_node_added):
+		tree.node_added.disconnect(_on_node_added)
+	var a11y := _try_get_autoload("A11y")
+	if a11y != null and a11y.is_connected("settings_changed", _sync_with_settings):
+		a11y.disconnect("settings_changed", _sync_with_settings)
+
 
 func _process(delta: float) -> void:
 	if not enabled:
@@ -228,6 +260,10 @@ func _find_active_camera() -> Camera3D:
 	return null
 
 func _make_shader() -> Shader:
+	# Lean PS1 pass (assets/shaders/psx/psx_post.gdshader). SHADER_CODE below is the retired 25-layer CRT/VHS stack,
+	# kept only as a fallback if the file is missing.
+	if ResourceLoader.exists("res://assets/shaders/psx/psx_post.gdshader"):
+		return load("res://assets/shaders/psx/psx_post.gdshader") as Shader
 	var shader := Shader.new()
 	shader.code = SHADER_CODE
 	return shader
@@ -307,6 +343,7 @@ void vertex() {\n\
 	v_scanline = sin(UV.y * 540.0 + time * 0.5);\n\
 }\n\
 \n\
+const float BAYER4[16] = float[](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);\n\
 void fragment() {\n\
 	// --- CRT barrel warp on UV (also handles sync-loss horizontal jitter) ---\n\
 	vec2 uv = SCREEN_UV;\n\
@@ -334,7 +371,7 @@ void fragment() {\n\
 	// Bayer 4x4 dither (PS1-style ordered)\n\
 	float bx = mod(floor(warped.x * 320.0), 4.0);\n\
 	float by = mod(floor(warped.y * 240.0), 4.0);\n\
-	float bayer_val = mod(bx + by * 4.0, 16.0) / 16.0;\n\
+	float bayer_val = BAYER4[int(bx) + int(by) * 4] / 16.0;   // true 4x4 Bayer (matrix from psx_visuals_gd4, MIT)\n\
 	// Strengthen the dither in dark / far areas so the deep halls feel gritty.\n\
 	float dither_local = dither_strength * (1.0 + depth_weight * 1.4 + dread_level * 0.6);\n\
 	vec3 dither = vec3(bayer_val - 0.5) * dither_local;\n\
@@ -419,7 +456,7 @@ void fragment() {\n\
 	float a1 = step(0.5, p) - step(1.5, p);    // ACT 2\n\
 	float a2 = step(1.5, p) - step(2.5, p);    // ACT 3\n\
 	float a3 = step(2.5, p) - step(3.5, p);    // ACT 4\n\
-	float a0 = step(-0.5, -p) + step(p, 0.5);  // ACT 1 (p < 0.5)\n\
+	float a0 = 1.0 - step(0.5, p);            // ACT 1 (p < 0.5); the old sum of two steps was 2.0 at p = 0 (double blue)\n\
 	float a4 = step(3.5, p);                   // MORNING\n\
 \n\
 	// Pre-ACT4 monochrome path (a3 selects): dot with grayscale weights,\n\
@@ -503,5 +540,7 @@ void fragment() {\n\
 	float tf_amt = night_t * time_fog_max;\n\
 	color = mix(color, fog_tint, tf_amt);\n\
 \n\
+	// PS1 colour depth: 15-bit (5 bits per channel), ordered-dithered on the 320x240 grid.\n\
+	color = floor(clamp(color, 0.0, 1.0) * 31.0 + bayer_val) / 31.0;\n\
 	COLOR = vec4(clamp(color, 0.0, 1.0), base.a);\n\
 }\n"

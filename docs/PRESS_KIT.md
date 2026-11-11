@@ -40,7 +40,7 @@ in one document. Pull-quotable, screenshot-ready, link-checked.
 ### One-paragraph pitch
 
 > **THE UNCLE** is a single-session first-person psychological horror
-> game built in Godot 4.7. You play Aarav, twenty-four, who hasn't been
+> game built in Godot 4.7. You play Arham, twenty-four, who hasn't been
 > home in three years. A voicemail at 2:13 AM — your uncle's voice,
 > flat and wrong — drags you back to a house on Briar Lane where the
 > calendar froze the month you left and every clock still reads 2:13.
@@ -61,7 +61,7 @@ in one document. Pull-quotable, screenshot-ready, link-checked.
 > run. It is a complete story with a beginning, a middle, and four
 > mutually-exclusive endings.
 >
-> **The premise.** You are Aarav, twenty-four, and you haven't been
+> **The premise.** You are Arham, twenty-four, and you haven't been
 > home in three years. A voicemail at 2:13 AM — your uncle's voice,
 > flat and wrong — drags you back to a house on Briar Lane where the
 > calendar froze the month you left and every clock still reads 2:13.

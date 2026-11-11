@@ -280,7 +280,7 @@ func _regenerate_friends() -> void:
 	if not _friends.is_empty():
 		return
 	var names := [
-		"Aarav", "Mira", "Jonas", "Yuki", "Priya",
+		"Arham", "Mira", "Jonas", "Yuki", "Priya",
 		"Liam", "Sasha", "Tomás", "Nia", "Nadeem",
 		"Elif", "Hugo",
 	]

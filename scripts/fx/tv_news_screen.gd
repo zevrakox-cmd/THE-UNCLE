@@ -1,6 +1,6 @@
 extends Node
 class_name TvNewsScreen
-## The picture shown on the house TVs: a live-rendered fictional local news bulletin ("SHANTI 24 NEWS": headline band, location map card,
+## The picture shown on the house TVs: a live-rendered fictional local news bulletin ("GULSHAN 24 NEWS": headline band, location map card,
 ## clock, scrolling ticker) or loud static. It is a 2D SubViewport used as the TV screen surface's texture, so nothing is added to the 3D scene
 ## and the screen keeps working with the model's own screen UVs. Rendering is only enabled while a TV is actually showing it.
 
@@ -10,11 +10,11 @@ const SCREEN_V0 := 0.213694
 const SCREEN_V1 := 0.786306
 
 const HEADLINES := [
-	["MISSING PERSONS", "Two residents of Shanti Enclave unaccounted for since Tuesday"],
+	["MISSING PERSONS", "Two residents of Gulshan Enclave unaccounted for since Tuesday"],
 	["THIRD REPORT FILED", "Police take a new missing-person report this evening"],
 	["POLICE ADVISORY", "Residents asked to lock all doors after dark"],
 ]
-const TICKER := "   SHANTI ENCLAVE: TWO RESIDENTS MISSING SINCE TUESDAY   •   THIRD REPORT FILED THIS EVENING   •   CITY POLICE ADVISE RESIDENTS TO LOCK ALL DOORS AFTER DARK   •   ANYONE WITH INFORMATION IS ASKED TO COME FORWARD   •   WEATHER: HEAVY RAIN EXPECTED OVERNIGHT   "
+const TICKER := "   GULSHAN ENCLAVE: TWO RESIDENTS MISSING SINCE TUESDAY   •   THIRD REPORT FILED THIS EVENING   •   CITY POLICE ADVISE RESIDENTS TO LOCK ALL DOORS AFTER DARK   •   ANYONE WITH INFORMATION IS ASKED TO COME FORWARD   •   WEATHER: HEAVY RAIN EXPECTED OVERNIGHT   "
 
 var _vp: SubViewport
 var _news: Control
@@ -95,7 +95,7 @@ func _build_news() -> void:
 	pin_dot.position = Vector2(145, 68)
 	pin_dot.size = Vector2(10, 10)
 	card.add_child(pin_dot)
-	var map_label := _label("SHANTI ENCLAVE", 15, Color(0.1, 0.12, 0.2))
+	var map_label := _label("GULSHAN ENCLAVE", 15, Color(0.1, 0.12, 0.2))
 	map_label.position = Vector2(10, 146)
 	card.add_child(map_label)
 	# anchor silhouette (left): shoulders + head
@@ -142,7 +142,7 @@ func _build_news() -> void:
 	var live := _label("LIVE", 18, Color(1, 1, 1))
 	live.position = Vector2(34, 3)
 	_news.add_child(live)
-	var chan := _label("SHANTI 24 NEWS", 18, Color(0.85, 0.9, 1.0))
+	var chan := _label("GULSHAN 24 NEWS", 18, Color(0.85, 0.9, 1.0))
 	chan.position = Vector2(250, 3)
 	_news.add_child(chan)
 	_clock = _label("21:47", 18, Color(1, 1, 1))

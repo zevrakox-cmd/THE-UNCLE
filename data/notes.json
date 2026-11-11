@@ -1,0 +1,74 @@
+[
+  {
+    "id": "fridge-reminder",
+    "where": "Kitchen / fridge door",
+    "stage": "Act 2 — after Arham wakes hungry",
+    "title_en": "For later",
+    "text_en": "Arham, the rice is on the middle shelf. Heat only what you need. I have kept your plate covered. — Chacha",
+    "title_ur": "بعد کے لیے",
+    "text_ur": "ارحم، چاول درمیانی خانے میں ہیں۔ جتنے چاہئیں گرم کر لینا۔ تمہاری پلیٹ ڈھانپ کر رکھی ہے۔ — چچا"
+  },
+  {
+    "id": "dadi-prayer-card",
+    "where": "Upstairs hall / cabinet beneath the family photo",
+    "stage": "Act 2 — after the police knock",
+    "title_en": "Dadi's card",
+    "text_en": "May the ones on the road find their way home. May the ones at home remember the door. In Dadi's handwriting, the last line is pressed twice.",
+    "title_ur": "دادی کا وظیفہ",
+    "text_ur": "جو راستے میں ہیں، انہیں گھر کا راستہ ملے۔ جو گھر میں ہیں، انہیں دروازہ یاد رہے۔ آخری سطر دادی کی لکھائی میں دو بار گہری لکھی ہے۔"
+  },
+  {
+    "id": "missing-person-flyer",
+    "where": "Front window / tucked behind the curtain",
+    "stage": "Act 2 — during the search through the front room",
+    "title_en": "Have you seen him?",
+    "text_en": "Missing: schoolboy, last seen near Gulshan Enclave bus stop, Tuesday evening. Family leaving the colony. If found, please call the number below. The paper is folded over the number.",
+    "title_ur": "کیا آپ نے دیکھا ہے؟",
+    "text_ur": "لاپتا: اسکول کا لڑکا، منگل کی شام گلشن انکلیو کے بس اسٹاپ کے پاس آخری بار دیکھا گیا۔ گھر والے کالونی چھوڑ رہے ہیں۔ ملے تو نیچے دیے نمبر پر اطلاع دیں۔ کاغذ نمبر پر سے مڑا ہوا ہے۔"
+  },
+  {
+    "id": "grocery-list-two",
+    "where": "Kitchen / drawer beside the cutlery",
+    "stage": "Act 2 — after Chacha appears in the upstairs hall",
+    "title_en": "Market list",
+    "text_en": "Two portions of rice. Milk. Tea leaves. The small biscuits Arham liked as a boy. Ask him if he still takes two spoons of sugar.",
+    "title_ur": "بازار کی فہرست",
+    "text_ur": "دو لوگوں کے لیے چاول۔ دودھ۔ چائے کی پتی۔ وہ چھوٹے بسکٹ جو ارحم بچپن میں پسند کرتا تھا۔ پوچھنا، اب بھی چینی کے دو چمچ لیتا ہے؟"
+  },
+  {
+    "id": "mothers-unsent-letter",
+    "where": "Cellar / by the shelves, away from the workbench box",
+    "stage": "Act 4 — as soon as the cellar door is unlocked",
+    "title_en": "Nadeem",
+    "text_en": "I found his photograph missing from the album. Perhaps I put it somewhere safe. Arham says he will come by the old house before the interview. I have not told him what you asked.",
+    "title_ur": "ندیم",
+    "text_ur": "البم میں اس کی تصویر نہیں ملی۔ شاید میں نے کسی محفوظ جگہ رکھ دی ہو۔ ارحم کہتا ہے انٹرویو سے پہلے پرانے گھر آئے گا۔ تم نے جو پوچھا تھا، وہ میں نے اسے نہیں بتایا۔"
+  },
+  {
+    "id": "guest-ledger",
+    "where": "Abandoned family house / kitchen table",
+    "stage": "Act 5 — after Arham wakes in the other house",
+    "title_en": "Household accounts",
+    "text_en": "Tuesday: one school bag. Wednesday: one blue bangle. Thursday: bus pass, city route. Keep dry. Keep together. The names column has been rubbed thin.",
+    "title_ur": "گھر کا حساب",
+    "text_ur": "منگل: ایک اسکول بیگ۔ بدھ: ایک نیلی چوڑی۔ جمعرات: شہر جانے کا بس پاس۔ خشک رکھنا۔ سب چیزیں ساتھ رکھنا۔ ناموں والا خانہ رگڑ کر مٹا دیا گیا ہے۔"
+  },
+  {
+    "id": "box-note",
+    "where": "Abandoned family house / kitchen table beside the ledger",
+    "stage": "Act 5 — after Arham wakes in the other house",
+    "title_en": "For you",
+    "text_en": "I kept this safe until you were old enough to come home by yourself. Your mother had the same picture. — Chacha",
+    "title_ur": "تمہارے لیے",
+    "text_ur": "یہ تصویر سنبھال کر رکھی، جب تک تم خود گھر آنے کے قابل نہ ہو گئے۔ تمہاری امی کے پاس بھی یہی تصویر تھی۔ — چچا"
+  },
+  {
+    "id": "other-house-note",
+    "where": "Abandoned family house / on the kitchen table",
+    "stage": "Act 5 — after Arham wakes in the other house",
+    "title_en": "A little rest",
+    "text_en": "Arham, there is water by the bed. Take your time. The gate is stiff, so I left the tools where you can reach them. We will talk when you feel ready. — Chacha",
+    "title_ur": "ذرا آرام کر لو",
+    "text_ur": "ارحم، بستر کے پاس پانی رکھا ہے۔ آرام سے اٹھنا۔ پھاٹک اٹک رہا تھا، اس لیے اوزار تمہاری پہنچ میں رکھ دیے ہیں۔ جب دل چاہے، بات کر لیں گے۔ — چچا"
+  }
+]

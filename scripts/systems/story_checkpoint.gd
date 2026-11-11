@@ -1,7 +1,7 @@
 extends RefCounted
 ## Authoritative story snapshot. Reconstruct presentation from stable story data;
 ## callbacks stay in their original scripts and are never serialized.
-const FLAGS := ["has_flashlight", "has_cellar_key", "has_bolt_cutters", "has_shotgun", "times_spotted", "window_looked", "uncle_room_checked", "_door_is_open", "_has_food_container", "_food_heated", "_door_deadbolted", "_startle_triggered", "_oven_ticking", "fridge_door_open", "micro_state", "_tube_broken", "_player_seated", "_uncle_is_seated"]
+const FLAGS := ["has_flashlight", "has_cellar_key", "has_bolt_cutters", "has_shotgun", "times_spotted", "_captive_catches", "window_looked", "uncle_room_checked", "_door_is_open", "_has_food_container", "_food_heated", "_door_deadbolted", "_startle_triggered", "_oven_ticking", "fridge_door_open", "micro_state", "_tube_broken", "_player_seated", "_uncle_is_seated"]
 const PROPS := ["flashlight_world_mesh", "cellar_key_world_mesh", "bolt_cutters_world_mesh", "shotgun_world_mesh", "food_container_mesh", "cellar_pit_mesh", "gate_chain_mesh"]
 
 static func vector(v: Vector3) -> Array:
@@ -132,11 +132,16 @@ static func restore(d: Node, state: Dictionary) -> bool:
 	if stage >= 8 and stage <= 12:
 		d.call("_appliances_restore")   # physical fridge/microwave doors, bowl, lamp, prompts
 	# Restore stable interaction boundaries for interrupted transient beats.
-	if stage in [3, 4]:
+	if stage == 1:
+		d.set("_door_is_open", false)
+		d.call("_start_scene2_porch_approach")
+	elif stage in [3, 4]:
 		d.set("current_stage", 3)
+		d.set("_player_seated", false)
 		d.call("_sit_uncle_at_table")
 		(d.get("chair_interactable") as Node).call("set_enabled", true)
 		p.call("set_seated", false)
+		d.call("set_objective", "Sit at the table.")
 	elif stage == 5:
 		d.call("_sit_uncle_at_table")
 		p.call("set_seated", true, 1.2)
@@ -153,6 +158,11 @@ static func restore(d: Node, state: Dictionary) -> bool:
 		d.set("current_stage", 13)
 		(d.get("uncle_actor") as Node3D).visible = false
 		(d.get("bed_interactable") as Node).call("set_enabled", true)
+		p.call("set_seated", false)
+		d.call("set_objective", "Go to sleep.")
+	elif stage == 20:
+		d.call("_start_stealth_horror_survival")
+		p.global_position = Vector3(6.0, 0.4, -13.8)
 		p.call("set_seated", false)
 	elif stage == 17 and bool(d.get("uncle_room_checked")):
 		d.get_tree().create_timer(2.5).timeout.connect(Callable(d, "_trigger_downstairs_crash"))

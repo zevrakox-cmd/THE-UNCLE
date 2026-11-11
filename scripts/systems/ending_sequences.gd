@@ -102,7 +102,7 @@ func play_ending_a() -> void:
 	# (2) Background music — Ending A "sunrise" theme crossfades in.
 	if Audio.has_method("play_music"):
 		Audio.play_music("ending_a", -6.0, 2.0)
-	# (3) Voice over — whispered narration ("Welcome home, Aarav.").
+	# (3) Voice over — whispered narration ("Welcome home, Arham.").
 	if Audio.has_method("play_voice"):
 		Audio.play_voice("ending_a", -4.0)
 	# (4) Screen zoom — slow FOV zoom toward the table.

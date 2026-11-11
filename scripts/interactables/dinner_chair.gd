@@ -22,7 +22,7 @@ func _process(delta: float) -> void:
 	if Night.phase < Night.Phase.ACT_4:
 		return
 	# True ending prerequisites (story.md §4 — Ending C):
-	#   * Tape 8 ("FOR AARAV") found — the message Ravi left.
+	#   * Tape 8 ("FOR ARHAM") found — the message Ravi left.
 	#   * The three "escape" items (so the player has tried every door).
 	# We don't gate on a hard 5:00 AM clock — ACT_4 begins at ~85% of the
 	# 45-minute night (~38 min in), which is when the watch is "ready".
@@ -157,7 +157,7 @@ And you, in the chair, in your uncle's kitchen, finally say:
 
 Somewhere in the house, a door opens. Not the front door. A door you've never seen. And the humming finally, finally, stops."""
 	if reveal_tape_8:
-		note_body += "\n\n---\n\nTHE TAPE PLAYS:\n\n\"Aarav. If you're hearing this, I'm sorry. I locked the doors so the house would keep you. I didn't know it would keep you forever. The plate is still warm because I never stopped cooking. — Ravi, 1998.\""
+		note_body += "\n\n---\n\nTHE TAPE PLAYS:\n\n\"Arham. If you're hearing this, I'm sorry. I locked the doors so the house would keep you. I didn't know it would keep you forever. The plate is still warm because I never stopped cooking. — Ravi, 1998.\""
 	# Phone rings. Answer it.
 	Game.open_note("THE DINNER TABLE", note_body)
 	# Lock the player in place briefly

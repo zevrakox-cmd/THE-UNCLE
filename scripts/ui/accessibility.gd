@@ -19,7 +19,7 @@ var _authored_audio_db: Dictionary = {}
 
 # --- Graphics --------------------------------------------------------------
 var psx_effects_enabled: bool = true
-var scanline_intensity: float = 0.18
+var scanline_intensity: float = 0.0   # PS1, not a CRT TV: no scanlines by default
 var vignette_enabled: bool = true
 var brightness: float = 1.0
 
@@ -220,12 +220,22 @@ func load_settings() -> void:
 		# No file yet — keep defaults. Caller may check first_launch_done.
 		return
 	psx_effects_enabled = cf.get_value("graphics", "psx_effects_enabled", psx_effects_enabled)
+	# Look v3 (2026-11-11): the PSX pipeline is the game's intended look; switch it on once for older configs.
+	var old_look := int(cf.get_value("graphics", "look_version", 0)) < 3
+	if old_look:
+		psx_effects_enabled = true
 	scanline_intensity = cf.get_value("graphics", "scanline_intensity", scanline_intensity)
+	if old_look:
+		scanline_intensity = 0.0
 	vignette_enabled = cf.get_value("graphics", "vignette_enabled", vignette_enabled)
 	brightness = cf.get_value("graphics", "brightness", brightness)
 	master_volume_db = cf.get_value("audio", "master_volume_db", master_volume_db)
 	sfx_volume_db = cf.get_value("audio", "sfx_volume_db", sfx_volume_db)
 	ambient_volume_db = cf.get_value("audio", "ambient_volume_db", ambient_volume_db)
+	# Audio v2 (2026-11-11): ambience is now recorded beds instead of the old synthesized loops. Configs that had the
+	# Ambient bus muted (-80, set while the old ambience was in) get it back once; the slider still works after that.
+	if int(cf.get_value("audio", "audio_version", 0)) < 2 and ambient_volume_db <= -79.0:
+		ambient_volume_db = 0.0
 	humming_volume_db = cf.get_value("audio", "humming_volume_db", humming_volume_db)
 	music_volume_db = cf.get_value("audio", "music_volume_db", music_volume_db)
 	voice_volume_db = cf.get_value("audio", "voice_volume_db", voice_volume_db)
@@ -277,12 +287,14 @@ func load_settings() -> void:
 func save_settings() -> void:
 	var cf := ConfigFile.new()
 	cf.set_value("graphics", "psx_effects_enabled", psx_effects_enabled)
+	cf.set_value("graphics", "look_version", 3)
 	cf.set_value("graphics", "scanline_intensity", scanline_intensity)
 	cf.set_value("graphics", "vignette_enabled", vignette_enabled)
 	cf.set_value("graphics", "brightness", brightness)
 	cf.set_value("audio", "master_volume_db", master_volume_db)
 	cf.set_value("audio", "sfx_volume_db", sfx_volume_db)
 	cf.set_value("audio", "ambient_volume_db", ambient_volume_db)
+	cf.set_value("audio", "audio_version", 2)
 	cf.set_value("audio", "humming_volume_db", humming_volume_db)
 	cf.set_value("audio", "music_volume_db", music_volume_db)
 	cf.set_value("audio", "voice_volume_db", voice_volume_db)

@@ -9,9 +9,9 @@ extends Node
 ##   1. MEMORY_1 — dining room, plates steaming, Uncle Nadeem's chair is empty.
 ##                 Voice: "Sit down."
 ##   2. MEMORY_2 — outside the house, the yard is bright, the house dark.
-##                 A kid-version of Aarav walks toward the door.
+##                 A kid-version of Arham walks toward the door.
 ##   3. MEMORY_3 — basement. The Guest sits in a chair, humming.
-##                 Aarav sits across from him. They share silence.
+##                 Arham sits across from him. They share silence.
 ##
 ## Each dream is 15 seconds: ~2s fade-in, ~11s hold, ~2s fade-out.
 ## Each has its own procedural audio bed (no shared loop) so the dream

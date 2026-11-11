@@ -45,7 +45,7 @@ Car exterior/cabin, animation library and fonts are documented below with their 
 
 | Asset or adaptation | Actual source / treatment | Licence evidence and state |
 |---|---|---|
-| PSX Animation Library Free | Supplied `29_Psx-Animation-library-free`; original GLB and atlas under `assets/animations/psx_library/`; 36 adapted animation clips under `assets/animations/retargeted/` | **CC BY 4.0**, complete supplied licence copied alongside source. Creator **heyheythere**, [source](https://heyheythere.itch.io/psx-animation-library-free). Changes: retargeted at 30 Hz onto existing officer, Aarav and Uncle rigs, target proportions preserved, root motion kept in place and feet prevented from sinking. Credit added in English and Urdu. |
+| PSX Animation Library Free | Supplied `29_Psx-Animation-library-free`; original GLB and atlas under `assets/animations/psx_library/`; 36 adapted animation clips under `assets/animations/retargeted/` | **CC BY 4.0**, complete supplied licence copied alongside source. Creator **heyheythere**, [source](https://heyheythere.itch.io/psx-animation-library-free). Changes: retargeted at 30 Hz onto existing officer, Arham and Uncle rigs, target proportions preserved, root motion kept in place and feet prevented from sinking. Credit added in English and Urdu. |
 | Character_12 | Supplied `02_Characters`, previously copied by Claude; now also drives the player's animated full-body shadow | Identified Characters PSX project-use terms, above. No new primitive player body was created. |
 | New FP hands | Supplied `30_Fp hands`, copied FBX and two textures into `assets/player/hands_v2/` for compatibility/visual comparison | No licence/readme supplied in that folder. **SUPPLIED / not commercially verified**. Includes idle/drinking/cold actions; a flashlight-holding clip was not identified by name. Existing functioning flashlight rig retained pending comparison. |
 | Actual-chin facial motion | Runtime morphs of existing skinned vertices in `face_rig.gd`, preserving source textures/materials | Own code; derivative mesh retains underlying character-pack licence. No mouth card, teeth/cavity shader or painted mouth is used. Per-recording amplitudes are derived from the existing licensed-status recordings. |
@@ -74,3 +74,57 @@ Noto Nastaliq Urdu's [upstream OFL](https://github.com/notofonts/nastaliq/blob/m
 | Procedural: jungle road asphalt/dirt/ground textures, news-bulletin TV picture (`scripts/fx/tv_news_screen.gd`), roadside sign | generated at runtime | own code | n/a |
 
 The previous Red SUV (`suvinterior.glb`) is no longer used by the intro or the parked car (the user rejected it: missing textures / look).
+
+## Added 2026-11-11 (Phase 1-3: PSX look, blood, sound) — all verified on the source page before use
+
+| Asset | Used in | Source | Licence |
+|---|---|---|---|
+| PS1/PSX Visuals GD4 Port (Bayer matrix, snap/affine approach) | `assets/shaders/psx/*` (adapted, own code) | https://github.com/scolastico/psx_visuals_gd4 | MIT, © 2026 Joschua Becker — `assets/shaders/psx/LICENSE_psx_visuals_gd4.txt` |
+| Horror Texture Pack, Stains 01–06 and 10–14 (processed) | `assets/fx/blood/stains`, `assets/fx/blood/streaks` | https://opengameart.org/content/horror-texture-pack (Screaming Brain Studios) | CC0 |
+| Liquid splatter pixel texture (processed) | `assets/fx/blood/stains/stain_07.png` | https://opengameart.org/content/liquid-splatter-pixel-texture | CC0 |
+| Blood Overlay | `assets/fx/blood/screen_overlay.png` | https://opengameart.org/content/blood-overlay (1up Indie) | CC0 |
+| Splat Pack | not shipped (downloaded for evaluation only) | https://kenney.nl/assets/splat-pack | CC0 |
+| Impact Sounds (footsteps, impacts) | `assets/audio/sfx/footsteps`, `assets/audio/sfx/impacts` | https://kenney.nl/assets/impact-sounds | CC0 — `assets/audio/sfx/LICENSE_kenney_impact_sounds.txt` |
+| Free Horror SFX Vol. 1 (Creaking Door 1–12, Ambient Wind 1 and 6) | `assets/audio/sfx/doors`, `assets/audio/ambience/wind_outside_*` | https://liminal-space-dev.itch.io/free-horror-sfx-sounds | CC0 — `assets/audio/sfx/LICENSE_liminal_horror_sfx.txt` |
+| Crickets ambient noise loopable | `assets/audio/ambience/crickets_night.ogg` | https://opengameart.org/content/crickets-ambient-noise-loopable | CC0 |
+| Dark Rainy Night (ambience) | `assets/audio/ambience/rain_night.ogg` | https://opengameart.org/content/rain-and-thunders | CC0 |
+
+## Freesound + Kenney SFX (added 2026-11-12)
+
+Downloaded via the Freesound API as the HQ OGG preview (~192 kbps); each file's licence was re-checked through the API at download time. All CC0 1.0 — no attribution required. Courtesy credit: "Additional sound effects from freesound.org (CC0)."
+
+| File | Freesound title | Author | Source page | Licence | Length (s) |
+|---|---|---|---|---|---|
+| `assets/audio/foley/fs_microwave_run.ogg` | microwave.wav | gallagho | https://freesound.org/people/gallagho/sounds/27367/ | CC0 1.0 | 10.11 |
+| `assets/audio/foley/fs_microwave_door.ogg` | Opening/Closing Microwave and Beep | justamudkip | https://freesound.org/people/justamudkip/sounds/840879/ | CC0 1.0 | 15.84 |
+| `assets/audio/foley/fs_microwave_ping.ogg` | Microwave Ping | LewisEmmott5 | https://freesound.org/people/LewisEmmott5/sounds/732667/ | CC0 1.0 | 0.39 |
+| `assets/audio/ambience/fs_fridge_hum.ogg` | Fridge hum 1 | FOSSarts | https://freesound.org/people/FOSSarts/sounds/740088/ | CC0 1.0 | 20.78 |
+| `assets/audio/foley/fs_fridge_door.ogg` | Fridge Door Open & Close | The_Isot_is_Back | https://freesound.org/people/The_Isot_is_Back/sounds/643537/ | CC0 1.0 | 1.88 |
+| `assets/audio/ambience/fs_clock_tick_loop.ogg` | Clock Tick 10sec (Precise Loop, CC0) | modusmogulus | https://freesound.org/people/modusmogulus/sounds/790486/ | CC0 1.0 | 10.0 |
+| `assets/audio/ambience/fs_rain_window_interior.ogg` | Stereo Interior Rain on Window (loopable) | AderuMoro | https://freesound.org/people/AderuMoro/sounds/845591/ | CC0 1.0 | 286.68 |
+| `assets/audio/foley/fs_padlock_unlock.ogg` | Door - Metal Grate, Lock/Unlock | colinpoh | https://freesound.org/people/colinpoh/sounds/146348/ | CC0 1.0 | 3.83 |
+| `assets/audio/foley/fs_padlock_drop.ogg` | metal clink | waheegle | https://freesound.org/people/waheegle/sounds/738634/ | CC0 1.0 | 1.0 |
+| `assets/audio/foley/fs_stick_swing.ogg` | whip02.wav | snowflakes | https://freesound.org/people/snowflakes/sounds/72190/ | CC0 1.0 | 0.67 |
+| `assets/audio/foley/fs_body_hit.ogg` | body_hit.wav | insanity54 | https://freesound.org/people/insanity54/sounds/276600/ | CC0 1.0 | 0.84 |
+| `assets/audio/ambience/fs_old_man_breathing.ogg` | asthmatic_breathing.wav | harleto | https://freesound.org/people/harleto/sounds/204469/ | CC0 1.0 | 20.51 |
+| `assets/audio/ambience/fs_dogs_distant.ogg` | Distant Dogs | IENBA | https://freesound.org/people/IENBA/sounds/820267/ | CC0 1.0 | 15.57 |
+| `assets/audio/foley/fs_stairs_creak_climb.ogg` | Wooden Stairs | NachtmahrTV | https://freesound.org/people/NachtmahrTV/sounds/553210/ | CC0 1.0 | 19.99 |
+| `assets/audio/foley/fs_light_switch.ogg` | Light Switch (on / off) | Breviceps | https://freesound.org/people/Breviceps/sounds/457037/ | CC0 1.0 | 0.6 |
+| `assets/audio/ambience/fs_tv_static.ogg` | TV static | MieckevanHoek | https://freesound.org/people/MieckevanHoek/sounds/765159/ | CC0 1.0 | 10.43 |
+| `assets/audio/foley/fs_car_door.ogg` | Car Door open and close 3.wav | NachtmahrTV | https://freesound.org/people/NachtmahrTV/sounds/556690/ | CC0 1.0 | 5.45 |
+| `assets/audio/ambience/fs_car_idle_interior.ogg` | car_idle_loop.wav | AndrewAlexander | https://freesound.org/people/AndrewAlexander/sounds/369053/ | CC0 1.0 | 15.14 |
+| `assets/audio/foley/fs_alt_fridge_door.ogg` | Fridge Door open:close_1-2.aif | lucaslara | https://freesound.org/people/lucaslara/sounds/154460/ | CC0 1.0 | 7.05 |
+| `assets/audio/ambience/fs_alt_clock_tick_short.ogg` | Loopable Ticking Clock | OwlStorm | https://freesound.org/people/OwlStorm/sounds/212181/ | CC0 1.0 | 3.99 |
+| `assets/audio/ambience/fs_alt_rain_roof_window.ogg` | Soft rain on roof window | Metadex | https://freesound.org/people/Metadex/sounds/235827/ | CC0 1.0 | 196.0 |
+| `assets/audio/foley/fs_alt_padlock_chain_sequence.ogg` | Padlock Chain Lock Unlock | leonelmail | https://freesound.org/people/leonelmail/sounds/330635/ | CC0 1.0 | 48.81 |
+| `assets/audio/foley/fs_alt_padlock_clang.ogg` | Basic Metal Clang Free | AardsReal | https://freesound.org/people/AardsReal/sounds/842171/ | CC0 1.0 | 0.69 |
+| `assets/audio/foley/fs_alt_stick_swing.ogg` | whip01.wav | snowflakes | https://freesound.org/people/snowflakes/sounds/72189/ | CC0 1.0 | 0.78 |
+| `assets/audio/foley/fs_alt_body_hits.ogg` | Punches/hits | Wigglesworth | https://freesound.org/people/Wigglesworth/sounds/853588/ | CC0 1.0 | 15.69 |
+| `assets/audio/foley/fs_alt_wood_creak_single.ogg` | Wood Creak Single V9 | Rudmer_Rotteveel | https://freesound.org/people/Rudmer_Rotteveel/sounds/506664/ | CC0 1.0 | 1.14 |
+| `assets/audio/foley/fs_alt_light_switch_modern.ogg` | Room Light Switch Click | SiriusS19YT | https://freesound.org/people/SiriusS19YT/sounds/868099/ | CC0 1.0 | 0.41 |
+| `assets/audio/ambience/fs_alt_tv_static_loop.ogg` | TV Static Looping | dotY21 | https://freesound.org/people/dotY21/sounds/335203/ | CC0 1.0 | 5.59 |
+| `assets/audio/ambience/fs_alt_engine_idle_outside.ogg` | engine_idle_loop_1.wav | RichieMcMullen | https://freesound.org/people/RichieMcMullen/sounds/386793/ | CC0 1.0 | 8.81 |
+| `assets/textures/props/cellar/photo_arham.png` | Photo of Arham (10x15 cm domestic print) | Gemini API (Imagen 3) | generated with Gemini API, Imagen 3, 2026-11-12 | Project Commercial Terms | N/A |
+| `assets/textures/props/cellar/id_card_boy.png` | School ID Card (Daniyal Tariq, 14yo boy) | Gemini API (Imagen 3) | generated with Gemini API, Imagen 3, 2026-11-12 | Project Commercial Terms | N/A |
+| `assets/textures/props/cellar/bus_pass.png` | Commuter Bus Pass (Route 11-B, Shazia Bano) | Gemini API (Imagen 3) | generated with Gemini API, Imagen 3, 2026-11-12 | Project Commercial Terms | N/A |
+| `assets/textures/props/cellar/box_label.png` | Cardboard Box Flap Label ("گھر والے") | Gemini API (Imagen 3) | generated with Gemini API, Imagen 3, 2026-11-12 | Project Commercial Terms | N/A |

@@ -278,7 +278,7 @@ func _add_sign() -> void:
 	board.basis = Basis.looking_at(t, Vector3.UP)
 	add_child(board)
 	var lab := Label3D.new()
-	lab.text = "SHANTI ENCLAVE\n1 km"
+	lab.text = "GULSHAN ENCLAVE\n1 km"
 	lab.font_size = 44
 	lab.pixel_size = 0.0085
 	lab.modulate = Color(0.9, 0.92, 0.88)

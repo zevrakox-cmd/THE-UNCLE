@@ -69,3 +69,9 @@ run_errors.txt
 verify_out.txt
 debug_tools/*.txt
 debug_tools/*.uid
+
+# reference frames captured from other games' videos: private study material, never committed or shipped
+docs/reference/chillas_art_frames/
+
+# Freesound API key (local only)
+.freesound_key

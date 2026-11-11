@@ -1,15 +1,17 @@
 extends CanvasLayer
 
 const I18N := preload("res://scripts/systems/i18n.gd")
+const UI := preload("res://scripts/ui/chilla_ui.gd")
+const Prefs := preload("res://scripts/ui/mobile/extra_prefs.gd")
 
-## MobileControls - Clean Granny-style touch controls for Android/iOS.
-## Shows only on touch devices. On desktop the script self-deletes.
+## MobileControls - Granny-style touch controls for Android/iOS (layout: docs/MOBILE_CONTROLS_RESEARCH.md §4).
+## Shows only on touch devices; on desktop the script self-deletes (debug builds keep it with the `qa_touch` meta).
 ##
-## Per-finger movement/look/action ownership; outer joystick ring sprints.
-## Primary interact/crouch/torch/pause, secondary jump/throw/drop and gun
-## actions. Anchored landscape layout, safe areas, Urdu and large buttons.
+## Floating move stick on the left (push past 85 % to run), look-drag on the right, thumb cluster bottom-right.
+## Sizes are in dp (1/160 inch). Buttons appear only while their action is possible; the primary button names what it
+## will do (HIDE / OPEN / READ ...) and only exists while an interact prompt is on screen. Left-handed mirrors it all.
 
-@export var joystick_radius: float = 100.0
+@export var joystick_radius: float = 100.0   # recomputed from STICK_BASE_DP on every layout
 @export var look_sensitivity: float = 0.0025
 @export var swipe_threshold: float = 32.0
 @export var tap_max_duration: float = 0.35
@@ -18,264 +20,540 @@ const I18N := preload("res://scripts/systems/i18n.gd")
 @export var gyro_smoothing: float = 0.18
 @export var haptic_max_amplitude: float = 1.0
 
-# --- Swipe-to-look state -----------------------------------------------------
+const BASE_DPI := 160.0
+## Height of the reference phone in dp (2400x1080 @ 420 dpi landscape); desktop QA builds emulate it.
+const REFERENCE_HEIGHT_DP := 411.0
+const SPRINT_TRAVEL := 0.85
+const TAP_SLOP_DP := 16.0
+const STICK_BASE_DP := 132.0
+const STICK_KNOB_DP := 56.0
+const STICK_REST_DP := Vector2(119.0, 95.0)   # from the stick-side bottom corner
+const STICK_ZONE := Vector2(0.38, 0.45)       # stick spawns where the thumb lands: x < 38 % W and y > 45 % H
+const LOOK_ZONE_X := 0.40                     # look-drag: x > 40 % W (mirrored when left-handed)
+const CENTRE_KEEP_OUT := 0.56                 # no button reaches closer to the screen middle than 56 % W
+## action -> [centre in dp from the thumb-side bottom corner, visual diameter dp, hit diameter dp]
+const SLOTS := {
+	"interact": [Vector2(73, 82), 72.0, 88.0],
+	"flashlight": [Vector2(73, 181), 56.0, 72.0],
+	"weapon_fire": [Vector2(73, 181), 64.0, 80.0],
+	"weapon_toggle": [Vector2(73, 271), 48.0, 64.0],
+	"crouch": [Vector2(210, 66), 56.0, 72.0],
+	"sprint": [Vector2(210, 156), 56.0, 72.0],
+	"throw": [Vector2(210, 247), 48.0, 64.0],
+	"jump": [Vector2(330, 66), 48.0, 64.0],
+	"drop": [Vector2(330, 156), 48.0, 64.0],
+}
+const PAUSE_SLOT := [Vector2(40, 34), 44.0, 56.0]   # from the top-left corner in both layouts (system corner)
+const LABELS := {
+	"interact": "USE", "flashlight": "TORCH", "weapon_fire": "FIRE", "weapon_toggle": "GUN", "crouch": "CROUCH",
+	"sprint": "RUN", "throw": "THROW", "jump": "JUMP", "drop": "DROP", "pause": "II",
+}
+## English prompt keyword -> label of the primary button (first match wins).
+const VERBS := [
+	["hide", "HIDE"], ["get out", "LEAVE"], ["leave", "LEAVE"], ["close", "CLOSE"], ["unlock", "OPEN"],
+	["open", "OPEN"], ["read", "READ"], ["pick", "TAKE"], ["take", "TAKE"], ["grab", "TAKE"],
+]
+
+# --- Look / tap state ---------------------------------------------------------
 var _touch_start_pos: Vector2 = Vector2.ZERO
 var _touch_start_time: float = 0.0
+var _is_potential_tap: bool = false
 var _last_swipe_impulse: Vector2 = Vector2.ZERO
 var _swipe_impulse_decay: float = 4.0
 
-# --- Tap-to-interact state ---------------------------------------------------
-var _pending_tap_pos: Vector2 = Vector2.ZERO
-var _pending_tap_time: float = 0.0
-var _is_potential_tap: bool = false
-
-# --- Gyroscope state ---------------------------------------------------------
+# --- Gyroscope state ----------------------------------------------------------
 var _gyro_enabled: bool = false
 var _gyro_target: Vector2 = Vector2.ZERO
 var _gyro_current: Vector2 = Vector2.ZERO
 
-# --- UI nodes ----------------------------------------------------------------
-var _stick_bg: ColorRect
-var _stick_knob: ColorRect
-var _btn_interact: TextureButton
-var _btn_crouch: TextureButton
-var _btn_light: TextureButton
-var _btn_pause: TextureButton
-var _right_zone: ColorRect
+# --- UI nodes -----------------------------------------------------------------
+var _stick_bg: Panel
+var _stick_knob: Panel
+var _btn_interact: Panel
+var _btn_crouch: Panel
+var _btn_light: Panel
+var _btn_pause: Panel
+var _right_zone: Control
+var _buttons: Dictionary = {}    # action -> Panel
+var _labels: Dictionary = {}     # action -> Label
+var _hit_radius: Dictionary = {} # action -> px
+var _touch_buttons: Array[Control] = []
 
+# --- Touch ownership ----------------------------------------------------------
 var _stick_id: int = -1
 var _look_id: int = -1
 var _stick_center: Vector2
-var _touch_buttons: Array[Control] = []
-var _touch_actions: Dictionary = {}
+var _stick_rest: Vector2
+var _stick_dir: Vector2 = Vector2.ZERO
+var _touch_actions: Dictionary = {}   # finger index -> action
 var _owned_actions: Dictionary = {}
+var _crouch_latched := false
+var _run_latched := false
+var _stick_sprint := false
 var _large_buttons := false
+var _left_handed := false
 var _was_blocked := false
-var _base_joystick_radius := 100.0
-
-# Track the interact button so we can pulse/highlight it when a prompt is active
+var _dp := 1.0                        # viewport units per dp
+var _interact_verb := ""
+var _last_prompt_seen := "\u0001"
 var _interact_pulse_tween: Tween = null
 
 
 func _ready() -> void:
 	# Only run on genuine mobile platforms (Android/iOS).
 	# Desktop trackpads, touchscreens, or Wacom tablets must never load mobile controls!
-	if OS.get_name() != "Android" and OS.get_name() != "iOS" and not (OS.is_debug_build() and bool(get_meta("qa_touch",false))):
+	if OS.get_name() != "Android" and OS.get_name() != "iOS" and not (OS.is_debug_build() and bool(get_meta("qa_touch", false))):
 		queue_free()
 		return
-
-	_base_joystick_radius = joystick_radius
+	_read_prefs()
 	_build_ui()
 	add_to_group("touch_controls")
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_configure_touch_actions()
 	_layout_touch_controls()
 	get_viewport().size_changed.connect(_layout_touch_controls)
 	_init_gyroscope()
+	var a := _a11y()
+	if a != null and a.has_signal("settings_changed"):
+		a.settings_changed.connect(_on_a11y_changed)
 
-	# Re-apply large-buttons scaling if the player already had it on
-	if typeof(A11y) != TYPE_NIL and A11y != null and "large_buttons" in A11y and A11y.large_buttons:
-		_apply_large_buttons(true)
 
-	# Listen for A11y settings changes
-	if typeof(A11y) != TYPE_NIL and A11y != null and A11y.has_signal("settings_changed"):
-		A11y.settings_changed.connect(_on_a11y_changed)
+func _a11y() -> Node:
+	return get_node_or_null("/root/A11y")
 
-	# Watch Game._prompt visibility to pulse the interact button
-	if typeof(Game) != TYPE_NIL and Game != null:
-		call_deferred("_start_prompt_watch")
+
+func _read_prefs() -> void:
+	var a := _a11y()
+	_large_buttons = a != null and bool(a.get("large_buttons"))
+	_left_handed = Prefs.get_bool("touch_left_handed")
 
 
 func _on_a11y_changed() -> void:
-	if typeof(A11y) != TYPE_NIL and A11y != null and "large_buttons" in A11y:
-		_apply_large_buttons(A11y.large_buttons)
+	var was := [_large_buttons, _left_handed]
+	_read_prefs()
+	if was != [_large_buttons, _left_handed]:
+		_layout_touch_controls()
+	else:
+		_refresh_labels()
 
 
-func _start_prompt_watch() -> void:
-	# Poll every frame in _process to check Game._prompt.visible
-	pass
+# ---------------------------------------------------------------------------------------------------------------
+# Build
+# ---------------------------------------------------------------------------------------------------------------
+func _circle_style(bg: Color, border: Color) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(512)
+	sb.corner_detail = 5   # faceted, low-poly circle: reads as PS1 rather than a smooth modern UI
+	sb.anti_aliasing = false
+	return sb
+
+
+func _make_circle(node_name: String) -> Panel:
+	var p := Panel.new()
+	p.name = node_name
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_theme_stylebox_override("panel", _circle_style(Color(0.04, 0.035, 0.04, 0.42), Color(UI.BONE, 0.55)))
+	add_child(p)
+	return p
 
 
 func _build_ui() -> void:
-	# ============================================================
-	# BOTTOM-LEFT: Virtual Joystick (movement)
-	# ============================================================
-	_stick_bg = ColorRect.new()
-	_stick_bg.name = "StickBG"
-	_stick_bg.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_stick_bg.offset_left = 30.0
-	_stick_bg.offset_top = -30.0 - joystick_radius * 2
-	_stick_bg.offset_right = 30.0 + joystick_radius * 2
-	_stick_bg.offset_bottom = -30.0
-	_stick_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_stick_bg.color = Color(0.2, 0.2, 0.2, 0.38)  # semi-transparent
-	add_child(_stick_bg)
-
-	_stick_knob = ColorRect.new()
-	_stick_knob.name = "StickKnob"
-	_stick_knob.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	_stick_knob.offset_left = 30.0 + joystick_radius - 50.0
-	_stick_knob.offset_top = -30.0 - joystick_radius * 2 + 50.0
-	_stick_knob.offset_right = 30.0 + joystick_radius + 50.0
-	_stick_knob.offset_bottom = -30.0 - joystick_radius * 2 + 150.0
-	_stick_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_stick_knob.color = Color(0.7, 0.7, 0.7, 0.5)
-	add_child(_stick_knob)
-
-	_stick_center = Vector2(30.0 + joystick_radius, -30.0 - joystick_radius)
-
-	# ============================================================
-	# RIGHT ZONE: Look / swipe area (transparent, captures touches)
-	# ============================================================
-	_right_zone = ColorRect.new()
+	_right_zone = Control.new()
 	_right_zone.name = "RightZone"
-	_right_zone.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_right_zone.anchor_left = 0.4
-	_right_zone.anchor_right = 1.0
-	_right_zone.anchor_top = 0.0
-	_right_zone.anchor_bottom = 1.0
 	_right_zone.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_right_zone.color = Color(0, 0, 0, 0)
 	add_child(_right_zone)
 
-	# ============================================================
-	# BOTTOM-RIGHT: INTERACT (Hand) button - large, highlights on prompt
-	# ============================================================
-	_btn_interact = TextureButton.new()
-	_btn_interact.name = "BtnInteract"
-	_btn_interact.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_btn_interact.offset_left = -140.0
-	_btn_interact.offset_right = -30.0
-	_btn_interact.offset_top = -150.0
-	_btn_interact.offset_bottom = -40.0
-	_btn_interact.modulate = Color(1, 1, 1, 0.55)
-	_btn_interact.button_down.connect(_press_interact)
-	_btn_interact.button_up.connect(_release_interact)
-	_add_touch_button_bg(_btn_interact, 55)
-	var interact_lbl := Label.new()
-	interact_lbl.text = "✋"
-	interact_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	interact_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	interact_lbl.add_theme_font_size_override("font_size", 40)
-	interact_lbl.add_theme_color_override("font_color", Color(1, 1, 1))
-	interact_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
-	interact_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_btn_interact.add_child(interact_lbl)
-	add_child(_btn_interact)
+	_stick_bg = _make_circle("StickBG")
+	_stick_bg.add_theme_stylebox_override("panel", _circle_style(Color(0.04, 0.035, 0.04, 0.25), Color(UI.BONE, 0.30)))
+	_stick_knob = _make_circle("StickKnob")
+	_stick_knob.add_theme_stylebox_override("panel", _circle_style(Color(UI.BONE, 0.30), Color(UI.BONE, 0.65)))
 
-	# ============================================================
-	# BOTTOM-RIGHT: CROUCH button
-	# ============================================================
-	_btn_crouch = TextureButton.new()
-	_btn_crouch.name = "BtnCrouch"
-	_btn_crouch.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_btn_crouch.offset_left = -245.0
-	_btn_crouch.offset_right = -159.0
-	_btn_crouch.offset_top = -130.0
-	_btn_crouch.offset_bottom = -44.0
-	_btn_crouch.modulate = Color(1, 1, 1, 0.55)
-	_btn_crouch.button_down.connect(_press_crouch)
-	_btn_crouch.button_up.connect(_release_crouch)
-	_add_touch_button_bg(_btn_crouch, 43)
-	var crouch_lbl := Label.new()
-	crouch_lbl.text = "CROUCH"
-	crouch_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	crouch_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	crouch_lbl.add_theme_font_size_override("font_size", 14)
-	crouch_lbl.add_theme_color_override("font_color", Color(1, 1, 1))
-	crouch_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
-	crouch_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_btn_crouch.add_child(crouch_lbl)
-	add_child(_btn_crouch)
-
-	# ============================================================
-	# BOTTOM-RIGHT: LIGHT (Flashlight) button
-	# ============================================================
-	_btn_light = TextureButton.new()
-	_btn_light.name = "BtnLight"
-	_btn_light.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_btn_light.offset_left = -130.0
-	_btn_light.offset_right = -44.0
-	_btn_light.offset_top = -255.0
-	_btn_light.offset_bottom = -169.0
-	_btn_light.modulate = Color(1, 1, 1, 0.55)
-	_btn_light.button_down.connect(_press_flash)
-	_btn_light.button_up.connect(_release_flash)
-	_add_touch_button_bg(_btn_light, 43)
-	var light_lbl := Label.new()
-	light_lbl.text = "LIGHT"
-	light_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	light_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	light_lbl.add_theme_font_size_override("font_size", 15)
-	light_lbl.add_theme_color_override("font_color", Color(1, 1, 1))
-	light_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
-	light_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_btn_light.add_child(light_lbl)
-	add_child(_btn_light)
-
-	# ============================================================
-	# TOP-LEFT: PAUSE button
-	# ============================================================
-	_btn_pause = TextureButton.new()
-	_btn_pause.name = "BtnPause"
-	_btn_pause.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	_btn_pause.offset_left = 20.0
-	_btn_pause.offset_right = 110.0
-	_btn_pause.offset_top = 20.0
-	_btn_pause.offset_bottom = 64.0
-	_btn_pause.modulate = Color(1, 1, 1, 0.65)
-	_btn_pause.pressed.connect(_toggle_pause)
-	_add_touch_button_bg(_btn_pause, 8)
-	var pause_lbl := Label.new()
-	pause_lbl.text = "II PAUSE"
-	pause_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pause_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	pause_lbl.add_theme_font_size_override("font_size", 16)
-	pause_lbl.add_theme_color_override("font_color", Color(1, 1, 1))
-	pause_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
-	pause_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_btn_pause.add_child(pause_lbl)
-	add_child(_btn_pause)
+	for action: String in SLOTS.keys() + ["pause"]:
+		var b := _make_circle("Btn_" + action)
+		b.set_meta("touch_action", action)
+		var l := Label.new()
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		l.add_theme_color_override("font_color", UI.BONE)
+		l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+		l.add_theme_constant_override("shadow_offset_x", 1)
+		l.add_theme_constant_override("shadow_offset_y", 1)
+		b.add_child(l)
+		l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_buttons[action] = b
+		_labels[action] = l
+		_touch_buttons.append(b)
+	_btn_interact = _buttons["interact"]
+	_btn_crouch = _buttons["crouch"]
+	_btn_light = _buttons["flashlight"]
+	_btn_pause = _buttons["pause"]
 
 
-func _add_touch_button_bg(btn: Control, radius: int) -> void:
-	var bg := Panel.new()
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.08, 0.08, 0.10, 0.72)
-	sb.border_color = Color(0.85, 0.78, 0.62, 0.85)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(radius)
-	bg.add_theme_stylebox_override("panel", sb)
-	btn.add_child(bg)
+func _refresh_labels() -> void:
+	for action: String in _labels:
+		var key: String = _interact_verb if action == "interact" and _interact_verb != "" else String(LABELS[action])
+		_set_label(action, key)
 
 
-func _press_interact() -> void:
-	_send_action("interact",true)
-	trigger_haptic(HapticPreset.MEDIUM)
+func _set_label(action: String, key: String) -> void:
+	var l: Label = _labels[action]
+	l.text = I18N.t(key)
+	var b: Panel = _buttons[action]
+	var size_px := int(clampf(b.size.x * 0.20, 11.0, 30.0)) if b.size.x > 0.0 else 16
+	if I18N.is_ur_ui():
+		I18N.style_text(l, "ur", size_px)
+	else:
+		I18N.style_text(l, "en", size_px)
+		var f := UI.font(UI.FONT_UI)
+		if f != null:
+			l.add_theme_font_override("font", f)
 
 
-func _release_interact() -> void:
-	_send_action("interact",false)
+# ---------------------------------------------------------------------------------------------------------------
+# Layout
+# ---------------------------------------------------------------------------------------------------------------
+func _dp_scale(view: Vector2) -> float:
+	if view.x <= 0.001 or view.y <= 0.001:
+		return 1.0
+	var win := Vector2(DisplayServer.window_get_size())
+	if not OS.has_feature("mobile") or win.x <= 0.0 or win.y <= 0.0:
+		return view.y / REFERENCE_HEIGHT_DP
+	var dpi := float(DisplayServer.screen_get_dpi())
+	if dpi <= 0.0:
+		dpi = BASE_DPI
+	# canvas_items stretch: one viewport unit is px_per_unit physical pixels
+	var px_per_unit := minf(win.x / view.x, win.y / view.y)
+	if px_per_unit <= 0.001:
+		return 1.0
+	return dpi / BASE_DPI / px_per_unit
 
 
-func _press_crouch() -> void:
-	_send_action("crouch",true)
-	trigger_haptic(HapticPreset.LIGHT)
+func _safe_margins(view: Vector2) -> Vector4:
+	var m := Vector4.ZERO
+	if OS.has_feature("mobile"):
+		var safe := DisplayServer.get_display_safe_area()
+		var screen := DisplayServer.screen_get_size()
+		if screen.x > 0 and screen.y > 0 and safe.size.x > 0 and safe.size.y > 0:
+			m = Vector4(float(safe.position.x) / screen.x * view.x, float(safe.position.y) / screen.y * view.y,
+				float(screen.x - safe.end.x) / screen.x * view.x, float(screen.y - safe.end.y) / screen.y * view.y)
+	return m
 
 
-func _release_crouch() -> void:
-	_send_action("crouch",false)
+func _place_circle(c: Control, centre: Vector2, diameter: float) -> void:
+	c.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	c.size = Vector2.ONE * diameter
+	c.position = centre - c.size * 0.5
+	c.pivot_offset = c.size * 0.5
 
 
-func _press_flash() -> void:
-	_send_action("flashlight",true)
-	trigger_haptic(HapticPreset.MEDIUM)
+func _layout_touch_controls() -> void:
+	if _stick_bg == null:
+		return
+	_reset_touch_input()
+	var view := get_viewport().get_visible_rect().size
+	_dp = _dp_scale(view) * (1.25 if _large_buttons else 1.0)
+	var m := _safe_margins(view)
+	var cap := view.y * 0.24   # tablets / large buttons: one button never eats the screen
+	for action: String in _buttons:
+		var slot: Array = PAUSE_SLOT if action == "pause" else SLOTS[action]
+		var off: Vector2 = slot[0] * _dp
+		var centre: Vector2
+		if action == "pause":
+			centre = Vector2(m.x, m.y) + off
+		elif _left_handed:
+			centre = Vector2(m.x + off.x, view.y - m.w - off.y)
+		else:
+			centre = Vector2(view.x - m.z - off.x, view.y - m.w - off.y)
+		var hit := minf(float(slot[2]) * _dp, cap) * 0.5
+		if action != "pause":
+			if _left_handed:
+				centre.x = minf(centre.x, view.x * (1.0 - CENTRE_KEEP_OUT) - hit)
+			else:
+				centre.x = maxf(centre.x, view.x * CENTRE_KEEP_OUT + hit)
+		_hit_radius[action] = hit
+		_place_circle(_buttons[action], centre, minf(float(slot[1]) * _dp, cap))
+	# Look zone: the whole action-button side; buttons are hit-tested before it.
+	_right_zone.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_right_zone.anchor_left = 0.0 if _left_handed else LOOK_ZONE_X
+	_right_zone.anchor_right = 1.0 - LOOK_ZONE_X if _left_handed else 1.0
+	_right_zone.offset_left = 0.0
+	_right_zone.offset_right = 0.0
+	joystick_radius = STICK_BASE_DP * 0.5 * _dp
+	var rest := STICK_REST_DP * _dp
+	_stick_rest = Vector2(view.x - m.z - rest.x if _left_handed else m.x + rest.x, view.y - m.w - rest.y)
+	_place_circle(_stick_knob, _stick_rest, STICK_KNOB_DP * _dp)
+	_park_stick()
+	_refresh_labels()
 
 
-func _release_flash() -> void:
-	_send_action("flashlight",false)
+# ---------------------------------------------------------------------------------------------------------------
+# Per-frame state
+# ---------------------------------------------------------------------------------------------------------------
+func _process(delta: float) -> void:
+	if _stick_bg == null:
+		return
+	var p: Node = Game.player
+	var blocked := get_tree().paused or Game.is_ui_open() or p == null or bool(p.get("cine_lock")) or not p.is_physics_processing()
+	visible = not blocked
+	if blocked:
+		if not _was_blocked:
+			_reset_touch_input()
+		_was_blocked = true
+		return
+	_was_blocked = false
+	_update_contextual(p)
+	if _stick_id != -1 and p.has_method("_set_mobile_input"):
+		p._set_mobile_input(_stick_dir)
+	_send_action("crouch", _crouch_latched)   # latches survive pause / focus-loss resets
+	_apply_sprint()
+
+	if _last_swipe_impulse.length_squared() > 0.0001:
+		_apply_swipe_impulse(_last_swipe_impulse * delta)
+		_last_swipe_impulse = _last_swipe_impulse.lerp(Vector2.ZERO, clampf(_swipe_impulse_decay * delta, 0.0, 1.0))
+		if _last_swipe_impulse.length_squared() < 0.0001:
+			_last_swipe_impulse = Vector2.ZERO
+	if _gyro_enabled:
+		_process_gyro_look(delta)
+
+
+func _prompt_label() -> Label:
+	var lbl: Variant = Game.get("_prompt")
+	return lbl as Label if lbl is Label else null
+
+
+func _prompt_visible() -> bool:
+	var lbl := _prompt_label()
+	return lbl != null and lbl.visible and lbl.text != ""
+
+
+func _update_contextual(p: Node) -> void:
+	var gun := p.get_node_or_null("GunSystem")
+	var raised := gun != null and bool(p.get("weapon_raised"))
+	var holding := p.has_method("has_held_item") and bool(p.call("has_held_item"))
+	var hidden := bool(p.get("hidden_in_spot"))
+	var show_interact := _prompt_visible() or hidden
+	var want := {
+		"interact": show_interact, "flashlight": not raised, "weapon_fire": raised, "weapon_toggle": gun != null,
+		"throw": holding, "drop": holding, "crouch": true, "sprint": true, "jump": true, "pause": true,
+	}
+	for action: String in _buttons:
+		var b: Panel = _buttons[action]
+		var on := bool(want[action])
+		if b.visible != on:
+			b.visible = on
+			if not on:
+				_drop_fingers_on(action)
+	_update_interact(p, show_interact, hidden)
+	_tint_latch(_btn_crouch, _crouch_latched)
+	_tint_latch(_buttons["sprint"], _run_latched or _stick_sprint)
+
+
+func _drop_fingers_on(action: String) -> void:
+	for idx: int in _touch_actions.keys():
+		if _touch_actions[idx] == action:
+			_touch_actions.erase(idx)
+	(_buttons[action] as Panel).scale = Vector2.ONE
+	if action != "crouch" and action != "sprint":
+		_send_action(action, false)
+
+
+func _update_interact(p: Node, shown: bool, hidden: bool) -> void:
+	if not shown:
+		if _interact_pulse_tween != null and _interact_pulse_tween.is_valid():
+			_interact_pulse_tween.kill()
+		_interact_pulse_tween = null
+		_last_prompt_seen = "\u0001"
+		return
+	var lbl := _prompt_label()
+	var seen := ("hidden:" if hidden else "") + (lbl.text if lbl != null else "")
+	if seen != _last_prompt_seen:
+		_last_prompt_seen = seen
+		_interact_verb = _verb_for(p, hidden)
+		_set_label("interact", _interact_verb)
+	if _interact_pulse_tween == null or not _interact_pulse_tween.is_valid():
+		_interact_pulse_tween = create_tween().set_loops()
+		_interact_pulse_tween.tween_property(_btn_interact, "modulate:a", 1.0, 0.5)
+		_interact_pulse_tween.tween_property(_btn_interact, "modulate:a", 0.65, 0.5)
+
+
+func _verb_for(p: Node, hidden: bool) -> String:
+	if hidden:
+		return "LEAVE"
+	# The player's prompt is the untranslated English source; story prompts (seated, choices) only exist on the label.
+	var text := String(p.call("get_interaction_prompt")) if p.has_method("get_interaction_prompt") else ""
+	if text == "":
+		var lbl := _prompt_label()
+		text = lbl.text if lbl != null else ""
+	text = text.to_lower()
+	for pair: Array in VERBS:
+		if text.contains(String(pair[0])):
+			return String(pair[1])
+	return "USE"
+
+
+func _tint_latch(b: Panel, on: bool) -> void:
+	if bool(b.get_meta("latched", false)) == on:
+		return
+	b.set_meta("latched", on)
+	var bg := Color(UI.BLOOD, 0.55) if on else Color(0.04, 0.035, 0.04, 0.42)
+	b.add_theme_stylebox_override("panel", _circle_style(bg, Color(UI.BONE, 0.8 if on else 0.55)))
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Touch input
+# ---------------------------------------------------------------------------------------------------------------
+func _input(event: InputEvent) -> void:
+	if _stick_bg == null or not visible:
+		return
+	var ui_open: bool = (typeof(Game) != TYPE_NIL and Game != null and Game.is_ui_open())
+	if ui_open:
+		if event is InputEventScreenTouch and not event.pressed:
+			_touch_actions.erase(event.index)
+			if event.index == _stick_id: _release_stick()
+			if event.index == _look_id: _look_id = -1
+		return
+	if event is InputEventScreenTouch:
+		_handle_touch(event)
+	elif event is InputEventScreenDrag:
+		_handle_drag(event)
+
+
+func _button_at(pos: Vector2) -> String:
+	var best := ""
+	var best_d := INF
+	for action: String in _buttons:
+		var b: Panel = _buttons[action]
+		if not b.is_visible_in_tree():
+			continue
+		var d := pos.distance_to(b.position + b.size * 0.5)
+		if d <= float(_hit_radius.get(action, 0.0)) and d < best_d:
+			best = action
+			best_d = d
+	return best
+
+
+func _in_stick_zone(pos: Vector2) -> bool:
+	var view := get_viewport().get_visible_rect().size
+	var x_ok := pos.x > view.x * (1.0 - STICK_ZONE.x) if _left_handed else pos.x < view.x * STICK_ZONE.x
+	return x_ok and pos.y > view.y * STICK_ZONE.y
+
+
+func _handle_touch(event: InputEventScreenTouch) -> void:
+	if event.pressed:
+		var action := _button_at(event.position)
+		if action != "":
+			_touch_actions[event.index] = action
+			_press_button(action)
+			return
+		if _stick_id == -1 and _in_stick_zone(event.position):
+			_stick_id = event.index
+			_stick_center = _clamp_stick_centre(event.position)
+			_place_circle(_stick_bg, _stick_center, joystick_radius * 2.0)
+			_stick_bg.modulate.a = 1.0
+			_stick_knob.modulate.a = 1.0
+			_update_knob_pos(event.position)
+		elif _look_id == -1 and _right_zone.get_global_rect().has_point(event.position):
+			_look_id = event.index
+			_touch_start_pos = event.position
+			_touch_start_time = Time.get_ticks_msec() / 1000.0
+			_is_potential_tap = _prompt_visible()   # tap-to-interact is armed only while a prompt is shown
+		return
+	if _touch_actions.has(event.index):
+		var action := String(_touch_actions[event.index])
+		_touch_actions.erase(event.index)
+		_release_button(action)
+		return
+	if event.index == _stick_id:
+		_release_stick()
+	if event.index == _look_id:
+		var moved := (event.position - _touch_start_pos).length()
+		var duration := Time.get_ticks_msec() / 1000.0 - _touch_start_time
+		if _is_potential_tap and duration <= tap_max_duration and moved < TAP_SLOP_DP * _dp:
+			if _try_tap_interact(event.position):
+				trigger_haptic(HapticPreset.TAP)
+		_look_id = -1
+		_is_potential_tap = false
+
+
+func _handle_drag(event: InputEventScreenDrag) -> void:
+	if event.index == _stick_id:
+		_update_knob_pos(event.position)
+	elif event.index == _look_id:
+		var player: Node3D = Game.player if (typeof(Game) != TYPE_NIL and Game != null) else null
+		if is_instance_valid(player) and player.has_method("apply_look_delta"):
+			player.call("apply_look_delta", event.relative, look_sensitivity)
+		if _is_potential_tap and (event.position - _touch_start_pos).length() > TAP_SLOP_DP * _dp:
+			_is_potential_tap = false
+
+
+func _press_button(action: String) -> void:
+	match action:
+		"pause":
+			_toggle_pause()
+		"crouch":
+			_crouch_latched = not _crouch_latched
+			_send_action("crouch", _crouch_latched)
+			trigger_haptic(HapticPreset.LIGHT)
+		"sprint":
+			_run_latched = not _run_latched
+			_apply_sprint()
+			trigger_haptic(HapticPreset.LIGHT)
+		_:
+			_send_action(action, true)
+			haptic_for_action(action)
+			(_buttons[action] as Panel).scale = Vector2.ONE * 0.92
+
+
+func _release_button(action: String) -> void:
+	if action in ["pause", "crouch", "sprint"]:
+		return
+	(_buttons[action] as Panel).scale = Vector2.ONE
+	if not action in _touch_actions.values():
+		_send_action(action, false)
+
+
+func _clamp_stick_centre(pos: Vector2) -> Vector2:
+	var view := get_viewport().get_visible_rect().size
+	var m := _safe_margins(view)
+	var r := joystick_radius
+	return Vector2(clampf(pos.x, m.x + r, view.x - m.z - r), clampf(pos.y, m.y + r, view.y - m.w - r))
+
+
+func _update_knob_pos(touch_pos: Vector2) -> void:
+	var rel := (touch_pos - _stick_center).limit_length(joystick_radius)
+	_stick_knob.position = _stick_center + rel - _stick_knob.size * 0.5
+	_stick_dir = rel / joystick_radius
+	_stick_sprint = _stick_dir.length() > SPRINT_TRAVEL
+	# Feed physics immediately even when rendering is slower than the fixed tick.
+	if is_instance_valid(Game.player):
+		Game.player.call("_set_mobile_input", _stick_dir)
+	_apply_sprint()
+
+
+func _release_stick() -> void:
+	_stick_id = -1
+	_stick_dir = Vector2.ZERO
+	_stick_sprint = false
+	_run_latched = false   # RUN lasts until the thumb leaves the stick
+	_park_stick()
+	_apply_sprint()
+	if is_instance_valid(Game.player):
+		Game.player.call("_set_mobile_input", Vector2.ZERO)
+
+
+func _park_stick() -> void:
+	_stick_center = _stick_rest
+	_place_circle(_stick_bg, _stick_rest, joystick_radius * 2.0)
+	_place_circle(_stick_knob, _stick_rest, _stick_knob.size.x)
+	_stick_bg.modulate.a = 0.6
+	_stick_knob.modulate.a = 0.6
+
+
+func _apply_sprint() -> void:
+	_send_action("sprint", _run_latched or _stick_sprint)
 
 
 func _toggle_pause() -> void:
@@ -291,162 +569,25 @@ func _toggle_pause() -> void:
 	trigger_haptic(HapticPreset.PAUSE)
 
 
-func _process(_delta: float) -> void:
-	if _stick_bg == null: return
-	var p: Node = Game.player
-	var blocked := get_tree().paused or Game.is_ui_open() or p == null or bool(p.get("cine_lock")) or not p.is_physics_processing()
-	visible = not blocked
-	if blocked:
-		if not _was_blocked: _reset_touch_input()
-		_was_blocked = true
-		return
-	_was_blocked = false
-	var gun := p.get_node_or_null("GunSystem")
-	for button in _touch_buttons:
-		if String(button.get_meta("touch_action","")).begins_with("weapon_"): button.visible = gun != null
-	# Joystick movement vector
-	if _stick_id != -1:
-		var knob_center := _stick_knob.get_global_rect().get_center()
-		var dir := (knob_center - _stick_center) / joystick_radius
-		dir = dir.limit_length(1.0)
-		var player: Node3D = Game.player
-		if player and player.has_method("_set_mobile_input"):
-			player._set_mobile_input(dir)
-		_send_action("sprint",dir.length() > .88)
-
-	# Swipe impulse decay
-	if _last_swipe_impulse.length_squared() > 0.0001:
-		_apply_swipe_impulse(_last_swipe_impulse * _delta)
-		_last_swipe_impulse = _last_swipe_impulse.lerp(Vector2.ZERO, clamp(_swipe_impulse_decay * _delta, 0.0, 1.0))
-		if _last_swipe_impulse.length_squared() < 0.0001:
-			_last_swipe_impulse = Vector2.ZERO
-
-	# Gyroscope-driven look
-	if _gyro_enabled:
-		_process_gyro_look(_delta)
-
-	# Pulse/highlight interact button when Game._prompt is visible
-	_update_interact_button_highlight()
-
-
-func _update_interact_button_highlight() -> void:
-	if _btn_interact == null or not is_instance_valid(_btn_interact):
-		return
-	var prompt_visible: bool = false
-	if typeof(Game) != TYPE_NIL and Game != null:
-		var prompt_lbl: Variant = Game.get("_prompt")
-		if prompt_lbl and prompt_lbl is Label:
-			prompt_visible = (prompt_lbl as Label).visible
-	# Pulse the button modulate when prompt is visible
-	if prompt_visible:
-		if _interact_pulse_tween == null or not _interact_pulse_tween.is_valid():
-			_interact_pulse_tween = create_tween().set_loops()
-			_interact_pulse_tween.tween_property(_btn_interact, "modulate:a", 1.0, 0.5)
-			_interact_pulse_tween.tween_property(_btn_interact, "modulate:a", 0.6, 0.5)
-	else:
-		if _interact_pulse_tween and _interact_pulse_tween.is_valid():
-			_interact_pulse_tween.kill()
-			_interact_pulse_tween = null
-		_btn_interact.modulate.a = 0.5
-
-
-func _input(event: InputEvent) -> void:
-	if _stick_bg == null or Game.is_ui_open() or not visible: return
-	if event is InputEventScreenTouch:
-		_handle_touch(event)
-	elif event is InputEventScreenDrag:
-		_handle_drag(event)
-
-
-func _handle_touch(event: InputEventScreenTouch) -> void:
-	if event.pressed:
-		for button in _touch_buttons:
-			if button.is_visible_in_tree() and button.get_global_rect().has_point(event.position):
-				var action := String(button.get_meta("touch_action"))
-				_touch_actions[event.index] = action
-				if action == "pause": _toggle_pause()
-				else: _send_action(action,true)
-				return
-		if _stick_bg.get_global_rect().has_point(event.position):
-			_stick_center = _stick_bg.get_global_rect().get_center()
-			_stick_id = event.index
-			_update_knob_pos(event.position)
-		elif _look_id == -1 and _right_zone.get_global_rect().has_point(event.position):
-			_look_id = event.index
-			# Start tracking for swipe-to-look + tap-to-interact classification
-			_touch_start_pos = event.position
-			_touch_start_time = Time.get_ticks_msec() / 1000.0
-			_pending_tap_pos = event.position
-			_pending_tap_time = _touch_start_time
-			_is_potential_tap = true
-	else:
-		if _touch_actions.has(event.index):
-			var action := String(_touch_actions[event.index])
-			_touch_actions.erase(event.index)
-			if action != "pause" and not action in _touch_actions.values(): _send_action(action,false)
-			return
-		if event.index == _stick_id:
-			_stick_id = -1
-			_stick_knob.global_position = _stick_center-_stick_knob.size*.5
-			_send_action("sprint",false)
-			var player: Node3D = Game.player
-			if player and player.has_method("_set_mobile_input"):
-				player._set_mobile_input(Vector2.ZERO)
-		if event.index == _look_id:
-			var delta_pos: Vector2 = event.position - _touch_start_pos
-			var duration: float = (Time.get_ticks_msec() / 1000.0) - _touch_start_time
-			# Fast flick → swipe impulse
-			if delta_pos.length() > swipe_threshold and duration < 0.5:
-				_last_swipe_impulse = delta_pos * swipe_impulse_scale
-				_is_potential_tap = false
-			# Quick, small release on an interactable → tap to interact
-			elif _is_potential_tap and duration <= tap_max_duration and delta_pos.length() < swipe_threshold * 0.6:
-				if _try_tap_interact(event.position):
-					trigger_haptic(HapticPreset.TAP)
-			_look_id = -1
-			_is_potential_tap = false
-
-
-func _handle_drag(event: InputEventScreenDrag) -> void:
-	if event.index == _stick_id:
-		_update_knob_pos(event.position)
-	elif event.index == _look_id:
-		var player: Node3D = Game.player
-		if player and player.has_method("apply_look_delta"):
-			player.call("apply_look_delta",event.relative,look_sensitivity)
-		# Drag beyond swipe threshold disqualifies the gesture from being a tap
-		if _is_potential_tap and (event.position - _touch_start_pos).length() > swipe_threshold * 0.6:
-			_is_potential_tap = false
-
-
-func _update_knob_pos(touch_pos: Vector2) -> void:
-	var rel := touch_pos - _stick_center
-	rel = rel.limit_length(joystick_radius)
-	_stick_knob.global_position = _stick_center+rel-_stick_knob.size*.5
-	# Feed physics immediately even when rendering is slower than the fixed tick.
-	if is_instance_valid(Game.player): Game.player.call("_set_mobile_input",rel/joystick_radius)
-	_send_action("sprint",rel.length()/joystick_radius > .88)
-
-
 # ----------------------------------------------------------------------------
-# Feature #1 — Swipe to look
+# Swipe impulse (kept for callers of add_swipe_impulse; drag-look itself has no flick)
 # ----------------------------------------------------------------------------
 func _apply_swipe_impulse(impulse: Vector2) -> void:
-	var player: Node3D = Game.player
-	if player == null:
+	var player: Node3D = Game.player if (typeof(Game) != TYPE_NIL and Game != null) else null
+	if not is_instance_valid(player):
 		return
 	var yaw: float = clamp(-impulse.x * look_sensitivity * 60.0, deg_to_rad(-25.0), deg_to_rad(25.0))
 	var pitch: float = clamp(-impulse.y * look_sensitivity * 60.0, deg_to_rad(-15.0), deg_to_rad(15.0))
 	if player.has_method("apply_look_delta"):
-		player.call("apply_look_delta",Vector2(-yaw,-pitch),1.0)
+		player.call("apply_look_delta", Vector2(-yaw, -pitch), 1.0)
 
 
 func add_swipe_impulse(impulse: Vector2) -> void:
-	_last_swipe_impulse += impulse
+	_last_swipe_impulse += impulse * swipe_impulse_scale
 
 
 # ----------------------------------------------------------------------------
-# Feature #2 — Tap to interact
+# Tap to interact
 # ----------------------------------------------------------------------------
 func _try_tap_interact(_screen_pos: Vector2) -> bool:
 	var player: Node3D = Game.player
@@ -454,19 +595,21 @@ func _try_tap_interact(_screen_pos: Vector2) -> bool:
 		return false
 	# Same range, enabled-state and wall/door occlusion as the real crosshair.
 	var target: Object = player.call("_interact_target")
-	if target == null: return false
-	_send_action("interact",true)
+	if target == null:
+		return false
+	_send_action("interact", true)
 	_release_tap_after_physics()
 	return true
 
+
 func _release_tap_after_physics() -> void:
-	await get_tree().physics_frame
-	await get_tree().physics_frame
-	if not "interact" in _touch_actions.values(): _send_action("interact",false)
+	await get_tree().process_frame
+	if is_instance_valid(self) and not "interact" in _touch_actions.values():
+		_send_action("interact", false)
 
 
 # ----------------------------------------------------------------------------
-# Feature #3 — Gyroscope aim
+# Gyroscope aim (opt in)
 # ----------------------------------------------------------------------------
 func _init_gyroscope() -> void:
 	if OS.get_name() != "Android" and OS.get_name() != "iOS":
@@ -476,20 +619,17 @@ func _init_gyroscope() -> void:
 	# Opt in through set_gyroscope_enabled; a tilted phone must not drift by default.
 
 
-func _process_gyro_look(_delta: float) -> void:
+func _process_gyro_look(delta: float) -> void:
 	var accel: Vector3 = Input.get_accelerometer()
 	if accel == Vector3.ZERO:
 		return
-	var target: Vector2 = Vector2(-accel.x, accel.y) * gyro_sensitivity
-	_gyro_target = target
+	_gyro_target = Vector2(-accel.x, accel.y) * gyro_sensitivity
 	_gyro_current = _gyro_current.lerp(_gyro_target, gyro_smoothing)
 	if _gyro_current.length_squared() < 0.000001:
 		return
 	var player: Node3D = Game.player
-	if player == null:
-		return
-	if player.has_method("apply_look_delta"):
-		player.call("apply_look_delta",-_gyro_current*_delta,1.0)
+	if player != null and player.has_method("apply_look_delta"):
+		player.call("apply_look_delta", -_gyro_current * delta, 1.0)
 
 
 func set_gyroscope_enabled(enabled: bool) -> void:
@@ -503,7 +643,7 @@ func is_gyroscope_enabled() -> bool:
 
 
 # ----------------------------------------------------------------------------
-# Feature #4 — Haptic presets
+# Haptic presets
 # ----------------------------------------------------------------------------
 enum HapticPreset {
 	LIGHT,
@@ -518,6 +658,9 @@ enum HapticPreset {
 
 func trigger_haptic(preset: HapticPreset) -> void:
 	if not OS.has_feature("mobile"):
+		return
+	var a := _a11y()
+	if a != null and a.get("haptic_enabled") != null and not bool(a.get("haptic_enabled")):
 		return
 	var duration_ms: int
 	var intensity: float
@@ -546,12 +689,11 @@ func trigger_haptic(preset: HapticPreset) -> void:
 		_:
 			duration_ms = 10
 			intensity = 0.3
+	if a != null and a.get("haptic_strength") != null:
+		intensity *= float(a.get("haptic_strength"))
 	intensity = clamp(intensity, 0.0, haptic_max_amplitude)
 	if OS.has_feature("android"):
-		var amp_int := int(round(intensity * 255.0))
-		Input.vibrate_handheld(duration_ms, amp_int)
-	elif OS.has_feature("ios"):
-		Input.vibrate_handheld(duration_ms)
+		Input.vibrate_handheld(duration_ms, intensity)   # amplitude is 0..1
 	else:
 		Input.vibrate_handheld(duration_ms)
 
@@ -573,93 +715,50 @@ func _apply_large_buttons(large: bool) -> void:
 	_large_buttons = large
 	_layout_touch_controls()
 
+
 func _send_action(action: String, pressed: bool) -> void:
-	if not InputMap.has_action(action): return
-	if bool(_owned_actions.get(action,false)) == pressed: return
+	if not InputMap.has_action(action):
+		return
+	if bool(_owned_actions.get(action, false)) == pressed:
+		return
 	_owned_actions[action] = pressed
-	if pressed: Input.action_press(action)
-	else: Input.action_release(action)
+	if pressed:
+		Input.action_press(action)
+	else:
+		Input.action_release(action)
 	var event := InputEventAction.new()
 	event.action = action
 	event.pressed = pressed
 	Input.parse_input_event(event) # also reaches story E handlers while seated/hidden
 
+
 func _reset_touch_input() -> void:
-	for action: String in _owned_actions.keys(): _send_action(action,false)
+	for action: String in _owned_actions.keys():
+		_send_action(action, false)
 	_touch_actions.clear()
 	_stick_id = -1
 	_look_id = -1
+	_stick_dir = Vector2.ZERO
+	_stick_sprint = false
 	_last_swipe_impulse = Vector2.ZERO
-	if _stick_knob != null: _stick_knob.global_position = _stick_center-_stick_knob.size*.5
-	if is_instance_valid(Game) and is_instance_valid(Game.player): Game.player.call("_set_mobile_input",Vector2.ZERO)
+	for b: Control in _touch_buttons:
+		b.scale = Vector2.ONE
+	if _stick_knob != null and _stick_rest != Vector2.ZERO:
+		_park_stick()
+	if is_instance_valid(Game) and is_instance_valid(Game.player):
+		Game.player.call("_set_mobile_input", Vector2.ZERO)
+
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT: _reset_touch_input()
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
+		_reset_touch_input()
+
 
 func _exit_tree() -> void:
 	_reset_touch_input()
-
-func _configure_touch_actions() -> void:
-	for pair: Array in [[_btn_interact,"interact"],[_btn_crouch,"crouch"],[_btn_light,"flashlight"],[_btn_pause,"pause"]]:
-		var button: Control = pair[0]
-		button.set_meta("touch_action",pair[1])
-		button.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_touch_buttons.append(button)
-	for pair: Array in [["jump","JUMP"],["throw","THROW"],["drop","DROP"],["weapon_toggle","GUN"],["weapon_fire","FIRE"]]:
-		var button := TextureButton.new()
-		button.name = "Touch_"+String(pair[0])
-		button.set_meta("touch_action",pair[0])
-		button.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_add_touch_button_bg(button,30)
-		var label := Label.new()
-		label.text = String(pair[1])
-		label.set_anchors_preset(Control.PRESET_FULL_RECT)
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		button.add_child(label)
-		add_child(button)
-		_touch_buttons.append(button)
-	for button in _touch_buttons:
-		for label: Label in button.find_children("*","Label",true,false):
-			var action := String(button.get_meta("touch_action"))
-			var text: String = String({"interact":"INTERACT","crouch":"CROUCH","flashlight":"LIGHT","pause":"PAUSE"}.get(action,label.text))
-			label.text = I18N.t(String(text))
-			I18N.style_text(label,"ur" if I18N.is_ur_ui() else "en",16,true)
-
-func _layout_touch_controls() -> void:
-	if _stick_bg == null: return
-	_reset_touch_input()
-	var view := get_viewport().get_visible_rect().size
-	var scale_factor := clampf(minf(view.x/1280.0,view.y/720.0),.65,1.0)*(1.2 if _large_buttons else 1.0)
-	var margins := Vector4(24,24,24,24)
-	if OS.has_feature("mobile"):
-		var safe := DisplayServer.get_display_safe_area()
-		var screen := DisplayServer.screen_get_size()
-		if screen.x > 0 and screen.y > 0:
-			margins += Vector4(float(safe.position.x)/screen.x*view.x,float(safe.position.y)/screen.y*view.y,float(screen.x-safe.end.x)/screen.x*view.x,float(screen.y-safe.end.y)/screen.y*view.y)
-	joystick_radius = _base_joystick_radius*scale_factor
-	_stick_bg.offset_left = margins.x
-	_stick_bg.offset_right = margins.x+joystick_radius*2
-	_stick_bg.offset_top = -margins.w-joystick_radius*2
-	_stick_bg.offset_bottom = -margins.w
-	_stick_center = _stick_bg.get_global_rect().get_center()
-	_stick_knob.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	_stick_knob.size = Vector2.ONE*80*scale_factor
-	_stick_knob.global_position = _stick_center-_stick_knob.size*.5
-	var positions := {"interact":Vector2(0,0),"crouch":Vector2(1,0),"flashlight":Vector2(0,1),"jump":Vector2(1,1),"throw":Vector2(2,0),"drop":Vector2(2,1),"weapon_toggle":Vector2(1,2),"weapon_fire":Vector2(0,2)}
-	for button in _touch_buttons:
-		var action := String(button.get_meta("touch_action"))
-		button.scale = Vector2.ONE
-		button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-		var size_ := Vector2.ONE*(100 if action=="interact" else 76)*scale_factor
-		var grid: Vector2 = positions.get(action,Vector2.ZERO)
-		var origin := Vector2(-margins.z,-margins.w)-Vector2(100,100)*scale_factor-grid*100*scale_factor
-		if action == "pause":
-			button.set_anchors_preset(Control.PRESET_TOP_LEFT)
-			origin = Vector2(margins.x,margins.y)
-			size_ = Vector2(100,48)*scale_factor
-		button.offset_left = origin.x
-		button.offset_top = origin.y
-		button.offset_right = origin.x+size_.x
-		button.offset_bottom = origin.y+size_.y
+	var vp := get_viewport()
+	if vp != null and vp.size_changed.is_connected(_layout_touch_controls):
+		vp.size_changed.disconnect(_layout_touch_controls)
+	var a := _a11y()
+	if a != null and a.has_signal("settings_changed") and a.settings_changed.is_connected(_on_a11y_changed):
+		a.settings_changed.disconnect(_on_a11y_changed)

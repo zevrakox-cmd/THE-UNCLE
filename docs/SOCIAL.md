@@ -140,7 +140,7 @@ in-engine at the dining room table, flashlight on, 35 mm equivalent.
 > **Body:**
 >
 > > THE UNCLE is about a voicemail at 2:13 AM and the house you keep
-> > meaning to go back to. You play Aarav, twenty-four, and you
+> > meaning to go back to. You play Arham, twenty-four, and you
 > > haven't been home in three years.
 > >
 > > The whole game is one house, one night. The tapes are in the attic.
@@ -404,7 +404,7 @@ character, freezes the final frame, and exports it as a still.
 > >
 > > [Store badges: Steam | Google Play]
 > >
-> > You are Aarav, twenty-four. You haven't been home in three years.
+> > You are Arham, twenty-four. You haven't been home in three years.
 > > A voicemail at 2:13 AM — your uncle's voice, flat and wrong —
 > > drags you back to the house on Briar Lane. The dinner table is set
 > > for two. The door locks behind you.

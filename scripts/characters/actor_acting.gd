@@ -77,6 +77,7 @@ func _process(delta: float) -> void:
 		if (sk.get_bone_pose_rotation(b) as Quaternion).is_equal_approx(pair[1] as Quaternion):
 			sk.set_bone_pose_rotation(b, pair[0] as Quaternion)
 	_applied.clear()
+	_fix_hands()
 	var standing := anim == null or not anim.is_playing() or String(anim.current_animation) in ["stand", "idle", ""]
 	if standing and anim != null and not authored_posture:
 		_neutral_stand()
@@ -159,6 +160,23 @@ func _side(bone_name: String) -> float:
 
 
 ## actor-space position of a bone (relative to the actor origin, rig facing +X, up +Y, right +Z)
+## The rig's hands come out of the retargeted clips twisted about the forearm (palms facing back, thumbs out), which
+## reads as "reversed hands". Counter-twist each hand around its own forearm axis every frame, after the clip.
+@export var hand_twist_right: float = 80.0
+@export var hand_twist_left: float = -80.0
+
+func _fix_hands() -> void:
+	# level the collarbones: the clips lift one shoulder higher than the other (Uncle looked tilted); back to rest
+	for sh in ["LeftShoulder", "RightShoulder"]:
+		var bi: int = int(_bones.get(sh, -1))
+		if bi >= 0:
+			sk.set_bone_pose_rotation(bi, sk.get_bone_rest(bi).basis.get_rotation_quaternion())
+	for side in [["Right", hand_twist_right], ["Left", hand_twist_left]]:
+		var axis := _apos(side[0] + "Hand") - _apos(side[0] + "ForeArm")
+		if axis.length() > 0.01 and absf(float(side[1])) > 0.01:
+			_rot(side[0] + "Hand", axis.normalized(), float(side[1]))
+
+
 func _apos(bone_name: String) -> Vector3:
 	var i: int = int(_bones.get(bone_name, -1))
 	if i < 0:

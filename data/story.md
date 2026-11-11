@@ -13,23 +13,23 @@ v2 (Uncle Ravi, VHS tapes, four endings) is retired: it no longer matches the ga
 
 ## 1. What the player is told
 
-**Aarav**, 24, is driving to the city for a job interview. His mother insists he stop for the night at his
-father's younger brother's house: **Uncle Nadeem (Chacha)**, 12 Briar Lane, Shanti Enclave. Aarav has not seen
-him since his father's funeral, when he was a boy. On the car radio: two residents of Shanti Enclave missing
+**Arham**, 24, is driving to the city for a job interview. His mother insists he stop for the night at his
+father's younger brother's house: **Uncle Nadeem (Chacha)**, 12 Briar Lane, Gulshan Enclave. Arham has not seen
+him since his father's funeral, when he was a boy. On the car radio: two residents of Gulshan Enclave missing
 since Tuesday.
 
 Chacha is warm, old-fashioned, a little too glad to see him. He cooks for two — "I always cook for two."
 
 ## 2. What is actually true (never said outright — only found)
 
-- Dadi (grandmother) died two years ago. After that, one by one, the family left Shanti Enclave. Nadeem stayed.
+- Dadi (grandmother) died two years ago. After that, one by one, the family left Gulshan Enclave. Nadeem stayed.
 - The people who went missing were all **leaving the colony**: a schoolboy whose family was moving, a woman with
   a bus pass out of the city. Nadeem believes people should *stay where they belong*.
 - The police already suspect him. Sub-Inspector Farhan Ali's half-question at the door — "Is he with you right
   now?" — is the first crack.
-- The photo at the bottom of the box in the cellar is Aarav's, taken from his mother's album. Nadeem did not
-  invite Aarav for one night. He has been **waiting for him** for a long time. "Family stays."
-- The "other house" Aarav wakes up in is the old family house on the edge of the colony that everyone abandoned.
+- The photo at the bottom of the box in the cellar is Arham's, taken from his mother's album. Nadeem did not
+  invite Arham for one night. He has been **waiting for him** for a long time. "Family stays."
+- The "other house" Arham wakes up in is the old family house on the edge of the colony that everyone abandoned.
   Nadeem keeps what he takes there.
 
 ## 3. Night structure (as built)
@@ -39,10 +39,10 @@ Chacha is warm, old-fashioned, a little too glad to see him. He cooks for two �
 | **1. Arrival** | Drive (radio bulletin) → porch → Chacha opens the door → dinner for two ("nothing is wasted in this house") → hard cut: TV news, missing residents → cut: he has gone up to bed | none — warmth that is slightly wrong |
 | **2. The knock** | Hungry: leftovers from the fridge → microwave → **police knock**: Sub-Inspector Farhan Ali, "Is he with you right now? ... Never mind." → lock the deadbolt → take the food → Chacha standing in the dark upstairs hall ("the house makes sounds when it is hungry") → sleep | 1 startle (hallway) |
 | **3. Blackout** | Wake in a dead house → torch → dead switch → **window**: a man standing still at the gate in the rain, gone when the camera comes back → Chacha's bed is empty and cold → the brass CELLAR key on his desk → crash downstairs → front door chained from outside → out through the kitchen window → blood trail into the garden → **a man at the back fence, gone on look-back** | 1 jump scare (key: he is behind you) |
-| **4. The cellar** | Padlocked door at the bottom of the stone stairwell → the brick room, one bulb → the box on the workbench: shoes, a school ID, a bangle, a bus pass… and Aarav's own photo → silence → a creak → turned round: Chacha on the bottom step, a stick raised → hard cut to black | 1 jump scare (the blow) |
+| **4. The cellar** | Padlocked door at the bottom of the stone stairwell → the brick room, one bulb → the box on the workbench: shoes, a school ID, a bangle, a bus pass… and Arham's own photo → silence → a creak → turned round: Chacha on the bottom step, a stick raised → hard cut to black | 1 jump scare (the blow) |
 | **5. The other house** | Wake in the abandoned family house → he hunts here (the only chase in the game) → find bolt cutters, padlock key, winch lever → open the gate → run | catches are failures (CAUGHT card, retry); 3 catches = bad ending |
 
-Objectives are short and plain, in Aarav's head. Aarav's inner lines are subtitles (no voice needed, like the
+Objectives are short and plain, in Arham's head. Arham's inner lines are subtitles (no voice needed, like the
 reference). Chacha, the police and the TV keep their recorded voices.
 
 ## 4. Endings
@@ -70,4 +70,4 @@ Result card: **ENDING B — FAMILY STAYS**.
 - Short sentences. Present tense in the head, past tense in the epilogue.
 - Nothing is explained. Every reveal is an object (a bangle, a bus pass, a photo) or a half-sentence (the policeman).
 - Chacha is never cruel in words. Every line he says is kind. That is the horror.
-- Never: jokes, meme stingers, quest-log language ("Objective complete"), exclamation marks in Aarav's lines.
+- Never: jokes, meme stingers, quest-log language ("Objective complete"), exclamation marks in Arham's lines.

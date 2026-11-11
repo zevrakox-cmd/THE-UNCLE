@@ -1,21 +1,24 @@
 extends Node
+const AudioMix := preload("res://scripts/audio/audio_mix.gd")
 ## HorrorAmbience: the "house is alive" layer from the blackout onwards (Granny-style). Distant, positional, muffled one-shots around
 ## the player: dogs barking somewhere in the colony, iron clanging, slow footsteps above / behind a wall, creaks, a drip, a distant
 ## bang. Quiet stretches between events matter as much as the events; the rate follows A11y.horror_intensity and backs off while
 ## the Uncle is chasing (the chase already has its own audio).
 
 const STREAMS := {
-	"dog": ["res://assets/audio/amb_dog_bark.tres", "res://assets/audio/amb_dog_bark_far.tres"],
-	"iron": ["res://assets/audio/sfx/metal_clank.tres", "res://assets/audio/sfx/metal_ring.tres", "res://assets/audio/sfx/metal_scrape.tres"],
-	"step": ["res://assets/audio/footstep_wood.tres", "res://assets/audio/footstep_b.tres"],
-	"creak": ["res://assets/audio/amb_wood_creak.tres", "res://assets/audio/sfx/wood_floor.tres", "res://assets/audio/amb_furniture_settle.tres"],
-	"bang": ["res://assets/audio/sfx/wood_door.tres", "res://assets/audio/sfx/wood_furniture.tres"],
+	"dog": ["res://assets/audio/ambience/fs_dogs_distant.ogg"],   # recorded (Freesound CC0)
+	# recorded (CC0): Kenney Impact Sounds, Liminal Games creaks. The synthesized dog barks were removed: silence is better.
+	"iron": ["res://assets/audio/sfx/impacts/impactMetal_heavy_000.ogg", "res://assets/audio/sfx/impacts/impactMetal_medium_001.ogg", "res://assets/audio/sfx/impacts/impactMetal_heavy_002.ogg"],
+	"step": ["res://assets/audio/sfx/footsteps/footstep_wood_000.ogg", "res://assets/audio/sfx/footsteps/footstep_wood_002.ogg", "res://assets/audio/sfx/footsteps/footstep_wood_004.ogg"],
+	"creak": ["res://assets/audio/sfx/doors/door_creak_03.ogg", "res://assets/audio/sfx/doors/door_creak_08.ogg", "res://assets/audio/sfx/doors/door_creak_10.ogg"],
+	"bang": ["res://assets/audio/sfx/impacts/impactWood_heavy_001.ogg", "res://assets/audio/sfx/impacts/impactWood_heavy_003.ogg"],
 }
 
 var player: Node3D = null
 var director: Node = null
-var _t: Dictionary = {"dog": 12.0, "iron": 30.0, "step": 22.0, "creak": 14.0, "bang": 55.0}
+var _t: Dictionary = {"dog": 60.0, "iron": 45.0, "step": 30.0, "creak": 20.0, "bang": 70.0}
 var _cache: Dictionary = {}
+var _last_path: Dictionary = {}
 var _steps_left: int = 0
 var _step_pos: Vector3 = Vector3.ZERO
 var _step_t: float = 0.0
@@ -38,7 +41,11 @@ func _intensity() -> float:
 
 func _load(kind: String) -> AudioStream:
 	var list: Array = STREAMS[kind]
-	var path: String = list[randi() % list.size()]
+	var index := randi() % list.size()
+	if list.size() > 1 and _last_path.get(kind, "") == list[index]:
+		index = (index + 1 + randi() % (list.size() - 1)) % list.size()
+	var path: String = list[index]
+	_last_path[kind] = path
 	if not _cache.has(path):
 		_cache[path] = load(path) if ResourceLoader.exists(path) else null
 	return _cache[path]
@@ -75,7 +82,7 @@ func _process(delta: float) -> void:
 	if _steps_left > 0:
 		_step_t -= delta
 		if _step_t <= 0.0:
-			_play_at("step", _step_pos, -4.0, 1800.0, randf_range(0.9, 1.05))
+			_play_at("step", _step_pos, AudioMix.db("house_alive.step", -12.0), 1800.0, randf_range(0.95, 1.05))
 			_step_pos += Vector3(randf_range(-0.5, 0.5), 0.0, randf_range(-0.5, 0.5))
 			_steps_left -= 1
 			_step_t = randf_range(0.5, 0.75)
@@ -104,15 +111,15 @@ func _fire(kind: String) -> void:
 	match kind:
 		"dog":
 			# outside, far: each stream already holds a volley of three barks, from one fixed direction
-			_play_at("dog", _ring_pos(28.0, 55.0), -8.0, 2200.0, randf_range(0.88, 1.12))
+			_play_at("dog", _ring_pos(28.0, 55.0), AudioMix.db("house_alive.dog", -16.0), 2200.0, randf_range(0.95, 1.05))
 		"iron":
-			_play_at("iron", _ring_pos(9.0, 20.0, randf_range(-0.5, 2.5)), -8.0, 3200.0, randf_range(0.8, 1.1))
+			_play_at("iron", _ring_pos(9.0, 20.0, randf_range(-0.5, 2.5)), AudioMix.db("house_alive.iron", -14.0), 3200.0, randf_range(0.95, 1.05))
 		"step":
 			# slow footsteps above or in the next room (only when something is plausibly walking: always a little too close)
 			_step_pos = _ring_pos(6.0, 11.0, 3.0)
 			_steps_left = randi_range(4, 9)
 			_step_t = 0.1
 		"creak":
-			_play_at("creak", _ring_pos(4.0, 12.0, randf_range(0.0, 3.0)), -7.0, 3000.0, randf_range(0.85, 1.1))
+			_play_at("creak", _ring_pos(4.0, 12.0, randf_range(0.0, 3.0)), AudioMix.db("house_alive.creak", -15.0), 3000.0, randf_range(0.95, 1.05))
 		"bang":
-			_play_at("bang", _ring_pos(10.0, 22.0, randf_range(0.0, 3.0)), -4.0, 1800.0, randf_range(0.7, 0.95))
+			_play_at("bang", _ring_pos(10.0, 22.0, randf_range(0.0, 3.0)), AudioMix.db("house_alive.bang", -10.0), 1800.0, randf_range(0.95, 1.05))

@@ -1,5 +1,5 @@
 extends Node3D
-## Aarav's supplied skinned humanoid. The same identity is used by SleepSequence.
+## Arham's supplied skinned humanoid. The same identity is used by SleepSequence.
 ## In first person it casts the entire animated silhouette without clipping the camera.
 const MODEL := "res://assets/characters/aarav/Character_12.fbx"
 const Officer := preload("res://scripts/characters/officer_actor.gd")

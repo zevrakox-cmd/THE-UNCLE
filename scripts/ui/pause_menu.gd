@@ -1,0 +1,194 @@
+extends Control
+## Pause menu (2026-11-12). An original survival-horror pause screen: the frozen frame behind is blurred, drained of
+## colour and darkened; a serif title, the current objective, and a short left-aligned list. A fine red line marks the
+## selection; moving makes a soft recorded tick, confirming a muffled thud. Keyboard, gamepad and touch.
+## Built by Game._build_pause_menu(); shown/hidden by Game._toggle_pause() (this node is Game._pause_panel).
+
+const UI := preload("res://scripts/ui/chilla_ui.gd")
+const I18N := preload("res://scripts/systems/i18n.gd")
+const TICK := "res://assets/audio/sfx/impacts/impactGeneric_light_00%d.ogg"
+const CONFIRM := "res://assets/audio/sfx/impacts/impactSoft_heavy_00%d.ogg"
+
+
+var _column: VBoxContainer
+var _buttons: Array[Button] = []
+var _markers: Dictionary = {}
+var _objective: Label
+var _player: AudioStreamPlayer
+
+
+func _ready() -> void:
+	name = "PauseMenu"
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	# dark veil over the frozen frame, heavier on the left where the text sits (a screen-texture blur shader drew
+	# nothing in the Compatibility renderer, so this is a plain, reliable gradient)
+	var veil := ColorRect.new()
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	veil.color = Color(0.0, 0.0, 0.0, 0.55)
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(veil)
+	var grad := Gradient.new()
+	grad.set_color(0, Color(0.0, 0.0, 0.0, 0.85))
+	grad.set_color(1, Color(0.0, 0.0, 0.0, 0.0))
+	var gt := GradientTexture2D.new()
+	gt.gradient = grad
+	gt.fill_from = Vector2(0, 0)
+	gt.fill_to = Vector2(1, 0)
+	var side := TextureRect.new()
+	side.texture = gt
+	side.stretch_mode = TextureRect.STRETCH_SCALE
+	side.anchor_bottom = 1.0
+	side.anchor_right = 0.62
+	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(side)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 72)
+	margin.add_theme_constant_override("margin_top", 64)
+	margin.add_theme_constant_override("margin_bottom", 48)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(margin)
+	_column = VBoxContainer.new()
+	_column.add_theme_constant_override("separation", 6)
+	_column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(_column)
+
+	var place := UI.label(I18N.t("12 BRIAR LANE"), 13, UI.BLOOD_HI)
+	_column.add_child(place)
+	var title := UI.label(I18N.t("PAUSED"), 58, UI.BONE, true)
+	_column.add_child(title)
+	var rule := ColorRect.new()
+	rule.color = Color(UI.BONE, 0.35)
+	rule.custom_minimum_size = Vector2(320, 1)
+	rule.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_column.add_child(rule)
+	_objective = UI.label("", 15, UI.DIM)
+	_objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_objective.custom_minimum_size = Vector2(420, 0)
+	_objective.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_column.add_child(_objective)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, 34)
+	_column.add_child(gap)
+
+	_add_item("RESUME", func() -> void: _game().call("_toggle_pause"))
+	_add_item("SETTINGS", _open_settings)
+	_add_item("LOAD LAST CHECKPOINT", _load_checkpoint)
+	_add_item("QUIT TO TITLE", func() -> void: _game().call("_quit_to_title"))
+
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_column.add_child(spacer)
+	var hint := UI.label(I18N.t("Esc  Resume"), 12, Color(UI.DIM, 0.8))
+	_column.add_child(hint)
+
+	_player = AudioStreamPlayer.new()
+	_player.bus = "SFX"
+	_player.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_player)
+	visibility_changed.connect(_on_shown)
+
+
+func _game() -> Node:
+	return get_node_or_null("/root/Game")
+
+
+func _add_item(text: String, action: Callable) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var marker := ColorRect.new()
+	marker.color = UI.BLOOD_HI
+	marker.custom_minimum_size = Vector2(26, 2)
+	marker.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	marker.modulate.a = 0.0
+	row.add_child(marker)
+	var b := UI.button(I18N.t(text), 24)
+	b.process_mode = Node.PROCESS_MODE_ALWAYS
+	b.custom_minimum_size = Vector2(360, 44)   # touch-sized
+	b.focus_mode = Control.FOCUS_ALL
+	b.pressed.connect(func() -> void:
+		_sound(CONFIRM, -16.0, 0.8)
+		action.call())
+	b.focus_entered.connect(_select.bind(b))
+	b.mouse_entered.connect(func() -> void: b.grab_focus())
+	row.add_child(b)
+	_column.add_child(row)
+	_buttons.append(b)
+	_markers[b] = marker
+
+
+func _select(b: Button) -> void:
+	for other in _buttons:
+		var on := other == b
+		var m: ColorRect = _markers[other]
+		var tw := create_tween().set_parallel(true).set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		tw.tween_property(m, "modulate:a", 1.0 if on else 0.0, 0.12)
+		tw.tween_property(other, "modulate", Color(1, 1, 1, 1) if on else Color(0.62, 0.6, 0.57, 1), 0.12)
+	_sound(TICK, -24.0, 1.5)
+
+
+func _sound(path_fmt: String, db: float, pitch: float) -> void:
+	var path := path_fmt % (randi() % 5)
+	if not ResourceLoader.exists(path):
+		return
+	_player.stream = load(path)
+	_player.volume_db = db
+	_player.pitch_scale = pitch
+	_player.play()
+
+
+func _on_shown() -> void:
+	var d := get_tree().get_first_node_in_group("story_director")
+	# the story's objective HUD sits in the same corner: hide it while paused (the objective is shown here instead)
+	if d != null:
+		var oc: Variant = d.get("_obj_container")
+		if oc is CanvasItem:
+			(oc as CanvasItem).visible = not visible
+	if not visible:
+		return
+	_column.visible = true
+	var obj := String(d.get("_objective_source")) if d != null and d.get("_objective_source") != null else ""
+	_objective.text = I18N.t(obj) if obj != "" else ""
+	_objective.visible = obj != ""
+	if not _buttons.is_empty():
+		_buttons[0].call_deferred("grab_focus")
+
+
+func _open_settings() -> void:
+	var g := _game()
+	if g == null:
+		return
+	_column.visible = false   # never draw the list under the settings panel
+	g.call("_open_settings")
+	var sp: Node = g.get("_settings_panel")
+	if sp != null and sp.has_signal("closed") and not sp.is_connected("closed", _on_settings_closed):
+		sp.connect("closed", _on_settings_closed)
+
+
+func _on_settings_closed() -> void:
+	_column.visible = true
+	if _buttons.size() > 1:
+		_buttons[1].grab_focus()
+
+
+## Same as the main menu's CONTINUE: reload the house from the story checkpoint (slot 0).
+func _load_checkpoint() -> void:
+	var saves := get_node_or_null("/root/Saves")
+	if saves == null or not (saves.call("read_slot", 0) is Dictionary):
+		return
+	var g := _game()
+	get_tree().paused = false
+	if g != null:
+		g.set("_is_paused", false)
+		visible = false
+		if g.has_method("reset_run"):
+			g.call("reset_run")
+		g.set("pending_load_slot", 0)
+	var n := get_node_or_null("/root/Night")
+	if n != null and n.has_method("reset_night"):
+		n.call("reset_night")
+	get_tree().change_scene_to_file("res://scenes/environment/house.tscn")

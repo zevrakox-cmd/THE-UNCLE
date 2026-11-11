@@ -387,12 +387,12 @@ const VOICE_KNOCK := VOICE_DIR + "knock_warning.tres"
 # set above.
 #   voice_mother       — The Mother      (female, higher pitch, 220Hz)
 #   voice_grandmother  — The Grandmother (very old, slow, 95Hz)
-#   voice_aarav        — Aarav (child)   (320Hz, faster)
+#   voice_aarav        — Arham (child)   (320Hz, faster)
 #   voice_stranger     — The Stranger    (distorted, 75Hz, heavy vibrato)
 #   voice_house        — The House       (deep rumbling bass, 50Hz, slow)
 const VOICE_MOTHER := VOICE_DIR + "voice_mother.tres"
 const VOICE_GRANDMOTHER := VOICE_DIR + "voice_grandmother.tres"
-const VOICE_AARAV := VOICE_DIR + "voice_aarav.tres"
+const VOICE_ARHAM := VOICE_DIR + "voice_aarav.tres"
 const VOICE_STRANGER := VOICE_DIR + "voice_stranger.tres"
 const VOICE_HOUSE := VOICE_DIR + "voice_house.tres"
 
@@ -402,7 +402,7 @@ const VOICE_HOUSE := VOICE_DIR + "voice_house.tres"
 const CHARACTER_VOICE_REGISTRY := {
 	"voice_mother": VOICE_MOTHER,
 	"voice_grandmother": VOICE_GRANDMOTHER,
-	"voice_aarav": VOICE_AARAV,
+	"voice_aarav": VOICE_ARHAM,
 	"voice_stranger": VOICE_STRANGER,
 	"voice_house": VOICE_HOUSE,
 }
@@ -485,7 +485,7 @@ const VOICE_LINE_PITCH := {
 }
 const VOICE_LINE_WORDS := {
 	"catch": "There you are. Dinner's getting cold.",
-	"ending_a": "Welcome home, Aarav.",
+	"ending_a": "Welcome home, Arham.",
 	"ending_b": "You were never leaving.",
 	"ending_c": "Just come home.",
 	"ending_d": "There you are. Dinner's getting cold.",
@@ -498,7 +498,7 @@ const VOICE_LINE_WORDS := {
 	# so generated durations differ — a 2-word line is short, an 8-word
 	# line is long. Word count and pitch together give each moment its own
 	# sonic identity.
-	"voice_welcome": "Welcome home, Aarav.",
+	"voice_welcome": "Welcome home, Arham.",
 	"voice_door_open": "The door is open. Walk through.",
 	"voice_hungry": "I'm so hungry.",
 	"voice_wait": "I waited for you.",
@@ -534,7 +534,7 @@ const VOICE_LINE_WORDS := {
 	"voice_guest_laugh": "Hehe...",
 	"voice_guest_sigh": "Haaaaaah.",
 	"voice_guest_whisper": "wait...",
-	"voice_guest_call": "Aarav...",
+	"voice_guest_call": "Arham...",
 	"voice_guest_warning": "don't open that",
 	# Guest conversation pieces (5) — longer lines that extend the Guest's
 	# vocabulary beyond the short interjections above. Word counts vary from
@@ -836,9 +836,9 @@ func _ready() -> void:
 		_reflection_pool[key] = arr
 
 	# Autostart ambient drone + wind loop on game start
-	if ResourceLoader.exists(AMBIENT_PATH):
+	if USE_SYNTH_AMBIENCE and ResourceLoader.exists(AMBIENT_PATH):
 		set_ambient(load(AMBIENT_PATH), -18.0)
-	if ResourceLoader.exists(WIND_PATH):
+	if USE_SYNTH_AMBIENCE and ResourceLoader.exists(WIND_PATH):
 		_wind.stream = load(WIND_PATH)
 		_wind.play()
 
@@ -991,7 +991,9 @@ func _init_balance_effects() -> void:
 	_compressor.release_ms = COMPRESSOR_RELEASE_MS
 	_compressor.gain = COMPRESSOR_GAIN_DB
 	AudioServer.add_bus_effect(sfx_idx, _compressor)
-	AudioServer.set_bus_effect_enabled(sfx_idx, AudioServer.get_bus_effect_count(sfx_idx) - 1, _compressor_enabled)
+	# 2026-11-11: off. Stacked with the Master compressor it squashed every footstep/scare by ~13 dB and flattened the
+	# dynamics a horror mix lives on. Measured: whole game ~35 dB too quiet with the old chain.
+	AudioServer.set_bus_effect_enabled(sfx_idx, AudioServer.get_bus_effect_count(sfx_idx) - 1, false)
 
 	# 2) EQ
 	_eq = AudioEffectEQ6.new()
@@ -1002,10 +1004,11 @@ func _init_balance_effects() -> void:
 	# 4) Occlusion low-pass (default open). Toggle cutoff to "muffle".
 	_occlusion_lp = AudioEffectLowPassFilter.new()
 	_occlusion_lp.cutoff_hz = OCCLUSION_OPEN_HZ
-	_occlusion_lp.resonance = 0.2
+	_occlusion_lp.resonance = 0.5   # 0.5 = flat (Butterworth); 0.2 was over-damped and dulled the whole bus
 	_occlusion_lp.gain = 1.0
 	AudioServer.add_bus_effect(sfx_idx, _occlusion_lp)
-	AudioServer.set_bus_effect_enabled(sfx_idx, AudioServer.get_bus_effect_count(sfx_idx) - 1, true)
+	# Off unless something is actually muffled: even "open" at 20.5 kHz it cost ~20 dB on the SFX bus (2026-11-11).
+	AudioServer.set_bus_effect_enabled(sfx_idx, AudioServer.get_bus_effect_count(sfx_idx) - 1, false)
 
 	# 3) Reverb — find existing reverb on Master, cache reference.
 	# The room reverb used to sit on Master, which wrapped the dialogue (Voice bus) and the music in a "hollow empty room".
@@ -1172,10 +1175,14 @@ func get_occlusion_volume_offset_db() -> float:
 func _update_occlusion_filter() -> void:
 	if _occlusion_lp == null:
 		return
-	if _occlusion_active_count > 0:
-		_occlusion_lp.cutoff_hz = OCCLUSION_MUFFLED_HZ
-	else:
-		_occlusion_lp.cutoff_hz = OCCLUSION_OPEN_HZ
+	var muffled := _occlusion_active_count > 0
+	_occlusion_lp.cutoff_hz = OCCLUSION_MUFFLED_HZ if muffled else OCCLUSION_OPEN_HZ
+	var sfx_idx := AudioServer.get_bus_index("SFX")
+	if sfx_idx < 0:
+		return
+	for k in AudioServer.get_bus_effect_count(sfx_idx):
+		if AudioServer.get_bus_effect(sfx_idx, k) == _occlusion_lp:
+			AudioServer.set_bus_effect_enabled(sfx_idx, k, muffled)
 
 
 # ----- Public API: feature 5 — listener orientation -------------------------
@@ -1609,7 +1616,15 @@ func is_tape_audio_playing() -> bool:
 	return _tape_audio != null and _tape_audio.playing
 
 
+## While the story director runs, only its scripted scares sting (JumpScareFX, after a silence window). Random
+## stingers from the old survival systems are dropped: one earned scare per act, never a random loud noise.
+func _story_owns_scares() -> bool:
+	return is_inside_tree() and get_tree().get_first_node_in_group("story_director") != null
+
+
 func play_stinger(stream: AudioStream = null, volume_db: float = 3.0) -> void:
+	if _story_owns_scares():
+		return
 	if stream == null:
 		# Pick a random variant from the three pre-generated stingers
 		var variants: Array[String] = [STINGER_A_PATH, STINGER_B_PATH, STINGER_C_PATH]
@@ -1628,6 +1643,8 @@ func play_stinger(stream: AudioStream = null, volume_db: float = 3.0) -> void:
 ## a stream was loaded and dispatched. Falls back to a random classic stinger
 ## if the id is unknown so callers don't have to null-check.
 func play_stinger_by_id(id: String, volume_db: float = 3.0) -> bool:
+	if _story_owns_scares():
+		return false
 	var path: String = String(STINGER_REGISTRY.get(id, ""))
 	if path == "":
 		# Unknown id — fall back to the classic random stinger pick so the
@@ -4725,7 +4742,7 @@ const DREAD_RATE_OUT := 3.0           # relief fades quickly
 const AMBIENT_DUCK_DB := -10.0        # world bed drops while hidden
 const AMBIENT_MUFFLE_HZ := 900.0      # "inside the wardrobe" cutoff
 const SFX_CLOSE_BOOST_DB := 2.5       # creaks/steps get intimate when hiding
-const BREATH_HIDE_DB := -12.0         # Aarav's breath: present, under speech
+const BREATH_HIDE_DB := -12.0         # Arham's breath: present, under speech
 const BREATH_HIDE_PITCH := 0.88       # slower = muffled, like through wood
 
 var _dread_player: AudioStreamPlayer = null
@@ -4835,13 +4852,13 @@ func _tick_dread_audio(delta: float) -> void:
 			_amb_lpf_current = lerpf(_amb_lpf_current, lpf_target, 1.0 - exp(-delta * 2.5))
 			if absf(_amb_muffle.cutoff_hz - _amb_lpf_current) > 2.0:
 				_amb_muffle.cutoff_hz = _amb_lpf_current
-	# 3) Close sounds lift: Aarav's body, Ravi's floor creaks.
+	# 3) Close sounds lift: Arham's body, Ravi's floor creaks.
 	var sfx_idx := AudioServer.get_bus_index("SFX")
 	if sfx_idx != -1:
 		var sfx_target := SFX_CLOSE_BOOST_DB * nearness if mixing else 0.0
 		_sfx_bus_boost_current = lerpf(_sfx_bus_boost_current, sfx_target, 1.0 - exp(-delta * 2.5))
 		_set_mix_bus(sfx_idx, A11y.effective_audio_db("SFX", _sfx_bus_boost_current))
-	# 4) Aarav's muffled breathing — the ambient breath loop, pitched DOWN so
+	# 4) Arham's muffled breathing — the ambient breath loop, pitched DOWN so
 	#    it reads as heard from inside a wardrobe / beside a bed frame.
 	var breath_player: AudioStreamPlayer = _amb_loop_players.get("breath_own")
 	if mixing:
@@ -5024,9 +5041,15 @@ func _amb_oneshot_interval(id: String) -> float:
 			return randf_range(10.0, 30.0)
 
 
+## 2026-11-11: the synthesized loops and the synthesized one-shot scheduler are retired. Recorded beds now play from
+## scripts/audio/ambience_beds.gd (crickets / wind / rain by area). Set true only to compare.
+const USE_SYNTH_AMBIENCE := false
+
 func _start_loop_layers() -> void:
 	## Auto-start the three loop layers. Volumes are deliberately low so
 	## they sit underneath the music / stinger bed.
+	if not USE_SYNTH_AMBIENCE:
+		return
 	if ResourceLoader.exists(AMB_RAIN_ROOF):
 		play_ambient_layer("rain_roof", -22.0)
 	if ResourceLoader.exists(AMB_WIND_CHIMNEY):
@@ -5109,6 +5132,8 @@ func _tick_ambient_scheduler(delta: float) -> void:
 	## Called from _process. Decrements each one-shot timer; when a
 	## timer hits zero, fire that layer and re-arm with a fresh
 	## interval.
+	if not USE_SYNTH_AMBIENCE:
+		return
 	for id in AMBIENT_ONESHOT_IDS:
 		var remaining: float = float(_amb_oneshot_timers.get(id, 0.0))
 		remaining -= delta
@@ -5964,6 +5989,8 @@ func play_creak_with_reflection(position: Vector3, pitch_jitter: float = 1.0) ->
 
 
 func play_stinger_with_reflection(volume_db: float = 3.0) -> void:
+	if _story_owns_scares():
+		return
 	## Play a random stinger with a faint echo on the opposite side of the
 	## listener. Low impact for the player — the echo just registers as
 	## "something happened somewhere" without doubling the scare.
@@ -6034,7 +6061,7 @@ func _init_level_effects() -> void:
 		_master_compressor.gain = MASTER_COMPRESSOR_GAIN_DB
 		AudioServer.add_bus_effect(master_idx, _master_compressor)
 		AudioServer.set_bus_effect_enabled(
-			master_idx, AudioServer.get_bus_effect_count(master_idx) - 1, true)
+			master_idx, AudioServer.get_bus_effect_count(master_idx) - 1, false)   # off: the limiter alone guards peaks
 
 	# 3) Sub-bass boost — low shelf on Master. Always installed, gain is
 	#    toggled at runtime by set_headphones() so speakers (0dB) and
@@ -6043,7 +6070,7 @@ func _init_level_effects() -> void:
 		_remove_effect_of_type(master_idx, "AudioEffectLowShelfFilter")
 		_sub_bass_eq = AudioEffectLowShelfFilter.new()
 		_sub_bass_eq.cutoff_hz = SUB_BASS_FREQ_HZ
-		_sub_bass_eq.gain = SUB_BASS_GAIN_DB_OFF
+		_sub_bass_eq.gain = db_to_linear(SUB_BASS_GAIN_DB_OFF)   # Godot filter gain is LINEAR: 0.0 deleted all bass
 		AudioServer.add_bus_effect(master_idx, _sub_bass_eq)
 		AudioServer.set_bus_effect_enabled(
 			master_idx, AudioServer.get_bus_effect_count(master_idx) - 1, true)
@@ -6144,7 +6171,7 @@ func set_headphones(active: bool) -> void:
 	_headphones_active = active
 	if _sub_bass_eq == null:
 		return
-	_sub_bass_eq.gain = (
+	_sub_bass_eq.gain = db_to_linear(
 		SUB_BASS_GAIN_DB_HEADPHONES if active else SUB_BASS_GAIN_DB_OFF)
 
 
@@ -6567,7 +6594,7 @@ func _ensure_polaris_eq() -> void:
 	if _polaris_eq == null:
 		_polaris_eq = AudioEffectEQ10.new()
 		AudioServer.add_bus_effect(sfx_idx, _polaris_eq)
-		AudioServer.set_bus_effect_enabled(sfx_idx, AudioServer.get_bus_effect_count(sfx_idx) - 1, true)
+		AudioServer.set_bus_effect_enabled(sfx_idx, AudioServer.get_bus_effect_count(sfx_idx) - 1, false)   # colouring EQ off
 	_apply_polaris_eq()
 
 
@@ -6711,53 +6738,19 @@ func get_headphone_crossfeed() -> float:
 
 
 func _apply_crossfeed() -> void:
-	# Godot has no per-side crossfeed effect, so we approximate it with a
-	# band-pass bleed on the Master bus plus a stereo enhance. The band-pass
-	# shapes the bleed so it's strong in the vocal range (~700Hz) and rolls
-	# off the extremes - a full-bandwidth bleed would feel muddy.
+	# 2026-11-11: retired. This used to put a 700 Hz band-pass IN SERIES on the Master bus (whenever intensity > 0,
+	# default 0.45), which filtered the whole mix down to a telephone band and cost ~25 dB, plus a StereoEnhance that
+	# narrowed the image to a quarter. Godot cannot build a real crossfeed from series effects, so both are removed;
+	# the intensity value is kept so old settings files still load.
 	var master_idx: int = AudioServer.get_bus_index("Master")
 	if master_idx < 0:
 		return
-	# Lazy-create the band-pass the first time. Re-use if already present.
-	if _crossfeed_bleed == null:
-		for k in AudioServer.get_bus_effect_count(master_idx):
-			var fx: AudioEffect = AudioServer.get_bus_effect(master_idx, k)
-			if fx != null and fx.get_class() == "AudioEffectBandPassFilter":
-				_crossfeed_bleed = fx
-				break
-	if _crossfeed_bleed == null:
-		_crossfeed_bleed = AudioEffectBandPassFilter.new()
-		_crossfeed_bleed.cutoff_hz = CROSSFEED_BLEED_HZ
-		# bandwidth set via constructor   # octave-wide bleed
-		_crossfeed_bleed.gain = 1.0
-		AudioServer.add_bus_effect(master_idx, _crossfeed_bleed)
-		AudioServer.set_bus_effect_enabled(master_idx, AudioServer.get_bus_effect_count(master_idx) - 1, true)
-	# Re-use or create the stereo enhance.
-	if _crossfeed_enhance == null:
-		for k in AudioServer.get_bus_effect_count(master_idx):
-			var fx2: AudioEffect = AudioServer.get_bus_effect(master_idx, k)
-			if fx2 != null and fx2.get_class() == "AudioEffectStereoEnhance":
-				_crossfeed_enhance = fx2
-				break
-	if _crossfeed_enhance == null:
-		_crossfeed_enhance = AudioEffectStereoEnhance.new()
-		AudioServer.add_bus_effect(master_idx, _crossfeed_enhance)
-		AudioServer.set_bus_effect_enabled(master_idx, AudioServer.get_bus_effect_count(master_idx) - 1, true)
-	# intensity maps to a slight pan pull-out (widens the image) plus a
-	# 0.3dB power reduction so the bleed doesn't peak-clip.
-	_crossfeed_enhance.pan_pullout = _crossfeed_intensity * 0.6
-	if "time_pullout_ms" in _crossfeed_enhance:
-		_crossfeed_enhance.set("time_pullout_ms", _crossfeed_intensity * 0.3)
-	elif "time_pullout" in _crossfeed_enhance:
-		_crossfeed_enhance.set("time_pullout", _crossfeed_intensity * 0.3)
-	if "amplify" in _crossfeed_enhance:
-		_crossfeed_enhance.set("amplify", -_crossfeed_intensity * 0.3)
-	# Disable the band-pass unless we're actually applying crossfeed so
-	# stereo purists hear no colouration at intensity 0.
-	for k in AudioServer.get_bus_effect_count(master_idx):
-		var fxx: AudioEffect = AudioServer.get_bus_effect(master_idx, k)
-		if fxx != null and fxx.get_class() == "AudioEffectBandPassFilter":
-			AudioServer.set_bus_effect_enabled(master_idx, k, _crossfeed_intensity > 0.01)
+	for k in range(AudioServer.get_bus_effect_count(master_idx) - 1, -1, -1):
+		var fx: AudioEffect = AudioServer.get_bus_effect(master_idx, k)
+		if fx != null and (fx.get_class() == "AudioEffectBandPassFilter" or fx.get_class() == "AudioEffectStereoEnhance"):
+			AudioServer.remove_bus_effect(master_idx, k)
+	_crossfeed_bleed = null
+	_crossfeed_enhance = null
 
 
 # ---------------------------------------------------------------------------
@@ -7625,7 +7618,7 @@ func _generate_voice_grandmother(path: String) -> void:
 
 
 func _generate_voice_aarav(path: String) -> void:
-	# Aarav is the child — higher pitch, slightly faster cadence — ~245Hz.
+	# Arham is the child — higher pitch, slightly faster cadence — ~245Hz.
 	var pitch: float = float(VOICE_LINE_PITCH.get("voice_aarav", 245.0))
 	_generate_voice_clip(path, pitch, 0.7)
 

@@ -64,7 +64,7 @@ A chair is empty across from you. It has been empty for a very long time.
 
 The clock reads 6:00. It has read 6:00 since before you arrived. It will read 6:00 long after you stop counting.
 
-Welcome home, Aarav.
+Welcome home, Arham.
 
 [ END CARD — secret egg #2 ]""")
     manager.notify_egg("dinner_word")

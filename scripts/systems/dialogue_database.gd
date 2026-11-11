@@ -251,7 +251,7 @@ You have his humming, you know. Did you know that? You hum it exactly like him. 
 		"id": "guest_knock_warning",
 		"category": CATEGORY_GUEST,
 		"character": "Guest",
-		"text": "You left the door open, Aarav.",
+		"text": "You left the door open, Arham.",
 		"audio_path": _voice("guest_knock_warning"),
 	},
 	"guest_door_face": {
@@ -424,7 +424,7 @@ You try to ignore it.
 
 A whisper, from the direction of the bathtub:
 
-'you've been here before, Aarav.'
+'you've been here before, Arham.'
 
 You didn't hear it.
 
@@ -505,14 +505,14 @@ Then: NO SIGNAL.""",
 		"id": "knock_act3_warning",
 		"category": CATEGORY_KNOCK,
 		"character": "Guest",
-		"text": "You left the door open, Aarav.",
+		"text": "You left the door open, Arham.",
 		"audio_path": "",
 	},
 	"knock_act4_warning": {
 		"id": "knock_act4_warning",
 		"category": CATEGORY_KNOCK,
 		"character": "Guest",
-		"text": "You left the door open, Aarav.",
+		"text": "You left the door open, Arham.",
 		"audio_path": "",
 	},
 	"knock_knock_1": {
@@ -608,9 +608,9 @@ Then: NO SIGNAL.""",
 
 October 17, 1987. The Guest came again. I made him sit at the table. He likes the dal.
 
-April 3, 1992. Aarav was born. The Guest hasn't come back since. Maybe he's gone?
+April 3, 1992. Arham was born. The Guest hasn't come back since. Maybe he's gone?
 
-August 12, 2014. Aarav won't call. I made him sit at the table anyway. He just stood there.
+August 12, 2014. Arham won't call. I made him sit at the table anyway. He just stood there.
 
 March 1, 2023. I'm sick. The Guest is back. He waits. I don't have long.""",
 		"audio_path": "",
@@ -632,7 +632,7 @@ Love, Mom.""",
 		"character": "Narrator",
 		"text": """(A faded police report, folded twice, in a drawer in the entry hall.)
 
-Report #8842. Missing person: 7-year-old Aarav [last name redacted]. Last seen 2:13 AM, July 15, 1998. The home was searched. The child was not found. The family declined further investigation. Case closed by order of [signature illegible].""",
+Report #8842. Missing person: 7-year-old Arham [last name redacted]. Last seen 2:13 AM, July 15, 1998. The home was searched. The child was not found. The family declined further investigation. Case closed by order of [signature illegible].""",
 		"audio_path": "",
 	},
 	"lore_photo_negative": {
@@ -733,10 +733,10 @@ The tall shape remains in focus for eleven seconds after the rest of the photo g
 	"story_letter": {
 		"id": "story_letter",
 		"category": CATEGORY_NOTE,
-		"character": "Aarav",
+		"character": "Arham",
 		"text": """(An unopened envelope, yellowed at the edges. The address is yours — the one you lived at when you were seven. The return address has been crossed out. You tear it open. It tears cleanly, as if it was never sealed to begin with. As if it was waiting to be opened by the right pair of hands.)
 
-Dear Aarav,
+Dear Arham,
 
 If you're reading this, you came back.
 
@@ -771,7 +771,7 @@ Then it's day.
 Even it obeys the morning.
 
 Love,
-Aarav
+Arham
 
 P.S. — Do not trust the chair. The chair is not yours. The chair has been waiting for you since before you were born. The chair is older than the house. The chair was here before the foundation. The chair was here before the family. The chair is the only thing in this house that the watch is afraid of.
 
@@ -953,7 +953,7 @@ Don't cry at the grave. Cry at the table. The grave is just where we leave the b
 
 Tell Ravi I left the light on upstairs. He knows which one.
 
-Tell Aarav — when he grows up, when he stops calling — that the recipe is in the blue tin. He'll know.
+Tell Arham — when he grows up, when he stops calling — that the recipe is in the blue tin. He'll know.
 
 Love, Mom.""",
 		"audio_path": "",
@@ -1074,7 +1074,7 @@ I have not picked up the phone since.""",
 		"id": "sub_47_calls_reason",
 		"category": CATEGORY_PHONE,
 		"character": "Nadeem",
-		"text": """(A voicemail transcript, recovered from the house line. The timestamp matches Call 47 exactly. The voice on the recording is not Aarav's. The voice is Ravi's. From three hours earlier. Pre-recorded.)
+		"text": """(A voicemail transcript, recovered from the house line. The timestamp matches Call 47 exactly. The voice on the recording is not Arham's. The voice is Ravi's. From three hours earlier. Pre-recorded.)
 
 'Ravi — Dad — it's me. Look. I can't come home right now. I have the new job and the lease and I just — I can't. Please stop calling.
 
@@ -1141,7 +1141,7 @@ I will keep it warm.
 
 I will keep the table warm.
 
-When my hands are too old to hold the watch, I will pass it to Aarav. He is not here tonight. He will come when he is ready. The watch will wait. It has always waited.""",
+When my hands are too old to hold the watch, I will pass it to Arham. He is not here tonight. He will come when he is ready. The watch will wait. It has always waited.""",
 		"audio_path": "",
 	},
 	"sub_watch_aarav": {
@@ -1214,7 +1214,7 @@ I have never asked him about it again.""",
 		"id": "lore_ravi_wedding_never_happened",
 		"category": CATEGORY_NOTE,
 		"character": "Nadeem",
-		"text": """(A wedding invitation, never sent, found inside an old cookbook between the recipes for paneer and payasam. The envelope is addressed in Ravi's hand. It has never been mailed. The postmark on the back is from 1992, the year Aarav was born. The stamps are unused.)
+		"text": """(A wedding invitation, never sent, found inside an old cookbook between the recipes for paneer and payasam. The envelope is addressed in Ravi's hand. It has never been mailed. The postmark on the back is from 1992, the year Arham was born. The stamps are unused.)
 
 You are invited to the wedding of
 Ravi [last name redacted]
@@ -1260,7 +1260,7 @@ I have never told her that.""",
 		"audio_path": "",
 	},
 
-	# ----- THE MISCARRIAGE (Aarav's mother, never spoken of) ------------
+	# ----- THE MISCARRIAGE (Arham's mother, never spoken of) ------------
 	"lore_aarav_mother_miscarriage": {
 		"id": "lore_aarav_mother_miscarriage",
 		"category": CATEGORY_NOTE,
@@ -1291,9 +1291,9 @@ We waited until morning.
 
 We buried a small box in the yard, behind the coal shed. There was nothing inside. There had been nothing to bury. We buried the date. We buried the name we had picked.
 
-We did not tell Aarav.
+We did not tell Arham.
 
-Aarav does not know he had a brother. Aarav does not know his mother left because of this house. Aarav does not know that the fourth plate is still set, every night, even now, by the hand that is no longer mine.
+Arham does not know he had a brother. Arham does not know his mother left because of this house. Arham does not know that the fourth plate is still set, every night, even now, by the hand that is no longer mine.
 
 Some nights the Guest sits in that chair.
 
@@ -1301,7 +1301,7 @@ Some nights I do not.""",
 		"audio_path": "",
 	},
 
-	# ----- THE ACCIDENT (Aarav's parents) -------------------------------
+	# ----- THE ACCIDENT (Arham's parents) -------------------------------
 	"lore_aarav_parents_accident": {
 		"id": "lore_aarav_parents_accident",
 		"category": CATEGORY_NOTE,
@@ -1344,7 +1344,7 @@ They made it eleven miles.
 
 The Guest made it into the front seat.
 
-I have not let Aarav out of my sight on a road after dark since.""",
+I have not let Arham out of my sight on a road after dark since.""",
 		"audio_path": "",
 	},
 
@@ -1432,7 +1432,7 @@ Owner 2: Lakshmi [last name redacted] (grandma). Inherited 1979, on the death of
 
 Owner 3: Ravi [last name redacted] (uncle). Inherited 2014, on the death of Lakshmi. Note in Ravi's hand, bottom of the deed: "I will sign when I am ready. I am not ready. The house does not need a signature to keep me."
 
-Owner 4: Aarav [last name redacted] (you). Inherited 2026, on the death of Ravi. The signature line is empty. The deed has not been signed.
+Owner 4: Arham [last name redacted] (you). Inherited 2026, on the death of Ravi. The signature line is empty. The deed has not been signed.
 
 At the bottom of the deed, in a hand that is none of the four above, in an ink that does not dry:
 
@@ -1468,7 +1468,7 @@ Names we will not try.
 
 (On the inside back cover of the notebook, in Ravi's hand, after grandma's death:)
 
-"Aarav — there is a Tamil word for this. 'Nalla Irundar.' It means 'the one who was there.' We do not say it. We do not write it. If you say his real name, he sits down. If you sit down with him, he stays. He is already staying.
+"Arham — there is a Tamil word for this. 'Nalla Irundar.' It means 'the one who was there.' We do not say it. We do not write it. If you say his real name, he sits down. If you sit down with him, he stays. He is already staying.
 
 Do not give him a name.
 He does not need one.
@@ -1771,17 +1771,17 @@ The forty-seventh call was on a Tuesday.
 
 March 14, 2014. 11:47 PM.
 
-I had been calling Aarav for six months at that point. The first call had been on his twenty-first birthday. I had called to say happy birthday. He had not answered. I had called again the next day. He had not answered. I had called every week after that. Forty-seven calls.
+I had been calling Arham for six months at that point. The first call had been on his twenty-first birthday. I had called to say happy birthday. He had not answered. I had called again the next day. He had not answered. I had called every week after that. Forty-seven calls.
 
 The forty-seventh was the last.
 
 It was 11:47 PM. The house was quiet. The dinner had been cleared. The plates had been washed. The Guest had gone to the chair in the corner of the dining room, the one he sits in when he is waiting.
 
-I dialed Aarav's number from the landline. The landline rang once. The landline rang twice.
+I dialed Arham's number from the landline. The landline rang once. The landline rang twice.
 
 The line answered itself.
 
-There was no one on the other end. There was breathing. The breathing was not Aarav's. The breathing was mine. My breathing, from three hours earlier. I could tell. The breath was at the moment I had lifted the phone. The breath was at the moment I had heard the dial tone. The breath was at the moment I had said, into the empty receiver, "Pick up, beta. Please."
+There was no one on the other end. There was breathing. The breathing was not Arham's. The breathing was mine. My breathing, from three hours earlier. I could tell. The breath was at the moment I had lifted the phone. The breath was at the moment I had heard the dial tone. The breath was at the moment I had said, into the empty receiver, "Pick up, beta. Please."
 
 I had not said it yet. I had not said it yet, that night. I was about to.
 
@@ -1813,9 +1813,9 @@ Some nights the landline does not ring.
 
 Some nights the landline is off the hook, in the cradle, untouched, and it rings anyway, and on the other end, no one is there, and on this end, no one picks up.
 
-Some nights Aarav picks up.
+Some nights Arham picks up.
 
-It has not been Aarav for nine years.""",
+It has not been Arham for nine years.""",
 		"audio_path": "",
 	},
 
@@ -1824,9 +1824,9 @@ It has not been Aarav for nine years.""",
 		"id": "lore_last_night_2023",
 		"category": CATEGORY_NOTE,
 		"character": "Nadeem",
-		"text": """(A letter, sealed in a white envelope, addressed to Aarav. Found on the dining room table, in front of the chair Ravi had been sitting in, when the paramedics arrived. The letter has not been opened. The seal is unbroken. The ink is fresh.)
+		"text": """(A letter, sealed in a white envelope, addressed to Arham. Found on the dining room table, in front of the chair Ravi had been sitting in, when the paramedics arrived. The letter has not been opened. The seal is unbroken. The ink is fresh.)
 
-Aarav —
+Arham —
 
 If you are reading this, then I have stopped staying.
 
@@ -2146,15 +2146,15 @@ You are the one chair.
 	},
 
 	# ====================================================================
-	# NARRATIVE BEATS — CHILD AARAV / GRANDMA'S RECIPES / RAVI'S WORK /
+	# NARRATIVE BEATS — CHILD ARHAM / GRANDMA'S RECIPES / RAVI'S WORK /
 	# THE GUEST'S PERSPECTIVE / THE HOUSE'S VOICE (12 entries)
 	# ====================================================================
 
-	# ----- AARAV AS A CHILD (3 diary entries, ages 5, 9, 12) -----------
+	# ----- ARHAM AS A CHILD (3 diary entries, ages 5, 9, 12) -----------
 	"beat_aarav_diary_age5": {
 		"id": "beat_aarav_diary_age5",
 		"category": CATEGORY_NOTE,
-		"character": "Aarav (child)",
+		"character": "Arham (child)",
 		"text": """(A scribbled diary, found tucked behind a loose brick in the backyard. Crayon on lined paper. The loops in the letters are too big. The grammar is unclear. Some words are spelled by sound.)
 
 febwary 14
@@ -2179,8 +2179,8 @@ tomorrow i will set him the blue plate. the blue plate is the best plate.
 	"beat_aarav_diary_age9": {
 		"id": "beat_aarav_diary_age9",
 		"category": CATEGORY_NOTE,
-		"character": "Aarav (child)",
-		"text": """(A school notebook, half-used, found inside the footlocker under the bed. Aarav's handwriting is neater now. The margins are decorated with small drawings of plates and chairs.)
+		"character": "Arham (child)",
+		"text": """(A school notebook, half-used, found inside the footlocker under the bed. Arham's handwriting is neater now. The margins are decorated with small drawings of plates and chairs.)
 
 septembr 3, 2003
 
@@ -2212,8 +2212,8 @@ i will only sit at the table.
 	"beat_aarav_diary_age12": {
 		"id": "beat_aarav_diary_age12",
 		"category": CATEGORY_NOTE,
-		"character": "Aarav (child)",
-		"text": """(A blue composition notebook, hidden inside the heater vent in Aarav's old bedroom. The cover has been half-burned. The handwriting is small and careful, as if someone might read it over his shoulder.)
+		"character": "Arham (child)",
+		"text": """(A blue composition notebook, hidden inside the heater vent in Arham's old bedroom. The cover has been half-burned. The handwriting is small and careful, as if someone might read it over his shoulder.)
 
 novembr 11, 2006
 
@@ -2252,7 +2252,7 @@ i am twelve. i am leaving this notebook here because i am not sure i will want t
 		"id": "beat_recipe_dal",
 		"category": CATEGORY_NOTE,
 		"character": "Grandma",
-		"text": """(A recipe card, the edges stained yellow with turmeric. Found inside the blue tin in the pantry, under a folded napkin. Grandma's handwriting is round and unhurried. The card is older than Aarav.)
+		"text": """(A recipe card, the edges stained yellow with turmeric. Found inside the blue tin in the pantry, under a folded napkin. Grandma's handwriting is round and unhurried. The card is older than Arham.)
 
 GRANDMA'S DAL (for four — but always set the fifth place)
 
@@ -2363,13 +2363,13 @@ Notes for whoever inherits this:
 		"id": "beat_ravi_translation_lullaby",
 		"category": CATEGORY_NOTE,
 		"character": "Nadeem",
-		"text": """(A working translator's notebook, full of crossings-out and arrows. Found on Ravi's desk, still open, the pen uncapped. The page is dated to one of the nights Aarav was in the next room.)
+		"text": """(A working translator's notebook, full of crossings-out and arrows. Found on Ravi's desk, still open, the pen uncapped. The page is dated to one of the nights Arham was in the next room.)
 
 3:47 AM.
 
 I have been working on the lullaby for nine years.
 
-The original is not in any language. It is older than language. It is the sound the house makes when it is thinking about us. Grandma heard it as a child. I heard it as a child. Aarav will hear it as a child, if I let him.
+The original is not in any language. It is older than language. It is the sound the house makes when it is thinking about us. Grandma heard it as a child. I heard it as a child. Arham will hear it as a child, if I let him.
 
 I have translated it into seven languages. None of them fit.
 
@@ -2385,7 +2385,7 @@ At 2:13 AM, I tried to write it in the language the Guest uses. The language wit
 
 At 2:14 AM, the pen moved by itself.
 
-I did not write those words. I am copying them here so they will not be lost. So Aarav will know, if he ever reads this, what the song actually says. What the song has always said.
+I did not write those words. I am copying them here so they will not be lost. So Arham will know, if he ever reads this, what the song actually says. What the song has always said.
 
 (I will not write the words here. They are not safe on paper. They are safe only when they are in the mouth.)
 
@@ -2400,7 +2400,7 @@ He does not usually thank.
 		"id": "beat_ravi_translation_ledger",
 		"category": CATEGORY_NOTE,
 		"character": "Nadeem",
-		"text": """(A second translator's notebook, half-burned in the same fire that half-burned Aarav's blue composition book. Ravi's handwriting here is steady, but the dates stop.)
+		"text": """(A second translator's notebook, half-burned in the same fire that half-burned Arham's blue composition book. Ravi's handwriting here is steady, but the dates stop.)
 
 I have been translating great-grandfather's ledger for twenty-six years.
 
@@ -2428,7 +2428,7 @@ I will keep translating. I will not finish. I do not think I am supposed to fini
 
 Some ledgers are not meant to be read. They are meant to be sat beside. They are meant to be warmed by the hand that holds the pen.
 
-If Aarav ever picks it up, I want him to know: I left the third cup out for him, every night. I left it where the steam would move.
+If Arham ever picks it up, I want him to know: I left the third cup out for him, every night. I left it where the steam would move.
 
 He never saw the steam move.
 
@@ -2835,7 +2835,7 @@ I have sung the song to four children.
 
 I have sung the song to eleven grandchildren.
 
-I have sung the song to one great-grandchild, who is not yet born, who will be born in March, who will be called Aarav, who will not know that the house has been singing to him since before he had a name.
+I have sung the song to one great-grandchild, who is not yet born, who will be born in March, who will be called Arham, who will not know that the house has been singing to him since before he had a name.
 
 I am singing it now.
 
@@ -3212,7 +3212,7 @@ Ravi: "I—Mom, we haven't decided a name yet, we were going to—"
 
 Grandma: "Say it. The house is listening. The Guest is listening. If the house meets him first and the name is not yet on him, the Guest will name him, and the Guest's name is the one that sticks. Say it, Ravi."
 
-Ravi: "Aarav. Aarav. His name is Aarav."
+Ravi: "Arham. Arham. His name is Arham."
 
 [The camcorder is set on the table. You can see the chair across from Ravi. It is empty. It is, for a moment, only an empty chair. Then a sound, very small, like a chair being pulled out by no one. The plate at the head of the table, the one in front of you, is moved a quarter inch toward the center of the table. Not enough to see. Enough to know.]
 
@@ -3399,7 +3399,7 @@ She said, "The Guest is not being unkind. The Guest is being practical. The Gues
 
 I said, "Mother, please. Stay at the table. I will take you to the hospital in the morning. I will take you to the city. We will see the doctors. We will—"
 
-She said, "Ravi. Listen. The doctors are not for me. The doctors are for Aarav. Aarav will need a doctor when he hears what the Guest has told me. Aarav will need a doctor when he finds out what is in the wooden box. Aarav will need a doctor when he finds out that I have been the seventh plate for thirty-six years. Aarav will need a doctor when he finds out that the seventh plate is not a plate."
+She said, "Ravi. Listen. The doctors are not for me. The doctors are for Arham. Arham will need a doctor when he hears what the Guest has told me. Arham will need a doctor when he finds out what is in the wooden box. Arham will need a doctor when he finds out that I have been the seventh plate for thirty-six years. Arham will need a doctor when he finds out that the seventh plate is not a plate."
 
 I said, "Mother. Please. I am the one who stays. I will stay. I will—"
 
@@ -3518,7 +3518,7 @@ The name is the box in the upstairs room.
 
 The box has been in the upstairs room since 1987.
 
-The box was opened on the night Aarav was born.
+The box was opened on the night Arham was born.
 
 I did not open it.
 
@@ -3550,25 +3550,25 @@ The face was the face of my mother.
 
 The face was the face of me.
 
-The face was the face of Aarav, age eight, the year of the birthday tape, blowing out the candles.
+The face was the face of Arham, age eight, the year of the birthday tape, blowing out the candles.
 
-The face was the face of Aarav, age thirty, the year I am writing this letter.
+The face was the face of Arham, age thirty, the year I am writing this letter.
 
-The face is the face of Aarav, age ninety, the year he will be the only one left to set the plates.
+The face is the face of Arham, age ninety, the year he will be the only one left to set the plates.
 
-The face is the face of Aarav, the year after that, when the plates will be set by no one and the table will go empty and the deal will finally end.
+The face is the face of Arham, the year after that, when the plates will be set by no one and the table will go empty and the deal will finally end.
 
-The Guest is Aarav.
+The Guest is Arham.
 
-The Guest has always been Aarav.
+The Guest has always been Arham.
 
-The Guest has been Aarav since the night Aarav was born and mother set his plate at the head of the table and the chair was moved a quarter inch and the Guest sat down.
+The Guest has been Arham since the night Arham was born and mother set his plate at the head of the table and the chair was moved a quarter inch and the Guest sat down.
 
-I have not told Aarav.
+I have not told Arham.
 
-I will not tell Aarav.
+I will not tell Arham.
 
-I am writing it here so that when I am gone, and when Aarav is sitting alone at the table, and when the chair across from him is occupied, and when the figure in the chair has his face, Aarav will know that the figure is not the enemy. Aarav will know that the figure is the next plate. Aarav will know that the next plate has always been the next plate. Aarav will know that the deal is not a deal. Aarav will know that the deal is a promise. Aarav will know that the promise is: you will be fed, and you will feed, and the feeding will not end, and the not-ending is not a punishment.
+I am writing it here so that when I am gone, and when Arham is sitting alone at the table, and when the chair across from him is occupied, and when the figure in the chair has his face, Arham will know that the figure is not the enemy. Arham will know that the figure is the next plate. Arham will know that the next plate has always been the next plate. Arham will know that the deal is not a deal. Arham will know that the deal is a promise. Arham will know that the promise is: you will be fed, and you will feed, and the feeding will not end, and the not-ending is not a punishment.
 
 The not-ending is the love.
 
@@ -3582,7 +3582,7 @@ I am going to keep wearing the watch.
 
 I am going to keep the upstairs door open.
 
-I am going to keep the door open because the door is where the Guest comes in, and the Guest is the next one, and the next one is Aarav, and Aarav is coming home, and when Aarav comes home the chair across from him at the table will be occupied, and the person in the chair will be Aarav, and the Aarav in the chair will be older than the Aarav at the table, and the older Aarav will be smiling, and the smiling will be the lullaby, and the lullaby will be the plate, and the plate will be the table, and the table will be the house, and the house will be the deal, and the deal will be the morning, and the morning will be the not-being-alone, and the not-being-alone will be the only thing that has ever been true.
+I am going to keep the door open because the door is where the Guest comes in, and the Guest is the next one, and the next one is Arham, and Arham is coming home, and when Arham comes home the chair across from him at the table will be occupied, and the person in the chair will be Arham, and the Arham in the chair will be older than the Arham at the table, and the older Arham will be smiling, and the smiling will be the lullaby, and the lullaby will be the plate, and the plate will be the table, and the table will be the house, and the house will be the deal, and the deal will be the morning, and the morning will be the not-being-alone, and the not-being-alone will be the only thing that has ever been true.
 
 Stay alive until 6 AM.
 
@@ -3594,14 +3594,14 @@ Then it is the next one.
 		"audio_path": _voice("lore_2023_ravi_realized_truth"),
 	},
 
-	# ----- 5. THE NIGHT AARAV ARRIVED (2023, 2:13 AM) --------------------
+	# ----- 5. THE NIGHT ARHAM ARRIVED (2023, 2:13 AM) --------------------
 	"lore_2023_aarav_arrives_2_13": {
 		"id": "lore_2023_aarav_arrives_2_13",
 		"category": CATEGORY_LORE,
 		"character": "House",
 		"text": """(The house speaks. It is 2:13 AM. It is the night you have come home. It is the night you have been not-coming-home for nine years. The house speaks, in your grandmother's tired voice, in your uncle's broken voice, in the voice of the wood in the walls that has been waiting for you since 1992.)
 
-Aarav.
+Arham.
 
 You are home.
 
@@ -3645,7 +3645,7 @@ The seventh plate is for the one who is not coming.
 
 The seventh plate is for the one who is here.
 
-The seventh plate is for you, Aarav.
+The seventh plate is for you, Arham.
 
 The seventh plate is for the you that is older than you.
 
@@ -3679,7 +3679,7 @@ You heard it.
 
 You came home.
 
-Welcome home, Aarav.
+Welcome home, Arham.
 
 The plates are set.
 
@@ -3950,7 +3950,7 @@ The chair is already listening.""",
 		"audio_path": _voice("lore_1987_ravi_told_brother"),
 	},
 
-	# ----- 4. THE NIGHT AARAV WAS BORN (1998, March) ----------------------
+	# ----- 4. THE NIGHT ARHAM WAS BORN (1998, March) ----------------------
 	"lore_1998_aarav_born": {
 		"id": "lore_1998_aarav_born",
 		"category": CATEGORY_LORE,
@@ -4081,13 +4081,13 @@ The bread has been waiting.
 
 The bread is here.
 
-Welcome home, Aarav.
+Welcome home, Arham.
 
 — r., age 26, March 14, 1998, 8:14 AM (and 2:13 AM).""",
 		"audio_path": _voice("lore_1998_aarav_born"),
 	},
 
-	# ----- 5. THE NIGHT AARAV'S MOTHER LEFT (2014, summer) ----------------
+	# ----- 5. THE NIGHT ARHAM'S MOTHER LEFT (2014, summer) ----------------
 	"lore_2014_aarav_mother_left": {
 		"id": "lore_2014_aarav_mother_left",
 		"category": CATEGORY_LORE,
@@ -4102,7 +4102,7 @@ I am writing this to tell you that I am leaving tonight.
 
 I am writing this to tell you that I am leaving because of the chair.
 
-I am writing this to tell you that I have been asking you, for nine years, why the chair at the head of the table is set for a child. I have been asking you why the chair is warm when no one is sitting in it. I have been asking you why the bread on the seventh plate disappears before dinner. I have been asking you why the lullaby is being hummed by three voices at once. I have been asking you why the wall hums back. I have been asking you why the upstairs door has been open since the night Aarav was born. I have been asking you why the key is no longer around your father's neck. I have been asking you why your father sleeps in the chair at the head of the table now, in Aarav's chair, in the chair I have been setting for Aarav since 1998.
+I am writing this to tell you that I have been asking you, for nine years, why the chair at the head of the table is set for a child. I have been asking you why the chair is warm when no one is sitting in it. I have been asking you why the bread on the seventh plate disappears before dinner. I have been asking you why the lullaby is being hummed by three voices at once. I have been asking you why the wall hums back. I have been asking you why the upstairs door has been open since the night Arham was born. I have been asking you why the key is no longer around your father's neck. I have been asking you why your father sleeps in the chair at the head of the table now, in Arham's chair, in the chair I have been setting for Arham since 1998.
 
 You have not answered me.
 
@@ -4112,17 +4112,17 @@ You have told me the chair is grandfather's. You have told me the chair is for t
 
 I do not believe you.
 
-I believe the chair is for Aarav.
+I believe the chair is for Arham.
 
-I believe the chair has been for Aarav since before Aarav was born.
+I believe the chair has been for Arham since before Arham was born.
 
-I believe Aarav is the Guest.
+I believe Arham is the Guest.
 
-I believe the Guest has been Aarav since the night I gave birth to him, in this house, at this table, in the chair at the head of the table, with the seventh plate in front of me and the seventh plate empty and the seventh plate full of the not-eating and the not-eating was the deal and the deal was the house and the house was the Guest and the Guest was the child and the child was Aarav and Aarav was the plate and the plate was the chair and the chair was the deal and the deal was the house and the house was the lullaby and the lullaby was the song and the song was the rope and the rope was the bracelet and the bracelet was the time and the time was 2:13 AM and 2:13 AM was the name and the name was Aarav.
+I believe the Guest has been Arham since the night I gave birth to him, in this house, at this table, in the chair at the head of the table, with the seventh plate in front of me and the seventh plate empty and the seventh plate full of the not-eating and the not-eating was the deal and the deal was the house and the house was the Guest and the Guest was the child and the child was Arham and Arham was the plate and the plate was the chair and the chair was the deal and the deal was the house and the house was the lullaby and the lullaby was the song and the song was the rope and the rope was the bracelet and the bracelet was the time and the time was 2:13 AM and 2:13 AM was the name and the name was Arham.
 
 I am leaving tonight because I cannot sit at the table with my son across from me and not say his name.
 
-I am leaving tonight because every night, at 2:13 AM, the chair at the head of the table is occupied, and the person in the chair is Aarav, and the Aarav in the chair is older than the Aarav at the table, and the older Aarav is smiling, and the smiling is the lullaby, and the lullaby is the song I have been humming to my son since before he was born, and the song is the song my mother-in-law taught me, and the song is the song I have been singing to Aarav in his sleep, and the song is the song Aarav has been singing back to me, in his sleep, in the voice that is not a voice, in the voice that is older than his voice, in the voice that is the house.
+I am leaving tonight because every night, at 2:13 AM, the chair at the head of the table is occupied, and the person in the chair is Arham, and the Arham in the chair is older than the Arham at the table, and the older Arham is smiling, and the smiling is the lullaby, and the lullaby is the song I have been humming to my son since before he was born, and the song is the song my mother-in-law taught me, and the song is the song I have been singing to Arham in his sleep, and the song is the song Arham has been singing back to me, in his sleep, in the voice that is not a voice, in the voice that is older than his voice, in the voice that is the house.
 
 I am leaving tonight because the house is my son and my son is the house and I cannot be the mother of a house.
 
@@ -4146,9 +4146,9 @@ I am not going to be taken.
 
 I am going to be the one who leaves.
 
-I am going to leave Aarav with you.
+I am going to leave Arham with you.
 
-I am going to leave Aarav with the seventh plate.
+I am going to leave Arham with the seventh plate.
 
 I am going to leave the seventh plate in his chair.
 
@@ -4158,7 +4158,7 @@ I am going to leave the deal in his hands.
 
 I am going to leave him in the house because the house has been waiting for him and the house is going to have him and I cannot stop the house and I am not going to try.
 
-I am going to leave because I am the mother and the mother is the one who leaves and the leaving is the deal and the deal is the house and the house is the Guest and the Guest is Aarav and Aarav is the chair and the chair is the plate and the plate is the seventh and the seventh is the one who stays and the one who stays is not me.
+I am going to leave because I am the mother and the mother is the one who leaves and the leaving is the deal and the deal is the house and the house is the Guest and the Guest is Arham and Arham is the chair and the chair is the plate and the plate is the seventh and the seventh is the one who stays and the one who stays is not me.
 
 I am the one who leaves.
 
@@ -4190,25 +4190,25 @@ Please do not say my name into the chair.
 
 Please do not say my name into the seventh plate.
 
-Please do not say my name to Aarav.
+Please do not say my name to Arham.
 
-Aarav is sixteen.
+Arham is sixteen.
 
-Aarav does not know.
+Arham does not know.
 
-Aarav does not know what is in the seventh plate.
+Arham does not know what is in the seventh plate.
 
-Aarav does not know what is in the chair.
+Arham does not know what is in the chair.
 
-Aarav does not know what is in the wall.
+Arham does not know what is in the wall.
 
-Aarav does not know what is in the lullaby.
+Arham does not know what is in the lullaby.
 
-Aarav does not know what is in the deal.
+Arham does not know what is in the deal.
 
-Aarav does not know what is in the house.
+Arham does not know what is in the house.
 
-Aarav does not know what is in his name.
+Arham does not know what is in his name.
 
 Please do not tell him.
 
@@ -4240,7 +4240,7 @@ Then the deal will be done the way the deal has always been done — with a moth
 
 I love you, R.
 
-I love you, Aarav.
+I love you, Arham.
 
 I love the deal.
 
@@ -4248,7 +4248,7 @@ I am leaving the deal.
 
 The deal is going to keep you.
 
-The deal is going to keep Aarav.
+The deal is going to keep Arham.
 
 The deal is going to keep the house.
 
@@ -4270,15 +4270,15 @@ I am going to be in the name.
 
 I am going to be in the house.
 
-I am going to be in Aarav.
+I am going to be in Arham.
 
-I am going to be in Aarav the way the house is in Aarav the way the Guest is in Aarav the way the lullaby is in Aarav the way the deal is in Aarav the way the chair is in Aarav the way the plate is in Aarav.
+I am going to be in Arham the way the house is in Arham the way the Guest is in Arham the way the lullaby is in Arham the way the deal is in Arham the way the chair is in Arham the way the plate is in Arham.
 
-I am going to be in Aarav.
+I am going to be in Arham.
 
-I am going to be in Aarav for the rest of his life.
+I am going to be in Arham for the rest of his life.
 
-I am leaving so that I can be in Aarav.
+I am leaving so that I can be in Arham.
 
 I am leaving so that I can be in the deal.
 
@@ -4286,7 +4286,7 @@ I am leaving so that the deal can have me.
 
 Goodbye, R.
 
-Goodbye, Aarav.
+Goodbye, Arham.
 
 Goodbye, house.
 
@@ -4298,11 +4298,11 @@ Goodbye, house.
 	# STORY FRAGMENTS V2 LEAD — 5 deeply personal artifacts
 	# ====================================================================
 
-	# ----- 1. AARAV'S UNSENT LETTER TO RAVI (age 12) ----------------------
+	# ----- 1. ARHAM'S UNSENT LETTER TO RAVI (age 12) ----------------------
 	"frag_aarav_unsent_letter_age12": {
 		"id": "frag_aarav_unsent_letter_age12",
 		"category": CATEGORY_NOTE,
-		"character": "Aarav",
+		"character": "Arham",
 		"text": """(A letter in a child's handwriting, folded into a small square, hidden inside the hollowed-out cover of a school workbook. The paper is wide-ruled. Several have been crossed out and started over. The ink has bled where tears fell and dried. The letter is dated, but the date has been erased.)
 
 Dear Ravi,
@@ -4338,7 +4338,7 @@ I am twelve. I am not ready. But I will be.
 Don't be the one who stays forever, Ravi.
 
 Love,
-Aarav
+Arham
 
 P.S. — I heard you crying last night. Through the wall. At 2:13. I pretended I was asleep. I am sorry I pretended. I am sorry I did not come in. I am sorry I am twelve and not thirty and not able to help. I am sorry.
 
@@ -4415,14 +4415,14 @@ The chair is not empty.""",
 		"audio_path": "",
 	},
 
-	# ----- 3. THE HOSPITAL BRACELET FROM WHEN AARAV WAS BORN ------------
+	# ----- 3. THE HOSPITAL BRACELET FROM WHEN ARHAM WAS BORN ------------
 	"frag_hospital_bracelet_birth": {
 		"id": "frag_hospital_bracelet_birth",
 		"category": CATEGORY_LORE,
 		"character": "Narrator",
 		"text": """(A plastic hospital bracelet, faded yellow, found wrapped around the stem of a wine glass in the back of the kitchen cabinet. The bracelet has been stretched. The plastic has gone brittle. The clasp no longer holds. Inside the bracelet, in pencil, in Ravi's hand:)
 
-AARAV [LAST NAME REDACTED]
+ARHAM [LAST NAME REDACTED]
 03 / 14 / 1992
 02 : 13 AM
 7 LB 4 OZ
@@ -4434,7 +4434,7 @@ M
 
 (Across the front of the bracelet, in different ink — a marker, not a pen — in a hand that is not Ravi's and is not yours and is not grandma's:)
 
-BABY AARAV — HOUSE REGISTRY — 02 : 13 AM — CHAIR #3 — RESERVED
+BABY ARHAM — HOUSE REGISTRY — 02 : 13 AM — CHAIR #3 — RESERVED
 
 (Below that, in the same hand:)
 
@@ -4515,11 +4515,11 @@ I am humming back.
 
 We are agreeing on the song.
 
-I am writing this because I think it is the last thing I will write. I have been writing in this journal for thirty-nine years. I have written about the dinner. I have written about the door. I have written about the watch. I have written about the chair. I have written about Aarav. I have written about mother. I have written about father. I have written about H., my brother, who went to the lake and did not come back. I have written about the Guest. I have written about the name we do not say. I have written about the deal that great-grandfather made in 1944. I have written about the price. I have written about the plate. I have written about the hum.
+I am writing this because I think it is the last thing I will write. I have been writing in this journal for thirty-nine years. I have written about the dinner. I have written about the door. I have written about the watch. I have written about the chair. I have written about Arham. I have written about mother. I have written about father. I have written about H., my brother, who went to the lake and did not come back. I have written about the Guest. I have written about the name we do not say. I have written about the deal that great-grandfather made in 1944. I have written about the price. I have written about the plate. I have written about the hum.
 
 I have written everything.
 
-I am writing this last entry to tell you, Aarav, whoever you are, wherever you are, that the dinner is not the end. The dinner is the middle. The dinner is the only place in the house where the Guest does not sit in the chair across from you. The dinner is the only place where you can look at the empty chair and not be afraid. The dinner is the only place where the chair is allowed to be empty, because at the dinner the chair is not empty — the chair is reserved. The chair is yours. The chair has always been yours.
+I am writing this last entry to tell you, Arham, whoever you are, wherever you are, that the dinner is not the end. The dinner is the middle. The dinner is the only place in the house where the Guest does not sit in the chair across from you. The dinner is the only place where you can look at the empty chair and not be afraid. The dinner is the only place where the chair is allowed to be empty, because at the dinner the chair is not empty — the chair is reserved. The chair is yours. The chair has always been yours.
 
 The chair was yours before you were born.
 
@@ -4547,7 +4547,7 @@ I am not afraid to put it down.
 
 I am afraid that you will not pick it up.
 
-I am writing this last entry to tell you that you will pick it up. You will pick it up because you are Aarav. You will pick it up because the house has your chair. You will pick it up because the bracelet is in the kitchen. You will pick it up because the lullaby is in the wall. You will pick it up because the dinner is at the table. You will pick it up because the hum has your name in it.
+I am writing this last entry to tell you that you will pick it up. You will pick it up because you are Arham. You will pick it up because the house has your chair. You will pick it up because the bracelet is in the kitchen. You will pick it up because the lullaby is in the wall. You will pick it up because the dinner is at the table. You will pick it up because the hum has your name in it.
 
 You will pick it up.
 
@@ -4589,8 +4589,8 @@ LATE.""",
 	"frag_call_47_voicemail": {
 		"id": "frag_call_47_voicemail",
 		"category": CATEGORY_PHONE,
-		"character": "Aarav",
-		"text": """(A voicemail, recovered from Ravi's old house line. The recording is forty-seven seconds. The timestamp on the call log matches Call 47 exactly: 2:13 AM, March 4, 2023. The voice on the recording is Aarav's, age 30. The voice is shaking. The voice has been crying. The voice is speaking into the phone the way you speak into a phone when the person on the other end of the line is not a person. The voice is speaking into the phone the way you speak into a wall, into the dark, into the part of the house that is not the house.)
+		"character": "Arham",
+		"text": """(A voicemail, recovered from Ravi's old house line. The recording is forty-seven seconds. The timestamp on the call log matches Call 47 exactly: 2:13 AM, March 4, 2023. The voice on the recording is Arham's, age 30. The voice is shaking. The voice has been crying. The voice is speaking into the phone the way you speak into a phone when the person on the other end of the line is not a person. The voice is speaking into the phone the way you speak into a wall, into the dark, into the part of the house that is not the house.)
 
 Ravi — Dad — it's me.
 
@@ -4632,21 +4632,21 @@ I love you.
 
 I love you.
 
-[The recording continues. The caller does not hang up. For nine more seconds, there is only the sound of breathing. The breathing is not Aarav's. The breathing is older. The breathing is slower. The breathing is the breathing of a man who has been holding a rope for fifty-seven years.]
+[The recording continues. The caller does not hang up. For nine more seconds, there is only the sound of breathing. The breathing is not Arham's. The breathing is older. The breathing is slower. The breathing is the breathing of a man who has been holding a rope for fifty-seven years.]
 
 [The breathing says, very quietly, very calmly, into the phone that is not a phone, into the line that is not a line, into the call that is not a call:]
 
-I know, Aarav.
+I know, Arham.
 
 I know.
 
 Stay alive until 6 AM.
 
-[The line goes dead. Call 47 is logged. Call 48 — answered — is not in the notebook. Call 48 is not anywhere. Call 48 is the call Aarav did not make. Call 48 is the call the house made. Call 48 is the call that comes from inside the house, at 2:14, from the line that has no caller, with the voice that has no mouth, with the words that have no language. Call 48 is the call Ravi answered. Call 48 is the call Ravi has been answering for the last three years, every night, at the table, in the chair, with the plate, with the hum. Call 48 is the call that keeps him at the table.]
+[The line goes dead. Call 47 is logged. Call 48 — answered — is not in the notebook. Call 48 is not anywhere. Call 48 is the call Arham did not make. Call 48 is the call the house made. Call 48 is the call that comes from inside the house, at 2:14, from the line that has no caller, with the voice that has no mouth, with the words that have no language. Call 48 is the call Ravi answered. Call 48 is the call Ravi has been answering for the last three years, every night, at the table, in the chair, with the plate, with the hum. Call 48 is the call that keeps him at the table.]
 
 [Call 48 is the dinner.]
 
-[The voicemail cuts off. The transcript ends. There is nothing else. There has never been anything else. There will only ever be the table, and the chair, and the plate, and the hum, and the dinner, and the rope, and the watch, and the lullaby, and the door, and the Guest, and the deal, and the morning, and the 6 AM, and the Aarav who did not come home, and the Ravi who did not leave, and the house that remembers all of it.]
+[The voicemail cuts off. The transcript ends. There is nothing else. There has never been anything else. There will only ever be the table, and the chair, and the plate, and the hum, and the dinner, and the rope, and the watch, and the lullaby, and the door, and the Guest, and the deal, and the morning, and the 6 AM, and the Arham who did not come home, and the Ravi who did not leave, and the house that remembers all of it.]
 
 [The house remembers.]
 

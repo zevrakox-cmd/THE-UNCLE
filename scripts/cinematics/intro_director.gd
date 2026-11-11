@@ -6,17 +6,19 @@ extends Node3D
 ##   Beat 1: The Drive — the SUV comes out of the forest road at night (auto-drive, ~40 s, procedural jungle road), the radio reports
 ##           two missing residents; at the colony entrance the player is handed the wheel (W/S accelerate/brake, A/D steer; an
 ##           autopilot takes over if nothing is pressed for a few seconds) and drives down the colony road to the driveway.
-##           Aarav: "That's comforting." (Subtitles + audio bed, VOICE PENDING).
+##           Arham: "That's comforting." (Subtitles + audio bed, VOICE PENDING).
 ##   Beat 2: Driveway Arrival — SUV navigates turn into Briar Lane driveway, smoothly decelerates,
 ##           engine shuts off. Dashboard clock reads: 08:45 PM.
 ##   Beat 3: Driver Door & Exit — Latch clicks, driver door swings open, camera glides out onto driveway,
 ##           title card displays, seamless transition to res://scenes/environment/house.tscn.
 
 const I18N := preload("res://scripts/systems/i18n.gd")
+const AudioMix := preload("res://scripts/audio/audio_mix.gd")
 const HOUSE_SCENE_PATH := "res://scenes/environment/house.tscn"
 
 # --- Audio resources ---------------------------------------------------------
 var _car_street_stream: AudioStream = null
+var _car_engine_outside_stream: AudioStream = null
 var _radio_scratch: AudioStreamWAV = null
 var _door_click: AudioStream = null
 
@@ -43,6 +45,7 @@ var _ldoor: Node3D = null
 
 # Audio players
 var _audio_ambience: AudioStreamPlayer
+var _audio_engine_exterior: AudioStreamPlayer3D
 var _audio_sfx: AudioStreamPlayer
 var _audio_voice: AudioStreamPlayer
 
@@ -386,6 +389,9 @@ func _update_drive(delta: float) -> void:
 			(w2 as Node3D).rotation.x = _wheel_rot
 	if _audio_ambience != null and _audio_ambience.playing:
 		_audio_ambience.pitch_scale = 0.7 + clampf(absf(_speed) / MAX_SPEED, 0.0, 1.2) * 0.75
+	if _audio_engine_exterior != null and _audio_engine_exterior.playing and is_instance_valid(car_root):
+		_audio_engine_exterior.global_position = car_root.global_position
+		_audio_engine_exterior.pitch_scale = 0.7 + clampf(absf(_speed) / MAX_SPEED, 0.0, 1.2) * 0.75
 	_apply_pose()
 
 
@@ -479,8 +485,13 @@ func _start_beat_1() -> void:
 	# Engine hum
 	if _car_street_stream:
 		_audio_ambience.stream = _car_street_stream
-		_audio_ambience.volume_db = -19.0
+		_audio_ambience.volume_db = AudioMix.db("sources.car.interior", -19.0)
 		_audio_ambience.play()
+	if _audio_engine_exterior != null and _car_engine_outside_stream != null:
+		_audio_engine_exterior.stream = _car_engine_outside_stream
+		_audio_engine_exterior.volume_db = AudioMix.db("sources.car.exterior", -27.0)
+		_audio_engine_exterior.global_position = car_root.global_position
+		_audio_engine_exterior.play()
 
 	_show_skip_hint()
 	car_camera.rotation.x = -0.15   # chase camera: behind and above the car, looking down the road
@@ -507,7 +518,7 @@ func _play_radio_bulletin() -> void:
 	var t := create_tween()
 	t.tween_property(_voicemail_panel, "modulate:a", 1.0, 0.4)
 	I18N.style_text(_voicemail_label, I18N.ui_lang(), 18)
-	_voicemail_label.text = I18N.t("RADIO: ALL-INDIA NEWS BULLETIN — 8:42 PM")
+	_voicemail_label.text = I18N.t("RADIO: KHABARNAMA — 8:42 PM")
 
 	get_tree().create_timer(13.5).timeout.connect(func() -> void:
 		if _current_state == State.BEAT1_DRIVE:
@@ -516,6 +527,8 @@ func _play_radio_bulletin() -> void:
 	get_tree().create_timer(0.4).timeout.connect(func() -> void:
 		var radio_voice: AudioStream = null
 		var rv_path := I18N.voice_path("res://assets/audio/voice/radio_bulletin.mp3")
+		if rv_path.ends_with(".mp3") and ResourceLoader.exists("res://assets/audio/voice_or/radio_bulletin.wav"):
+			rv_path = "res://assets/audio/voice_or/radio_bulletin.wav"   # re-voiced newsreader (tools/openrouter_tts.py --only radio_bulletin)
 		if ResourceLoader.exists(rv_path):
 			radio_voice = load(rv_path) as AudioStream
 		elif ResourceLoader.exists("res://assets/audio/voice/radio_bulletin.wav"):
@@ -524,7 +537,7 @@ func _play_radio_bulletin() -> void:
 			_audio_voice.stream = radio_voice
 			_audio_voice.volume_db = 0.0
 			_audio_voice.play()
-		_set_subtitle("Newsreader: \"...Police continue searching for two residents who went missing near Shanti Enclave earlier this week. Residents are advised to avoid isolated roads after dark...\"", 9.2)
+		_set_subtitle("Newsreader: \"...Police continue searching for two residents who went missing near Gulshan Enclave earlier this week. Residents are advised to avoid isolated roads after dark...\"", 9.2)
 
 		get_tree().create_timer(9.4).timeout.connect(func() -> void:
 			if _current_state == State.BEAT1_DRIVE or _current_state == State.BEAT2_PARK:
@@ -538,7 +551,7 @@ func _play_radio_bulletin() -> void:
 					_audio_voice.stream = aarav_voice
 					_audio_voice.volume_db = 1.0
 					_audio_voice.play()
-				_set_subtitle("Aarav: \"That's comforting.\"", 2.2)
+				_set_subtitle("Arham: \"That's comforting.\"", 2.2)
 		)
 	)
 
@@ -551,8 +564,12 @@ func _start_beat_2() -> void:
 	_state_time = 0.0
 	var park_tween := create_tween()
 	park_tween.tween_property(_audio_ambience, "volume_db", -34.0, 1.2)
+	if _audio_engine_exterior != null and _audio_engine_exterior.playing:
+		park_tween.parallel().tween_property(_audio_engine_exterior, "volume_db", -50.0, 1.2)
 	park_tween.tween_callback(func() -> void:
 		_audio_ambience.stop()
+		if _audio_engine_exterior != null:
+			_audio_engine_exterior.stop()
 		_set_subtitle("[ Engine shuts off. Dashboard clock reads: 08:45 PM ]", 2.2)
 		get_tree().create_timer(1.2).timeout.connect(_start_beat_3)
 	)
@@ -796,6 +813,15 @@ func _setup_audio_players() -> void:
 	_audio_ambience = AudioStreamPlayer.new()
 	_audio_ambience.bus = "Ambient"
 	add_child(_audio_ambience)
+	_audio_engine_exterior = AudioStreamPlayer3D.new()
+	_audio_engine_exterior.name = "CarEngineExterior"
+	_audio_engine_exterior.bus = "Ambient"
+	_audio_engine_exterior.unit_size = 5.0
+	_audio_engine_exterior.max_distance = 90.0
+	_audio_engine_exterior.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	_audio_engine_exterior.attenuation_filter_cutoff_hz = 2400.0
+	_audio_engine_exterior.volume_db = -80.0
+	add_child(_audio_engine_exterior)
 
 	_audio_sfx = AudioStreamPlayer.new()
 	_audio_sfx.bus = "SFX"
@@ -807,11 +833,16 @@ func _setup_audio_players() -> void:
 
 
 func _load_audio_assets() -> void:
-	var engine := load("res://assets/models/vehicles/arrival_sedan/audio/Car_Engine_Loop.ogg") as AudioStreamOggVorbis
+	var engine := load("res://assets/audio/ambience/fs_car_idle_interior.ogg") as AudioStreamOggVorbis
 	if engine:
 		engine = engine.duplicate() as AudioStreamOggVorbis
 		engine.loop = true
 		_car_street_stream = engine
+	var exterior := load("res://assets/audio/ambience/fs_alt_engine_idle_outside.ogg") as AudioStreamOggVorbis
+	if exterior:
+		exterior = exterior.duplicate() as AudioStreamOggVorbis
+		exterior.loop = true
+		_car_engine_outside_stream = exterior
 	if ResourceLoader.exists("res://assets/audio/ui/scratch_001.wav"):
 		_radio_scratch = load("res://assets/audio/ui/scratch_001.wav")
 	_door_click = load("res://assets/models/vehicles/arrival_sedan/audio/Car_Door_Open.ogg")

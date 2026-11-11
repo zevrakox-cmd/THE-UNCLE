@@ -7,6 +7,10 @@ signal closed
 const UI := preload("res://scripts/ui/chilla_ui.gd")
 const GFX := preload("res://scripts/systems/graphics_settings.gd")
 const I18N := preload("res://scripts/systems/i18n.gd")
+const Prefs := preload("res://scripts/ui/mobile/extra_prefs.gd")
+const ROW_H := 44.0      # touch-sized rows
+const LABEL_W := 300.0   # label column; the value column starts right after it
+const CALIBRATION_GREY := 0.045   # symbol level at 100 % brightness: barely visible on black
 const TABS := ["DISPLAY", "AUDIO", "GAMEPLAY", "ACCESS", "CONTROLS", "LANGUAGE"]
 const ACTION_NAMES := {
 	"ui_up": "Move forward", "ui_down": "Move back", "ui_left": "Move left", "ui_right": "Move right",
@@ -33,7 +37,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	z_index = 200
 	visible = false
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_video = UI.load_video()
 	_build()
@@ -42,12 +46,12 @@ func _ready() -> void:
 
 func _build() -> void:
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.92)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0, 0, 0, 0.97)   # the pause title must not ghost through behind the panel
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 
 	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
 
 	var panel := PanelContainer.new()
@@ -66,6 +70,7 @@ func _build() -> void:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	var back_top := UI.button("BACK", 18, false)
+	back_top.custom_minimum_size.y = ROW_H
 	back_top.pressed.connect(close_menu)
 	head.add_child(back_top)
 	root.add_child(UI.divider())
@@ -75,6 +80,7 @@ func _build() -> void:
 	root.add_child(tabs)
 	for i in TABS.size():
 		var tb := UI.button(TABS[i], 16, false)
+		tb.custom_minimum_size.y = ROW_H
 		tb.pressed.connect(_select_tab.bind(i))
 		tabs.add_child(tb)
 		_tab_buttons.append(tb)
@@ -85,19 +91,21 @@ func _build() -> void:
 	root.add_child(scroll)
 	_content = VBoxContainer.new()
 	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_content.add_theme_constant_override("separation", 10)
+	_content.add_theme_constant_override("separation", 4)
 	scroll.add_child(_content)
 
 	root.add_child(UI.divider())
 	var foot := HBoxContainer.new()
 	root.add_child(foot)
 	var reset := UI.button("RESET TO DEFAULTS", 16)
+	reset.custom_minimum_size.y = ROW_H
 	reset.pressed.connect(_on_reset)
 	foot.add_child(reset)
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(sp)
 	var done := UI.button("DONE", 20, false)
+	done.custom_minimum_size.y = ROW_H
 	done.pressed.connect(close_menu)
 	foot.add_child(done)
 
@@ -133,6 +141,18 @@ func _fill() -> void:
 func _tab_display(a: Node) -> void:
 	var G := GFX
 	var g: Dictionary = G.load_cfg()
+	_toggle("PSX look", "Low-resolution 3D, dither, grain and wobble.", a.psx_effects_enabled, func(v):
+		_put(a, "psx_effects_enabled", v)
+		GFX.apply_scale(get_tree())
+		Prefs.apply_grain(get_tree()))
+	_toggle("Film grain", "Moving noise over the picture.", Prefs.get_bool("film_grain_enabled"), func(v):
+		Prefs.set_pref("film_grain_enabled", v)
+		Prefs.apply_grain(get_tree()))
+	_toggle("Head-bob", "The camera dips with each step.", Prefs.get_bool("head_bob_enabled"), func(v): Prefs.set_pref("head_bob_enabled", v))
+	var bright := _slider("Brightness", "Raise if the night is too dark.", a.brightness * 100.0, 50.0, 150.0, func(v):
+		_put(a, "brightness", v / 100.0)
+		GFX.apply_display_look(get_tree()), "%")
+	_brightness_calibration(bright)
 	_option("Window mode", G.WINDOW_MODES, int(g["window_mode"]), func(i): G.set_option("window_mode", i, get_tree()))
 	_option("Resolution", G.RESOLUTIONS.map(func(v: Vector2i) -> String: return "%dx%d" % [v.x, v.y]), int(g["resolution"]), func(i): G.set_option("resolution", i, get_tree()))
 	_toggle("VSync", "Syncs frames to the monitor (no tearing).", bool(g["vsync"]), func(v): G.set_option("vsync", v, get_tree()))
@@ -151,18 +171,39 @@ func _tab_display(a: Node) -> void:
 	_option("Render scale", G.SCALES.map(func(v: int) -> String: return "%d%%" % v), int(g["scale"]), func(i):
 		G.set_option("scale", i, get_tree())
 		_fill())
-	_toggle("PSX look", "Low-resolution 3D, dither, grain and wobble.", a.psx_effects_enabled, func(v):
-		_put(a, "psx_effects_enabled", v)
-		GFX.apply_scale(get_tree()))
 	_slider("Scanlines", "CRT lines over the picture.", a.scanline_intensity * 100.0, 0.0, 60.0, func(v):
 		_put(a, "scanline_intensity", v / 100.0)
 		GFX.apply_display_look(get_tree()), "%")
 	_toggle("Vignette", "Darkened screen edges.", a.vignette_enabled, func(v):
 		_put(a, "vignette_enabled", v)
 		GFX.apply_display_look(get_tree()))
-	_slider("Brightness", "Raise if the night is too dark.", a.brightness * 100.0, 50.0, 150.0, func(v):
-		_put(a, "brightness", v / 100.0)
-		GFX.apply_display_look(get_tree()), "%")
+
+
+## A near-black symbol on black whose level follows the Brightness slider (the world pass does not touch the UI).
+func _brightness_calibration(slider: HSlider) -> void:
+	var row := _row()
+	var box := PanelContainer.new()
+	box.custom_minimum_size = Vector2(LABEL_W, 64)
+	box.add_theme_stylebox_override("panel", UI.flat(Color(0, 0, 0, 1), UI.LINE, 1, Vector2(0, 0)))
+	row.add_child(box)
+	var holder := CenterContainer.new()
+	box.add_child(holder)
+	var symbol := ColorRect.new()
+	symbol.custom_minimum_size = Vector2(26, 26)
+	symbol.pivot_offset = Vector2(13, 13)
+	symbol.rotation = PI / 4.0
+	symbol.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(symbol)
+	var hint := UI.label("Adjust until the symbol is barely visible", 13, UI.DIM)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.custom_minimum_size.x = 240
+	hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(hint)
+	var paint := func(v: float) -> void:
+		var level := clampf(CALIBRATION_GREY * v / 100.0, 0.0, 1.0)
+		symbol.color = Color(level, level, level)
+	paint.call(slider.value)
+	slider.value_changed.connect(paint)
 
 
 func _tab_audio(a: Node) -> void:
@@ -194,18 +235,17 @@ func _tab_access(a: Node) -> void:
 
 
 func _tab_controls(a: Node) -> void:
+	_option("Controls layout", ["Right-handed", "Left-handed"], 1 if Prefs.get_bool("touch_left_handed") else 0,
+		func(i): Prefs.set_pref("touch_left_handed", i == 1), "Touch screens: which thumb gets the buttons.")
 	_content.add_child(UI.label("Click a binding, then press the new key. Esc cancels.", 14, UI.DIM))
 	var remapped: Dictionary = a.remapped_keys if a.get("remapped_keys") != null else {}
 	for action in ACTION_NAMES.keys():
 		if not remapped.has(action):
 			continue
-		var row := HBoxContainer.new()
-		_content.add_child(row)
-		var l := UI.label(ACTION_NAMES[action], 18)
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(l)
+		var row := _row()
+		row.add_child(_row_label(ACTION_NAMES[action], ""))
 		var b := UI.button(_key_text(a, action), 16, false)
-		b.custom_minimum_size = Vector2(190, 0)
+		b.custom_minimum_size = Vector2(220, ROW_H)
 		b.pressed.connect(_begin_wait.bind(action, b))
 		row.add_child(b)
 
@@ -220,25 +260,37 @@ func _tab_language(a: Node) -> void:
 
 
 # ---- row builders ---------------------------------------------------------------------------------------------
+## One settings row: fixed-width label column, then the value right beside it (not pushed to the far edge).
+func _row() -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.custom_minimum_size.y = ROW_H
+	row.add_theme_constant_override("separation", 18)
+	_content.add_child(row)
+	return row
+
+
 func _row_label(title: String, desc: String) -> VBoxContainer:
 	var v := VBoxContainer.new()
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.custom_minimum_size.x = LABEL_W
+	v.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 0)
 	var shown := I18N.t(title)
 	v.add_child(UI.label(shown if I18N.is_ur_ui() else shown.to_upper(), 17, UI.BONE))
 	if desc != "":
 		var description := UI.label(desc, 13, UI.DIM)
 		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		description.custom_minimum_size.x = 160
+		description.custom_minimum_size.x = LABEL_W
 		v.add_child(description)
 	return v
 
 
 func _toggle(title: String, desc: String, value: bool, cb: Callable) -> void:
-	var row := HBoxContainer.new()
-	_content.add_child(row)
+	var row := _row()
 	row.add_child(_row_label(title, desc))
 	var b := UI.button("", 17, false)
-	b.custom_minimum_size = Vector2(110, 0)
+	b.custom_minimum_size = Vector2(120, ROW_H)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.text = I18N.t("ON") if value else I18N.t("OFF")
 	b.add_theme_color_override("font_color", UI.BLOOD_HI if value else UI.DIM)
 	b.pressed.connect(func() -> void:
@@ -249,12 +301,11 @@ func _toggle(title: String, desc: String, value: bool, cb: Callable) -> void:
 	row.add_child(b)
 
 
-func _slider(title: String, desc: String, value: float, lo: float, hi: float, cb: Callable, unit: String = "") -> void:
-	var row := HBoxContainer.new()
-	_content.add_child(row)
+func _slider(title: String, desc: String, value: float, lo: float, hi: float, cb: Callable, unit: String = "") -> HSlider:
+	var row := _row()
 	row.add_child(_row_label(title, desc))
 	var s := HSlider.new()
-	s.custom_minimum_size = Vector2(260, 24)
+	s.custom_minimum_size = Vector2(260, ROW_H)
 	s.min_value = lo
 	s.max_value = hi
 	s.step = 1.0
@@ -265,21 +316,22 @@ func _slider(title: String, desc: String, value: float, lo: float, hi: float, cb
 	s.add_theme_stylebox_override("grabber_area_highlight", UI.flat(UI.BLOOD_HI, Color(0, 0, 0, 0), 0, Vector2(0, 2)))
 	row.add_child(s)
 	var val := UI.label("%d%s" % [int(s.value), unit], 16, UI.BONE)
-	val.custom_minimum_size = Vector2(70, 0)
-	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	val.custom_minimum_size = Vector2(64, 0)
+	val.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(val)
 	s.value_changed.connect(func(v: float) -> void:
 		val.text = "%d%s" % [int(v), unit]
 		cb.call(v))
+	return s
 
 
-func _option(title: String, options: Array, current: int, cb: Callable) -> void:
-	var row := HBoxContainer.new()
-	_content.add_child(row)
-	row.add_child(_row_label(title, ""))
+func _option(title: String, options: Array, current: int, cb: Callable, desc: String = "") -> void:
+	var row := _row()
+	row.add_child(_row_label(title, desc))
 	var idx := current
 	var b := UI.button("", 17, false)
-	b.custom_minimum_size = Vector2(190, 0)
+	b.custom_minimum_size = Vector2(220, ROW_H)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.text = "< %s >" % I18N.t(String(options[clampi(idx, 0, options.size() - 1)])).to_upper()
 	b.pressed.connect(func() -> void:
 		idx = (idx + 1) % options.size()
@@ -364,6 +416,8 @@ func _on_reset() -> void:
 		a.reset_to_defaults()
 		a.reset_remappings()
 		a.save_settings()
+	Prefs.reset()
+	Prefs.apply_grain(get_tree())
 	GFX.reset_to_defaults(get_tree())
 	_rebuild_localized()
 
@@ -406,7 +460,7 @@ func _fit_panel() -> void:
 	if _panel == null or not is_inside_tree():
 		return
 	var available := get_viewport_rect().size - Vector2(32, 32)
-	_panel.custom_minimum_size = Vector2(minf(880, available.x), minf(560, available.y))
+	_panel.custom_minimum_size = Vector2(minf(860, available.x), minf(640, available.y))
 
 func _rebuild_localized() -> void:
 	for child in get_children():

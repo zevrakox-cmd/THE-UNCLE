@@ -100,7 +100,7 @@ func set_fridge(open: bool, animate: bool = true) -> void:
 		_swing(fridge_door, _fridge_xf, FRIDGE_HINGE, target)
 		fridge_changed.emit(open)
 		return
-	_sfx("res://assets/audio/sfx/metal_clank.tres" if not open else "res://assets/audio/click.tres", -6.0, Vector3(8.8, 1.4, -9.7), 0.7)
+	_sfx("res://assets/audio/foley/fs_fridge_door.ogg", -9.0, Vector3(8.8, 1.4, -9.7), 1.0 if open else 0.92)
 	_tween_f = create_tween()
 	_tween_f.tween_method(func(a: float) -> void:
 		_fridge_angle = a
@@ -148,13 +148,29 @@ func _build_microwave_interior() -> void:
 	add_child(_window_glow)
 	_window_glow.global_transform = Transform3D(basis, MW_CENTER + MW_FRONT * 0.215 + Vector3(0.0, 0.0, 0.0) - MW_FRONT.cross(Vector3.UP).normalized() * 0.055)
 	_hum = AudioStreamPlayer3D.new()
-	if ResourceLoader.exists("res://assets/audio/amb_electric_hum.tres"):
-		_hum.stream = load("res://assets/audio/amb_electric_hum.tres")
+	if ResourceLoader.exists("res://assets/audio/foley/fs_microwave_run.ogg"):
+		_hum.stream = load("res://assets/audio/foley/fs_microwave_run.ogg")   # recorded (Freesound CC0)
+		if _hum.stream is AudioStreamOggVorbis:
+			(_hum.stream as AudioStreamOggVorbis).loop = true
 	_hum.bus = "SFX"
-	_hum.volume_db = -14.0
+	_hum.volume_db = -16.0
 	_hum.unit_size = 3.0
 	add_child(_hum)
 	_hum.global_position = MW_CENTER
+	# the fridge itself hums, quietly, only near it
+	if ResourceLoader.exists("res://assets/audio/ambience/fs_fridge_hum.ogg"):
+		var fh := AudioStreamPlayer3D.new()
+		fh.name = "FridgeHum"
+		fh.stream = load("res://assets/audio/ambience/fs_fridge_hum.ogg")
+		if fh.stream is AudioStreamOggVorbis:
+			(fh.stream as AudioStreamOggVorbis).loop = true
+		fh.bus = "Ambient"
+		fh.volume_db = -24.0
+		fh.unit_size = 1.2
+		fh.max_distance = 9.0
+		add_child(fh)
+		fh.global_position = Vector3(8.6, 1.2, -9.25)
+		fh.play(randf() * 10.0)
 
 
 ## Fridge: the imported body is solid, so an open door would show a flat grey front. A pale interior back panel, two shelves and a light
@@ -280,7 +296,7 @@ func start_cooking() -> void:
 	_cooking = true
 	_cook_left = float(COOK_SECONDS)
 	_set_lamp()
-	_sfx("res://assets/audio/click.tres", -4.0, Vector3.INF, 1.2)
+	_sfx("res://assets/audio/foley/fs_light_switch.ogg", -12.0, Vector3.INF, 1.35)   # the start button
 	if _hum != null and _hum.stream != null:
 		_hum.play()
 
@@ -303,7 +319,7 @@ func _finish_cook() -> void:
 	micro_state = MW_DONE_CLOSED
 	if _hum != null:
 		_hum.stop()
-	_sfx("res://assets/audio/stinger_clock_chime.tres", -8.0, Vector3.INF, 2.2)
+	_sfx("res://assets/audio/foley/fs_microwave_ping.ogg", -8.0)
 	_set_lamp()
 	cook_finished.emit()
 

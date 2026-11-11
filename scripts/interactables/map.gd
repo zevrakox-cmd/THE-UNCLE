@@ -90,7 +90,7 @@ func _build_overlay() -> void:
 	_overlay.add_child(bg)
 	# Title
 	var title := Label.new()
-	title.text = "THE HOUSE — AARAV'S MAP"
+	title.text = "THE HOUSE — ARHAM'S MAP"
 	title.add_theme_font_size_override("font_size", 22)
 	title.add_theme_color_override("font_color", Color(0.85, 0.78, 0.55))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

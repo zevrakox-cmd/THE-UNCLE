@@ -661,7 +661,7 @@ func _toggle_pause() -> void:
 		_pause_panel.modulate.a = 0.0
 		if _pause_fade_tween and _pause_fade_tween.is_valid():
 			_pause_fade_tween.kill()
-		_pause_fade_tween = create_tween()
+		_pause_fade_tween = create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)   # the tree is paused: a normal tween never ran
 		_pause_fade_tween.tween_property(_pause_panel, "modulate:a", 1.0, 0.2)
 	else:
 		_close_save_slots()
@@ -690,69 +690,12 @@ func _refresh_pause_status() -> void:
 	_pause_status_label.text = "%s\n%s\n%s" % [line1, line2, line3]
 
 func _build_pause_menu() -> void:
-	# Chilla-style pause menu (rebuilt): black dim, bone text, blood-red accents. Same hooks as before.
-	var UI := preload("res://scripts/ui/chilla_ui.gd")
-	_pause_panel = Control.new()
-	_pause_panel.name = "PauseMenu"
-	_pause_panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	# 2026-11-12: the pause screen lives in scripts/ui/pause_menu.gd (blurred frozen frame, current objective, Resume /
+	# Settings / Load Last Checkpoint / Quit). The old panel showed survival-mode info ("Night 1/5", front door + car
+	# escape) that no longer exists in the story.
+	_pause_panel = (load("res://scripts/ui/pause_menu.gd") as GDScript).new()
 	_pause_panel.visible = false
-	_pause_panel.process_mode = Node.PROCESS_MODE_ALWAYS
 	_ui.add_child(_pause_panel)
-
-	var dim := ColorRect.new()
-	dim.color = Color(0.0, 0.0, 0.0, 0.84)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	_pause_panel.add_child(dim)
-
-	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 90)
-	margin.add_theme_constant_override("margin_top", 80)
-	margin.add_theme_constant_override("margin_bottom", 60)
-	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pause_panel.add_child(margin)
-
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 4)
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.add_child(col)
-
-	col.add_child(UI.label("PAUSED", 72, UI.BONE, true))
-	col.add_child(UI.label("12 BRIAR LANE", 16, UI.BLOOD_HI))
-	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(0, 28)
-	col.add_child(gap)
-
-	_pause_status_label = UI.label("", 14, UI.DIM)
-	_pause_status_label.name = "PauseStatus"
-	col.add_child(_pause_status_label)
-	var gap2 := Control.new()
-	gap2.custom_minimum_size = Vector2(0, 24)
-	col.add_child(gap2)
-
-	var entries := [
-		["RESUME", _toggle_pause],
-		["SETTINGS", _open_settings],
-		["SAVE", _open_save_slots],
-		["LOAD", _open_load_slots],
-		["RESTART NIGHT", _on_ending_play_again],
-		["QUIT TO TITLE", _quit_to_title],
-	]
-	for e in entries:
-		var b := UI.button(e[0], 26)
-		b.custom_minimum_size = Vector2(380, 0)
-		b.process_mode = Node.PROCESS_MODE_ALWAYS
-		b.pressed.connect(e[1])
-		col.add_child(b)
-
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	col.add_child(spacer)
-	var hotkey_hint := UI.label(TranslationManager.t("hotkey_hint"), 14, UI.DIM)
-	hotkey_hint.name = "HotkeyHint"
-	col.add_child(hotkey_hint)
-	_pause_panel.add_child(UI.scanlines(0.2))
 
 func _on_pause_btn_hover(b: Button, hovering: bool) -> void:
 	if not is_instance_valid(b):
@@ -2366,7 +2309,7 @@ func _process(delta: float) -> void:
 	# playtime tracks even when nothing else is firing.
 	if _analytics != null and _analytics.has_method("tick"):
 		_analytics.call("tick", delta)
-	# Story-branch: accumulate hiding-spot time for the Aarav-fearful catch
+	# Story-branch: accumulate hiding-spot time for the Arham-fearful catch
 	# line. Walk the "hiding_spot" group every frame and credit delta to
 	# whichever spot currently has the player inside. Group lookup is
 	# cheap (typically 2 entries: ClosetHide + BedHide).
@@ -2707,7 +2650,7 @@ func _build_ui() -> void:
 	_note_overlay = ColorRect.new()
 	_note_overlay.color = Color(0, 0, 0, 0.0)
 	_note_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_note_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_note_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_note_overlay.visible = false
 	_ui.add_child(_note_overlay)
 
@@ -2740,6 +2683,17 @@ func _build_ui() -> void:
 	_note_body.add_theme_color_override("font_color", Color(0.9, 0.88, 0.82))
 	_note_body.modulate.a = 0.0
 	_note_overlay.add_child(_note_body)
+	var note_close := Button.new()
+	note_close.name = "NoteClose"
+	note_close.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	note_close.offset_left = -120.0
+	note_close.offset_right = 120.0
+	note_close.offset_top = -76.0
+	note_close.offset_bottom = -16.0
+	note_close.pressed.connect(func() -> void:
+		if _note_open and _note_cooldown <= 0.0:
+			_close_note())
+	_note_overlay.add_child(note_close)
 
 	# Keypad overlay (front door code entry)
 	_keypad_overlay = ColorRect.new()
@@ -3975,8 +3929,13 @@ func set_prompt(text: String) -> void:
 
 ## Fullscreen readable text for notes and tapes.
 func open_note(title: String, body: String) -> void:
-	_note_title.text = title
-	_note_body.text = body
+	_note_title.text = I18N.t(title)
+	_note_body.text = I18N.t(body)
+	I18N.style_text(_note_title, I18N.ui_lang(), 30)
+	I18N.style_text(_note_body, I18N.ui_lang(), 24)
+	var note_close := _note_overlay.get_node("NoteClose") as Button
+	note_close.text = I18N.t("CLOSE")
+	I18N.style_text(note_close, I18N.ui_lang(), 20)
 	_note_overlay.visible = true
 	_note_overlay.color.a = 0.0
 	_note_open = true
@@ -3993,7 +3952,7 @@ func open_note(title: String, body: String) -> void:
 		_note_close_tween.kill()
 
 	# Reset title to its starting offset (-40px) and invisible
-	_note_title.position.y = -40.0
+	_note_title.position.y = 70.0
 	_note_title.modulate.a = 0.0
 	_note_title_separator.modulate.a = 0.0
 	_note_body.modulate.a = 0.0
@@ -4002,7 +3961,7 @@ func open_note(title: String, body: String) -> void:
 	_note_open_tween.set_parallel(true)
 	_note_open_tween.tween_property(_note_overlay, "color:a", 0.92, 0.25)
 	_note_open_tween.tween_property(_note_title, "modulate:a", 1.0, 0.3)
-	_note_open_tween.tween_property(_note_title, "position:y", 0.0, 0.3)
+	_note_open_tween.tween_property(_note_title, "position:y", 90.0, 0.3)
 	_note_open_tween.tween_property(_note_title_separator, "modulate:a", 1.0, 0.3)
 	_note_open_tween.tween_property(_note_body, "modulate:a", 1.0, 0.3).set_delay(0.15)
 
@@ -4881,12 +4840,12 @@ You wait with him.""",
 	},
 	# ===========================================================================
 	# STORY ENDINGS (U / V) — gated by lore discoveries.
-	# Triggered by collecting the full "Aarav's diary" set (U) or by reading
+	# Triggered by collecting the full "Arham's diary" set (U) or by reading
 	# every note and every tape and every photo in a single run (V). The
 	# canonical "true" ending for lore-hunters.
 	# ===========================================================================
 	# --- ENDING U — "THE BROTHER" ----------------------------------------------
-	# Player found every page of Aarav's diary across multiple nights (the
+	# Player found every page of Arham's diary across multiple nights (the
 	# diary is split between the upstairs bookshelf, the basement, the
 	# garden shed, and one page hidden inside the watch). The morning after
 	# the final page is found, the Guest sits at the table and slides a
@@ -6533,7 +6492,7 @@ func show_settings_reminder() -> void:
 
 # ----------------------------------------------------------------------------
 # 4) FINAL GOODBYE
-# A short overlay that briefly shows "Until next time, Aarav" (or similar)
+# A short overlay that briefly shows "Until next time, Arham" (or similar)
 # with the version + build info, then exits. Triggered when the player
 # quits to the OS (Alt+F4, close button, system menu). Public API:
 #   show_final_goodbye() -> void
@@ -6563,7 +6522,7 @@ func show_final_goodbye() -> void:
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_final_goodbye_overlay.add_child(bg)
 	var main_lbl := _make_label(42, Control.PRESET_CENTER)
-	main_lbl.text = "Until next time, Aarav."
+	main_lbl.text = "Until next time, Arham."
 	main_lbl.add_theme_color_override("font_color", Color(0.92, 0.85, 0.7))
 	main_lbl.offset_left = -360.0
 	main_lbl.offset_right = 360.0

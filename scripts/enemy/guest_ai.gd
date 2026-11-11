@@ -13,7 +13,7 @@ extends CharacterBody3D
 ##
 ## The Guest speaks exactly 3 lines total:
 ##   1. Catch line ("There you are. Dinner's getting cold.") â€” already.
-##   2. Front-door line ("You left the door open, Aarav.") â€” after idling
+##   2. Front-door line ("You left the door open, Arham.") â€” after idling
 ##      near the front door 60s, only if it hasn't been opened yet.
 ##   3. Bed line ("Shh. He's sleeping.") â€” when loudness > 0.7 AND we're
 ##      near Ravi's bed (existing logic).
@@ -49,7 +49,7 @@ enum State { DORMANT, PATROL, CHASE, SEARCH, ENCOUNTER }
 
 # --- Guest variants -------------------------------------------------------------
 ## Each run picks one of nine Guest personas (the same man, remembered wrong
-## at a different hour-mark of Aarav's life). Grounded refit per the approved
+## at a different hour-mark of Arham's life). Grounded refit per the approved
 ## canon register (L01â€“L07): no supernatural bodies, no doppelgangers, no
 ## crawlers â€” the differences are scale-memory, a body pitch, a tint cast,
 ## pace, ambient vocal, and the catch line. The enum INTS are the save-format
@@ -352,7 +352,7 @@ const CORRIDOR_HUNT_NOISE_COUNT: int = 3
 const CORRIDOR_HUNT_NOISE_WINDOW: float = 60.0  # 3 noises within 60s
 var _recent_noise_times: Array[float] = []
 
-# Story.md Â§5: "The Guest never enters your old bedroom." Aarav's bedroom is
+# Story.md Â§5: "The Guest never enters your old bedroom." Arham's bedroom is
 # his safe room; the Guest politely stays out. We enforce this with an AABB
 # keep-out test that overrides every movement target the AI picks. NG+3 can
 # disable this via the NGPlus bedroom_unsafe modifier â€” see ng_plus.gd.
@@ -419,7 +419,7 @@ const DISTRACT_INVESTIGATE_SEC: float = 12.0
 
 @export_group("Lines")
 @export var line_catch: String = "There you are. Dinner's getting cold."
-@export var line_front_door: String = "You left the door open, Aarav."
+@export var line_front_door: String = "You left the door open, Arham."
 @export var line_shh: String = "Shh. He's sleeping."
 
 # Memory-tier lines. The Guest says one of these on the catch flash for tier >=
@@ -1244,7 +1244,7 @@ func _physics_process(delta: float) -> void:
 				_target_point = _last_known_player_pos
 				if _nav.is_navigation_ready():
 					_nav.navigate_to(_target_point)
-				Game.show_message("Uncle Nadeem stops at the door... \"I can wait, Aarav.\"", 3.5)
+				Game.show_message("Uncle Nadeem stops at the door... \"I can wait, Arham.\"", 3.5)
 				if _vocalizer and _vocalizer.has_method("play_door_jiggle"):
 					_vocalizer.play_door_jiggle(_target_point)
 			else:
@@ -1378,7 +1378,7 @@ func _do_chase(delta: float) -> void:
 		_behavior.end_patience()
 		_behavior.stop_stalk()
 		# Re-plan toward the player (navigation is path-relative to player motion).
-		# Story.md Â§5: never enter Aarav's bedroom â€” clamp the chase target so
+		# Story.md Â§5: never enter Arham's bedroom â€” clamp the chase target so
 		# the Guest politely waits at the door.
 		var chase_target: Vector3 = _clamp_outside_bedroom(player.global_position)
 		if _nav.is_navigation_ready():
@@ -2138,6 +2138,8 @@ func _recover_after_catch() -> void:
 		_catch_recovery_timer.stop()
 	if not is_inside_tree():
 		return
+	if Game != null and bool(Game.get("_story_ending_active")):
+		return
 	state = State.DORMANT
 	_lunging = false
 	_state_timer = randf_range(dormant_time.x, dormant_time.y)
@@ -2545,7 +2547,7 @@ func shh_line() -> bool:
 	Game.show_message(line_shh, 2.5)
 	return true
 
-## Story line #2 ("You left the door open, Aarav.") â€” fires once per run if
+## Story line #2 ("You left the door open, Arham.") â€” fires once per run if
 ## the player idles near the front door for 60s without opening it. The Guest
 ## doesn't need to be "near" the door for this gate; only the player does â€”
 ## the line is the Guest's comment on the player's behavior.
@@ -2643,7 +2645,7 @@ func get_guest_variant() -> int:
 func get_guest_variant_name() -> String:
 	return String(VARIANT_NAMES.get(_variant, "UNKNOWN"))
 
-## Pick the persona for this run. Grounded read: each night Aarav remembers
+## Pick the persona for this run. Grounded read: each night Arham remembers
 ## the Guest differently. Weighted random keeps the two plainest memories
 ## (Watcher/Hider) the most common; the intense distortions stay rarer. The
 ## enum ints are the save format â€” this only ever stores an existing member,

@@ -16,6 +16,9 @@ func _ready() -> void:
 	_reposition_table_obstructions()
 	if not Engine.is_editor_hint():
 		_place_kitchen_island()
+		# Western leftovers removed before batching (a hidden node inside the static batch would still draw).
+		for n in find_children("*Pizza*", "Node3D", true, false):
+			n.queue_free()
 		_batch_static.call_deferred()
 
 ## Kitchen island: one assembly (table + radio, blender, cutlery, pizza box standing on it) moved as a unit BEFORE collision generation and

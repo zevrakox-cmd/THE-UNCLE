@@ -1,7 +1,7 @@
 extends Interactable
 
 ## An empty coffee cup on the dining table. Picking it up shows a brief
-## description: the cup belonged to Aarav, and the coffee is cold.
+## description: the cup belonged to Arham, and the coffee is cold.
 
 func _ready() -> void:
 	super._ready()
@@ -9,4 +9,4 @@ func _ready() -> void:
 	prompt = "Pick Up Cup"
 
 func interact() -> void:
-	Game.open_note("COFFEE CUP", "Aarav's. Cold.")
+	Game.open_note("COFFEE CUP", "Arham's. Cold.")

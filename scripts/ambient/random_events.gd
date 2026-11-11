@@ -250,6 +250,8 @@ func reset_run() -> void:
 	_tv_restored = true
 
 func _process(delta: float) -> void:
+	if get_tree().get_first_node_in_group("story_director") != null:
+		return   # the story owns pacing; these synthesized one-offs (cat, child laugh, radio...) break its silences
 	if Game == null or Game.is_ui_open():
 		return
 	_tick_acc += delta

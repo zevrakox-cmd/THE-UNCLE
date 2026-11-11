@@ -43,6 +43,9 @@ func _ready() -> void:
 	_vp.msaa_3d = Viewport.MSAA_DISABLED
 	_vp.handle_input_locally = false
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	# same PS1 look as the game: low-res 3D, nearest upscale (the window's own scaling does not reach a SubViewport)
+	_vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_NEAREST
+	_vp.scaling_3d_scale = 0.5
 	add_child(_vp)
 	var house := (load(HOUSE) as PackedScene).instantiate() as Node3D
 	house.name = "HouseModel"

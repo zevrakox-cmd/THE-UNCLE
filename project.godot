@@ -39,8 +39,6 @@ Leaderboard="*res://scripts/systems/leaderboard.gd"
 Perf="*res://scripts/systems/perf_monitor.gd"
 ModLoader="*res://scripts/systems/mod_loader.gd"
 ScareDiversity="*res://scripts/systems/scare_diversity.gd"
-BeckettRuntime="*uid://do68dqybesb7r"
-_mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 
 [beckett]
 
@@ -60,7 +58,7 @@ window/handheld/orientation=4
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/beckett/plugin.cfg", "res://addons/godot_ai/plugin.cfg")
+enabled=PackedStringArray()
 
 [input]
 
@@ -164,3 +162,14 @@ driver/depth_buffer/depth_fallback.enable=true
 driver/depth_buffer/depth_texture.enable=true
 driver/depth_buffer/resolve_effects.enable=true
 driver/depth_buffer/use_24_bit_depth=true
+
+[shader_globals]
+
+psx_snap_res={
+"type": "vec2",
+"value": Vector2(640, 360)
+}
+psx_affine={
+"type": "float",
+"value": 0.3
+}

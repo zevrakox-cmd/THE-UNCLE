@@ -89,12 +89,12 @@ func _build_stairwell() -> void:
 		st.scale = Vector3(0.98, (GROUND_Y - FLOOR_Y) / 4.0, (Z_TOP - Z_BOTTOM) / 8.0)
 		_dim(st, Color(0.62, 0.6, 0.58))
 	# a little stone landing in front of the door
-	_vis(Vector3(2.0, 0.06, 0.5), Vector3(5.0, FLOOR_Y + 0.03, Z_BOTTOM + 0.25), TEX_STONE, Color(0.45, 0.43, 0.41), 0.7)
+	_vis(Vector3(2.0, 0.06, 0.5), Vector3(5.0, FLOOR_Y - 0.03, Z_BOTTOM + 0.25), TEX_STONE, Color(0.45, 0.43, 0.41), 0.7)
 
 
 func _build_room() -> void:
 	var brick := Color(0.46, 0.38, 0.35)
-	_vis(Vector3(6.0, 0.08, 2.8), Vector3(5.0, FLOOR_Y + 0.04, -24.6), TEX_STONE, Color(0.42, 0.4, 0.38), 0.7)
+	_vis(Vector3(6.0, 0.08, 2.8), Vector3(5.0, FLOOR_Y - 0.04, -24.6), TEX_STONE, Color(0.42, 0.4, 0.38), 0.7)   # top = collider top
 	_vis(Vector3(6.4, 0.08, 3.0), Vector3(5.0, CEIL_Y, -24.7), TEX_CONCRETE, Color(0.36, 0.35, 0.34), 0.6)
 	_vis(Vector3(6.4, 2.4, 0.2), Vector3(5.0, -1.2, -26.1), TEX_BRICK, brick, 0.5)
 	_vis(Vector3(0.2, 2.4, 3.0), Vector3(1.9, -1.2, -24.7), TEX_BRICK, brick, 0.5)
@@ -161,6 +161,10 @@ func _build_door() -> void:
 func open_door(duration: float = 2.2) -> void:
 	if door_pivot == null:
 		return
+	_sfx_at("res://assets/audio/foley/fs_padlock_unlock.ogg", -8.0, DOOR_HINGE + Vector3(0.9, 1.05, 0.1))
+	get_tree().create_timer(0.55).timeout.connect(func() -> void:
+		if is_instance_valid(self) and is_inside_tree():
+			_sfx_at("res://assets/audio/foley/fs_padlock_drop.ogg", -10.0, DOOR_HINGE + Vector3(0.9, 0.05, 0.25)))
 	if padlock != null:
 		var pl := padlock
 		padlock = null
@@ -172,6 +176,19 @@ func open_door(duration: float = 2.2) -> void:
 	tw.tween_property(door_pivot, "rotation_degrees:y", 9.0, 0.35).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(0.35)
 	tw.tween_property(door_pivot, "rotation_degrees:y", 96.0, duration).set_ease(Tween.EASE_IN_OUT)
+
+
+func _sfx_at(path: String, db: float, at: Vector3) -> void:
+	if not ResourceLoader.exists(path):
+		return
+	var p := AudioStreamPlayer3D.new()
+	p.stream = load(path)
+	p.bus = "SFX"
+	p.volume_db = db
+	p.finished.connect(p.queue_free)
+	add_child(p)
+	p.global_position = at
+	p.play()
 
 
 func close_door_instant() -> void:
@@ -187,17 +204,17 @@ func _dress_room() -> void:
 	for x in [4.15, 5.85]:
 		_vis(Vector3(0.22, 0.79, 0.5), Vector3(x, -1.97, -25.7), TEX_BRICK, Color(0.4, 0.33, 0.3), 0.5)
 	_prop("box", Vector3(5.25, -1.505, -25.72), 12.0, 1.0)       # the cardboard box with their things in it
-	_prop("bucket", Vector3(4.0, FLOOR_Y + 0.08, -24.6), 0.0, 0.9)
-	_prop("broom", Vector3(2.25, FLOOR_Y + 0.08, -23.7), 160.0, 1.0)
-	_prop("pallet", Vector3(2.9, FLOOR_Y + 0.08, -25.4), 7.0, 0.7)
-	_prop("box2", Vector3(2.85, FLOOR_Y + 0.2, -25.45), 90.0, 1.15)
-	_prop("box3", Vector3(2.95, FLOOR_Y + 0.62, -25.35), 84.0, 1.0)
-	_prop("box", Vector3(7.3, FLOOR_Y + 0.08, -24.2), 95.0, 1.1)
-	_prop("box2", Vector3(7.25, FLOOR_Y + 0.5, -24.25), 80.0, 0.95)
-	_prop("shelves", Vector3(7.0, FLOOR_Y + 0.08, -25.78), 0.0, 1.0)
-	_prop("trashBag", Vector3(7.6, FLOOR_Y + 0.08, -23.6), 40.0, 1.0)
+	_prop("bucket", Vector3(4.0, FLOOR_Y, -24.6), 0.0, 0.9)
+	_prop("broom", Vector3(2.25, FLOOR_Y, -23.7), 160.0, 1.0)
+	_prop("pallet", Vector3(2.9, FLOOR_Y, -25.4), 7.0, 0.7)
+	_prop("box2", Vector3(2.85, FLOOR_Y + 0.12, -25.45), 90.0, 1.15)
+	_prop("box3", Vector3(2.95, FLOOR_Y + 0.54, -25.35), 84.0, 1.0)
+	_prop("box", Vector3(7.3, FLOOR_Y, -24.2), 95.0, 1.1)
+	_prop("box2", Vector3(7.25, FLOOR_Y + 0.42, -24.25), 80.0, 0.95)
+	_prop("shelves", Vector3(7.0, FLOOR_Y, -25.78), 0.0, 1.0)
+	_prop("trashBag", Vector3(7.6, FLOOR_Y, -23.6), 40.0, 1.0)
 	# a plastic chair in the middle of the room, facing the wall: someone sat here
-	_prop("chair", Vector3(5.1, FLOOR_Y + 0.08, -24.4), 200.0, 1.0)
+	_prop("chair", Vector3(6.6, FLOOR_Y, -24.3), 120.0, 1.0)
 
 
 func _build_lights() -> void:
@@ -266,7 +283,7 @@ func _holed(src: Material, shader: Shader, rect: Rect2) -> Material:
 	var sm := StandardMaterial3D.new() if not (src is StandardMaterial3D) else src as StandardMaterial3D
 	var m := ShaderMaterial.new()
 	m.shader = shader
-	m.set_shader_parameter("albedo_color", sm.albedo_color)
+	m.set_shader_parameter("albedo_color", sm.albedo_color * Color(0.5, 0.53, 0.56))   # the yard at night in rain: dark wet ground, not pale snow
 	m.set_shader_parameter("has_tex", sm.albedo_texture != null)
 	if sm.albedo_texture != null:
 		m.set_shader_parameter("albedo_tex", sm.albedo_texture)

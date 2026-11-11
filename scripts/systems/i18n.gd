@@ -4,7 +4,7 @@ extends RefCounted
 ## subtitle_language ("en" / "ur" / "off"). English is the source language in code; Urdu comes from data/i18n_ur.json
 ## (built by tools/build_i18n.py). Anything without an Urdu entry falls back to English.
 ##   I18N.t("NEW GAME")                        # UI language
-##   I18N.sub("Aarav", text, stem)             # -> [speaker, text] in the subtitle language (or ["", ""] when off)
+##   I18N.sub("Arham", text, stem)             # -> [speaker, text] in the subtitle language (or ["", ""] when off)
 ##   I18N.voice_path("res://assets/audio/voice/x.wav")   # -> the Urdu voice file when the voice language is Urdu
 
 const DATA := "res://data/i18n_ur.json"

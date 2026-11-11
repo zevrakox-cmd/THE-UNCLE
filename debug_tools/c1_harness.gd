@@ -10,6 +10,22 @@ var log_lines: PackedStringArray = []
 var failures: Array[String] = []
 var _mode := ""
 var _saw_ending := false
+var _checkpoint_captured: Dictionary = {}
+var _checkpoint_observed: Dictionary = {}
+
+func _process(_delta: float) -> void:
+	if _mode != "full" or not "checkpoint-capture" in OS.get_cmdline_user_args() or not is_instance_valid(sqd):
+		return
+	var stage := int(sqd.get("current_stage"))
+	_checkpoint_observed[stage] = true
+	if _checkpoint_captured.has(stage) or not preload("res://scripts/systems/story_checkpoint.gd").can_save(sqd):
+		return
+	var data := preload("res://scripts/systems/save_manager.gd").build_save_dict()
+	var file := FileAccess.open(OUT + "checkpoint_stage_%02d.json" % stage, FileAccess.WRITE)
+	file.store_string(JSON.stringify(data))
+	file.close()
+	_checkpoint_captured[stage] = true
+	say("CHECKPOINT captured saveable stage %d" % stage)
 
 func _ready() -> void:
 	var mode := String(get_meta("test_mode", "porch"))
@@ -22,10 +38,10 @@ func _ready() -> void:
 	elif "en" in args:
 		A11y.voice_language = "en"
 		A11y.subtitle_language = "en"
-	if mode == "full":
+	if mode in ["full", "creditscheck"]:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-		call("run_full")
+		call("run_" + mode)
 		return
 	house = (load("res://scenes/environment/house.tscn") as PackedScene).instantiate()
 	add_child(house)
@@ -35,6 +51,369 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	call("run_" + mode)
+
+func run_notescheck() -> void:
+	await get_tree().create_timer(3.0).timeout
+	var notes := get_tree().get_nodes_in_group("authored_notes")
+	if notes.size() != 8:
+		say("FAILED: expected eight authored readable notes, got %d" % notes.size())
+		_finish()
+		return
+	var gates := {"fridge-reminder": 8, "dadi-prayer-card": 10, "missing-person-flyer": 8, "grocery-list-two": 13, "mothers-unsent-letter": 22, "guest-ledger": 26, "box-note": 26, "other-house-note": 26}
+	var data: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/notes.json"))
+	player.set("cine_lock", true)
+	for stage in [0, 8, 10, 13, 22, 26]:
+		sqd.set("current_stage", stage)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		for note: Node3D in notes:
+			var id := String(note.get_meta("note_id"))
+			var expected: bool = stage >= int(gates[id]) and (stage < 26 if int(gates[id]) < 26 else stage == 26)
+			if note.visible != expected or bool(note.call("can_interact")) != expected:
+				say("FAILED: note %s visibility/interaction gate at stage %d" % [id, stage])
+			if not expected:
+				continue
+			for language in ["en", "ur"]:
+				A11y.ui_language = language
+				var entry: Dictionary = {}
+				for row: Dictionary in data:
+					if row.id == id:
+						entry = row
+				note.call("interact")
+				await get_tree().create_timer(0.6).timeout
+				if not Game.is_note_open() or String(Game.get("_note_title").text) != String(entry["title_" + language]) or String(Game.get("_note_body").text) != String(entry["text_" + language]):
+					say("FAILED: note %s content/language %s" % [id, language])
+				if id in ["mothers-unsent-letter", "other-house-note"]:
+					await shot("notes_%s_%s" % [id, language])
+				Game.call("_close_note")
+				await get_tree().create_timer(0.3).timeout
+				if Game.is_note_open() or get_tree().paused:
+					say("FAILED: note reader failed to close/unpause")
+	say("Authored note gates and both UI languages checked")
+	_finish()
+
+func run_noteplaces() -> void:
+	await get_tree().create_timer(3.0).timeout
+	for mesh: MeshInstance3D in house.find_child("HouseModel", true, false).find_children("*", "MeshInstance3D", true, false):
+		var name_lower := String(mesh.name).to_lower()
+		if name_lower.contains("book_02") or name_lower.contains("cabinet") or name_lower.contains("cutlery") or name_lower.contains("table") or name_lower.contains("kitchen_01") or name_lower.contains("picture") or name_lower.contains("drawer"):
+			if mesh.mesh != null:
+				var bounds: AABB = mesh.global_transform * mesh.mesh.get_aabb()
+				say("ANCHOR %s center=%s size=%s local=%s basis=%s" % [mesh.name, bounds.get_center(), bounds.size, mesh.mesh.get_aabb(), mesh.global_transform.basis])
+	var captive := preload("res://scripts/systems/captive_chapter.gd").new()
+	sqd.add_child(captive)
+	captive.setup(sqd)
+	captive.prepare()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	for note: Node3D in get_tree().get_nodes_in_group("authored_notes"):
+		var id := String(note.get_meta("note_id"))
+		sqd.set("current_stage", 26 if id in ["guest-ledger", "box-note", "other-house-note"] else 22)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var max_floor := 0.5 if sqd.current_stage == 26 else (4.2 if id == "dadi-prayer-card" else (-2.0 if id == "mothers-unsent-letter" else 0.9))
+		var cell := find_reach_cell(note, 2.4, max_floor)
+		if cell.is_empty():
+			say("FAILED: no unobstructed reachable floor for note " + id)
+			continue
+		player.global_position = cell.pos
+		player.velocity = Vector3.ZERO
+		look_at_point(note.global_position)
+		await get_tree().create_timer(0.2).timeout
+		if player.call("_interact_target") != note:
+			say("FAILED: player ray cannot target note " + id)
+		say("note %s position=%s player=%s prompt=%s" % [id, note.global_position, player.global_position, prompt_now()])
+		await shot("note_place_" + id)
+	_finish()
+
+func run_creditscheck() -> void:
+	await get_tree().process_frame
+	var required := [
+		"ABDUL MUEED LASHARY", "Lashary Studio",
+		"PSX Animation Library Free by heyheythere - https://heyheythere.itch.io/psx-animation-library-free - CC BY 4.0",
+		"Animations retargeted to the game's character rigs; proportions preserved, root motion kept in place.",
+		"PS1/PSX Visuals GD4 Port by Joschua Becker — MIT Licence. Copyright 2026 Joschua Becker.",
+		"Additional sound effects from freesound.org (CC0) — see docs/SOUND_SOURCES.md.",
+		"Footstep and impact sounds by Kenney (kenney.nl) — CC0 1.0.",
+		"Creaking doors and ambient wind from Liminal Games, Free Horror SFX Vol. 1 — CC0 1.0.",
+		"Blood textures by Screaming Brain Studios and 1up Indie; blood sprite by AntumDeluge — CC0 1.0.",
+		"no commercial-release clearance is claimed.",
+	]
+	for language in ["en", "ur"]:
+		A11y.ui_language = language
+		var menu := (load("res://scenes/ui/main_menu.tscn") as PackedScene).instantiate()
+		get_tree().root.add_child(menu)
+		await get_tree().create_timer(1.0).timeout
+		menu.call("_on_credits")
+		await get_tree().create_timer(0.4).timeout
+		var panel: Control = menu.get("_overlay_credits")
+		var content := ""
+		for label: Label in panel.find_children("*", "Label", true, false):
+			content += label.text + "\n"
+		for line: String in required:
+			if not content.contains(line):
+				say("FAILED: credits %s missing %s" % [language, line])
+		await shot("credits_" + language)
+		menu.queue_free()
+		await get_tree().process_frame
+	_finish()
+
+func run_endingb() -> void:
+	A11y.ui_language = "en"
+	var cc := preload("res://scripts/systems/captive_chapter.gd").new()
+	sqd.add_child(cc)
+	sqd.set("captive", cc)
+	cc.setup(sqd)
+	cc.prepare()
+	cc.active = true
+	await cc.call("_start_captive")
+	await get_tree().create_timer(1.0).timeout
+	var guest: Node3D = sqd.get("guest_stalker")
+	if guest == null or sqd.current_stage != 26:
+		say("FAILED: captive chapter did not start for Ending B")
+		_finish()
+		return
+	for count in range(1, 4):
+		guest.set_physics_process(false)
+		guest.global_position = player.global_position + Vector3(0.6, 0, 0)
+		guest.set("_stagger_t", 0.0)
+		guest.call("_catch_player")
+		await get_tree().create_timer(1.1).timeout
+		if int(sqd.get("_captive_catches")) != count:
+			say("FAILED: captive catch count expected %d, got %s" % [count, sqd.get("_captive_catches")])
+			_finish()
+			return
+		await shot("ending_b_catch_%d" % count)
+		if count < 3:
+			var wait := 0.0
+			while (bool(sqd.get("_catch_active")) or bool(guest.get("_catch_recovery_pending"))) and wait < 20.0:
+				await get_tree().create_timer(0.1).timeout
+				wait += 0.1
+			if sqd.game_ended or sqd.get("_catch_active"):
+				say("FAILED: catch retry did not restore playable captive state")
+	var expected := ["He was not angry. He washed your face. He set a second plate.", "In the morning the colony was quiet.", "Nobody asked questions. Nobody ever does on Briar Lane."]
+	var seen: Dictionary = {}
+	var wait := 0.0
+	while not (sqd.get("_end_screen") as Control).visible and wait < 50.0:
+		for label: Label in sqd.find_children("*", "Label", true, false):
+			if label.is_visible_in_tree() and label.text in expected and not seen.has(label.text):
+				seen[label.text] = true
+				await get_tree().create_timer(0.7).timeout
+				await shot("ending_b_epilogue_%d" % seen.size())
+		await get_tree().create_timer(0.1).timeout
+		wait += 0.1
+	if seen.size() != 3 or not sqd.game_ended or String((sqd.get("_end_sub") as Label).text) != "ENDING B — FAMILY STAYS" or not (sqd.get("_end_screen") as Control).visible:
+		say("FAILED: third catch did not show all FAMILY STAYS epilogue lines and result card")
+		say("Ending B epilogue seen=%s" % seen.keys())
+		_finish()
+		return
+	await get_tree().create_timer(10.0).timeout
+	if int(sqd.times_spotted) != 3 or guest.is_physics_processing():
+		say("FAILED: catch recovery restarted gameplay after Ending B (catches=%s physics=%s)" % [sqd.times_spotted, guest.is_physics_processing()])
+	say("ENDING reached=true: FAMILY STAYS after three real Guest catches")
+	await _verify_ending_and_menu()
+
+func run_continues() -> void:
+	var saves := preload("res://scripts/systems/save_manager.gd")
+	var checked: Array[int] = []
+	var missing: Array[int] = []
+	for attempt in range(28):
+		var stage := 26 if attempt == 27 else attempt
+		if stage == 25:
+			continue
+		var path := OUT + "checkpoint_stage_%02d.json" % stage
+		if not FileAccess.file_exists(path):
+			missing.append(stage)
+			continue
+		var saved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+		if attempt == 27:
+			saved.story.flags["_captive_catches"] = 2
+			saved.story.flags["times_spotted"] = 2
+		if not saves.write_slot(0, saved):
+			say("FAILED: could not write checkpoint fixture for stage %d" % stage)
+			continue
+		if house.get_parent() != get_tree().root:
+			house.reparent(get_tree().root)
+		get_tree().current_scene = house
+		Game.call("_quit_to_title")
+		await get_tree().create_timer(1.5).timeout
+		var menu := get_tree().current_scene
+		if menu == null or not menu.scene_file_path.ends_with("main_menu.tscn"):
+			say("FAILED: quit to title at stage %d" % stage)
+			break
+		menu.call("_on_continue")
+		var wait := 0.0
+		while wait < 40.0:
+			await get_tree().create_timer(0.1).timeout
+			wait += 0.1
+			var scene := get_tree().current_scene
+			if scene != null and scene.scene_file_path.ends_with("house.tscn"):
+				var director := scene.find_child("StoryQuestDirector", true, false)
+				if director != null and bool(director.get_meta("restore_finished", false)):
+					house = scene
+					sqd = director
+					player = scene.find_child("Player", true, false)
+					break
+		if wait >= 40.0:
+			say("FAILED: Continue did not finish restoring stage %d" % stage)
+			break
+		var expected_stage := 0 if stage == 1 else (3 if stage in [3, 4] else (8 if stage == 7 else (13 if stage in [13, 14] else (21 if stage == 20 else stage))))
+		if int(sqd.current_stage) != expected_stage:
+			say("FAILED: stage %d restored as %s instead of %d" % [stage, sqd.current_stage, expected_stage])
+		var expected_objective := "Knock on Chacha's door." if stage in [0, 1] else ("Sit at the table." if stage in [3, 4] else ("Go to sleep." if stage in [13, 14] else ("Follow the trail into the garden." if stage == 20 else String(saved.story.objective))))
+		if stage not in [6, 7] and String(sqd.get("_objective_source")) != expected_objective:
+			say("FAILED: restored objective differs for stage %d" % stage)
+		if stage in [0, 1] and not bool(sqd.get("knock_interactable").call("can_interact")):
+			say("FAILED: no usable knock interaction after Continue stage %d" % stage)
+		if stage in [3, 4] and (bool(sqd.get("_player_seated")) or bool(player.get("seated")) or not bool(sqd.get("chair_interactable").call("can_interact"))):
+			say("FAILED: dinner seating cannot restart after Continue stage %d" % stage)
+		for key: String in saved.story.flags:
+			if key in ["_player_seated", "_uncle_is_seated"]:
+				continue
+			if sqd.get(key) != saved.story.flags[key]:
+				say("FAILED: stage %d restored flag %s incorrectly" % [stage, key])
+		var pose: Array = saved.player.origin
+		var expected_position := Vector3(6.0, 0.4, -13.8) if stage == 20 else Vector3(float(pose[0]), float(pose[1]), float(pose[2]))
+		if player.global_position.distance_to(expected_position) > 0.6:
+			say("FAILED: Continue stage %d restored player %.2fm away from save" % [stage, player.global_position.distance_to(expected_position)])
+		checked.append(stage)
+		say("CONTINUE stage %d -> %d objective=%s pos=%s" % [stage, sqd.current_stage, sqd.get("_objective_source"), player.global_position])
+		await shot("continue_stage_%02d" % stage)
+	say("CONTINUE checked stages=%s; no saveable snapshot for=%s (transient/legacy stages are not claimed tested)" % [checked, missing])
+	_finish()
+
+func run_phoneui() -> void:
+	for resolution in [Vector2i(1280, 720), Vector2i(2400, 1080)]:
+		get_window().size = resolution
+		await get_tree().create_timer(0.5).timeout
+		var dp := get_viewport().get_visible_rect().size.y / 411.0
+		for language in ["en", "ur"]:
+			A11y.ui_language = language
+			var settings := preload("res://scripts/ui/settings_menu.gd").new()
+			settings.set_meta("qa_touch", true)
+			add_child(settings)
+			settings.show_menu()
+			await get_tree().create_timer(0.3).timeout
+			for button: Button in settings.get("_tab_buttons"):
+				if button.size.y / dp < 48.0:
+					say("FAILED: settings tab below 48dp at %s/%s: %.1fdp" % [resolution, language, button.size.y / dp])
+			var panel: Control = settings.get("_panel")
+			if not get_viewport().get_visible_rect().encloses(panel.get_global_rect()):
+				say("FAILED: settings panel outside phone viewport")
+			await shot("phone_settings_%d_%s" % [resolution.x, language])
+			settings.close_menu()
+			settings.queue_free()
+			await get_tree().process_frame
+			var pause: Control = Game.get("_pause_panel")
+			pause.set_meta("qa_touch", true)
+			Game.call("_toggle_pause")
+			await get_tree().create_timer(0.3).timeout
+			for button: Button in pause.get("_buttons"):
+				if button.size.y / dp < 48.0:
+					say("FAILED: pause action below 48dp at %s/%s" % [resolution, language])
+			await shot("phone_pause_%d_%s" % [resolution.x, language])
+			Game.call("_toggle_pause")
+			await get_tree().process_frame
+		var touch := preload("res://scripts/ui/mobile_controls.gd").new()
+		touch.set_meta("qa_touch", true)
+		add_child(touch)
+		await get_tree().create_timer(0.2).timeout
+		sqd.set("current_stage", 5)
+		sqd.set("_player_seated", true)
+		player.call("set_seated", true)
+		Game.set_prompt("")
+		await get_tree().process_frame
+		await get_tree().process_frame
+		if not (touch.get("_btn_interact") as Control).visible:
+			say("FAILED: no touch Interact while dinner is finished and player seated")
+		else:
+			touch.call("_press_button", "interact")
+			await get_tree().physics_frame
+			touch.call("_release_button", "interact")
+			if player.get("seated"):
+				say("FAILED: touch Interact cannot stand after dinner")
+		await shot("phone_touch_dinner_%d" % resolution.x)
+		touch.queue_free()
+		player.call("set_seated", false)
+		sqd.set("current_stage", 0)
+		await get_tree().process_frame
+	_finish()
+
+func run_notepause() -> void:
+	await get_tree().create_timer(3.0).timeout
+	sqd.call("_on_oven_timer_dial")
+	sqd.call("show_subtitle", "Arham", "Cold dal and rice. It'll do.", 6.0)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var reminder: Node = null
+	for note in get_tree().get_nodes_in_group("authored_notes"):
+		if note.get_meta("note_id") == "fridge-reminder":
+			reminder = note
+	reminder.call("interact")
+	await get_tree().create_timer(3.0).timeout
+	if int(sqd.current_stage) != 9 or float(sqd.get("_subtitle_timer")) < 5.5:
+		say("FAILED: story timer/subtitle advanced behind paused note")
+	(Game.get("_note_overlay").get_node("NoteClose") as Button).pressed.emit()
+	await get_tree().create_timer(3.0).timeout
+	if int(sqd.current_stage) != 10:
+		say("FAILED: police timer did not resume after closing note")
+	var cc := preload("res://scripts/systems/captive_chapter.gd").new()
+	sqd.add_child(cc)
+	sqd.set("captive", cc)
+	cc.setup(sqd)
+	cc.prepare()
+	cc.active = true
+	await cc.call("_start_captive")
+	var guest: Node3D = sqd.get("guest_stalker")
+	guest.set_physics_process(false)
+	guest.global_position = player.global_position + Vector3(0.6, 0, 0)
+	var ledger: Node = null
+	for note in get_tree().get_nodes_in_group("authored_notes"):
+		if note.get_meta("note_id") == "guest-ledger":
+			ledger = note
+	await get_tree().process_frame
+	await get_tree().process_frame
+	ledger.call("interact")
+	await get_tree().create_timer(0.6).timeout
+	guest.call("_catch_player")
+	await get_tree().process_frame
+	if int(sqd.times_spotted) != 0:
+		say("FAILED: stalker caught frozen player while note reader owns pause")
+	await shot("note_pause_captive")
+	(Game.get("_note_overlay").get_node("NoteClose") as Button).pressed.emit()
+	await get_tree().create_timer(0.3).timeout
+	if Game.is_note_open() or get_tree().paused:
+		say("FAILED: touch note close did not release world pause")
+	_finish()
+
+func run_p0language() -> void:
+	await get_tree().create_timer(3.0).timeout
+	var chapter := preload("res://scripts/systems/captive_chapter.gd").new()
+	sqd.add_child(chapter)
+	chapter.setup(sqd)
+	var mesh := Node3D.new()
+	chapter.add_child(mesh)
+	var proxy: Node = sqd.call("_create_interactable", "P0Item", Vector3.ZERO, Vector3.ONE, "Take the bolt cutters", func() -> void: pass)
+	chapter.gate_ia = sqd.call("_create_interactable", "P0Gate", Vector3.ZERO, Vector3.ONE, "Use the gate", func() -> void: pass)
+	for ui_language in ["en", "ur"]:
+		for subtitle_language in ["en", "ur", "off"]:
+			A11y.ui_language = ui_language
+			A11y.subtitle_language = subtitle_language
+			chapter.items = {"cutters": {"have": false, "mesh": mesh, "ia": proxy}}
+			chapter.used = {"cutters": false, "key": false, "lever": false}
+			(sqd.get("_subtitle_text") as Label).text = "unchanged"
+			chapter.call("_pickup", "cutters")
+			var pickup := String((sqd.get("_subtitle_text") as Label).text)
+			var expected := "unchanged" if subtitle_language == "off" else ('"بولٹ کٹر۔"' if subtitle_language == "ur" else '"Bolt cutters."')
+			if pickup != expected:
+				say("FAILED: P0 pickup ui=%s subtitles=%s got=%s" % [ui_language, subtitle_language, pickup])
+			chapter.call("_use_gate")
+			var gate := String((sqd.get("_subtitle_text") as Label).text)
+			expected = "unchanged" if subtitle_language == "off" else ('"بولٹ کٹر ہو گیا۔ 2 باقی۔"' if subtitle_language == "ur" else '"Bolt cutters done. 2 more."')
+			if gate != expected:
+				say("FAILED: P0 gate ui=%s subtitles=%s got=%s" % [ui_language, subtitle_language, gate])
+			say("P0 ui=%s subtitles=%s pickup=%s gate=%s" % [ui_language, subtitle_language, pickup, gate])
+	_finish()
 
 func say(s: String) -> void:
 	print("[C1] ", s)
@@ -625,7 +1004,7 @@ func run_audio() -> void:
 	var t0 := Time.get_ticks_msec()
 	# two lines back-to-back: the second must queue, not cut the first
 	var l1: float = sqd._play_voice_line("res://assets/audio/voice/uncle_dinner_line1.wav", "Uncle Nadeem", "Eat, eat beta.", 6.2)
-	sqd._play_voice_line("res://assets/audio/voice/aarav_dinner_line1.wav", "Aarav", "She is doing well.", 3.0)
+	sqd._play_voice_line("res://assets/audio/voice/aarav_dinner_line1.wav", "Arham", "She is doing well.", 3.0)
 	say("line1 real length=%.2fs; queue size right after 2nd request=%d (expect 1)" % [l1, sqd._voice_queue.size()])
 	var seen_second := false
 	for i in 1500:
@@ -1348,41 +1727,13 @@ func _c3_tail() -> void:
 	await _stealth_cellar_gate_ending(_catch_in_run)
 
 ## Backyard -> (optional natural Guest encounter) -> cellar -> bolt cutters -> gate -> physically walking out -> ending screen -> menu.
-func _stealth_cellar_gate_ending(with_catch: bool) -> void:
+func _stealth_cellar_gate_ending(_with_catch: bool) -> void:
+	# Story v3: no chase before the cellar. Yard -> stone stairwell -> padlocked door -> the box -> the blow ->
+	# the captive house -> gate -> ending.
 	_guest_log_on = true
-	_log_guest()
-	if with_catch:
-		say("== NATURAL ENCOUNTER: the player (real walking, no sprint) approaches the garage where the Guest patrols")
-		sprint_on = false
-		var spot0: int = sqd.times_spotted
-		var t0 := Time.get_ticks_msec()
-		var saw_chase := false
-		while sqd.times_spotted == spot0 and (Time.get_ticks_msec() - t0) < 170000:
-			var gp: Vector3 = sqd.guest_stalker.global_position
-			var dd: float = player.global_position.distance_to(gp)
-			if str(sqd.guest_stalker.STATE_NAMES[sqd.guest_stalker.state]) == "CHASE":
-				saw_chase = true
-				hold("ui_up", false)
-				await get_tree().create_timer(0.5).timeout   # the player freezes / stumbles: the Guest closes in
-			elif dd > 7.0:
-				var okw: bool = await walk_via(Vector3(gp.x, player.global_position.y, gp.z), 6.5)
-			else:
-				await get_tree().create_timer(0.5).timeout
-		say("  encounter: caught=%s chase seen=%s spotted %d->%d after %.0fs | player now %s (checkpoint 5.3,3.99,-4.3)" % [str(sqd.times_spotted > spot0), str(saw_chase), spot0, sqd.times_spotted, (Time.get_ticks_msec() - t0) / 1000.0, str(player.global_position.snapped(Vector3(0.1,0.1,0.1)))])
-		await get_tree().create_timer(3.5).timeout
-		say("  after respawn: player=%s seated=%s guest: %s" % [str(player.global_position.snapped(Vector3(0.1,0.1,0.1))), str(player.get("seated")), g_state()])
-		await shot("caught_respawn")
-		await get_tree().create_timer(4.0).timeout
-		say("  guest recovery: %s" % g_state())
-	for attempt in 3:
-		if sqd.has_bolt_cutters:
-			break
-		if attempt > 0:
-			say("  retry cellar route after encounter, attempt %d" % (attempt + 1))
-			await get_tree().create_timer(8.0).timeout
-		await _reach_cellar_cutters()
-	if not sqd.has_bolt_cutters:
-		say("FAILED: cellar cutters unreachable after three real-movement attempts")
+	await _cellar_v3()
+	if sqd.current_stage != sqd.StoryStage.CAPTIVE_ESCAPE:
+		say("FAILED: the cellar trap did not lead to the captive house (stage=%s)" % stage_name())
 		_finish()
 		return
 	await _captive_core()
@@ -1392,56 +1743,39 @@ func _stealth_cellar_gate_ending(with_catch: bool) -> void:
 		return
 	await _verify_ending_and_menu()
 
-func _reach_cellar_cutters() -> void:
-	var spotted_before: int = sqd.times_spotted
-	sprint_on = true
-	say("== stealth: back to the yard and the cellar hatch")
-	var tries := 0
-	while tries < 4:
-		if sqd.times_spotted != spotted_before: return
-		tries += 1
-		if player.global_position.y > 2.0:
-			say("  upstairs after a respawn: taking the stairs back down")
-			await use_stairs(false)
-		if player.global_position.z > -17.0 or player.global_position.y > 1.5:
-			var okb: bool = await walk_via(Vector3(6.0, 0.5, -13.8))
-			var okc: bool = await walk_via(Vector3(5.0, 0.4, -18.0))
-			say("  to the back garden ok=%s/%s pos=%s" % [str(okb), str(okc), str(player.global_position.snapped(Vector3(0.1,0.1,0.1)))])
-		if player.global_position.z < -17.0 and player.global_position.y < 1.5:
-			break
-	await shot("backyard_stealth")
-	for hatch_try in 3:
-		if sqd.times_spotted != spotted_before: return
-		await walk_via(Vector3(5.0, 0.4, -18.3), 0.5)
-		look_at_point(Vector3(5.0, 0.5, -20.0))
-		await get_tree().create_timer(0.3).timeout
-		say("  hatch prompt=[%s] pos=%s" % [prompt_now(), str(player.global_position.snapped(Vector3(0.1,0.1,0.1)))])
-		if prompt_now().find("Cellar") != -1:
-			await press_interact()
-			await get_tree().create_timer(1.0).timeout
-		if sqd.current_stage >= sqd.StoryStage.CELLAR_EXPLORATION: break
-	say("  -> stage=%s spotted=%d lid freed=%s" % [stage_name(), sqd.times_spotted, str(sqd.cellar_lid_body == null)])
-	await get_tree().create_timer(1.2).timeout
-	await shot("cellar_hatch_open")
-	say("== cellar: walk down the stairs, take the bolt cutters")
+func _cellar_v3() -> void:
+	say("== v3: yard -> cellar stairwell")
 	sprint_on = false
-	var okdown := true
-	for wp in [Vector3(5.0, 0.4, -18.8), Vector3(5.0, 0.4, -19.6), Vector3(5.0, -1.0, -21.2), Vector3(5.0, -2.4, -23.5), Vector3(5.0, -2.4, -24.2)]:
-		if sqd.times_spotted != spotted_before: return
-		if not await walk_to(wp, 0.45, 8.0):
-			okdown = false
+	if player.global_position.y > 2.0:
+		await use_stairs(false)
+	await walk_via(Vector3(6.0, 0.5, -13.8))
+	await walk_via(Vector3(5.0, 0.42, -17.6))
+	await shot("garden_toward_cellar")
+	for wp in [Vector3(5.0, 0.42, -18.9), Vector3(5.0, -0.6, -20.6), Vector3(5.0, -1.9, -22.3), Vector3(5.0, -2.3, -22.75)]:
+		if not await walk_to(wp, 0.4, 8.0):
+			say("  stairwell waypoint %s not reached, pos=%s" % [str(wp), str(player.global_position.snapped(Vector3(0.01, 0.01, 0.01)))])
 			break
-	if not okdown: return
-	say("  descended ok=%s pos=%s on_floor=%s" % [str(okdown), str(player.global_position.snapped(Vector3(0.01,0.01,0.01))), str(player.is_on_floor())])
-	look_at_point(Vector3(5.0, -1.2, -25.6))
-	await get_tree().create_timer(0.3).timeout
-	await shot("cellar_room")
-	if sqd.has_bolt_cutters:
-		return # recovery route: the carried cutters and appeared door persist
-	var c2: bool = await aim_and_press(Vector3(5.0, -1.3, -25.3), "Bolt Cutters")
-	await get_tree().create_timer(1.0).timeout
-	say("  -> stage=%s has_cutters=%s" % [stage_name(), str(sqd.has_bolt_cutters)])
-	await shot("bolt_cutters")
+	say("  at the cellar door pos=%s on_floor=%s" % [str(player.global_position.snapped(Vector3(0.01, 0.01, 0.01))), str(player.is_on_floor())])
+	var ok_door: bool = await aim_and_press(Vector3(5.0, -1.35, -23.05), "Unlock the Cellar Door")
+	say("  door prompt pressed=%s stage=%s" % [str(ok_door), stage_name()])
+	if not ok_door:
+		say("FAILED: no 'Unlock the Cellar Door' prompt at the bottom of the stairs")
+		return
+	await get_tree().create_timer(3.4).timeout
+	await shot("cellar_door_open")
+	for wp in [Vector3(5.0, -2.35, -23.8), Vector3(5.2, -2.35, -24.85)]:
+		if not await walk_to(wp, 0.4, 8.0):
+			say("  room waypoint %s not reached, pos=%s" % [str(wp), str(player.global_position.snapped(Vector3(0.01, 0.01, 0.01)))])
+	var ok_box: bool = await aim_and_press(Vector3(5.25, -1.4, -25.65), "Look in the Box")
+	say("  box prompt pressed=%s" % str(ok_box))
+	if not ok_box:
+		say("FAILED: no 'Look in the Box' prompt in the cellar")
+		return
+	var w := 0.0
+	while sqd.current_stage != sqd.StoryStage.CAPTIVE_ESCAPE and w < 60.0:
+		await get_tree().create_timer(0.5).timeout
+		w += 0.5
+	say("  captive stage after %.1fs: stage=%s player=%s" % [w, stage_name(), str(player.global_position.snapped(Vector3(0.1, 0.1, 0.1)))])
 
 func _verify_ending_and_menu() -> void:
 	await get_tree().create_timer(2.0).timeout
@@ -2411,6 +2745,9 @@ func _captive_core() -> void:
 	check_edges = true
 	var g = sqd.guest_stalker
 	var t := 0.0
+	if sqd.current_stage == sqd.StoryStage.CAPTIVE_ESCAPE:
+		await _captive_items_gate()
+		return
 	while (sqd.captive == null or sqd.captive.door_ia == null) and t < 15.0:
 		await get_tree().create_timer(0.25).timeout
 		t += 0.25
@@ -2425,7 +2762,7 @@ func _captive_core() -> void:
 			recovery_wait += .25
 		if player.global_position.y > -1.0:
 			say("  cutters retained after catch; returning to cellar door via stairs and yard")
-			await _reach_cellar_cutters()
+			await _cellar_v3()
 		if player.global_position.y > -1.0 or sqd._catch_active:
 			continue
 		var caught_before: int = sqd.times_spotted
@@ -2454,8 +2791,12 @@ func _captive_core() -> void:
 	if sqd.current_stage != sqd.StoryStage.CAPTIVE_ESCAPE:
 		say("FAILED: abduction did not transition to captive chapter")
 		return
+	await _captive_items_gate()
+
+func _captive_items_gate() -> void:
 	await get_tree().create_timer(7.0).timeout
 	await shot("wake_up")
+	var g = sqd.guest_stalker
 	var cc = sqd.captive
 	sprint_on = false
 	var t0 := Time.get_ticks_msec()
@@ -3109,6 +3450,23 @@ func run_cellarshots() -> void:
 	sqd.call("_set_house_lights_for_blackout")
 	sqd.current_stage = sqd.StoryStage.STEALTH_SURVIVAL
 	await get_tree().create_timer(5.0).timeout   # ground hole cut runs at 1 s and 4 s
+	(load("res://scripts/fx/gore_fx.gd") as GDScript).set("debug", true)
+	sqd.call("_place_story_gore")
+	await get_tree().create_timer(0.5).timeout
+	var torch := SpotLight3D.new()   # the player's torch, for the dark blood shots
+	torch.light_energy = 2.2
+	torch.spot_range = 14.0
+	torch.spot_angle = 28.0
+	torch.light_color = Color(1.0, 0.93, 0.8)
+	(player.get_node("Head/Camera3D") as Node3D).add_child(torch)
+	var nblood := 0
+	for n in get_tree().root.find_children("*Blood*", "MeshInstance3D", true, false):
+		nblood += 1
+		say("  blood at %s size=%s" % [str((n as Node3D).global_position), str(((n as MeshInstance3D).mesh as QuadMesh).size)])
+	say("blood quads placed: %d" % nblood)
+	await _place_and_shot(Vector3(5.05, -2.4, -23.45), Vector3(5.05, -2.4, -24.7), "blood_cellar_topdown")
+	await _place_and_shot(Vector3(5.6, 3.97, -7.4), Vector3(6.1, 3.97, -9.9), "blood_upstairs_trail")
+	await _place_and_shot(Vector3(6.3, 0.65, -10.9), Vector3(6.6, 0.65, -12.9), "blood_kitchen_trail")
 	await _place_and_shot(Vector3(5.0, 0.42, -15.5), Vector3(5.0, -0.6, -22.0), "garden_view")
 	await _place_and_shot(Vector3(5.0, 0.42, -18.4), Vector3(5.0, -2.0, -23.2), "stair_top")
 	await _place_and_shot(Vector3(5.0, -1.55, -21.9), Vector3(5.0, -1.3, -23.3), "door_locked")
@@ -3187,4 +3545,395 @@ func run_carshots() -> void:
 		var q := PhysicsRayQueryParameters3D.create(c + off + Vector3(0, 3, 0), c + off + Vector3(0, -3, 0), 1)
 		var h := space.intersect_ray(q)
 		say("ground under %s = %s (%s)" % [str(off), str(h.get("position", "none")), str(h.get("collider", null))])
+	get_tree().quit()
+
+
+## Screenshots only: fixed angles around the house, PSX look off then on (same frame), for before/after review.
+const LOOK_ANGLES := [
+	["porch", Vector3(2.04, 0.75, 3.2), Vector3(2.04, 1.6, -0.45)],
+	["front_yard", Vector3(4.0, 0.45, 9.5), Vector3(2.0, 2.6, -2.0)],
+	["dining", Vector3(6.4, 0.65, -4.6), Vector3(8.6, 1.0, -6.9)],
+	["kitchen", Vector3(7.0, 0.62, -8.4), Vector3(8.8, 1.5, -10.0)],
+	["living_tv", Vector3(6.3, 0.65, -3.4), Vector3(9.25, 1.4, -2.23)],
+	["upstairs_hall", Vector3(5.5, 3.97, -9.2), Vector3(5.0, 4.8, -5.4)],
+	["bedroom", Vector3(5.6, 3.97, -4.6), Vector3(4.6, 4.6, -1.55)],
+	["garden", Vector3(5.6, 0.42, -16.0), Vector3(6.0, 0.4, -24.0)],
+	["stove", Vector3(7.4, 0.62, -9.4), Vector3(8.4, 1.0, -10.6)],
+	["landing", Vector3(3.6, 3.97, -5.8), Vector3(1.9, 4.3, -5.8)],
+]
+
+func run_looks() -> void:
+	_shot_prefix = "look_"
+	player.set_physics_process(false)
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	var fx: Node = house.find_child("PSXEffects", true, false)
+	if fx == null:
+		for n in house.find_children("*", "CanvasLayer", true, false):
+			if n.get_script() != null and String(n.get_script().resource_path).ends_with("psx_effects.gd"):
+				fx = n
+	say("psx node=%s" % str(fx))
+	for a in LOOK_ANGLES:
+		for on in [false, true]:
+			if fx != null:
+				fx.set("enabled", on)
+			await get_tree().create_timer(0.4).timeout
+			await _place_and_shot(a[1], a[2], "%s_%s" % [a[0], "psx" if on else "plain"], 8)
+	say("looks done")
+	get_tree().quit()
+
+
+## Isolate the PSX look: plain / world materials only / post only / both.
+func run_lookparts() -> void:
+	_shot_prefix = "part_"
+	player.set_physics_process(false)
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	var fx: Node = house.find_child("PSXEffects", true, false)
+	var PM = load("res://scripts/fx/psx_materials.gd")
+	for a in [LOOK_ANGLES[2], LOOK_ANGLES[3]]:
+		for mode in ["plain", "mat", "post", "both"]:
+			fx.set("enabled", mode == "post" or mode == "both")
+			await get_tree().process_frame
+			if mode == "post":
+				PM.revert_tree(get_tree().root)
+			elif mode == "mat":
+				PM.apply_tree(get_tree().root)
+			await get_tree().create_timer(0.4).timeout
+			await _place_and_shot(a[1], a[2], "%s_%s" % [a[0], mode], 8)
+	get_tree().quit()
+
+
+## Is the wash-out from the low-res render path or from the post shader?
+func run_lookscale() -> void:
+	_shot_prefix = "scale_"
+	player.set_physics_process(false)
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	var fx: Node = house.find_child("PSXEffects", true, false)
+	var a = LOOK_ANGLES[3]
+	for mode in ["plain", "lowres_only", "post_fullres", "both"]:
+		fx.set("enabled", mode == "post_fullres" or mode == "both")
+		await get_tree().process_frame
+		if mode == "lowres_only":
+			get_tree().root.scaling_3d_mode = Viewport.SCALING_3D_MODE_NEAREST
+			get_tree().root.scaling_3d_scale = 0.5
+		elif mode == "post_fullres":
+			get_tree().root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+			get_tree().root.scaling_3d_scale = 1.0
+		await get_tree().create_timer(0.4).timeout
+		await _place_and_shot(a[1], a[2], "%s_%s" % [a[0], mode], 8)
+	get_tree().quit()
+
+
+## Pass-through screen copy: does reading hint_screen_texture and writing it back change brightness?
+func run_lookpass() -> void:
+	_shot_prefix = "pass_"
+	player.set_physics_process(false)
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	var a = LOOK_ANGLES[3]
+	await _place_and_shot(a[1], a[2], "none", 8)
+	var layer := CanvasLayer.new()
+	layer.layer = 100
+	var rect := ColorRect.new()
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var sm := ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = "shader_type canvas_item; uniform sampler2D st : hint_screen_texture, filter_nearest; void fragment() { COLOR = vec4(texture(st, SCREEN_UV).rgb, 1.0); }"
+	sm.shader = sh
+	rect.material = sm
+	layer.add_child(rect)
+	add_child(layer)
+	await _place_and_shot(a[1], a[2], "passthrough", 8)
+	sh.code = "shader_type canvas_item; uniform sampler2D st : hint_screen_texture, filter_nearest; void fragment() { vec3 c = texture(st, SCREEN_UV).rgb; COLOR = vec4(pow(c, vec3(2.2)), 1.0); }"
+	await _place_and_shot(a[1], a[2], "pass_pow22", 8)
+	get_tree().quit()
+
+
+## Audio tour for level measurement (run with --write-movie): each segment is marked in the log with its start time.
+func run_audiocheck() -> void:
+	player.set_physics_process(false)
+	var t0 := Time.get_ticks_msec()
+	var mark := func(label: String) -> void:
+		var vols := []
+		for b in AudioServer.bus_count:
+			vols.append("%s=%.1f%s" % [AudioServer.get_bus_name(b), AudioServer.get_bus_volume_db(b), "(M)" if AudioServer.is_bus_mute(b) else ""])
+		say("SEG %s frame=%d buses %s" % [label, Engine.get_process_frames(), " ".join(vols)])
+	await get_tree().create_timer(3.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	if "clean" in OS.get_cmdline_user_args():
+		for b in AudioServer.bus_count:
+			for e in AudioServer.get_bus_effect_count(b):
+				var keep := b == 0 and AudioServer.get_bus_effect(b, e) is AudioEffectLimiter
+				AudioServer.set_bus_effect_enabled(b, e, keep)
+		say("CLEAN chain: only the Master limiter is on")
+	var beds: Node = sqd.get("_beds")
+	if beds != null and beds.get("player") == null:
+		beds.call("setup", player)
+	player.global_position = Vector3(4.0, 0.45, 9.5)
+	mark.call("outside")
+	await get_tree().create_timer(6.0).timeout
+	player.global_position = Vector3(6.3, 0.65, -3.4)
+	mark.call("inside")
+	await get_tree().create_timer(6.0).timeout
+	player.global_position = Vector3(5.0, -2.35, -24.6)
+	mark.call("cellar")
+	await get_tree().create_timer(6.0).timeout
+	player.global_position = Vector3(6.3, 0.65, -3.4)
+	await get_tree().create_timer(2.0).timeout
+	var door: Node = null
+	for d in get_tree().root.find_children("*", "", true, false):
+		if d.get_script() != null and String(d.get_script().resource_path).ends_with("house_door.gd") and not bool(d.get("is_front_door")):
+			door = d
+			break
+	for n in get_tree().root.find_children("*", "", true, false):
+		if (n is AudioStreamPlayer or n is AudioStreamPlayer3D) and n.playing:
+			say("PLAYING %s bus=%s vol=%.1f stream=%s" % [n.get_path(), n.bus, n.volume_db, n.stream.resource_path if n.stream else "?"])
+	mark.call("door_open")
+	if door != null:
+		door.call("open")
+	await get_tree().create_timer(2.0).timeout
+	mark.call("door_close")
+	if door != null:
+		door.call("close")
+	await get_tree().create_timer(2.0).timeout
+	mark.call("footsteps")
+	for i in 4:
+		player.call("_play_footstep_sound")
+		await get_tree().create_timer(0.62).timeout
+	await get_tree().create_timer(1.0).timeout
+	for b in [AudioServer.get_bus_index("SFX"), 0]:
+		for e in AudioServer.get_bus_effect_count(b):
+			var fx := AudioServer.get_bus_effect(b, e)
+			var extra := ""
+			if fx is AudioEffectEQ:
+				for band in (fx as AudioEffectEQ).get_band_count():
+					extra += " %.1f" % (fx as AudioEffectEQ).get_band_gain_db(band)
+			if fx is AudioEffectReverb:
+				extra = " dry=%.2f wet=%.2f" % [fx.dry, fx.wet]
+			say("FX %s #%d %s on=%s%s" % [AudioServer.get_bus_name(b), e, fx.get_class(), str(AudioServer.is_bus_effect_enabled(b, e)), extra])
+	mark.call("calib_2d_step_0db")
+	var cal := AudioStreamPlayer.new()
+	cal.bus = "SFX"
+	cal.stream = load("res://assets/audio/sfx/footsteps/footstep_wood_000.ogg")
+	add_child(cal)
+	cal.play()
+	var pk_sfx := -200.0
+	var pk_master := -200.0
+	var sfx_i := AudioServer.get_bus_index("SFX")
+	for k in 36:
+		await get_tree().process_frame
+		pk_sfx = maxf(pk_sfx, AudioServer.get_bus_peak_volume_left_db(sfx_i, 0))
+		pk_master = maxf(pk_master, AudioServer.get_bus_peak_volume_left_db(0, 0))
+	say("CALIB meter peak SFX=%.1f dB Master=%.1f dB" % [pk_sfx, pk_master])
+	for e in AudioServer.get_bus_effect_count(0):
+		var fx := AudioServer.get_bus_effect(0, e)
+		var info := ""
+		for prop in ["threshold", "ratio", "gain", "sidechain", "ceiling_db", "threshold_db", "soft_clip_db", "cutoff_hz", "volume_db"]:
+			if prop in fx:
+				info += " %s=%s" % [prop, str(fx.get(prop))]
+		say("MASTER fx %d %s enabled=%s%s" % [e, fx.get_class(), str(AudioServer.is_bus_effect_enabled(0, e)), info])
+	say("door=%s dist=%.1f" % [str(door), (door as Node3D).global_position.distance_to(player.global_position) if door != null else -1.0])
+	mark.call("sting")
+	(load("res://scripts/fx/jumpscare_fx.gd") as GDScript).call("sting", sqd, 0.9)
+	await get_tree().create_timer(3.0).timeout
+	if beds != null:
+		beds.call("set_rain", true)
+	player.global_position = Vector3(4.0, 0.45, 9.5)
+	await get_tree().create_timer(1.6).timeout
+	mark.call("rain_outside")
+	await get_tree().create_timer(6.0).timeout
+	mark.call("end")
+	get_tree().quit()
+
+
+## Find what eats the level: meter a 0 dB step with all SFX/Master effects off, then enable them one by one.
+func _meter_step(label: String) -> void:
+	var cal := AudioStreamPlayer.new()
+	cal.bus = "SFX"
+	cal.stream = load("res://assets/audio/sfx/footsteps/footstep_wood_000.ogg")
+	add_child(cal)
+	cal.play()
+	var ps := -200.0
+	var pm := -200.0
+	for k in 30:
+		await get_tree().process_frame
+		ps = maxf(ps, AudioServer.get_bus_peak_volume_left_db(AudioServer.get_bus_index("SFX"), 0))
+		pm = maxf(pm, AudioServer.get_bus_peak_volume_left_db(0, 0))
+	cal.queue_free()
+	say("METER %-40s SFX=%6.1f Master=%6.1f" % [label, ps, pm])
+
+func run_audiometer() -> void:
+	await get_tree().create_timer(3.0).timeout
+	var buses := [AudioServer.get_bus_index("SFX"), 0]
+	for b in buses:
+		for e in AudioServer.get_bus_effect_count(b):
+			AudioServer.set_bus_effect_enabled(b, e, false)
+	await _meter_step("all effects off")
+	for b in buses:
+		for e in AudioServer.get_bus_effect_count(b):
+			AudioServer.set_bus_effect_enabled(b, e, true)
+			await _meter_step("+%s fx%d %s" % [AudioServer.get_bus_name(b), e, AudioServer.get_bus_effect(b, e).get_class()])
+	say("sfx bus vol=%.1f send=%s master vol=%.1f" % [AudioServer.get_bus_volume_db(buses[0]), AudioServer.get_bus_send(buses[0]), AudioServer.get_bus_volume_db(0)])
+	get_tree().quit()
+
+
+## Screenshots only: the main menu and the intro drive with the PS1 look.
+func run_menushots() -> void:
+	_shot_prefix = "menu_"
+	var menu: Node = (load("res://scenes/ui/main_menu.tscn") as PackedScene).instantiate()
+	house.queue_free()
+	add_child(menu)
+	await get_tree().create_timer(5.0).timeout
+	await shot("main_menu")
+	menu.queue_free()
+	var intro: Node = (load("res://scenes/cinematics/intro_embedded.tscn") as PackedScene).instantiate()
+	add_child(intro)
+	await get_tree().create_timer(8.0).timeout
+	await shot("intro_drive")
+	await get_tree().create_timer(6.0).timeout
+	await shot("intro_drive_2")
+	var fx: Node = intro.find_child("PSXEffects", true, false)
+	if fx != null:
+		fx.set("enabled", false)
+	await get_tree().create_timer(0.5).timeout
+	await shot("intro_drive_plain")
+	var PM = load("res://scripts/fx/psx_materials.gd")
+	PM.apply_tree(get_tree().root)
+	for g in intro.find_children("*", "GeometryInstance3D", true, false):
+		if g.has_meta("psx_orig_mats"):
+			var bb: AABB = (g as GeometryInstance3D).global_transform * (g as GeometryInstance3D).get_aabb()
+			if bb.size.length() > 3.0:
+				say("CONVERTED %s size=%s pos=%s" % [str(g.get_path()).right(60), str(bb.size), str(bb.position)])
+	await get_tree().create_timer(0.3).timeout
+	await shot("intro_part_materials")
+	PM.revert_tree(get_tree().root)
+	get_tree().root.scaling_3d_mode = Viewport.SCALING_3D_MODE_NEAREST
+	get_tree().root.scaling_3d_scale = 0.5
+	await get_tree().create_timer(0.3).timeout
+	await shot("intro_part_lowres")
+	get_tree().quit()
+
+
+## Screenshots only: pause menu and settings over the dining room.
+func run_pauseshots() -> void:
+	_shot_prefix = "pause_"
+	player.set_physics_process(false)
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	await _place_and_shot(LOOK_ANGLES[2][1], LOOK_ANGLES[2][2], "game", 6)
+	Game.call("_toggle_pause")
+	await get_tree().create_timer(0.6).timeout
+	await shot("pause")
+	var pm: Control = Game.get("_pause_panel")
+	say("PM size=%s pos=%s mod=%s vis=%s parent=%s" % [str(pm.size), str(pm.global_position), str(pm.modulate), str(pm.is_visible_in_tree()), str(pm.get_parent().get_path())])
+	var cl := pm.get_parent()
+	while cl != null and not (cl is CanvasLayer):
+		cl = cl.get_parent()
+	say("PM canvas layer=%s" % (str((cl as CanvasLayer).layer) if cl != null else "none"))
+	for c in pm.get_children():
+		if c is Control:
+			say("  child %s size=%s vis=%s" % [c.get_class(), str((c as Control).size), str((c as Control).visible)])
+	for n in get_tree().root.find_children("*", "CanvasLayer", true, false):
+		say("  layer %s = %d" % [n.name, (n as CanvasLayer).layer])
+	Game.call("_open_settings")
+	await get_tree().create_timer(0.6).timeout
+	await shot("settings")
+	get_tree().quit()
+
+
+## Performance census: what is drawn, from a few fixed views.
+func run_perfcensus() -> void:
+	player.set_physics_process(false)
+	await get_tree().create_timer(6.0).timeout
+	var meshes := 0
+	var visible_meshes := 0
+	var surfaces := 0
+	var mats := {}
+	var by_parent := {}
+	var shadow_casters := 0
+	for n in get_tree().root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		meshes += 1
+		if not mi.is_visible_in_tree() or mi.mesh == null:
+			continue
+		visible_meshes += 1
+		var sc := mi.mesh.get_surface_count()
+		surfaces += sc
+		if mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			shadow_casters += 1
+		for s in sc:
+			var m := mi.get_active_material(s)
+			if m != null:
+				mats[m.get_instance_id()] = true
+		var top := str(mi.get_path()).split("/")
+		var key := "/".join(top.slice(0, mini(top.size(), 6)))
+		by_parent[key] = int(by_parent.get(key, 0)) + 1
+	say("PERF meshes=%d visible=%d surfaces=%d unique_materials=%d shadow_casters=%d" % [meshes, visible_meshes, surfaces, mats.size(), shadow_casters])
+	var keys := by_parent.keys()
+	keys.sort_custom(func(a, b): return by_parent[a] > by_parent[b])
+	for k in keys.slice(0, 12):
+		say("PERF  %4d  %s" % [by_parent[k], k])
+	var lights := 0
+	var shadow_lights := 0
+	for l in get_tree().root.find_children("*", "Light3D", true, false):
+		if (l as Light3D).is_visible_in_tree():
+			lights += 1
+			if (l as Light3D).shadow_enabled:
+				shadow_lights += 1
+	say("PERF lights=%d shadow_lights=%d" % [lights, shadow_lights])
+	for a in [LOOK_ANGLES[2], LOOK_ANGLES[3], LOOK_ANGLES[1]]:
+		await _place_and_shot(a[1], a[2], "perf_" + a[0], 10)
+		await get_tree().create_timer(0.5).timeout
+		say("PERF view %s draw=%d objects=%d prims=%d fps=%.0f" % [a[0], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), Engine.get_frames_per_second()])
+	get_tree().quit()
+
+
+## Screenshots only: Uncle close-ups (hands), standing idle front/side, seated at the table, mid-gesture.
+func run_uncleshots() -> void:
+	_shot_prefix = "uncle_"
+	player.set_physics_process(false)
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	var u: Node3D = sqd.uncle_actor
+	var spot := Vector3(6.2, 0.65, -3.4)
+	sqd.call("_reset_uncle_skeletal_pose")
+	sqd.set("_uncle_pose_hold", false)
+	sqd.set("_uncle_is_seated", false)
+	sqd.call("_play_uncle_anim", "guest_idle", 0.0)
+	u.global_transform = Transform3D(Basis(Vector3.UP, deg_to_rad(90.0)), spot)   # facing -Z (north)
+	u.visible = true
+	await get_tree().create_timer(1.0).timeout
+	await _place_and_shot(spot + Vector3(0.0, 0.0, -1.6), spot + Vector3(0, 1.0, 0), "idle_front", 6)
+	await _place_and_shot(spot + Vector3(1.5, 0.0, 0.0), spot + Vector3(0, 1.0, 0), "idle_side", 6)
+	await _place_and_shot(spot + Vector3(0.45, 0.2, -0.9), spot + Vector3(0, 0.95, 0), "idle_hands", 6)
+	if sqd.has_method("_sit_uncle_at_table"):
+		sqd.call("_sit_uncle_at_table")
+		await get_tree().create_timer(1.5).timeout
+		var us := u.global_position
+		await _place_and_shot(us + Vector3(1.4, 0.0, 0.6), us + Vector3(0, 0.9, 0), "seated", 6)
+	get_tree().quit()
+
+
+## Lighting census (positions, energy, range, colour) + environment.
+func run_lightcensus() -> void:
+	await get_tree().create_timer(5.0).timeout
+	for l in get_tree().root.find_children("*", "Light3D", true, false):
+		var L := l as Light3D
+		if not L.is_visible_in_tree(): continue
+		var extra := ""
+		if L is OmniLight3D: extra = " range=%.1f" % (L as OmniLight3D).omni_range
+		elif L is SpotLight3D: extra = " range=%.1f" % (L as SpotLight3D).spot_range
+		say("LIGHT %-26s %s e=%.2f%s col=%s pos=%s sh=%s" % [str(L.name).left(26), L.get_class().left(5), L.light_energy, extra, L.light_color.to_html(false), str(L.global_position.snapped(Vector3(0.1,0.1,0.1))), str(L.shadow_enabled)])
+	for we in get_tree().root.find_children("*", "WorldEnvironment", true, false):
+		var e: Environment = (we as WorldEnvironment).environment
+		say("ENV %s ambient_src=%d ambient=%s e=%.2f fog=%s fog_density=%.3f tonemap=%d exposure=%.2f glow=%s" % [we.get_path(), e.ambient_light_source, e.ambient_light_color.to_html(false), e.ambient_light_energy, str(e.fog_enabled), e.fog_density, e.tonemap_mode, e.tonemap_exposure, str(e.glow_enabled)])
 	get_tree().quit()

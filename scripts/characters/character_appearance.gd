@@ -1,6 +1,6 @@
 extends RefCounted
 ## Original UVs and skinning are retained. Overrides are per-instance, so
-## normal Nadeem, transformed Nadeem and Aarav never recolour one another.
+## normal Nadeem, transformed Nadeem and Arham never recolour one another.
 static func apply(root: Node, texture_path: String) -> void:
 	if not ResourceLoader.exists(texture_path):
 		return

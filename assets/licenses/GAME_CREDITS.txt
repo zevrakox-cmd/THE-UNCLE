@@ -1,0 +1,28 @@
+Created, designed and directed by ABDUL MUEED LASHARY (Mueed) — Lashary Studio.
+
+Built with Godot 4.7.2.
+
+PSX Animation Library Free by heyheythere - https://heyheythere.itch.io/psx-animation-library-free - CC BY 4.0
+
+Animations retargeted to the game's character rigs; proportions preserved, root motion kept in place.
+
+PS1/PSX Visuals GD4 Port by Joschua Becker — MIT Licence. Copyright 2026 Joschua Becker.
+
+Additional sound effects from freesound.org (CC0) — see docs/SOUND_SOURCES.md.
+
+Footstep and impact sounds by Kenney (kenney.nl) — CC0 1.0.
+
+Creaking doors and ambient wind from Liminal Games, Free Horror SFX Vol. 1 — CC0 1.0.
+
+Blood textures by Screaming Brain Studios and 1up Indie; blood sprite by AntumDeluge — CC0 1.0.
+
+PSX Style Cars by GGBot (ggbot.net) — CC0 1.0.
+
+Red SUV cabin by som_natalino — CC0 1.0.
+
+Interface sounds by Kenney (kenney.nl) — CC0 1.0.
+
+Fonts: IM Fell English SC, Inter, Noto Naskh Arabic and Noto Nastaliq Urdu — SIL Open Font Licence.
+
+This build is a local review version. Third-party voice, Urdu dialogue and selected supplied
+assets remain under review; no commercial-release clearance is claimed.

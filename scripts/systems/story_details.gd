@@ -4,9 +4,9 @@ extends Node3D
 ##
 ## Builds:
 ##   - Wall clocks at 2:13 in EVERY room (entry, kitchen, living, grandma's
-##     mantel, Aarav's bedroom alarm clock, basement furnace timer).
+##     mantel, Arham's bedroom alarm clock, basement furnace timer).
 ##     After ACT_2, ONE randomly-picked clock ticks backwards slowly.
-##   - A kitchen-wall calendar frozen on "OCTOBER 2021" (the month Aarav left).
+##   - A kitchen-wall calendar frozen on "OCTOBER 2021" (the month Arham left).
 ##   - A dining-room east wall where a new framed photo appears each Act
 ##     (ACT_2/3/4). Each photo is an Interactable StaticBody3D — interact
 ##     opens the fullscreen PhotoViewer with a procedurally-generated image
@@ -72,7 +72,7 @@ const PHOTO_TINTS: Array[Color] = [
 ]
 
 # Calendar is on the kitchen south wall (z = ROOM*2 - 0.1), facing north.
-# Aarav left in October 2021. (Per story.md: "the calendar on the kitchen
+# Arham left in October 2021. (Per story.md: "the calendar on the kitchen
 # wall is frozen on the month you left.")
 const CALENDAR_POS: Vector3 = Vector3(ROOM * 3.5, 1.6, ROOM * 2.0 - 0.1)
 const CALENDAR_ROT_Y: float = PI  # face north (-Z)

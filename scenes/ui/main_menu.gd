@@ -372,19 +372,12 @@ func _build_overlays() -> void:
 	credit_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	credit_text.add_theme_constant_override("separation", 12)
 	credit_scroll.add_child(credit_text)
-	var lines := [
-		"Created, designed and directed by ABDUL MUEED LASHARY (Mueed) — Lashary Studio.",
-		"Built in Godot 4. Voices: Piper, ElevenLabs (elevenlabs.io), and Urdu speech via Edge TTS.",
-		"Environment, characters, vehicles, props and weapon models — PSX/retro asset packs by their respective artists.",
-		"Characters, House and Abandoned House: Elbolilloduro. Shotgun: Doctor_sci3nce (doctor-sci3nce.itch.io).",
-		"PSX Animation Library Free by heyheythere — CC BY 4.0. Retargeted for THE UNCLE. https://heyheythere.itch.io/psx-animation-library-free",
-		"Car exterior and sounds: GGBotNet. Cabin: som_natalino. Both CC0, adapted for this game.",
-		"UI sounds: Kenney (CC0). Blood sprite: AntumDeluge (CC0).",
-		"Fonts: IM Fell English SC, Inter, Noto Naskh Arabic and Noto Nastaliq Urdu (SIL OFL).",
-		"Inspired by the quiet dread of Chilla's Art.",
-	]
+	var lines := FileAccess.get_file_as_string("res://assets/licenses/GAME_CREDITS.txt").strip_edges().split("\n\n", false)
 	for t in lines:
 		var l := UI.label(t, 17, UI.DIM)
+		# Keep legal attributions verbatim alongside their Urdu translation.
+		if l.text != t:
+			l.text = t + "\n" + l.text
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		credit_text.add_child(l)
 	var cb := UI.button("BACK", 20)

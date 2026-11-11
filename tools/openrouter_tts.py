@@ -18,9 +18,10 @@ MODEL = "openai/gpt-audio-mini"
 
 VOICES = {   # speaker -> (voice, delivery direction)
     "Uncle Nadeem": ("onyx", "an older South Asian man, warm and fatherly on the surface with a faint unsettling calm underneath; unhurried, soft, low"),
-    "Aarav": ("echo", "a tired young man in his twenties, natural and conversational, slightly wary"),
+    "Arham": ("echo", "a tired young man in his twenties, natural and conversational, slightly wary"),
     "Sub-Inspector Farhan Ali": ("ash", "a calm, professional middle-aged police officer, clear and firm"),
     "TV Anchor": ("sage", "a neutral television news anchor, crisp broadcast delivery"),
+    "Newsreader": ("sage", "a Pakistani radio newsreader on an evening bulletin, measured and formal, slightly hurried, AM-radio broadcast tone"),
     "Recorded Tape": ("fable", "a frightened whispering voice on an old cassette recording, trembling, urgent, hushed"),
 }
 DEFAULT = ("alloy", "natural, cinematic")
@@ -33,6 +34,8 @@ def extract_lines():
     for m in pat.finditer(src):
         name, speaker, text = m.group(1), m.group(2), m.group(3).replace('\\"', '"')
         lines.setdefault(name, (speaker, text))
+    # lines that live outside the story director (the intro car radio)
+    lines.setdefault("radio_bulletin", ("Newsreader", "...Police continue searching for two residents who went missing near Gulshan Enclave earlier this week. Residents are advised to avoid isolated roads after dark."))
     return lines
 
 
@@ -77,10 +80,14 @@ def write_wav(path, pcm):
 
 
 def main():
+    global MODEL
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", help="generate a single line by file stem")
     ap.add_argument("--force", action="store_true", help="regenerate existing files")
+    ap.add_argument("--model", help="OpenRouter model id with audio output (default: %s)" % MODEL)
     args = ap.parse_args()
+    if args.model:
+        MODEL = args.model
     key = os.environ.get("OPENROUTER_API_KEY")
     if not key:
         sys.exit("set OPENROUTER_API_KEY")

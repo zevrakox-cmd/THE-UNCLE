@@ -108,7 +108,9 @@ static func apply_scale(tree: SceneTree) -> void:
 	var a := tree.root.get_node_or_null("A11y")
 	if a != null and a.get("psx_effects_enabled") != null:
 		psx = bool(a.get("psx_effects_enabled"))
-	tree.root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	# PSX: render the 3D view at low resolution and upscale with NEAREST (Godot 4.7) so pixels stay crisp blocks,
+	# while the UI stays full resolution. Off: native resolution, bilinear.
+	tree.root.scaling_3d_mode = Viewport.SCALING_3D_MODE_NEAREST if psx else Viewport.SCALING_3D_MODE_BILINEAR
 	tree.root.scaling_3d_scale = (0.5 if psx else 1.0) * render_scale()
 
 static func apply_texture_filter(tree: SceneTree) -> void:
@@ -180,8 +182,8 @@ static func apply_display_look(tree: SceneTree) -> void:
 	((layer.get_node("Pass") as ColorRect).material as ShaderMaterial).set_shader_parameter("brightness", br)
 	for n in tree.root.find_children("*", "CanvasLayer", true, false):
 		if n.has_method("set_dread_level") and "scanline_strength" in n:
-			n.set("scanline_strength", float(a.get("scanline_intensity")) if a.get("scanline_intensity") != null else 0.2)
-			n.set("vignette_strength", 0.45 if bool(a.get("vignette_enabled")) else 0.0)
+			n.set("scanline_strength", float(a.get("scanline_intensity")) if a.get("scanline_intensity") != null else 0.0)
+			n.set("vignette_strength", 0.38 if bool(a.get("vignette_enabled")) else 0.0)
 
 
 static func _apply_window() -> void:

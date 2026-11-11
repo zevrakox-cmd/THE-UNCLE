@@ -3,7 +3,7 @@ extends Node
 ##   play():    walk to the bed edge, sit down, swing round and lie back (first person, eye height / yaw / pitch animated), the eyes drift to
 ##              the ceiling and close; slow overhead shot of the sleeper (a real rigged character, Character_12 from TheUncle_Assets,
 ##              laid on the mattress under a blanket and breathing); fade to black.
-##   wake_up(): eyelids flutter open on the ceiling, the dialogue starts, Aarav pushes up, turns and sits on the bed edge, then stands.
+##   wake_up(): eyelids flutter open on the ceiling, the dialogue starts, Arham pushes up, turns and sits on the bed edge, then stands.
 ## Bed_03: x 3.36..5.86, z -2.30..-0.63, mattress top y ~4.66, headboard / pillow at the -X end. Floor of the room y ~3.97.
 
 signal finished
@@ -135,7 +135,7 @@ func play(player: Node3D, fade: ColorRect, tv_on: Callable = Callable(), beat: C
 	var t2 := _move(player, Vector3(EDGE_SIT.x, fy, EDGE_SIT.z), PI, -0.18, 0.9)
 	await t2.finished
 	await get_tree().create_timer(0.35).timeout
-	# 2b) the TV comes on; Aarav eats the warm leftovers watching it (head turned to the screen, little dips of the head), then grows drowsy
+	# 2b) the TV comes on; Arham eats the warm leftovers watching it (head turned to the screen, little dips of the head), then grows drowsy
 	var tv_dir := Vector3(7.42, 0, -1.54) - Vector3(EDGE_SIT.x, 0, EDGE_SIT.z)
 	var tv_yaw := atan2(-tv_dir.x, -tv_dir.z)
 	var t2b := _move(player, Vector3(EDGE_SIT.x, fy, EDGE_SIT.z), tv_yaw, 0.04, 1.2)

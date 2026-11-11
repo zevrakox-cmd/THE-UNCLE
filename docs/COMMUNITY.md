@@ -182,7 +182,7 @@ locale:
   voice. Match that.
 - **Tape body text.** Tapes are the most-translated text in the game —
   prefer literal meaning over poetic re-rendering.
-- **Names.** Don't translate proper nouns (Ravi, Aarav, The Guest).
+- **Names.** Don't translate proper nouns (Ravi, Arham, The Guest).
 - **Length.** German and French strings tend to be longer than English.
   The UI has 8 px padding around most labels; test before you commit.
 

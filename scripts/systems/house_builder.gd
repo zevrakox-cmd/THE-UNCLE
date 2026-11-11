@@ -122,7 +122,7 @@ func _build_ground_floor() -> void:
 func _build_upstairs() -> void:
 	var y := 3.2
 	var y_top := y + 3.0
-	# Aarav's Bedroom floor (x = 4..12, z = 0..4)
+	# Arham's Bedroom floor (x = 4..12, z = 0..4)
 	_place_storey_slab(Vector2(ROOM, 0.0), 2, 1, y, "wood", "plaster")
 	# Grandma's Room floor (x = 12..20, z = 0..4)
 	_place_storey_slab(Vector2(ROOM * 3, 0.0), 2, 1, y, "carpet", "plaster")
@@ -2237,7 +2237,7 @@ func _collect_lights(n: Node, out: Array) -> void:
 # ENVIRONMENTAL STORYTELLING (story.md §4-§5 — every room tells the story)
 # ==============================================================================
 
-# AARAV'S CHILDHOOD BEDROOM (upstairs, x = ROOM..ROOM*3, z = 0..ROOM)
+# ARHAM'S CHILDHOOD BEDROOM (upstairs, x = ROOM..ROOM*3, z = 0..ROOM)
 # Story: "your childhood room, preserved exactly". Toys on a shelf, height
 # marks on the door frame, music box on the dresser. The Guest NEVER enters
 # here — that is enforced by guest_ai.gd, not us.
@@ -3617,7 +3617,7 @@ func _build_secret_bookshelf_passage() -> void:
 # "diary" / "Polaroid" rather than generic paper.
 # ------------------------------------------------------------------------------
 
-# STORY CONTENT #1 — Diary. A small leather book on Aarav's bedroom bookshelf
+# STORY CONTENT #1 — Diary. A small leather book on Arham's bedroom bookshelf
 # (the bookshelf prop is at (10.5, 3.2, 0.5)). Pages flip to a random page
 # each interact — handled by the diary note script which calls
 # Game.open_note with the story_diary text (the text already contains
@@ -3745,7 +3745,7 @@ func _build_story_content_letter() -> void:
 	body.add_child(env)
 	# Address label sticker.
 	var addr := Label3D.new()
-	addr.text = "Aarav"
+	addr.text = "Arham"
 	addr.font_size = 14
 	addr.modulate = Color(0.35, 0.30, 0.25)
 	addr.outline_modulate = Color(0, 0, 0, 1)
@@ -3772,14 +3772,14 @@ func _build_story_content_letter() -> void:
 	body.add_child(seal)
 
 # STORY CONTENT #4 — Newspaper clipping. A dated clipping tacked to the wall
-# in the upstairs corridor area (between Aarav's room and grandma's room).
+# in the upstairs corridor area (between Arham's room and grandma's room).
 # We pin it to the upstairs hallway north wall (z ~= 0.05) at chest height.
 func _build_story_content_newspaper() -> void:
 	var news_text: String = DialogueDatabase.DIALOGUE["story_newspaper"]["text"]
 	var y_floor := 3.2
-	# Place on the upstairs hallway wall between rooms. Aarav's room ends
+	# Place on the upstairs hallway wall between rooms. Arham's room ends
 	# at x = ROOM*3 = 12; grandma's begins there. We pin to x ~ 11.5 (just
-	# inside Aarav's room) at z ~ 0.05 so it reads as tacked to the
+	# inside Arham's room) at z ~ 0.05 so it reads as tacked to the
 	# corridor-facing wall.
 	var news_pos := Vector3(ROOM * 2.85, y_floor + 1.6, 0.06)
 	var body := _make_note(
