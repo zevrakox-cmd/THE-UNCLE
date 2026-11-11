@@ -44,3 +44,10 @@ Reference docs (read FOR_THE_UNCLE.md first, long reviews only for a timestamp):
 - New Aarav lines voiced with local Piper (assets/audio/voice_or), Urdu added to data/i18n_ur.json.
 - The `-- full` harness route still expects the old cellar (bolt cutters/strange door): outdated, not maintained.
 - Nothing committed.
+
+## Cleanup 2026-11-11 (end of day)
+- Project 27 GB -> 1.2 GB. Old agent packs/backups/templates removed from G:\Games For Playstore (only
+  TheUncle_Assets, outnumbered-king, Godot exe and the-uncle remain). Old prompts, handoffs, phase reports, scratch
+  scripts, tests and 68 unused scripts removed (all still in git history).
+- Layout map: README.md. Screenshots: evidence/shots/. Command-line build kit moved to tools/build/.
+- Docs left: ASSET_LICENSES.md, NEXT_CHAT_HANDOFF.md, AUDIO_REBUILD.md, marketing docs, reference/.

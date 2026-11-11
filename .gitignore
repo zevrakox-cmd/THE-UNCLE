@@ -17,7 +17,7 @@ mono_crash.*.json
 *~
 
 # Build artifacts
-build/
+/build/
 *.apk
 *.aab
 *.keystore
@@ -53,7 +53,7 @@ __pycache__/
 
 # Build artifacts & Android build outputs
 android/build/
-build/
+/build/
 *.apk
 *.aab
 *.aar

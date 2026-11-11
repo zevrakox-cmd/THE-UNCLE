@@ -1,9 +1,0 @@
-[gd_scene format=3]
-
-[ext_resource type="PackedScene" path="res://scenes/environment/house.tscn" id="1_house"]
-[ext_resource type="Script" path="res://scripts/tools/capture_gameplay_doors.gd" id="2_capture"]
-
-[node name="CaptureRoot" type="Node"]
-script = ExtResource("2_capture")
-
-[node name="House" parent="." instance=ExtResource("1_house")]

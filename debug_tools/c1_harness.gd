@@ -2,7 +2,7 @@ extends Node
 ## Phase C.1 gameplay harness. Drives the REAL player controller through Input actions
 ## (ui_up etc.) and real physics; no teleporting except where a step says so explicitly.
 ## Run: Godot --path . --resolution 1280x720 res://debug_tools/c1_harness.tscn -- <mode>
-const OUT := "res://evidence/codex_2026_11_11/"
+const OUT := "res://evidence/shots/"
 var house: Node
 var player: CharacterBody3D
 var sqd: Node

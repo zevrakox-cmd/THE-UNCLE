@@ -1,5 +1,0 @@
-# Drop extra GDScript helpers here. They must be `class_name`'d if they
-# are referenced by another file. The mod loader does not auto-preload
-# scripts in this folder — `preload()` them yourself from `mod.gd`.
-#
-# This is just a marker file so git keeps the folder.

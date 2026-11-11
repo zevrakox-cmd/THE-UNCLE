@@ -23,7 +23,7 @@ def main():
     parser.add_argument('--timeout', type=int, default=1200)
     parser.add_argument('--engine', type=pathlib.Path, default=ENGINE)
     parser.add_argument('--disable-vsync', action='store_true')
-    parser.add_argument('--evidence-dir', type=pathlib.Path, default=ROOT/'evidence/codex_2026_11_11')
+    parser.add_argument('--evidence-dir', type=pathlib.Path, default=ROOT/'evidence/shots')
     parser.add_argument('--allow-autosave', action='store_true')
     parser.add_argument('--args', nargs='*', default=[])
     opt = parser.parse_args()
