@@ -303,3 +303,9 @@ UNFINISHED (needs files outside my scope):
 - Harness `looks` gained `stove` and `landing` angles.
 - Verified by screenshots: kitchen, landing, uncle shoulders (level, hands natural), cellar room + trap/stick.
 - Next: D1 images (photos, Ayat-ul-Kursi, calendar) placed on walls; C2 workbench reveal (Qoder).
+
+## 2026-11-12 — set dressing pass 2 (Claude)
+- `set_dressing.gd` now also places: wall clock (dining/stair wall, x 4.81; the LivingRoomClock tick sound is moved onto it), living-room rug,
+  porch doormat, framed painting on the upstairs hall wall. Wall props need a flat wall (5-ray test) so they never land on chair backs or the TV.
+- Packages D1 (family photos, Ayat-ul-Kursi, calendar...) and D2 (Pakistani CC0 models) were never delivered — re-sent to agents.
+- Legacy `story_details.gd` photo wall is disabled; `wall_photo.gd` still has old "aarav" captions (Qoder task).

@@ -3560,6 +3560,9 @@ const LOOK_ANGLES := [
 	["garden", Vector3(5.6, 0.42, -16.0), Vector3(6.0, 0.4, -24.0)],
 	["stove", Vector3(7.4, 0.62, -9.4), Vector3(8.4, 1.0, -10.6)],
 	["landing", Vector3(3.6, 3.97, -5.8), Vector3(1.9, 4.3, -5.8)],
+	["living_clock", Vector3(6.0, 0.62, -3.6), Vector3(9.0, 1.6, -4.6)],
+	["dining_wall", Vector3(8.4, 0.62, -5.0), Vector3(4.8, 1.8, -5.4)],
+	["hall_painting", Vector3(4.0, 3.97, -8.0), Vector3(6.0, 5.2, -8.0)],
 ]
 
 func run_looks() -> void:
