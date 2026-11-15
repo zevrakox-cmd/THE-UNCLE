@@ -229,6 +229,7 @@ static func apply_scale(tree: SceneTree) -> void:
 	tree.root.mesh_lod_threshold = [4.0, 2.0, 1.0, 0.5][tier]
 	RenderingServer.global_shader_parameter_set("psx_snap_res", PSX_SNAP[lv] if psx else Vector2.ZERO)
 	RenderingServer.global_shader_parameter_set("psx_affine", float(PSX_AFFINE[lv]) if psx else 0.0)
+	RenderingServer.global_shader_parameter_set("psx_smooth", 1.0 if tier >= 1 else 0.0)   # blocky texels on Low only
 	var pm := load("res://scripts/fx/psx_materials.gd") as GDScript
 	if pm != null:
 		pm.call("set_pbr_enabled", tier >= 2)
@@ -265,7 +266,7 @@ static func _on_node_added_filter(n: Node) -> void:
 		n.get_tree().create_timer(1.0).timeout.connect(_filter_node.bind(n))
 
 
-static func _filter_node(n: Node) -> void:
+static func _filter_node(n) -> void:   # untyped: it may arrive already freed
 	if not is_instance_valid(n) or _filter_mode == BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS:
 		return
 	var g := n as GeometryInstance3D

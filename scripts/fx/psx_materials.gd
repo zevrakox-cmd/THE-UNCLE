@@ -222,6 +222,7 @@ static func _convert(src: Material, snap_off: bool = false) -> ShaderMaterial:
 	m.set_shader_parameter("has_albedo_tex", sm.albedo_texture != null)
 	if sm.albedo_texture != null:
 		m.set_shader_parameter("albedo_tex", sm.albedo_texture)
+		m.set_shader_parameter("albedo_tex_smooth", sm.albedo_texture)
 	m.set_shader_parameter("use_vertex_color", sm.vertex_color_use_as_albedo)
 	m.set_shader_parameter("uv_scale", sm.uv1_scale)
 	m.set_shader_parameter("uv_offset", sm.uv1_offset)

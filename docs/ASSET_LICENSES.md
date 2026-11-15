@@ -967,3 +967,20 @@ All new shaders, procedural tileable PBR surface maps, and lightmap probe resour
 | `pulse_pad` | `assets/audio/real/music/dyn_pulse_pad.ogg` | `700512` anharmonic flowing pad 2.wav | laffik | CC0 1.0 | https://freesound.org/people/laffik/sounds/700512/ |
 | `breath_drone` | `assets/audio/real/music/dyn_breath_drone.ogg` | `685680` Humming in F# Minor | xkeril | CC0 1.0 | https://freesound.org/people/xkeril/sounds/685680/ |
 | `glass_choir` | `assets/audio/real/music/dyn_glass_choir.ogg` | `437475` Short eerie chorus | ThomEvans | CC0 1.0 | https://freesound.org/people/ThomEvans/sounds/437475/ |
+
+## Roadside dressing (Poly Haven, CC0 1.0) - added 16 Nov 2026
+
+| Asset | Path | Author | License | URL |
+|---|---|---|---|---|
+| modular_electricity_poles | `assets/props/roadside/modular_electricity_poles/` | James Ray Cock | CC0 1.0 | https://polyhaven.com/a/modular_electricity_poles |
+| tree_stump_01 | `assets/props/roadside/tree_stump_01/` | Rob Tuytel | CC0 1.0 | https://polyhaven.com/a/tree_stump_01 |
+| shrub_03 | `assets/props/roadside/shrub_03/` | Rico Cilliers | CC0 1.0 | https://polyhaven.com/a/shrub_03 |
+| shrub_04 | `assets/props/roadside/shrub_04/` | Rico Cilliers | CC0 1.0 | https://polyhaven.com/a/shrub_04 |
+| fern_02 | `assets/props/roadside/fern_02/` | Rob Tuytel, Rico Cilliers | CC0 1.0 | https://polyhaven.com/a/fern_02 |
+| old_tyre | `assets/props/roadside/old_tyre/` | MP | CC0 1.0 | https://polyhaven.com/a/old_tyre |
+| cardboard_box_01 | `assets/props/roadside/cardboard_box_01/` | Rahul Chaudhary | CC0 1.0 | https://polyhaven.com/a/cardboard_box_01 |
+| can_rusted | `assets/props/roadside/can_rusted/` | Rahul Chaudhary | CC0 1.0 | https://polyhaven.com/a/can_rusted |
+| bleach_bottle | `assets/props/roadside/bleach_bottle/` | James Ray Cock | CC0 1.0 | https://polyhaven.com/a/bleach_bottle |
+| plastic_bottle_gallon | `assets/props/roadside/plastic_bottle_gallon/` | Rahul Chaudhary | CC0 1.0 | https://polyhaven.com/a/plastic_bottle_gallon |
+| utility_box_01 | `assets/props/roadside/utility_box_01/` | James Ray Cock | CC0 1.0 | https://polyhaven.com/a/utility_box_01 |
+| dead_tree_trunk | `assets/props/roadside/dead_tree_trunk/` | Rob Tuytel | CC0 1.0 | https://polyhaven.com/a/dead_tree_trunk |

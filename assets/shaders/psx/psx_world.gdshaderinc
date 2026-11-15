@@ -9,6 +9,10 @@ global uniform float psx_affine;       // 0 = perspective-correct, 1 = full PS1 
 global uniform float wet_asphalt;      // 0 = dry, 1 = rain-soaked outdoor asphalt / ground
 
 uniform sampler2D albedo_tex : source_color, filter_nearest_mipmap, repeat_enable;
+// the same texture with smooth (anisotropic) filtering: Medium and up (graphics_settings psx_smooth = 1) - the blocky
+// PS1 texels are the Low preset's look only
+uniform sampler2D albedo_tex_smooth : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+global uniform float psx_smooth;
 uniform vec4 albedo_color : source_color = vec4(1.0);
 uniform bool has_albedo_tex = true;
 uniform bool use_vertex_color = false;
@@ -57,7 +61,11 @@ vec4 psx_albedo(vec2 uv_in, vec4 vcol) {
 	vec2 uv = psx_uv(uv_in);
 	vec4 c = albedo_color;
 	if (has_albedo_tex) {
-		c *= texture(albedo_tex, uv, -0.6);   // a sharper mip: atlas neighbours no longer bleed in as lines at distance
+		if (psx_smooth > 0.5) {
+			c *= texture(albedo_tex_smooth, uv);
+		} else {
+			c *= texture(albedo_tex, uv, -0.6);   // a sharper mip: atlas neighbours no longer bleed in as lines at distance
+		}
 	}
 	if (use_vertex_color) {
 		c *= vcol;

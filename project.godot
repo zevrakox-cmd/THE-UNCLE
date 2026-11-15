@@ -187,3 +187,7 @@ wet_asphalt={
 "type": "float",
 "value": 0.0
 }
+psx_smooth={
+"type": "float",
+"value": 0.0
+}

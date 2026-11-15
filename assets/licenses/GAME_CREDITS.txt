@@ -154,3 +154,17 @@ Freesound #271945 "Stingers and Stabs 001.wav" by OverlookHotelRecords — CC0 1
 Freesound #700512 "anharmonic flowing pad 2.wav" by laffik — CC0 1.0 (https://freesound.org/people/laffik/sounds/700512/)
 Freesound #685680 "Humming in F# Minor" by xkeril — CC0 1.0 (https://freesound.org/people/xkeril/sounds/685680/)
 Freesound #437475 "Short eerie chorus" by ThomEvans — CC0 1.0 (https://freesound.org/people/ThomEvans/sounds/437475/)
+
+Roadside props - Poly Haven (polyhaven.com), CC0 1.0:
+  modular_electricity_poles by James Ray Cock
+  tree_stump_01 by Rob Tuytel
+  shrub_03 by Rico Cilliers
+  shrub_04 by Rico Cilliers
+  fern_02 by Rob Tuytel, Rico Cilliers
+  old_tyre by MP
+  cardboard_box_01 by Rahul Chaudhary
+  can_rusted by Rahul Chaudhary
+  bleach_bottle by James Ray Cock
+  plastic_bottle_gallon by Rahul Chaudhary
+  utility_box_01 by James Ray Cock
+  dead_tree_trunk by Rob Tuytel

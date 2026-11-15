@@ -53,6 +53,7 @@ func build(route: PackedVector3Array, end_s: float) -> void:
 	_scatter()
 	_add_sign()
 	_build_mist()
+	_build_roadside()
 
 
 func _tangent(i: int) -> Vector3:
@@ -405,4 +406,174 @@ func _build_mist() -> void:
 	mi.multimesh = mm
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.set_meta("psx_disable", true)
+	add_child(mi)
+
+
+
+# ---- roadside dressing (Poly Haven CC0, assets/props/roadside/) -------------------------------------------------------
+const RS := "res://assets/props/roadside/"
+const POLE_EVERY := 45.0
+const POLE_SIDE := -1.0          # the line runs along the left verge
+const DRESS_CHUNK := 100.0
+## [file, count per 100 m, band ("verge" right at the shoulder / "trees" in the tree line), scale min, max]
+const DRESS := [
+	["fern_02/fern_02_1k.gltf", 7, "trees", 0.8, 1.3],
+	["shrub_03/shrub_03_1k.gltf", 5, "trees", 0.9, 1.6],
+	["shrub_04/shrub_04_1k.gltf", 5, "verge", 1.0, 1.8],
+	["tree_stump_01/tree_stump_01_1k.gltf", 2, "trees", 0.8, 1.2],
+	["dead_tree_trunk/dead_tree_trunk_1k.gltf", 1, "trees", 0.9, 1.3],
+	["old_tyre/old_tyre_1k.gltf", 0.35, "verge", 1.0, 1.0],
+	["can_rusted/can_rusted_1k.gltf", 1, "verge", 1.0, 1.0],
+	["bleach_bottle/bleach_bottle_1k.gltf", 0.6, "verge", 1.0, 1.0],
+	["plastic_bottle_gallon/plastic_bottle_gallon_1k.gltf", 0.5, "verge", 1.0, 1.0],
+	["cardboard_box_01/cardboard_box_01_1k.gltf", 0.4, "verge", 0.9, 1.1],
+]
+
+
+## The parts of a model as [mesh, transform relative to the model root]; parts smaller than min_size are dropped.
+func _model_parts(path: String, min_size: float = 0.0, name_prefix: String = "") -> Array:
+	if not ResourceLoader.exists(path):
+		return []
+	var root := (load(path) as PackedScene).instantiate() as Node3D
+	var parts: Array = []
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		if name_prefix != "" and not String(mi.name).begins_with(name_prefix):
+			continue
+		if mi.get_aabb().size.length() < min_size:
+			continue
+		parts.append([mi.mesh, _rel_xform(mi, root)])
+	root.free()
+	return parts
+
+
+func _emit_parts(parts: Array, xforms: Array[Transform3D], nm: String, vis_end: float) -> void:
+	if xforms.is_empty():
+		return
+	for pi in parts.size():
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = parts[pi][0]
+		mm.instance_count = xforms.size()
+		var local: Transform3D = parts[pi][1]
+		for k in xforms.size():
+			mm.set_instance_transform(k, xforms[k] * local)
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "%s_%d" % [nm, pi]
+		mmi.multimesh = mm
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mmi.visibility_range_end = vis_end * float((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("view_scale"))
+		mmi.visibility_range_end_margin = 10.0
+		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		add_child(mmi)
+
+
+func _clear_at(pos: Vector3) -> bool:
+	for z in clear_zones:
+		if Vector2(pos.x - (z[0] as Vector3).x, pos.z - (z[0] as Vector3).z).length() < float(z[1]):
+			return false
+	return true
+
+
+func _build_roadside() -> void:
+	var span := _end_s - 20.0
+	if span <= 0.0:
+		return
+	# electricity poles (one assembled preset of the kit; bolts / nails too small to see are dropped) + sagging lines
+	var pole := _model_parts(RS + "modular_electricity_poles/modular_electricity_poles_1k.gltf", 0.12, "preset_02_")
+	var base := Transform3D.IDENTITY
+	if not pole.is_empty():
+		# the preset stands at x -4.5 in the kit: bring its foot to the origin
+		var foot := (pole[0][1] as Transform3D).origin
+		for pp in pole:
+			if String((pp[0] as Mesh).resource_name).contains("pole") or (pp[0] as Mesh).get_aabb().size.y > 4.0:
+				foot = (pp[1] as Transform3D).origin
+				break
+		base = Transform3D(Basis.IDENTITY, Vector3(-foot.x, 0.0, -foot.z))
+	var tops: Array[Vector3] = []
+	var dress_chunks := int(ceil(span / DRESS_CHUNK))
+	for c in dress_chunks:
+		var s0 := float(c) * DRESS_CHUNK
+		var s1 := minf(s0 + DRESS_CHUNK, span)
+		var pole_x: Array[Transform3D] = []
+		var s := ceilf(s0 / POLE_EVERY) * POLE_EVERY + 8.0
+		while s < s1:
+			var i := int(s)
+			var t := _tangent(i)
+			var p: Vector3 = _route[i] + _left(t) * (ROAD_HALF + 2.2) * POLE_SIDE
+			p.y = GROUND_Y
+			if _clear_at(p):
+				var yaw := atan2(t.x, t.z) + _rng.randf_range(-0.05, 0.05)
+				var lean := Basis(t.normalized(), _rng.randf_range(-0.04, 0.04))   # old poles lean a little
+				var xf := Transform3D(lean * Basis(Vector3.UP, yaw), p) * base
+				pole_x.append(xf)
+				tops.append(p + Vector3(0, 5.6, 0))
+			s += POLE_EVERY
+		if not pole.is_empty():
+			_emit_parts(pole, pole_x, "Pole%d" % c, 170.0)
+		# undergrowth in the tree lines, litter on the verges
+		for d in DRESS:
+			var parts := _model_parts(RS + String(d[0]), 0.0)
+			if parts.is_empty():
+				continue
+			var xs: Array[Transform3D] = []
+			var n := int(floor(float(d[1]) * (s1 - s0) / DRESS_CHUNK + _rng.randf()))
+			for k in n:
+				var ss := _rng.randf_range(s0, s1)
+				var i := int(ss)
+				var side := 1.0 if _rng.randf() < 0.5 else -1.0
+				var off := _rng.randf_range(ROAD_HALF + 0.6, ROAD_HALF + 2.6) if String(d[2]) == "verge" else _rng.randf_range(SHOULDER + 0.5, SHOULDER + 9.0)
+				var p: Vector3 = _route[i] + _left(_tangent(i)) * off * side
+				p.y = GROUND_Y
+				if not _clear_at(p):
+					continue
+				var sc := _rng.randf_range(float(d[3]), float(d[4]))
+				var b := Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * sc)
+				if String(d[0]).begins_with("can_") or String(d[0]).contains("bottle"):
+					b = Basis(Vector3.UP, _rng.randf() * TAU) * Basis(Vector3.RIGHT, PI * 0.5)   # lying on its side
+					p.y += 0.05
+				xs.append(Transform3D(b, p))
+			_emit_parts(parts, xs, "Dress%d_%s" % [c, String(d[0]).get_slice("/", 0)], 60.0 if String(d[2]) == "verge" else 90.0)
+	_build_wires(tops)
+
+
+## Two sagging lines between neighbouring poles (catenary, 0.9 m sag), thin dark tubes, one mesh.
+func _build_wires(tops: Array[Vector3]) -> void:
+	if tops.size() < 2:
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var r := 0.009
+	for k in tops.size() - 1:
+		var a := tops[k]
+		var b := tops[k + 1]
+		if a.distance_to(b) > POLE_EVERY * 1.6:
+			continue   # a gap (the station clearing): no line across it
+		var across := (b - a).cross(Vector3.UP).normalized()
+		for lateral in [-0.45, 0.45]:
+			var prev := Vector3.ZERO
+			for j in 17:
+				var t := float(j) / 16.0
+				var p: Vector3 = a.lerp(b, t) + across * float(lateral)
+				p.y -= 0.9 * 4.0 * t * (1.0 - t)
+				if j > 0:
+					var dir: Vector3 = (p - prev).normalized()
+					var u: Vector3 = dir.cross(Vector3.UP).normalized() * r
+					var v := Vector3.UP * r
+					for q in [[prev - u, prev + u, p + u, p - u], [prev - v, prev + v, p + v, p - v]]:
+						st.add_vertex(q[0]); st.add_vertex(q[1]); st.add_vertex(q[2])
+						st.add_vertex(q[0]); st.add_vertex(q[2]); st.add_vertex(q[3])
+				prev = p
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "PowerLines"
+	mi.mesh = st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.03, 0.03, 0.03)
+	mat.roughness = 0.4
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)

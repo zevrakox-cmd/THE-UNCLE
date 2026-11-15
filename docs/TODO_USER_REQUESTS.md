@@ -110,4 +110,7 @@ Full play-through on every batch; real-phone test; manual play of all four endin
 - [~] Headlights dipped onto the road, longer reach; Compatibility exposure up
 - [ ] Phone (Compatibility) drive still too dark; low ground fog + fog cards; road-edge markings (Phase A lighting pass)
 - [x] Captive pool holds dark rainwater with rain rings (rain_pond.gdshader), placed from the raycast floor
+- [x] Roadside dressing on the forest road: CC0 power poles + sagging lines, ferns / shrubs / stumps / dead trunks in the tree lines, litter on the verges (seen)
+- [x] Pixelated textures on Medium+ fixed at the source: the PS1 world shader now samples smooth on Medium and up (psx_smooth); blocky only on Low (seen)
+- [ ] No CC0 broken-down truck or roadside shack found (Poly Haven / Kenney blocked); Kenney Car Kit could be downloaded by hand
 - Plan for everyone: docs/AAA_PLAN.md (reference game Resident Evil 7, weak points, workflow, goal)
