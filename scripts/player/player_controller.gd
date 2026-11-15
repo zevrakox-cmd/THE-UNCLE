@@ -951,7 +951,7 @@ func _toggle_flashlight() -> void:
 	_play_flashlight_click_sfx()
 
 func _play_flashlight_click_sfx() -> void:
-	Audio.play_sfx(RecordedSFX.stream("light_click"), -12.0)
+	Audio.play_sfx(RecordedSFX.stream("flashlight_click"), -12.0)   # its own button, not the wall switch
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -1763,11 +1763,22 @@ func _footstep_surface() -> String:
 		return "concrete"
 	if n.contains("rug") or n.contains("carpet") or n.contains("bed"):
 		return "carpet"
+	if n.contains("tile") or n.contains("bath") or n.contains("kitchen") or n.contains("pisina") or n.contains("bano") or n.contains("cocina"):
+		return "tile"
 	return "wood"
+
+
+## Outside in the storm, concrete and grass are soaked: a splash in every step (CC0 recordings, random take).
+func _wet_outside(surface: String) -> bool:
+	return (surface == "concrete" or surface == "grass") and bool(Engine.get_meta("storm_active", false)) 		and String(Engine.get_meta("storm_area", "outside")) == "outside" and global_position.y > -1.0
 
 
 func _footstep_stream() -> AudioStream:
 	var surface := _footstep_surface()
+	if _wet_outside(surface):
+		return RecordedSFX.stream("footstep_wet")
+	if surface == "tile":
+		return RecordedSFX.stream("footstep_tile")
 	var take := randi() % 5
 	if take == _last_step_take:
 		take = (take + 1 + randi() % 4) % 5

@@ -9,7 +9,7 @@ signal burst_done
 const GLASS := "res://assets/audio/stinger_glass_shatter.tres"
 const GLASS_B := "res://assets/audio/sfx/glass_break.tres"
 const ZAP := "res://assets/audio/stinger_static_burst.tres"
-const CLICK := "res://assets/audio/click.tres"
+const CLICK := "res://assets/audio/real/cc0/light_switch.tres"   # the wall switch for the tubes
 const HUM := "res://assets/audio/amb_electric_hum.tres"
 
 var _tube: MeshInstance3D

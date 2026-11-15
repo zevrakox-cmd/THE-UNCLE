@@ -45,3 +45,29 @@ Written 15 Nov 2026 by Claude (audit plus fixes).
 ## Still open (low risk; check only if the developer hears a problem)
 
 - `police_car.gd:119,129`, `escape_house.gd:887,1671`, `story_quest_director.gd:4074` and `audio_manager.gd:1335,1357,1849,1883` create players with no visible `queue_free`. Check that each is a reused member rather than a leak.
+
+## Distinct-action pass (16 Nov 2026): 45 CC0 recordings in assets/audio/real/cc0/ (credits: docs/SFX_CC0_CREDITS.csv)
+
+Each group is an `AudioStreamRandomizer` (`<group>.tres`, random take, no repeats, small pitch spread), built by
+`tools/build/make_cc0_randomizers.gd`, and registered in `scripts/audio/recorded_sfx.gd`.
+
+| Action | Was | Now |
+|---|---|---|
+| Flashlight button | light_click (shared with 4 other actions) | `flashlight_click` (3 takes) |
+| Wall light switch, tube-light switch | light_click | `light_switch` (3) |
+| Radio knob | light_click | `radio_knob` (2) |
+| Microwave door | click.tres (= light_click) | `microwave_door` (2) |
+| TV remote button | missing id (silent) | `remote_button` (2) |
+| Stuck drawer tug | message only | `drawer_open` (3) |
+| Searching a container | door latch impacts | `search_rummage` (3) |
+| Picking up keys / car key in the ignition | generic metal impacts | `pickup_keys` (3) |
+| Picking up tools | generic metal impacts | `pickup_tool` (3) |
+| Picking up notes / paper | generic thump | `pickup_paper` (3) |
+| Reloading (load) | shared a file with "locked" | its own heavy-metal impacts |
+| Footsteps on tile | none (fell back to wood) | `footstep_tile` (5) |
+| Footsteps outside in the storm | dry concrete / grass | `footstep_wet` (5 splashes) |
+| Landline (non-story mode) | visual only | `landline_ring` bell bursts |
+| Phone low battery | none | `low_battery` chirp at 15 % and 5 % |
+
+Still shared (accepted): pickup (generic) uses a soft impact from the same family as the pause-menu confirm; doors keep
+their 5 latch + 5 creak takes for open/close (one action family).

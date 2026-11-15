@@ -984,3 +984,53 @@ All new shaders, procedural tileable PBR surface maps, and lightmap probe resour
 | plastic_bottle_gallon | `assets/props/roadside/plastic_bottle_gallon/` | Rahul Chaudhary | CC0 1.0 | https://polyhaven.com/a/plastic_bottle_gallon |
 | utility_box_01 | `assets/props/roadside/utility_box_01/` | James Ray Cock | CC0 1.0 | https://polyhaven.com/a/utility_box_01 |
 | dead_tree_trunk | `assets/props/roadside/dead_tree_trunk/` | Rob Tuytel | CC0 1.0 | https://polyhaven.com/a/dead_tree_trunk |
+
+## Sound effects (Freesound, CC0 1.0) - added 16 Nov 2026 (assets/audio/real/cc0/, list: docs/SFX_CC0_CREDITS.csv)
+
+| File | Freesound | Author | License |
+|---|---|---|---|
+| `assets/audio/real/cc0/light_switch/light_switch_1.ogg` | [238290](https://freesound.org/people/LoafDV/sounds/238290/) Light Switch | LoafDV | Creative Commons 0 |
+| `assets/audio/real/cc0/light_switch/light_switch_2.ogg` | [391699](https://freesound.org/people/JPolito/sounds/391699/) jp_lightswitch02.wav | JPolito | Creative Commons 0 |
+| `assets/audio/real/cc0/light_switch/light_switch_3.ogg` | [868099](https://freesound.org/people/SiriusS19YT/sounds/868099/) Room Light Switch Click | SiriusS19YT | Creative Commons 0 |
+| `assets/audio/real/cc0/radio_knob/radio_knob_1.ogg` | [477612](https://freesound.org/people/Joao_Janz/sounds/477612/) Digital Radio Rack Unit Knob Turn Snap 1_1 | Joao_Janz | Creative Commons 0 |
+| `assets/audio/real/cc0/radio_knob/radio_knob_2.ogg` | [477611](https://freesound.org/people/Joao_Janz/sounds/477611/) Digital Radio Rack Unit Knob Turn Snap 1_2 | Joao_Janz | Creative Commons 0 |
+| `assets/audio/real/cc0/microwave_door/microwave_door_1.ogg` | [56257](https://freesound.org/people/Q.K./sounds/56257/) Microwave_Close.wav | Q.K. | Creative Commons 0 |
+| `assets/audio/real/cc0/microwave_door/microwave_door_2.ogg` | [264151](https://freesound.org/people/Reitanna/sounds/264151/) microwave door open1.wav | Reitanna | Creative Commons 0 |
+| `assets/audio/real/cc0/tube_starter/tube_starter_1.ogg` | [482873](https://freesound.org/people/CantikFrantik/sounds/482873/) Ticking Fluoro.wav | CantikFrantik | Creative Commons 0 |
+| `assets/audio/real/cc0/tube_starter/tube_starter_2.ogg` | [484157](https://freesound.org/people/TemperMode/sounds/484157/) fluorescent light flickering 1.wav | TemperMode | Creative Commons 0 |
+| `assets/audio/real/cc0/drawer_open/drawer_open_1.ogg` | [486081](https://freesound.org/people/Nox_Sound/sounds/486081/) Foley_Furniture_Drawer_Wood_Open.wav | Nox_Sound | Creative Commons 0 |
+| `assets/audio/real/cc0/drawer_open/drawer_open_2.ogg` | [189665](https://freesound.org/people/sangtao/sounds/189665/) Open Drawer | sangtao | Creative Commons 0 |
+| `assets/audio/real/cc0/drawer_open/drawer_open_3.ogg` | [412549](https://freesound.org/people/hmilleo/sounds/412549/) old drawer.wav | hmilleo | Creative Commons 0 |
+| `assets/audio/real/cc0/drawer_close/drawer_close_1.ogg` | [486082](https://freesound.org/people/Nox_Sound/sounds/486082/) Foley_Furniture_Drawer_Wood_Close.wav | Nox_Sound | Creative Commons 0 |
+| `assets/audio/real/cc0/drawer_close/drawer_close_2.ogg` | [79387](https://freesound.org/people/j1987/sounds/79387/) drawer_close.wav | j1987 | Creative Commons 0 |
+| `assets/audio/real/cc0/drawer_close/drawer_close_3.ogg` | [245925](https://freesound.org/people/sophiehall3535/sounds/245925/) wooden slide : drawer shutting2.wav | sophiehall3535 | Creative Commons 0 |
+| `assets/audio/real/cc0/footstep_tile/footstep_tile_1.ogg` | [390762](https://freesound.org/people/d00121058/sounds/390762/) FX_007_footstep_tile_l.wav | d00121058 | Creative Commons 0 |
+| `assets/audio/real/cc0/footstep_tile/footstep_tile_2.ogg` | [390761](https://freesound.org/people/d00121058/sounds/390761/) FX_008_footstep_tile_r.wav | d00121058 | Creative Commons 0 |
+| `assets/audio/real/cc0/footstep_tile/footstep_tile_3.ogg` | [483935](https://freesound.org/people/Joao_Janz/sounds/483935/) Ceramic Floor Rubber Shoe Footstep 1_2 | Joao_Janz | Creative Commons 0 |
+| `assets/audio/real/cc0/footstep_tile/footstep_tile_4.ogg` | [483936](https://freesound.org/people/Joao_Janz/sounds/483936/) Ceramic Floor Rubber Shoe Footstep 1_1 | Joao_Janz | Creative Commons 0 |
+| `assets/audio/real/cc0/footstep_tile/footstep_tile_5.ogg` | [32635](https://freesound.org/people/carrigsound/sounds/32635/) Step 1.wav | carrigsound | Creative Commons 0 |
+| `assets/audio/real/cc0/footstep_wet/footstep_wet_1.ogg` | [672200](https://freesound.org/people/RomanKolachnik/sounds/672200/) Footsteps_03.wav | RomanKolachnik | Creative Commons 0 |
+| `assets/audio/real/cc0/footstep_wet/footstep_wet_2.ogg` | [672202](https://freesound.org/people/RomanKolachnik/sounds/672202/) Footsteps_01.wav | RomanKolachnik | Creative Commons 0 |
+| `assets/audio/real/cc0/footstep_wet/footstep_wet_3.ogg` | [672204](https://freesound.org/people/RomanKolachnik/sounds/672204/) Footsteps_06.wav | RomanKolachnik | Creative Commons 0 |
+| `assets/audio/real/cc0/footstep_wet/footstep_wet_4.ogg` | [672205](https://freesound.org/people/RomanKolachnik/sounds/672205/) Footsteps_05.wav | RomanKolachnik | Creative Commons 0 |
+| `assets/audio/real/cc0/footstep_wet/footstep_wet_5.ogg` | [854621](https://freesound.org/people/renandosanjos/sounds/854621/) Fs_Wet_Soil_03 | renandosanjos | Creative Commons 0 |
+| `assets/audio/real/cc0/landline_ring/landline_ring_1.ogg` | [332073](https://freesound.org/people/meisterleise/sounds/332073/) Telephone Ring (old German W48) | meisterleise | Creative Commons 0 |
+| `assets/audio/real/cc0/low_battery/low_battery_1.ogg` | [582986](https://freesound.org/people/oysterqueen/sounds/582986/) Low-battery.mp3 | oysterqueen | Creative Commons 0 |
+| `assets/audio/real/cc0/low_battery/low_battery_2.ogg` | [641416](https://freesound.org/people/magnuswaker/sounds/641416/) Soft Warning Buzzer | magnuswaker | Creative Commons 0 |
+| `assets/audio/real/cc0/remote_button/remote_button_1.ogg` | [841491](https://freesound.org/people/hanasmusic/sounds/841491/) Remotecontrol_Button_1_Click | hanasmusic | Creative Commons 0 |
+| `assets/audio/real/cc0/remote_button/remote_button_2.ogg` | [615059](https://freesound.org/people/afectos.de.sonido/sounds/615059/) MECHClik_Plastic Button on off remote_SonicAgency.wav | afectos.de.sonido | Creative Commons 0 |
+| `assets/audio/real/cc0/pickup_paper/pickup_paper_1.ogg` | [551311](https://freesound.org/people/Firecat_the_potato_YT/sounds/551311/) Picking_Paper_Off_Ground3.wav | Firecat_the_potato_YT | Creative Commons 0 |
+| `assets/audio/real/cc0/pickup_paper/pickup_paper_2.ogg` | [377086](https://freesound.org/people/cribbler/sounds/377086/) Picking up Paper.wav | cribbler | Creative Commons 0 |
+| `assets/audio/real/cc0/pickup_paper/pickup_paper_3.ogg` | [509878](https://freesound.org/people/slamaxu/sounds/509878/) pickup_paper.wav | slamaxu | Creative Commons 0 |
+| `assets/audio/real/cc0/pickup_keys/pickup_keys_1.ogg` | [440438](https://freesound.org/people/cribbler/sounds/440438/) Keys_pickup_6.wav | cribbler | Creative Commons 0 |
+| `assets/audio/real/cc0/pickup_keys/pickup_keys_2.ogg` | [788310](https://freesound.org/people/RealSquink/sounds/788310/) Key Pickup | RealSquink | Creative Commons 0 |
+| `assets/audio/real/cc0/pickup_keys/pickup_keys_3.ogg` | [248037](https://freesound.org/people/sophiehall3535/sounds/248037/) Pick Up Keys 1.wav | sophiehall3535 | Creative Commons 0 |
+| `assets/audio/real/cc0/pickup_tool/pickup_tool_1.ogg` | [488037](https://freesound.org/people/BenDrain/sounds/488037/) Tools_Clank_03.wav | BenDrain | Creative Commons 0 |
+| `assets/audio/real/cc0/pickup_tool/pickup_tool_2.ogg` | [835169](https://freesound.org/people/Mihacappy/sounds/835169/) pipewrenchdrop.wav | Mihacappy | Creative Commons 0 |
+| `assets/audio/real/cc0/pickup_tool/pickup_tool_3.ogg` | [399011](https://freesound.org/people/Anthousai/sounds/399011/) wrench 02.wav | Anthousai | Creative Commons 0 |
+| `assets/audio/real/cc0/flashlight_click/flashlight_click_1.ogg` | [410359](https://freesound.org/people/BenjaminNelan/sounds/410359/) Torch Click 1 | BenjaminNelan | Creative Commons 0 |
+| `assets/audio/real/cc0/flashlight_click/flashlight_click_2.ogg` | [830459](https://freesound.org/people/shaunhillyard/sounds/830459/) Flashlight Click On | shaunhillyard | Creative Commons 0 |
+| `assets/audio/real/cc0/flashlight_click/flashlight_click_3.ogg` | [770346](https://freesound.org/people/quetum/sounds/770346/) flashlightClick | quetum | Creative Commons 0 |
+| `assets/audio/real/cc0/search_rummage/search_rummage_1.ogg` | [487846](https://freesound.org/people/BenDrain/sounds/487846/) Cardboard_Rummaging_02.wav | BenDrain | Creative Commons 0 |
+| `assets/audio/real/cc0/search_rummage/search_rummage_2.ogg` | [416286](https://freesound.org/people/Fugeni/sounds/416286/) Rummaging through Pockets.wav | Fugeni | Creative Commons 0 |
+| `assets/audio/real/cc0/search_rummage/search_rummage_3.ogg` | [495088](https://freesound.org/people/CallFlan/sounds/495088/) Screw_In_Bag-01.wav | CallFlan | Creative Commons 0 |

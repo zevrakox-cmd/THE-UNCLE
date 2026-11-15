@@ -1,4 +1,5 @@
 extends Interactable
+const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
 
 ## TV Remote - granny-style walk-up interaction on the coffee table.
 ## Clicking the remote powers on the TV / cycles through all 4 channels,
@@ -76,8 +77,8 @@ func interact() -> void:
 		return
 
 	# Infrared click sound
-	if Audio != null and Audio.has_method("play_sfx_by_id"):
-		Audio.play_sfx_by_id("button_click", -10.0, 1.2)
+	if Audio != null and Audio.has_method("play_sfx"):
+		Audio.play_sfx(RecordedSFX.stream("remote_button"), -10.0)   # was a missing id: the remote was silent
 
 	if tv.has_method("remote_cycle_channel"):
 		tv.call("remote_cycle_channel")

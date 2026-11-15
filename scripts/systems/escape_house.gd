@@ -644,7 +644,13 @@ func _amount(id: String) -> int:
 
 func _found(id: String) -> void:
 	var kind := String(EscapeItems.info(id).get("kind", ""))
-	ItemSfx.play(get_tree(), "pickup_metal" if kind in ["key", "tool"] else ("pickup_heavy" if kind == "weapon" else "pickup"))
+	var cue := "pickup"
+	match kind:
+		"key": cue = "pickup_keys"
+		"tool": cue = "pickup_metal"
+		"weapon": cue = "pickup_heavy"
+		"note", "paper", "document": cue = "pickup_paper"
+	ItemSfx.play(get_tree(), cue)
 	if I18N.sub_lang() != "off":
 		sqd._show_subtitle_raw(I18N.speaker("Noor"), I18N.sub_str("Found: %s") % I18N.sub_str(EscapeItems.item_name(id)), 2.6)
 
@@ -854,7 +860,7 @@ func _use_car() -> void:
 		car_state.key = true
 		did = true
 		inventory.call("remove", "key_car")
-		ItemSfx.play(get_tree(), "pickup_metal")
+		ItemSfx.play(get_tree(), "pickup_keys")   # the keys, into the ignition
 	if did:
 		_car_prompt()
 		return

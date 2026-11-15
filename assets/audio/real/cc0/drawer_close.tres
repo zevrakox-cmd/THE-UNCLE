@@ -1,0 +1,13 @@
+[gd_resource type="AudioStreamRandomizer" format=3]
+
+[ext_resource type="AudioStream" path="res://assets/audio/real/cc0/drawer_close/drawer_close_1.ogg" id="1_v4das"]
+[ext_resource type="AudioStream" path="res://assets/audio/real/cc0/drawer_close/drawer_close_2.ogg" id="2_nutvb"]
+[ext_resource type="AudioStream" path="res://assets/audio/real/cc0/drawer_close/drawer_close_3.ogg" id="3_v78o1"]
+
+[resource]
+random_pitch = 1.06
+random_volume_offset_db = 1.5
+streams_count = 3
+stream_0/stream = ExtResource("1_v4das")
+stream_1/stream = ExtResource("2_nutvb")
+stream_2/stream = ExtResource("3_v78o1")

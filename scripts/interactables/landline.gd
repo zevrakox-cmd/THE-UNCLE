@@ -78,8 +78,23 @@ func _start_ringing() -> void:
 	# around the screen while the phone is ringing.
 	if Game.has_method("set_landline_ring_indicator"):
 		Game.call("set_landline_ring_indicator", true)
-	# Rings for 45 seconds, then stops and reschedules
+	# Rings for 45 seconds, then stops and reschedules; the old bell rings in bursts while it is live
+	_ring_burst()
 	get_tree().create_timer(45.0).timeout.connect(_stop_ringing)
+
+
+func _ring_burst() -> void:
+	if not enabled or not is_inside_tree():
+		return
+	var p := AudioStreamPlayer3D.new()
+	p.stream = load("res://assets/audio/real/cc0/landline_ring.tres") as AudioStream
+	p.bus = "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
+	p.volume_db = -4.0
+	p.max_distance = 30.0
+	add_child(p)
+	p.finished.connect(p.queue_free)
+	p.play()
+	get_tree().create_timer(6.5).timeout.connect(_ring_burst)
 
 func _stop_ringing() -> void:
 	if enabled and rings_answered < 3:

@@ -113,4 +113,5 @@ Full play-through on every batch; real-phone test; manual play of all four endin
 - [x] Roadside dressing on the forest road: CC0 power poles + sagging lines, ferns / shrubs / stumps / dead trunks in the tree lines, litter on the verges (seen)
 - [x] Pixelated textures on Medium+ fixed at the source: the PS1 world shader now samples smooth on Medium and up (psx_smooth); blocky only on Low (seen)
 - [ ] No CC0 broken-down truck or roadside shack found (Poly Haven / Kenney blocked); Kenney Car Kit could be downloaded by hand
+- [~] Sound pass: 45 CC0 recordings as random-take groups; flashlight / switch / radio / microwave / remote / drawer / search / keys / tools / paper each have their own sound; tile + wet-storm footsteps; low-battery chirp; landline bell (docs/SFX_UNIQUE_MAP.md) - not listened to in game yet
 - Plan for everyone: docs/AAA_PLAN.md (reference game Resident Evil 7, weak points, workflow, goal)

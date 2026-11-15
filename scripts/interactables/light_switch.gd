@@ -40,6 +40,6 @@ func interact() -> void:
 	Game.show_message("Lights %s." % ("on" if _lights_on else "off"), 1.4)
 
 func _make_click_stream() -> AudioStream:
-	return RecordedSFX.stream("light_click")
+	return RecordedSFX.stream("light_switch")
 
 

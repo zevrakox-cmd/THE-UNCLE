@@ -56,8 +56,22 @@ var signal_bars: int = 2:
 		_refresh_status()
 var battery_pct: int = 23:
 	set(v):
+		var was := battery_pct
 		battery_pct = clampi(v, 0, 100)
 		_refresh_status()
+		# a real phone chirps once when it drops into the red (15 %, then 5 %)
+		for mark in [15, 5]:
+			if was > mark and battery_pct <= mark and battery_pct > 0 and is_inside_tree():
+				var s := load("res://assets/audio/real/cc0/low_battery.tres") as AudioStream
+				if s != null:
+					var p := AudioStreamPlayer.new()
+					p.stream = s
+					p.volume_db = -10.0
+					p.bus = "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
+					add_child(p)
+					p.finished.connect(p.queue_free)
+					p.play()
+				break
 
 static var _local: Dictionary = {}
 static var _local_loaded := false

@@ -1,0 +1,13 @@
+[gd_resource type="AudioStreamRandomizer" format=3]
+
+[ext_resource type="AudioStream" path="res://assets/audio/real/cc0/pickup_keys/pickup_keys_1.ogg" id="1_23myw"]
+[ext_resource type="AudioStream" path="res://assets/audio/real/cc0/pickup_keys/pickup_keys_2.ogg" id="2_m1qgb"]
+[ext_resource type="AudioStream" path="res://assets/audio/real/cc0/pickup_keys/pickup_keys_3.ogg" id="3_skqgs"]
+
+[resource]
+random_pitch = 1.06
+random_volume_offset_db = 1.5
+streams_count = 3
+stream_0/stream = ExtResource("1_23myw")
+stream_1/stream = ExtResource("2_m1qgb")
+stream_2/stream = ExtResource("3_skqgs")

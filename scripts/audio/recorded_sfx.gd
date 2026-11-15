@@ -46,6 +46,22 @@ const PATHS: Dictionary = {
 	"door_knock": "res://assets/audio/real/doors/door_knock.ogg",
 	"doorbell": "res://assets/audio/real/doors/doorbell.ogg",
 	"light_click": "res://assets/audio/real/ui/light_click.ogg",
+	"light_switch": "res://assets/audio/real/cc0/light_switch.tres",   # CC0 Freesound variants (docs/SFX_CC0_CREDITS.csv)
+	"flashlight_click": "res://assets/audio/real/cc0/flashlight_click.tres",   # CC0 Freesound variants (docs/SFX_CC0_CREDITS.csv)
+	"radio_knob": "res://assets/audio/real/cc0/radio_knob.tres",   # CC0 Freesound variants (docs/SFX_CC0_CREDITS.csv)
+	"microwave_door": "res://assets/audio/real/cc0/microwave_door.tres",   # CC0 Freesound variants (docs/SFX_CC0_CREDITS.csv)
+	"tube_starter": "res://assets/audio/real/cc0/tube_starter.tres",   # CC0 Freesound variants (docs/SFX_CC0_CREDITS.csv)
+	"drawer_open": "res://assets/audio/real/cc0/drawer_open.tres",   # CC0 Freesound variants (docs/SFX_CC0_CREDITS.csv)
+	"drawer_close": "res://assets/audio/real/cc0/drawer_close.tres",   # CC0 Freesound variants (docs/SFX_CC0_CREDITS.csv)
+	"footstep_tile": "res://assets/audio/real/cc0/footstep_tile.tres",   # CC0 Freesound variants (docs/SFX_CC0_CREDITS.csv)
+	"footstep_wet": "res://assets/audio/real/cc0/footstep_wet.tres",   # CC0 Freesound variants (docs/SFX_CC0_CREDITS.csv)
+	"landline_ring": "res://assets/audio/real/cc0/landline_ring.tres",   # CC0 Freesound variants (docs/SFX_CC0_CREDITS.csv)
+	"low_battery": "res://assets/audio/real/cc0/low_battery.tres",   # CC0 Freesound variants (docs/SFX_CC0_CREDITS.csv)
+	"remote_button": "res://assets/audio/real/cc0/remote_button.tres",   # CC0 Freesound variants (docs/SFX_CC0_CREDITS.csv)
+	"pickup_keys": "res://assets/audio/real/cc0/pickup_keys.tres",   # CC0 Freesound variants (docs/SFX_CC0_CREDITS.csv)
+	"pickup_paper": "res://assets/audio/real/cc0/pickup_paper.tres",   # CC0 Freesound variants (docs/SFX_CC0_CREDITS.csv)
+	"pickup_tool": "res://assets/audio/real/cc0/pickup_tool.tres",   # CC0 Freesound variants (docs/SFX_CC0_CREDITS.csv)
+	"search_rummage": "res://assets/audio/real/cc0/search_rummage.tres",   # CC0 Freesound variants (docs/SFX_CC0_CREDITS.csv)
 	"type_click": "res://assets/audio/real/ui/type_click.ogg",
 	"phone_ring": "res://assets/audio/real/ui/phone_ring.ogg",
 	"tape_rewind": "res://assets/audio/real/ui/tape_rewind.ogg",

@@ -1,0 +1,13 @@
+[gd_resource type="AudioStreamRandomizer" format=3]
+
+[ext_resource type="AudioStream" path="res://assets/audio/real/cc0/drawer_open/drawer_open_1.ogg" id="1_hlfyr"]
+[ext_resource type="AudioStream" path="res://assets/audio/real/cc0/drawer_open/drawer_open_2.ogg" id="2_o6pa8"]
+[ext_resource type="AudioStream" path="res://assets/audio/real/cc0/drawer_open/drawer_open_3.ogg" id="3_2tows"]
+
+[resource]
+random_pitch = 1.06
+random_volume_offset_db = 1.5
+streams_count = 3
+stream_0/stream = ExtResource("1_hlfyr")
+stream_1/stream = ExtResource("2_o6pa8")
+stream_2/stream = ExtResource("3_2tows")

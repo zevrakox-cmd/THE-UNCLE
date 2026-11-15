@@ -252,7 +252,7 @@ func set_micro_door(open: bool, animate: bool = true) -> void:
 		_swing(mw_door, _mw_xf, MW_HINGE, target)
 		micro_door_changed.emit(open)
 		return
-	_sfx("res://assets/audio/click.tres", -3.0, Vector3.INF, 0.75 if open else 0.6)
+	_sfx("res://assets/audio/real/cc0/microwave_door.tres", -6.0, Vector3.INF, 1.0 if open else 0.92)
 	_tween_m = create_tween()
 	_tween_m.tween_method(func(a: float) -> void:
 		_mw_angle = a

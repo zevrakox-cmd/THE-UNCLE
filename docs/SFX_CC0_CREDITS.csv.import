@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://1h0uqujcjfy3"
+
+[deps]
+
+files=["res://docs/SFX_CC0_CREDITS.freesound.translation", "res://docs/SFX_CC0_CREDITS.name.translation", "res://docs/SFX_CC0_CREDITS.author.translation", "res://docs/SFX_CC0_CREDITS.license.translation", "res://docs/SFX_CC0_CREDITS.url.translation", "res://docs/SFX_CC0_CREDITS.duration.translation"]
+
+source_file="res://docs/SFX_CC0_CREDITS.csv"
+dest_files=["res://docs/SFX_CC0_CREDITS.freesound.translation", "res://docs/SFX_CC0_CREDITS.name.translation", "res://docs/SFX_CC0_CREDITS.author.translation", "res://docs/SFX_CC0_CREDITS.license.translation", "res://docs/SFX_CC0_CREDITS.url.translation", "res://docs/SFX_CC0_CREDITS.duration.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

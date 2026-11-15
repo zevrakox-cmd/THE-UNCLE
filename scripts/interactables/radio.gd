@@ -54,4 +54,4 @@ func interact() -> void:
 			Game.open_note("RADIO — lullaby", STATION_TEXT["lullaby"])
 		"prayer":
 			Game.open_note("RADIO — prayer", STATION_TEXT["prayer"])
-	RecordedSFX.play_at(self, "light_click", -16.0)
+	RecordedSFX.play_at(self, "radio_knob", -12.0)

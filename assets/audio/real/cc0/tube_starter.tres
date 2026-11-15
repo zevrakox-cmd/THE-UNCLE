@@ -1,0 +1,11 @@
+[gd_resource type="AudioStreamRandomizer" format=3]
+
+[ext_resource type="AudioStream" path="res://assets/audio/real/cc0/tube_starter/tube_starter_1.ogg" id="1_yf7fy"]
+[ext_resource type="AudioStream" path="res://assets/audio/real/cc0/tube_starter/tube_starter_2.ogg" id="2_3pn3f"]
+
+[resource]
+random_pitch = 1.06
+random_volume_offset_db = 1.5
+streams_count = 2
+stream_0/stream = ExtResource("1_yf7fy")
+stream_1/stream = ExtResource("2_3pn3f")

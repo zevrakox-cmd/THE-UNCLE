@@ -1,0 +1,13 @@
+[gd_resource type="AudioStreamRandomizer" format=3]
+
+[ext_resource type="AudioStream" path="res://assets/audio/real/cc0/light_switch/light_switch_1.ogg" id="1_wpbq1"]
+[ext_resource type="AudioStream" path="res://assets/audio/real/cc0/light_switch/light_switch_2.ogg" id="2_gqqk7"]
+[ext_resource type="AudioStream" path="res://assets/audio/real/cc0/light_switch/light_switch_3.ogg" id="3_cydsm"]
+
+[resource]
+random_pitch = 1.06
+random_volume_offset_db = 1.5
+streams_count = 3
+stream_0/stream = ExtResource("1_wpbq1")
+stream_1/stream = ExtResource("2_gqqk7")
+stream_2/stream = ExtResource("3_cydsm")
