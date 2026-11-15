@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d27rolaj8wwlc"
-path="res://.godot/imported/bookshelf_albedo.png-1b56ce6904f038208edf1e5455eb627b.ctex"
+path.s3tc="res://.godot/imported/bookshelf_albedo.png-1b56ce6904f038208edf1e5455eb627b.s3tc.ctex"
+path.etc2="res://.godot/imported/bookshelf_albedo.png-1b56ce6904f038208edf1e5455eb627b.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "072fd8cb004d7af81fc86cebf075a254"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/interior/props/bookshelf_albedo.png"
-dest_files=["res://.godot/imported/bookshelf_albedo.png-1b56ce6904f038208edf1e5455eb627b.ctex"]
+dest_files=["res://.godot/imported/bookshelf_albedo.png-1b56ce6904f038208edf1e5455eb627b.s3tc.ctex", "res://.godot/imported/bookshelf_albedo.png-1b56ce6904f038208edf1e5455eb627b.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

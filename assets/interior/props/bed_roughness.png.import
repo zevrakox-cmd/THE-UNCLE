@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://6rfat4ysotn3"
-path="res://.godot/imported/bed_roughness.png-803227137bb8a80241223674a1226225.ctex"
+path.s3tc="res://.godot/imported/bed_roughness.png-803227137bb8a80241223674a1226225.s3tc.ctex"
+path.etc2="res://.godot/imported/bed_roughness.png-803227137bb8a80241223674a1226225.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "15f06c7b3dd17b68a9332639bb9a62d2"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/interior/props/bed_roughness.png"
-dest_files=["res://.godot/imported/bed_roughness.png-803227137bb8a80241223674a1226225.ctex"]
+dest_files=["res://.godot/imported/bed_roughness.png-803227137bb8a80241223674a1226225.s3tc.ctex", "res://.godot/imported/bed_roughness.png-803227137bb8a80241223674a1226225.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

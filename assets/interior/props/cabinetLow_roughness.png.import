@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://42wxrupph3ks"
-path="res://.godot/imported/cabinetLow_roughness.png-4fea1981765f0c81009edd9a4be3fc07.ctex"
+path.s3tc="res://.godot/imported/cabinetLow_roughness.png-4fea1981765f0c81009edd9a4be3fc07.s3tc.ctex"
+path.etc2="res://.godot/imported/cabinetLow_roughness.png-4fea1981765f0c81009edd9a4be3fc07.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e54269fb6b8e856fe4fdd20c948036bc"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/interior/props/cabinetLow_roughness.png"
-dest_files=["res://.godot/imported/cabinetLow_roughness.png-4fea1981765f0c81009edd9a4be3fc07.ctex"]
+dest_files=["res://.godot/imported/cabinetLow_roughness.png-4fea1981765f0c81009edd9a4be3fc07.s3tc.ctex", "res://.godot/imported/cabinetLow_roughness.png-4fea1981765f0c81009edd9a4be3fc07.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

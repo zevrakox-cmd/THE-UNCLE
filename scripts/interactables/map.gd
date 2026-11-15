@@ -1,4 +1,5 @@
 extends Interactable
+const I18N := preload("res://scripts/systems/i18n.gd")
 
 ## A faded paper map of the house (drawn by hand). When interacted, opens a
 ## fullscreen-ish overlay showing a top-down ASCII-style layout of the house
@@ -90,7 +91,8 @@ func _build_overlay() -> void:
 	_overlay.add_child(bg)
 	# Title
 	var title := Label.new()
-	title.text = "THE HOUSE — ARHAM'S MAP"
+	title.text = I18N.t("THE HOUSE — ARHAM'S MAP")
+	I18N.style_text(title, I18N.ui_lang(), title.get_theme_font_size("font_size"))
 	title.add_theme_font_size_override("font_size", 22)
 	title.add_theme_color_override("font_color", Color(0.85, 0.78, 0.55))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -132,7 +134,8 @@ func _build_overlay() -> void:
 		rect.add_child(lbl)
 	# Legend
 	var legend := Label.new()
-	legend.text = "[E] — put the map down"
+	legend.text = I18N.t("[E] — put the map down")
+	I18N.style_text(legend, I18N.ui_lang(), legend.get_theme_font_size("font_size"))
 	legend.add_theme_font_size_override("font_size", 14)
 	legend.add_theme_color_override("font_color", Color(0.65, 0.6, 0.5))
 	legend.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

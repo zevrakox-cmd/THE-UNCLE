@@ -10,6 +10,11 @@ const PLACEMENTS := {
 	"guest-ledger": [26, Vector3(365.63, 1.0, -130.10), Vector3.ZERO],
 	"box-note": [26, Vector3(366.0, 1.0, -130.10), Vector3.ZERO],
 	"other-house-note": [26, Vector3(365.83, 1.0, -130.48), Vector3.ZERO],
+	# captive-house notes: EscapeHouse moves every stage-26 note to a random surface each game
+	"missing-boy-diary": [26, Vector3(366.2, 1.0, -130.8), Vector3.ZERO],
+	"bus-pass-note": [26, Vector3(366.4, 1.0, -130.8), Vector3.ZERO],
+	"chacha-room-list": [26, Vector3(366.6, 1.0, -130.8), Vector3.ZERO],
+	"family-photo-back": [26, Vector3(366.8, 1.0, -130.8), Vector3.ZERO],
 }
 var _director: Node
 var _notes: Dictionary = {}

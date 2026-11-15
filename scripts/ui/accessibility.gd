@@ -57,6 +57,7 @@ var locale: String = "en"
 ## spoken lines ("en"/"ur"), and the subtitle language ("en"/"ur"/"off").
 var ui_language: String = "en"
 var voice_language: String = "en"
+var voice_set: String = "original"   # English voices: "original" or "deepgram" (assets/audio/voice_final/en_dg)
 var subtitle_language: String = "en"
 var first_run_done: bool = false
 
@@ -262,6 +263,7 @@ func load_settings() -> void:
 	reduce_gore = cf.get_value("accessibility", "reduce_gore", reduce_gore)
 	ui_language = cf.get_value("language", "ui_language", ui_language)
 	voice_language = cf.get_value("language", "voice_language", voice_language)
+	voice_set = cf.get_value("language", "voice_set", voice_set)
 	subtitle_language = cf.get_value("language", "subtitle_language", subtitle_language)
 	first_run_done = cf.get_value("language", "first_run_done", first_run_done)
 	jump_toggle = cf.get_value("gameplay", "jump_toggle", jump_toggle)
@@ -321,6 +323,7 @@ func save_settings() -> void:
 	cf.set_value("accessibility", "reduce_gore", reduce_gore)
 	cf.set_value("language", "ui_language", ui_language)
 	cf.set_value("language", "voice_language", voice_language)
+	cf.set_value("language", "voice_set", voice_set)
 	cf.set_value("language", "subtitle_language", subtitle_language)
 	cf.set_value("language", "first_run_done", first_run_done)
 	cf.set_value("gameplay", "jump_toggle", jump_toggle)

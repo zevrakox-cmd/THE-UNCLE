@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bgpwmmrs2nmok"
-path="res://.godot/imported/small_tree_rt_1_small_tree_rt_1.png-0c946dbc96283789ac9de400a1e11215.ctex"
+path.s3tc="res://.godot/imported/small_tree_rt_1_small_tree_rt_1.png-0c946dbc96283789ac9de400a1e11215.s3tc.ctex"
+path.etc2="res://.godot/imported/small_tree_rt_1_small_tree_rt_1.png-0c946dbc96283789ac9de400a1e11215.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2fbdc6a075f1f2a804169961be4b053d"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/trees/slr/small_tree_rt_1_small_tree_rt_1.png"
-dest_files=["res://.godot/imported/small_tree_rt_1_small_tree_rt_1.png-0c946dbc96283789ac9de400a1e11215.ctex"]
+dest_files=["res://.godot/imported/small_tree_rt_1_small_tree_rt_1.png-0c946dbc96283789ac9de400a1e11215.s3tc.ctex", "res://.godot/imported/small_tree_rt_1_small_tree_rt_1.png-0c946dbc96283789ac9de400a1e11215.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

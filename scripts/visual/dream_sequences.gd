@@ -1,4 +1,5 @@
 extends Node
+const I18N := preload("res://scripts/systems/i18n.gd")
 
 ## DreamSequences — long-idle dream vignettes.
 ##
@@ -286,7 +287,8 @@ func _build_caption_block(dream: Dictionary) -> Control:
 	# Title — small caps, dim, like a memory caption header.
 	var title := Label.new()
 	title.name = "Title"
-	title.text = String(dream.get("title", "MEMORY"))
+	title.text = I18N.t(String(dream.get("title", "MEMORY")))
+	I18N.style_text(title, I18N.ui_lang(), title.get_theme_font_size("font_size"))
 	title.add_theme_font_size_override("font_size", 16)
 	title.add_theme_color_override("font_color", Color(0.85, 0.78, 0.65, 0.75))
 	title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
@@ -506,6 +508,8 @@ func _stop_active_dream() -> void:
 func _ensure_dream_voice(path: String, line: String) -> AudioStream:
 	if ResourceLoader.exists(path):
 		return load(path)
+	if not (OS.has_feature("editor") and Engine.is_editor_hint()):
+		return null
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(VOICE_DIR))
 	var sr := 22050
 	var dur := maxf(1.2, float(line.length()) * 0.18)
@@ -545,6 +549,8 @@ func _ensure_dream_voice(path: String, line: String) -> AudioStream:
 func _ensure_dream_bed(path: String, dream: Dictionary) -> AudioStream:
 	if ResourceLoader.exists(path):
 		return load(path)
+	if not (OS.has_feature("editor") and Engine.is_editor_hint()):
+		return null
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(VOICE_DIR))
 	var id: String = String(dream.get("id", "memory_dining"))
 	var sr := 22050

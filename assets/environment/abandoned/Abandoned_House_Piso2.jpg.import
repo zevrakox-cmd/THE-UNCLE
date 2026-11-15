@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dtrf3xtbi15q2"
-path="res://.godot/imported/Abandoned_House_Piso2.jpg-279bd43e58ea42909fcde4578135d416.ctex"
+path.s3tc="res://.godot/imported/Abandoned_House_Piso2.jpg-279bd43e58ea42909fcde4578135d416.s3tc.ctex"
+path.etc2="res://.godot/imported/Abandoned_House_Piso2.jpg-279bd43e58ea42909fcde4578135d416.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "affb9a658acec514ff37f45f3e8db058"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environment/abandoned/Abandoned_House_Piso2.jpg"
-dest_files=["res://.godot/imported/Abandoned_House_Piso2.jpg-279bd43e58ea42909fcde4578135d416.ctex"]
+dest_files=["res://.godot/imported/Abandoned_House_Piso2.jpg-279bd43e58ea42909fcde4578135d416.s3tc.ctex", "res://.godot/imported/Abandoned_House_Piso2.jpg-279bd43e58ea42909fcde4578135d416.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

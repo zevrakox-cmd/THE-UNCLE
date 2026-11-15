@@ -1,4 +1,6 @@
 extends RefCounted
+
+const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
 const AudioMix := preload("res://scripts/audio/audio_mix.gd")
 ## JumpScareFX: instant, loud, Granny-style scares. Everything is procedural (stinger audio included) and respects the
 ## accessibility options (A11y.reduce_jump_scares halves the sting and removes flash/shake; reduce_flashing caps the flash;
@@ -9,7 +11,7 @@ const AudioMix := preload("res://scripts/audio/audio_mix.gd")
 ##   JumpScareFX.uncle_behind(director, player)    # Uncle appears right behind the player, then is gone
 ##   JumpScareFX.full(director, player)            # sting + flash + shake + Uncle behind
 
-static var _sting_stream: AudioStreamWAV = null
+static var _sting_stream: AudioStream = null
 
 
 static func _a11y() -> Node:
@@ -23,36 +25,10 @@ static func _reduced() -> bool:
 
 
 ## 1.2 s stinger: detuned screeching saw/sine cluster with a falling pitch, a noise burst and a 45 Hz boom.
-static func _make_sting() -> AudioStreamWAV:
-	if _sting_stream != null:
-		return _sting_stream
-	var rate := 24000
-	var n := int(1.25 * rate)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 90210
-	var ph := [0.0, 0.0, 0.0, 0.0]
-	for i in n:
-		var t := float(i) / float(rate)
-		var env := minf(t / 0.008, 1.0) * exp(-t * 2.6)
-		var pitch_fall := 1.0 - 0.35 * minf(t / 1.0, 1.0)
-		var s := 0.0
-		var freqs := [1180.0, 1243.0, 1730.0, 2310.0]
-		for k in 4:
-			ph[k] += TAU * float(freqs[k]) * pitch_fall / float(rate)
-			s += sin(ph[k] + 2.2 * sin(ph[k] * 0.5)) * (0.34 - 0.05 * k)
-		var noise := rng.randf_range(-1.0, 1.0) * exp(-t * 14.0) * 0.8
-		var boom := sin(TAU * 45.0 * t) * exp(-t * 5.0) * 0.9
-		var v: float = clampf((s * env + noise + boom) * 0.8, -1.0, 1.0)
-		data.encode_s16(i * 2, int(v * 32000.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = rate
-	w.stereo = false
-	w.data = data
-	_sting_stream = w
-	return w
+static func _make_sting() -> AudioStream:
+	if _sting_stream == null:
+		_sting_stream = RecordedSFX.stream("metal_impact")
+	return _sting_stream
 
 
 ## Recorded stinger (CC0 Kenney Impact Sounds): a heavy body hit pitched down for the low thump, and a heavy metal
@@ -66,7 +42,12 @@ const STING_LAYERS := [
 static func sting(host: Node, loud: float = 1.0) -> void:
 	if host == null or not host.is_inside_tree():
 		return
-	var base_db := linear_to_db(clampf(loud * (0.5 if _reduced() else 1.0), 0.05, 1.5))
+	# Arham flinches: arms up, torch jolts (scripts/player/player_controller.gd flinch())
+	var g := host.get_tree().root.get_node_or_null("Game")
+	var pl: Object = g.get("player") if g != null else null
+	if pl != null and is_instance_valid(pl) and (pl as Object).has_method("flinch"):
+		(pl as Object).call("flinch", loud)
+	var base_db := linear_to_db(clampf(loud * (0.5 if _reduced() else 1.0), 0.05, 1.5)) - 6.0
 	var bus := "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
 	var played := false
 	for layer in STING_LAYERS:

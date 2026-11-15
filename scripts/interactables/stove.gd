@@ -1,5 +1,7 @@
 extends Interactable
 
+const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
+
 ## Kitchen stove — "Turn On" prompt. Adds a small visible flame mesh
 ## (orange flickering cylinder), plays a brief sizzle/cooking sound, and
 ## adds a warm PointLight above the burners. Press again to turn off.
@@ -10,6 +12,8 @@ var _light: OmniLight3D = null
 var _flicker_timer: float = 0.0
 
 ## Registers the stove group and sets the default interact prompt.
+var _burner_audio: AudioStreamPlayer3D = null
+
 func _ready() -> void:
 	super._ready()
 	add_to_group("stove")
@@ -62,13 +66,17 @@ func _turn_on() -> void:
 		_light.omni_range = 3.0
 		_light.position = Vector3(0, 1.05, 0)
 		add_child(_light)
-	# Cooking sizzle: a 0.8s burst.
+	# Recorded burner loop continues until the stove is turned off.
 	_play_cooking()
 	Game.show_message("The burner clicks on. Old gas, but it still lights.", 2.0)
 	Game.emit_noise(global_position, 0.3)
 
 ## Removes the flame mesh and warm light, restoring the "Turn On" prompt.
 func _turn_off() -> void:
+	if is_instance_valid(_burner_audio):
+		_burner_audio.stop()
+		_burner_audio.queue_free()
+	_burner_audio = null
 	_on = false
 	prompt = "Turn On"
 	if _flame:
@@ -79,12 +87,9 @@ func _turn_off() -> void:
 		_light = null
 	Game.show_message("The burner goes quiet.", 1.5)
 
-## Generates and plays a short procedural sizzle SFX via the Audio autoload.
+## Starts a localized burner recording with one player per active stove.
 func _play_cooking() -> void:
-	var audio := get_node_or_null("/root/Audio")
-	if audio == null or not audio.has_method("play_sfx"):
-		return
-	var stream := AudioStreamGenerator.new()
-	stream.mix_rate = 22050.0
-	stream.buffer_length = 0.8
-	audio.call("play_sfx", stream, -8.0)
+	if not is_instance_valid(_burner_audio):
+		_burner_audio = RecordedSFX.play_at(self, "gas_burner_loop", -22.0)
+
+

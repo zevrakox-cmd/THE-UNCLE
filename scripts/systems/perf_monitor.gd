@@ -42,6 +42,7 @@ var _lights_now: Dictionary = {}             # latest census, read by the overla
 var _label: Label
 
 var _visible: bool = false
+var _touches := {}   # finger index -> down, for the three-finger overlay toggle on phones
 var _accum: float = 0.0
 var _frames: int = 0
 var _fps: float = 0.0
@@ -166,6 +167,16 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if not OS.is_debug_build():
 		return # no noclip, time scale, console or frame-step cheats in release
+	# Phone test builds: a three-finger tap toggles the FPS overlay (there is no F1 on a phone).
+	if event is InputEventScreenTouch:
+		var t := event as InputEventScreenTouch
+		if t.pressed:
+			_touches[t.index] = true
+			if _touches.size() == 3:
+				_toggle()
+		else:
+			_touches.erase(t.index)
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key_event: InputEventKey = event
 		match key_event.keycode:

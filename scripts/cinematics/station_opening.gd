@@ -1,0 +1,740 @@
+extends Node3D
+## StationOpening: the first minutes of a new game. 8:20 PM, a petrol station at the start of the forest road
+## ("Gas station" by Elbolilloduro, CC0). Arham is on foot beside his car at pump 1:
+##   1. "Fill the tank" (the nozzle: litres tick up on the pump, pump motor + fuel sound)
+##   2. the phone buzzes: Chacha, Ammi, a news alert (PhoneUI; the map shows the way to 12 Briar Lane)
+##   3. "Pay inside": the attendant knows the name Nadeem; notes in the shop (MISSING poster, newspaper, logbook)
+##   4. "Get back in the car": the door opens, the view settles into the driver's seat, the door shuts, the engine
+##      catches, and the intro's drive (IntroDirector.begin_drive) takes the car out onto the forest road.
+## Created by IntroLauncher with the intro (station_mode) already in the tree; everything is placed in the station
+## pack's own frame (intro.station_frame: +X along the road, +Z toward it), so it follows the road wherever it is.
+
+signal entered_car
+signal on_foot   # Arham has stepped out of the car after the drive in: the HUD comes back
+
+const ItemSfx := preload("res://scripts/systems/item_sfx.gd")
+const I18N := preload("res://scripts/systems/i18n.gd")
+
+const GS := "res://assets/environment/gas_station/Models/"
+const KEEP_RECT := Rect2(-10.0, -31.0, 31.0, 50.6)       # pack x / z: forecourt, canopy, shop; ends 0.4 m short of the road (z 19.6)
+const DROP_WORDS := ["tree", "bush", "grass", "plant", "road", "sign_road"]
+const SPAWN := Vector3(-2.45, 0.25, 3.0)                  # pack: between the driver's door and pump island 1
+const PUMP := Vector3(-1.2, 0.0, 1.2)                     # pack: Fuel_pump_03 (the car's pump)
+const COUNTER := Vector3(8.0, 0.0, -17.3)                 # pack: the till, beside the display rack (not behind it)
+const ATTENDANT := Vector3(9.3, 0.0, -17.3)              # behind the counter, in front of the cigarette shelf (the room is L-shaped: past z -17.9 is wall)
+const VOICE := "res://assets/audio/voice/%s.wav"
+
+var sqd: Node = null
+var intro: Node = null
+var player: CharacterBody3D = null
+var phone: Node = null
+var frame: Transform3D = Transform3D.IDENTITY
+var _pump_ia: Node = null
+var _pay_ia: Node = null
+var _door_ia: Node = null
+var _pump_label: Label3D = null
+var _attendant: Node3D = null
+var _car_block: StaticBody3D = null
+var _filled := false
+var _paid := false
+var _read_chacha := false
+var _busy := false
+var _sfx: Array[AudioStreamPlayer3D] = []
+
+
+func setup(director: Node, intro_node: Node, player_node: CharacterBody3D) -> void:
+	sqd = director
+	intro = intro_node
+	player = player_node
+	frame = intro.get("station_frame")
+	name = "StationOpening"
+	_build_station()
+	_lights_and_sound()
+	_spawn_attendant()
+	_notes()
+	_car_collision()
+	_cctv()
+	_phone()
+	_interactables()
+	# the opening drive brings the car in first; Arham steps out when it stops (or at once without the drive)
+	if int(intro.get("_current_state")) == 1 and intro.has_signal("arrived"):   # State.BEAT0_ARRIVAL
+		intro.connect("arrived", _on_arrived, CONNECT_ONE_SHOT)
+	else:
+		_place_player()
+		on_foot.emit()
+		_begin.call_deferred()
+
+
+func w(p: Vector3) -> Vector3:
+	return frame * p
+
+
+# ---- the place ----------------------------------------------------------------------------------------------------
+func _build_station() -> void:
+	var root := Node3D.new()
+	root.name = "PetrolStation"
+	add_child(root)
+	root.global_transform = frame
+	# (Gas_station_Props.fbx is the pack's loose showcase of the same props laid out round the origin - not used)
+	for f in ["Gas_station"]:
+		var ps := load(GS + f + ".fbx") as PackedScene
+		if ps == null:
+			continue
+		var inst := ps.instantiate() as Node3D
+		root.add_child(inst)
+		var drop: Array[Node] = []
+		for n in inst.find_children("*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			if mi.mesh == null:
+				drop.append(mi)
+				continue
+			var lb := (root.global_transform.affine_inverse() * mi.global_transform) * mi.mesh.get_aabb()
+			var c := lb.get_center()
+			var nm := String(mi.name).to_lower()
+			var bad := not KEEP_RECT.has_point(Vector2(c.x, c.z)) or lb.size.x > 60.0 or lb.size.z > 60.0
+			for wd in DROP_WORDS:
+				if nm.begins_with(wd) or nm.contains("_" + wd):
+					bad = true
+			if nm == "car" or nm.begins_with("car_") or nm.begins_with("car."):
+				bad = true   # the pack's parked cars: Arham's is the only car here
+			if nm.begins_with("door_03"):
+				bad = true   # the shop's entrance door is propped open (an open doorway)
+			if bad:
+				drop.append(mi)
+				continue
+			_fix_material(mi)
+			# walls, counters, pumps, pillars, shelves block; flat decals, lamps and glass panes in the door frame do not need to
+			if lb.size.length() > 0.45 and not nm.begins_with("lamp") and not nm.begins_with("carpet"):
+				mi.create_trimesh_collision()
+		for d in drop:
+			d.queue_free()
+	_bounds(root)
+
+
+## The pack's FBX materials: keep their textures, nearest filtering (PSX), cutout instead of blend where they are alpha
+## (the comment on the pack's page: black squares around leaves = alpha not honoured).
+func _fix_material(mi: MeshInstance3D) -> void:
+	for s in mi.mesh.get_surface_count():
+		var m := mi.get_active_material(s) as StandardMaterial3D
+		if m == null:
+			continue
+		var d := m.duplicate() as StandardMaterial3D
+		d.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+		var glass := String(mi.name).to_lower().begins_with("glass") or m.resource_name.to_lower().contains("glass")
+		if d.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA and not glass:
+			d.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			d.alpha_scissor_threshold = 0.5
+		if glass:
+			d.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			d.albedo_color = Color(0.55, 0.6, 0.62, 0.28)
+			d.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mi.set_surface_override_material(s, d)
+
+
+## Invisible walls round the lot (the road side included) and one solid floor under all of it: the forest and the road
+## are not for walking, and no gap in the pack's ground can drop the player through (user report: "on the road he falls").
+func _bounds(root: Node3D) -> void:
+	var r := KEEP_RECT
+	var floor_b := StaticBody3D.new()
+	floor_b.name = "StationFloor"
+	var fcs := CollisionShape3D.new()
+	var fbs := BoxShape3D.new()
+	fbs.size = Vector3(r.size.x + 2.0, 0.4, r.size.y + 2.0)
+	fcs.shape = fbs
+	floor_b.add_child(fcs)
+	root.add_child(floor_b)
+	floor_b.position = Vector3(r.position.x + r.size.x * 0.5, -0.2, r.position.y + r.size.y * 0.5)
+	var walls := [
+		[Vector3(r.position.x + r.size.x * 0.5, 2.0, r.position.y), Vector3(r.size.x, 4.0, 0.4)],
+		[Vector3(r.position.x + r.size.x * 0.5, 2.0, r.end.y), Vector3(r.size.x, 4.0, 0.4)],
+		[Vector3(r.position.x, 2.0, r.position.y + r.size.y * 0.5), Vector3(0.4, 4.0, r.size.y)],
+		[Vector3(r.end.x, 2.0, r.position.y + r.size.y * 0.5), Vector3(0.4, 4.0, r.size.y)],
+	]
+	for wl in walls:
+		var b := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = wl[1]
+		cs.shape = bs
+		b.add_child(cs)
+		root.add_child(b)
+		b.position = wl[0]
+
+
+func _lights_and_sound() -> void:
+	# canopy: three cold tube lights (no shadows: phone budget), the shop: two warm ones
+	for z in [-2.0, 4.0, 9.6]:
+		_omni(Vector3(4.0, 6.0, z), Color(0.86, 0.93, 1.0), 1.5, 11.0)
+	_omni(Vector3(5.0, 3.6, -17.4), Color(1.0, 0.93, 0.8), 1.1, 8.0)
+	_omni(Vector3(5.0, 3.6, -23.0), Color(1.0, 0.93, 0.8), 0.8, 7.0)
+	_loop3d("res://assets/audio/amb_electric_hum.tres", Vector3(4.0, 6.0, 4.0), -14.0, 4.0)      # the canopy tubes
+	_loop3d("res://assets/audio/amb_fridge_drone.tres", Vector3(6.3, 0.8, -24.0), -16.0, 2.5)    # the shop fridge
+	_loop3d("res://assets/audio/ambience/crickets_night.ogg", Vector3(-8.0, 1.0, -28.0), -10.0, 8.0)
+	# moths round the canopy lights
+	for z2 in [-2.0, 4.0, 9.6]:
+		var m := CPUParticles3D.new()
+		m.amount = 7
+		m.lifetime = 3.0
+		m.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		m.emission_sphere_radius = 0.7
+		m.gravity = Vector3.ZERO
+		m.initial_velocity_min = 0.4
+		m.initial_velocity_max = 1.1
+		m.direction = Vector3(0, -1, 0)
+		m.spread = 180.0
+		m.orbit_velocity_min = 0.3
+		m.orbit_velocity_max = 0.8
+		var q := QuadMesh.new()
+		q.size = Vector2(0.035, 0.025)
+		var mm := StandardMaterial3D.new()
+		mm.albedo_color = Color(0.85, 0.82, 0.74)
+		mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		q.material = mm
+		m.mesh = q
+		add_child(m)
+		m.global_position = w(Vector3(4.0, 5.7, z2))
+
+
+func _omni(p: Vector3, c: Color, e: float, r: float) -> void:
+	var l := OmniLight3D.new()
+	l.light_color = c
+	l.light_energy = e
+	l.omni_range = r
+	l.shadow_enabled = false
+	add_child(l)
+	l.global_position = w(p)
+
+
+func _loop3d(path: String, at: Vector3, db: float, unit: float) -> AudioStreamPlayer3D:
+	if not ResourceLoader.exists(path):
+		return null
+	var s := (load(path) as AudioStream)
+	if s == null:
+		return null
+	s = s.duplicate() as AudioStream
+	if s is AudioStreamOggVorbis:
+		(s as AudioStreamOggVorbis).loop = true
+	elif s is AudioStreamWAV:
+		var wv := s as AudioStreamWAV
+		wv.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		if wv.loop_end <= 0:
+			wv.loop_end = int(wv.get_length() * float(wv.mix_rate))
+	var p := AudioStreamPlayer3D.new()
+	p.stream = s
+	p.bus = &"Ambient"
+	p.volume_db = db
+	p.unit_size = unit
+	p.max_distance = 60.0
+	add_child(p)
+	p.global_position = w(at)
+	p.play()
+	_sfx.append(p)
+	return p
+
+
+func _spawn_attendant() -> void:
+	var a: Node3D = (load("res://scripts/characters/officer_actor.gd") as GDScript).new()
+	a.set("model_path", "res://assets/characters/attendant/Character_29.fbx")
+	a.set("texture_path", "res://assets/characters/attendant/Character_29.png")
+	a.set("actor_name", "StationAttendant")
+	add_child(a)
+	a.global_position = w(ATTENDANT) + Vector3(0, 0.08, 0)
+	# the rig faces +X at yaw 0: face the customer side of the counter (pack -X)
+	var face_dir := frame.basis * Vector3(-1, 0, 0)
+	a.rotation.y = atan2(-face_dir.z, face_dir.x)
+	_attendant = a
+
+
+func _notes() -> void:
+	var N := load("res://scripts/lore/authored_note.gd") as GDScript
+	var list := [
+		["station-missing-poster", "MISSING", "MISSING. Bilal Ahmed, 17, delivery rider. Last seen Tuesday, 9 PM, on the forest road to Gulshan Enclave. His motorbike was found at the edge of the trees, keys still in it. Any information: Gulshan police station.", Vector3(8.2, 1.55, -14.2), 0.0, true],
+		["station-newspaper", "Daily Awaz - local page", "SECOND DISAPPEARANCE IN GULSHAN ENCLAVE. Residents of the quiet colony say the forest road is 'not safe after dark'. Police have searched the woods twice. 'People don't just vanish,' said one neighbour, who asked not to be named. 'Somebody is taking them.'", Vector3(7.8, 1.27, -15.4), -90.0, false],
+		["station-logbook", "Credit logbook", "Thursdays, the same neat handwriting every week: 'N. Nadeem - 40 litres - 2 Pepsi - PAID.' Today's line is different, written this morning: 'N. Nadeem - for my nephew - 40 litres - PAID IN ADVANCE.'", Vector3(7.8, 1.27, -18.3), -90.0, false],
+	]
+	for e in list:
+		var note: Node = N.new()
+		note.set("entry", {"id": e[0], "title_en": e[1], "text_en": e[2]})
+		note.name = "Note_" + String(e[0]).replace("-", "_")
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(0.45, 0.45, 0.3)
+		shape.shape = box
+		note.add_child(shape)
+		var paper := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		var poster: bool = e[5]
+		q.size = Vector2(0.42, 0.56) if poster else Vector2(0.34, 0.26)
+		paper.mesh = q
+		var pm := StandardMaterial3D.new()
+		pm.albedo_color = Color(0.86, 0.84, 0.76) if poster else Color(0.78, 0.76, 0.7)
+		pm.roughness = 1.0
+		pm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		paper.material_override = pm
+		note.add_child(paper)
+		# photo-art from docs/prompts/IMAGE_TASKS.md when present: Bilal's photo on the poster, the newspaper page
+		var art_path := "res://assets/story_art/missing_bilal.png" if poster else ("res://assets/story_art/newspaper_daily_awaz.png" if String(e[0]).ends_with("newspaper") else "")
+		var art: Texture2D = load(art_path) as Texture2D if art_path != "" and ResourceLoader.exists(art_path) else null
+		if art != null and not poster:
+			pm.albedo_color = Color(0.95, 0.93, 0.88)
+			pm.albedo_texture = art
+			pm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+			q.size = Vector2(0.3, 0.4)
+		elif art != null and poster:
+			var ph := MeshInstance3D.new()
+			var phq := QuadMesh.new()
+			phq.size = Vector2(0.24, 0.3)
+			ph.mesh = phq
+			var phm := StandardMaterial3D.new()
+			phm.albedo_texture = art
+			phm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+			phm.cull_mode = BaseMaterial3D.CULL_DISABLED
+			ph.material_override = phm
+			ph.position = Vector3(0, 0.02, 0.003)
+			note.add_child(ph)
+		var lbl := Label3D.new()
+		lbl.text = ("MISSING" + ("\n\n\n\n\n\nBILAL AHMED, 17" if art != null else "\n\n?\n\nBILAL AHMED, 17")) if poster else ("DAILY AWAZ" if String(e[0]).ends_with("newspaper") else "N. NADEEM\n40 L - PAID")
+		lbl.visible = not (art != null and not poster)   # the newspaper image carries its own masthead
+		lbl.font_size = 34 if poster else 22
+		lbl.pixel_size = 0.0022
+		lbl.modulate = Color(0.12, 0.05, 0.05) if poster else Color(0.1, 0.1, 0.1)
+		lbl.outline_size = 0
+		lbl.position = Vector3(0, 0.02 if poster else 0.0, 0.004)
+		note.add_child(lbl)
+		add_child(note)
+		note.call("set_available", true)
+		note.global_position = w(e[3] as Vector3)
+		# poster: on the shop's front glass facing the canopy (+Z); papers: lying on the counter
+		var bz := frame.basis
+		if poster:
+			note.global_basis = bz
+		else:
+			note.global_basis = bz * Basis(Vector3.RIGHT, deg_to_rad(float(e[4])))
+
+
+## The TV above the till (the pack's screen was a flat green placeholder): a live CCTV picture of the forecourt -
+## grainy black-and-white, a timestamp, the pumps, the car... and whoever is standing at them. Drawn only while the
+## player is near the shop (an extra camera is an extra render).
+var _cctv_vp: SubViewport = null
+var _cctv_stamp: Label = null
+
+func _cctv() -> void:
+	var tv: MeshInstance3D = null
+	for n in find_children("Management_008", "MeshInstance3D", true, false):
+		tv = n as MeshInstance3D
+	if tv == null or tv.mesh == null or tv.mesh.get_surface_count() < 3:
+		return
+	_cctv_vp = SubViewport.new()
+	_cctv_vp.size = Vector2i(224, 160)
+	_cctv_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_cctv_vp.msaa_3d = Viewport.MSAA_DISABLED
+	add_child(_cctv_vp)
+	var cam := Camera3D.new()
+	cam.fov = 78.0
+	cam.far = 60.0
+	_cctv_vp.add_child(cam)
+	cam.global_position = w(Vector3(14.5, 6.2, 12.0))
+	cam.look_at(w(Vector3(1.0, 0.5, 1.5)), Vector3.UP)
+	_cctv_stamp = Label.new()
+	_cctv_stamp.add_theme_font_size_override("font_size", 11)
+	_cctv_stamp.add_theme_color_override("font_color", Color(1, 1, 1, 0.85))
+	_cctv_stamp.position = Vector2(6, 4)
+	_cctv_stamp.text = "CAM 01   13-11   20:21:07"
+	_cctv_vp.add_child(_cctv_stamp)
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode unshaded;
+uniform sampler2D feed : source_color, filter_nearest;
+void fragment() {
+	vec3 c = texture(feed, UV).rgb;
+	float g = dot(c, vec3(0.3, 0.59, 0.11));
+	float n = fract(sin(dot(UV * 400.0 + TIME, vec2(12.9898, 78.233))) * 43758.5453);
+	float scan = 0.88 + 0.12 * sin(UV.y * 320.0 + TIME * 6.0);
+	g = (pow(g, 0.6) * 1.9 + 0.07) * scan + (n - 0.5) * 0.09;   // night picture: lifted like a real low-light camera
+	ALBEDO = vec3(g * 0.92, g, g * 0.95);
+}
+"""
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("feed", _cctv_vp.get_texture())
+	tv.set_surface_override_material(2, m)
+	tv.set_meta("psx_disable", true)
+
+
+func _process(_delta: float) -> void:
+	if _cctv_vp == null or player == null:
+		return
+	var near := player.global_position.distance_to(w(Vector3(8.0, 1.0, -17.3))) < 13.0
+	_cctv_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if near else SubViewport.UPDATE_DISABLED
+	if near and _cctv_stamp != null:
+		var t := Time.get_ticks_msec() / 1000
+		_cctv_stamp.text = "CAM 01   13-11   20:%02d:%02d" % [21 + int(t / 60) % 30, t % 60]
+
+
+func _car_collision() -> void:
+	var car_root := intro.get("car_root") as Node3D
+	if car_root == null:
+		return
+	_car_block = StaticBody3D.new()
+	_car_block.name = "StationCarBlock"
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(1.85, 1.5, 4.5)
+	cs.shape = bs
+	cs.position = Vector3(0, 0.75, 0)
+	_car_block.add_child(cs)
+	car_root.add_child(_car_block)
+
+
+func _phone() -> void:
+	var root := sqd.get_parent()
+	phone = root.get_node_or_null("PhoneUI")
+	var phone_script := load("res://scripts/ui/phone_ui.gd") as GDScript if ResourceLoader.exists("res://scripts/ui/phone_ui.gd") else null
+	if phone == null and phone_script != null and phone_script.can_instantiate():   # a broken phone never takes the station down with it
+		phone = phone_script.new()
+		phone.name = "PhoneUI"
+		root.add_child(phone)
+		phone.call("setup", sqd)
+	if phone == null:
+		return
+	phone.set("clock_text", "8:21 PM")
+	phone.set("available", false)   # in the car / during the drive in: the phone comes out when Arham is on foot
+	on_foot.connect(func() -> void:
+		if phone != null and is_instance_valid(phone):
+			phone.set("available", true), CONNECT_ONE_SHOT)
+	phone.call("add_note", "Why I'm going", "Abu's younger brother. Ten years since I saw him - not since Abu's funeral. Chachi died last winter and he never answered anyone. Then last week he called me himself: 'Come home, beta. The family should be together.' Dadi's old house in Gulshan Enclave. One night. I owe Abu that much.")
+	# navigation: the whole drive, pump to driveway, in world space
+	var route: PackedVector3Array = intro.get("_route")
+	var path := (intro.get("path_follow") as Node3D).get_parent() as Node3D
+	var world := PackedVector3Array()
+	for i in range(0, route.size(), 4):
+		world.append(path.global_transform * route[i])
+	if not route.is_empty():
+		world.append(path.global_transform * route[route.size() - 1])
+	phone.call("set_route", world, Vector3(2.0, 0.0, -0.45), "12 Briar Lane, Gulshan Enclave")
+	phone.call("set_tracker", player)
+	if phone.has_signal("thread_read"):
+		phone.connect("thread_read", _on_thread_read)
+	if phone.has_signal("replied"):
+		phone.connect("replied", _on_replied)
+	if phone.has_method("add_map_label"):
+		phone.call("add_map_label", w(Vector3(4.0, 0.0, -10.0)), "Al-Noor Filling Station")
+		if route.size() > 40:
+			phone.call("add_map_label", path.global_transform * route[mini(route.size() - 1, 160)], "Forest road")
+		phone.call("add_map_label", Vector3(2.0, 0.0, -0.45), "Gulshan Enclave")
+
+
+## Out of the car after the drive in: the door opens, the view rises out of the seat to standing beside the car, the
+## door shuts behind; control comes back on the same frame (no fade, no cut).
+func _on_arrived() -> void:
+	await get_tree().create_timer(1.0).timeout
+	var model := intro.get("suv_model") as Node3D
+	var door := intro.get("_ldoor") as Node3D
+	var sign := float(model.get_meta("door_open_sign", 1.0)) if model != null else 1.0
+	var click: AudioStream = load("res://assets/models/vehicles/arrival_sedan/audio/Car_Door_Open.ogg")
+	_oneshot(click, -6.0)
+	if door != null:
+		create_tween().tween_property(door, "rotation_degrees:y", 62.0 * sign, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	var car_cam := intro.get("car_camera") as Camera3D
+	_place_player(false)
+	var pcam := player.get_node_or_null("Head/Camera3D") as Camera3D
+	var cam := Camera3D.new()
+	cam.fov = car_cam.fov if car_cam != null else 72.0
+	get_parent().add_child(cam)
+	cam.global_transform = car_cam.global_transform if car_cam != null else player.global_transform
+	cam.make_current()
+	var from := cam.global_transform
+	var to := pcam.global_transform if pcam != null else player.global_transform
+	var mid := from.origin.lerp(to.origin, 0.5) + Vector3(0, 0.2, 0)
+	var q0 := from.basis.get_rotation_quaternion()
+	var q1 := to.basis.get_rotation_quaternion()
+	var fov0 := cam.fov
+	var fov1 := pcam.fov if pcam != null else fov0
+	var gl := create_tween()
+	gl.tween_method(func(k: float) -> void:
+		cam.global_transform = Transform3D(Basis(q0.slerp(q1, k)), from.origin.lerp(mid, k).lerp(mid.lerp(to.origin, k), k))
+		cam.fov = lerpf(fov0, fov1, k), 0.0, 1.0, 1.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await gl.finished
+	if pcam != null:
+		pcam.make_current()
+	cam.queue_free()
+	player.set_physics_process(true)
+	player.set_process_input(true)
+	on_foot.emit()
+	if door != null:
+		create_tween().tween_property(door, "rotation_degrees:y", 0.0, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		get_tree().create_timer(0.3).timeout.connect(func() -> void: _oneshot(click, -3.0))
+	_begin()
+
+
+## The "Get in the car" box sits on the middle of the driver's door of the car as it is NOW (it was placed when the
+## station was built - while the car was still 150 m back on the road at the start of the drive in).
+func _place_door_box() -> void:
+	var door := intro.get("_ldoor") as Node3D
+	var car_root := intro.get("car_root") as Node3D
+	if _door_ia == null or car_root == null:
+		return
+	var back := car_root.global_basis.z
+	back.y = 0.0
+	back = back.normalized()
+	var hinge := door.global_position if door != null else car_root.global_position
+	(_door_ia as Node3D).global_position = hinge + back * 0.5 + Vector3(0, 0.62, 0)
+	(_door_ia as Node3D).global_basis = Basis(Vector3.UP, car_root.global_rotation.y)
+
+
+func _place_player(live := true) -> void:
+	# on foot: the player's own eyes and controls (the intro scene's car camera is "current" by default)
+	player.set_physics_process(live)
+	player.set_process_input(live)
+	player.visible = true
+	var pc := player.get_node_or_null("Head/Camera3D") as Camera3D
+	if pc != null and live:
+		pc.make_current()
+	player.global_position = w(SPAWN)
+	var hd := player.get("head") as Node3D
+	if hd != null:
+		hd.rotation.x = 0.0
+	var look := frame.basis * Vector3(1, 0, -0.9)
+	player.rotation.y = atan2(-look.x, -look.z)
+	player.velocity = Vector3.ZERO
+	if player.has_method("reset_safe_spot"):
+		player.call("reset_safe_spot")
+
+
+func _interactables() -> void:
+	# (box sizes are along the station's own axes: the boxes are turned with the station - world-aligned boxes reached
+	# back over where the player stands, the crosshair ray started inside them and never saw them: no prompt, no E)
+	_pump_ia = sqd.call("_create_interactable", "StationPump", w(PUMP + Vector3(-0.55, 1.2, 0.0)), Vector3(0.45, 1.4, 1.1), I18N.t("Fill the tank"), _on_pump)
+	(_pump_ia as Node3D).global_basis = frame.basis
+	# on the counter top, at standing eye height (the player stops against the counter's front: a box in front of it
+	# would hold the camera inside it again)
+	_pay_ia = sqd.call("_create_interactable", "StationPay", w(COUNTER + Vector3(-0.1, 1.48, 0.0)), Vector3(0.6, 0.55, 1.4), I18N.t("Pay for the petrol"), _on_pay)
+	(_pay_ia as Node3D).global_basis = frame.basis
+	_pay_ia.call("set_enabled", false)
+	var door := intro.get("_ldoor") as Node3D
+	var car_root := intro.get("car_root") as Node3D
+	var door_pos := door.global_position if door != null else car_root.global_position
+	_door_ia = sqd.call("_create_interactable", "StationCarDoor", door_pos + Vector3(0, 0.6, 0), Vector3(0.5, 1.2, 1.1), I18N.t("Get in the car"), _on_get_in)
+	(_door_ia as Node3D).global_basis = Basis(Vector3.UP, car_root.global_rotation.y)
+	_door_ia.call("set_enabled", false)
+	# the pump's litre display
+	_pump_label = Label3D.new()
+	_pump_label.text = "00.00 L"
+	_pump_label.font_size = 40
+	_pump_label.pixel_size = 0.0025
+	_pump_label.modulate = Color(0.45, 1.0, 0.55)
+	_pump_label.outline_size = 0
+	add_child(_pump_label)
+	_pump_label.global_position = w(PUMP + Vector3(-0.42, 2.05, 0.0))
+	_pump_label.global_basis = frame.basis * Basis(Vector3.UP, -PI * 0.5)
+
+
+func _begin() -> void:
+	sqd.call("set_objective", "Fill the tank")
+	await get_tree().create_timer(1.6).timeout
+	_say("aarav_station_fill", "Arham", "Almost there. Chacha's house is just past the forest.", 3.2)
+
+
+func _say(stem: String, speaker: String, text: String, secs: float) -> float:
+	var r: Variant = sqd.call("_play_voice_line", VOICE % stem, speaker, text, secs)
+	return float(r) if r != null else secs
+
+
+# ---- 1. fuel --------------------------------------------------------------------------------------------------------
+func _on_pump() -> void:
+	if _filled or _busy:
+		return
+	_busy = true
+	_pump_ia.call("set_enabled", false)
+	ItemSfx.play(get_tree(), "pickup_metal")
+	var motor := _loop3d("res://assets/audio/amb_electric_hum.tres", PUMP + Vector3(-0.3, 1.0, 0), -6.0, 3.0)
+	var flow := _loop3d("res://assets/audio/amb_water_stream.tres", PUMP + Vector3(-1.4, 0.8, 0.6), -12.0, 2.0)
+	if flow != null:
+		flow.pitch_scale = 1.35
+	var t := 0.0
+	while t < 5.5:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		_pump_label.text = "%05.2f L" % (40.0 * clampf(t / 5.5, 0.0, 1.0))
+	for p in [motor, flow]:
+		if p != null and is_instance_valid(p):
+			p.stop()
+	ItemSfx.play(get_tree(), "unlock")
+	_filled = true
+	_busy = false
+	_pay_ia.call("set_enabled", true)
+	await get_tree().create_timer(1.2).timeout
+	_messages()
+
+
+# ---- 2. the phone ---------------------------------------------------------------------------------------------------
+func _messages() -> void:
+	if phone == null:
+		sqd.call("set_objective", "Pay inside the shop")
+		return
+	phone.call("push_message", "chacha", "Chacha Nadeem", "Beta, your room is ready. Just like when you were small.", true)
+	await get_tree().create_timer(0.6).timeout
+	phone.call("push_message", "chacha", "Chacha Nadeem", "Fill up at the station before the forest. It is paid. Then come straight. Don't stop on the forest road.", false)
+	phone.call("push_message", "chacha", "Chacha Nadeem", "I will wait at the window.", false)
+	await get_tree().create_timer(2.5).timeout
+	phone.call("push_message", "ammi", "Ammi", "Did you reach? Your Chacha called me this evening. He sounded happy, beta. First time since Chachi passed.", true)
+	phone.call("push_message", "ammi", "Ammi", "Be kind to him. He has nobody left. And call me when you get there.", false)
+	await get_tree().create_timer(2.5).timeout
+	phone.call("push_message", "news", "Dawn News Alert", "Gulshan Enclave: a third resident reported missing. Police ask residents to stay indoors after dark.", true)
+	if phone.has_method("offer_replies"):
+		var ra: Array[String] = ["Reached the petrol pump. Almost there.", "Don't worry Ammi, I'll call you."]
+		phone.call("offer_replies", "ammi", ra)
+		var rc: Array[String] = ["On my way, Chacha.", "Thank you Chacha, see you soon."]
+		phone.call("offer_replies", "chacha", rc)
+	if not _read_chacha:
+		sqd.call("set_objective", "Check your phone")
+
+
+func _on_thread_read(thread_id: String) -> void:
+	if thread_id == "ammi":
+		get_tree().create_timer(0.4).timeout.connect(func() -> void:
+			if not is_instance_valid(self):
+				return
+			if phone != null and bool(phone.call("is_open")):
+				await phone.closed
+			_say("aarav_station_phone", "Arham", "Ammi worries too much.", 2.0))
+	if thread_id == "chacha" and not _read_chacha:
+		_read_chacha = true
+		if not _paid:
+			sqd.call("set_objective", "Pay inside the shop")
+
+
+## Arham answers; they answer back (typing dots first). Chacha's answer comes a little too fast.
+func _on_replied(thread_id: String, _choice: int, _text: String) -> void:
+	if phone == null:
+		return
+	if thread_id == "ammi":
+		phone.call("show_typing", "ammi", 3.0)
+		await get_tree().create_timer(3.2).timeout
+		if is_instance_valid(phone):
+			phone.call("push_message", "ammi", "Ammi", "Acha beta. Drive slowly. Allah hafiz.", true)
+	elif thread_id == "chacha":
+		phone.call("show_typing", "chacha", 0.8)
+		await get_tree().create_timer(0.9).timeout
+		if is_instance_valid(phone):
+			phone.call("push_message", "chacha", "Chacha Nadeem", "I know, beta. I can see the road from here.", true)
+
+
+# ---- 3. the attendant -----------------------------------------------------------------------------------------------
+func _on_pay() -> void:
+	if _paid or _busy:
+		return
+	_busy = true
+	_pay_ia.call("set_enabled", false)
+	if not _read_chacha:
+		sqd.call("set_objective", "")
+	var a := _attendant
+	if a != null:
+		a.call("look_at_world", func() -> Vector3: return player.global_position + Vector3(0, 1.55, 0) if is_instance_valid(player) else Vector3.ZERO)
+	var lines := [
+		["station_attendant_1", "Attendant", "Forty litres? ...Where are you headed this late, beta?", 3.6],
+		["aarav_station_reply", "Arham", "Gulshan Enclave. My Chacha's house. Nadeem.", 3.0],
+		["station_attendant_2", "Attendant", "Nadeem sahib... So you are the nephew. He said you would come tonight.", 4.4],
+		["station_attendant_3", "Attendant", "He fills up here every Thursday. Two cold drinks, always. For the family, he says.", 5.0],
+		["station_attendant_4", "Attendant", "He lives alone, beta. ...It's paid. He paid for your petrol this morning. Go straight there. Don't stop in the forest.", 7.0],
+		["aarav_station_after", "Arham", "He paid this morning? How did he know I'd stop here?", 3.4],
+	]
+	for l in lines:
+		var talking := String(l[1]) == "Attendant"
+		if a != null:
+			a.call("set_speaking", talking)
+			a.call("play", "talk" if talking else "idle", 0.3)
+		var secs := _say(String(l[0]), String(l[1]), String(l[2]), float(l[3]))
+		await get_tree().create_timer(maxf(secs, float(l[3])) + 0.35).timeout
+	if a != null:
+		a.call("set_speaking", false)
+		a.call("play", "idle", 0.4)
+	_paid = true
+	_busy = false
+	sqd.call("set_objective", "Get back in the car")
+	_place_door_box()
+	_door_ia.call("set_enabled", true)
+
+
+# ---- 4. into the car ------------------------------------------------------------------------------------------------
+func _on_get_in() -> void:
+	if not _paid or _busy:
+		return
+	_busy = true
+	_door_ia.call("set_enabled", false)
+	sqd.call("set_objective", "")
+	if phone != null:
+		if bool(phone.call("is_open")):
+			phone.call("close_phone")
+		phone.call("set_tracker", intro.get("car_root"))
+		phone.set("available", false)   # no phone at the wheel; it comes back at the house
+	player.set_physics_process(false)
+	player.set_process_input(false)
+	entered_car.emit()   # IntroLauncher hides the HUD now
+	var model := intro.get("suv_model") as Node3D
+	var door := intro.get("_ldoor") as Node3D
+	var sign := float(model.get_meta("door_open_sign", 1.0)) if model != null else 1.0
+	var click: AudioStream = load("res://assets/models/vehicles/arrival_sedan/audio/Car_Door_Open.ogg")
+	_oneshot(click, -6.0)
+	if door != null:
+		create_tween().tween_property(door, "rotation_degrees:y", 62.0 * sign, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	# glide from the player's eyes into the driver's seat, facing down the forecourt
+	var pcam := player.get_node_or_null("Head/Camera3D") as Camera3D
+	var cam := Camera3D.new()
+	cam.fov = pcam.fov if pcam != null else 72.0
+	get_parent().add_child(cam)
+	cam.global_transform = pcam.global_transform if pcam != null else player.global_transform
+	cam.make_current()
+	var eye := model.get_node_or_null("DriverEye") as Node3D if model != null else null
+	var car_root := intro.get("car_root") as Node3D
+	var fwd := -car_root.global_basis.z
+	fwd.y = 0.0
+	var to := Transform3D(Basis.looking_at(fwd.normalized(), Vector3.UP), eye.global_position if eye != null else car_root.global_position + Vector3(0, 1.2, 0))
+	var from := cam.global_transform
+	var outside := from.origin + (to.origin - from.origin) * 0.5 + Vector3(0, 0.15, 0)
+	var q0 := from.basis.get_rotation_quaternion()
+	var q1 := to.basis.get_rotation_quaternion()
+	var gl := create_tween()
+	gl.tween_method(func(k: float) -> void:
+		var a1 := from.origin.lerp(outside, k)
+		var b1 := outside.lerp(to.origin, k)
+		cam.global_transform = Transform3D(Basis(q0.slerp(q1, k)), a1.lerp(b1, k)), 0.0, 1.0, 1.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await gl.finished
+	if door != null:
+		create_tween().tween_property(door, "rotation_degrees:y", 0.0, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await get_tree().create_timer(0.3).timeout
+	_oneshot(click, -3.0)
+	await get_tree().create_timer(0.7).timeout
+	# key, starter, the engine catches
+	ItemSfx.play(get_tree(), "load")
+	await get_tree().create_timer(0.9).timeout
+	if _car_block != null and is_instance_valid(_car_block):
+		_car_block.queue_free()
+	intro.call("begin_drive")
+	cam.queue_free()
+	# Arham's body waits at the house: the intro's exit puts him beside the car in the driveway
+	player.visible = false
+
+
+func _oneshot(s: AudioStream, db: float) -> void:
+	if s == null:
+		return
+	var p := AudioStreamPlayer.new()
+	p.stream = s
+	p.bus = &"SFX"
+	p.volume_db = db
+	p.finished.connect(p.queue_free)
+	add_child(p)
+	p.play()
+
+
+## The station stays behind on the road (it is part of the world the car drives away from); the lights and sounds stop
+## once the car is far, and the whole thing is freed when the intro ends.
+func shut_down() -> void:
+	for p in _sfx:
+		if is_instance_valid(p):
+			p.stop()
+	if _attendant != null and is_instance_valid(_attendant):
+		_attendant.queue_free()

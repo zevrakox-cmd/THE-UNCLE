@@ -21,6 +21,8 @@ extends Node
 
 class_name GuestNavigation
 
+const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
+
 ## Distance (metres) the player must move before the nav path is recomputed.
 const PATH_RECOMPUTE_DISTANCE := 1.5
 ## Distance (metres) at which a hatch teleport zone is considered "entered".
@@ -601,38 +603,8 @@ func is_door_break_active() -> bool:
 ## Procedural door-break sound: a quick wood-snap transient layered with a
 ## low thump + a door-swing creak tail. 16-bit mono, ~0.55s long.
 func _gen_break_door_stream() -> AudioStream:
-	var sr := 22050
-	var dur := 0.55
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var prev_lp: float = 0.0
-	for i in range(n):
-		var t: float = float(i) / sr
-		# Wood snap: high-frequency noise burst, fast decay.
-		var snap_env: float = exp(-t * 32.0)
-		var snap_noise: float = (randf() * 2.0 - 1.0) * 0.9 * snap_env
-		# Creak: a bandpass-ish sine that sweeps up + down (door straining).
-		var creak_env: float = exp(-t * 6.0)
-		var creak: float = sin(t * (600.0 + 200.0 * sin(t * 30.0)) * TAU) * 0.35 * creak_env
-		# Thump: low sine punch at the start.
-		var thump_env: float = exp(-t * 22.0)
-		var thump: float = sin(t * 90.0 * TAU) * 0.55 * thump_env
-		# Mix; apply a soft clipper so we don't go over 1.0.
-		var mix: float = snap_noise + creak + thump
-		# Light lowpass on the snap tail so it isn't pure white noise.
-		var lp: float = prev_lp + 0.35 * (mix - prev_lp)
-		prev_lp = lp
-		var s: float = clampf(lp, -1.0, 1.0)
-		var v: int = int(s * 32767.0)
-		data[i * 2] = v & 0xFF
-		data[i * 2 + 1] = (v >> 8) & 0xFF
-	var stream := AudioStreamWAV.new()
-	stream.data = data
-	stream.mix_rate = sr
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.stereo = false
-	return stream
+	return RecordedSFX.stream("door_slam")
+
 
 # --- Hatch teleports ---------------------------------------------------------
 

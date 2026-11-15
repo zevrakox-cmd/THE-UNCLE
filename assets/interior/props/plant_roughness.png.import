@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cvmrr5jqn31mm"
-path="res://.godot/imported/plant_roughness.png-ab373e3cf656e7805fbaed1339db056f.ctex"
+path.s3tc="res://.godot/imported/plant_roughness.png-ab373e3cf656e7805fbaed1339db056f.s3tc.ctex"
+path.etc2="res://.godot/imported/plant_roughness.png-ab373e3cf656e7805fbaed1339db056f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7ab6d9102ecc8b05f429af323c48a2e9"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/interior/props/plant_roughness.png"
-dest_files=["res://.godot/imported/plant_roughness.png-ab373e3cf656e7805fbaed1339db056f.ctex"]
+dest_files=["res://.godot/imported/plant_roughness.png-ab373e3cf656e7805fbaed1339db056f.s3tc.ctex", "res://.godot/imported/plant_roughness.png-ab373e3cf656e7805fbaed1339db056f.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

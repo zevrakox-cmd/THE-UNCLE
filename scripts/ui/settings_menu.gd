@@ -8,7 +8,9 @@ const UI := preload("res://scripts/ui/chilla_ui.gd")
 const GFX := preload("res://scripts/systems/graphics_settings.gd")
 const I18N := preload("res://scripts/systems/i18n.gd")
 const Prefs := preload("res://scripts/ui/mobile/extra_prefs.gd")
-const ROW_H := 44.0      # touch-sized rows
+const MC := preload("res://scripts/ui/mobile_controls.gd")
+var _row_h := 44.0      # touch-sized rows; grows to 48 dp on phones
+var _dp := 1.0
 const LABEL_W := 300.0   # label column; the value column starts right after it
 const CALIBRATION_GREY := 0.045   # symbol level at 100 % brightness: barely visible on black
 const TABS := ["DISPLAY", "AUDIO", "GAMEPLAY", "ACCESS", "CONTROLS", "LANGUAGE"]
@@ -41,10 +43,17 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_video = UI.load_video()
 	_build()
-	get_viewport().size_changed.connect(_fit_panel)
+	get_viewport().size_changed.connect(_on_resize)
+
+
+func _on_resize() -> void:
+	_fit_panel()
+	call_deferred("_rebuild_localized")
 
 
 func _build() -> void:
+	_dp = MC.dp_scale(get_viewport().get_visible_rect().size, bool(get_meta("qa_touch", false)))
+	_row_h = maxf(44.0, 48.0 * _dp)
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.97)   # the pause title must not ghost through behind the panel
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -66,28 +75,41 @@ func _build() -> void:
 
 	var head := HBoxContainer.new()
 	root.add_child(head)
-	var title := UI.label("SETTINGS", 40, UI.BONE, true)
+	var phone := GFX.is_mobile() or _dp > 1.01
+	var title := UI.label("SETTINGS", 26 if phone else 40, UI.BONE, true)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	var back_top := UI.button("BACK", 18, false)
-	back_top.custom_minimum_size.y = ROW_H
+	back_top.custom_minimum_size.y = _row_h
 	back_top.pressed.connect(close_menu)
 	head.add_child(back_top)
 	root.add_child(UI.divider())
 
-	var tabs := HFlowContainer.new()
+	# on a phone the tabs stay ONE row (swipe it sideways) so the list below keeps most of the screen
+	var tabs: Container = HBoxContainer.new() if phone else HFlowContainer.new()
 	tabs.add_theme_constant_override("separation", 6)
-	root.add_child(tabs)
+	if phone:
+		var tab_scroll := ScrollContainer.new()
+		tab_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		tab_scroll.custom_minimum_size.y = _row_h + 6.0
+		tab_scroll.scroll_deadzone = 12
+		root.add_child(tab_scroll)
+		tab_scroll.add_child(tabs)
+	else:
+		root.add_child(tabs)
 	for i in TABS.size():
-		var tb := UI.button(TABS[i], 16, false)
-		tb.custom_minimum_size.y = ROW_H
+		var tb := UI.button(TABS[i], 18 if _dp > 1.01 else 16, false)
+		tb.custom_minimum_size = Vector2(maxf(96.0, 88.0 * _dp), _row_h)
 		tb.pressed.connect(_select_tab.bind(i))
+		if phone:
+			tb.mouse_filter = Control.MOUSE_FILTER_PASS
 		tabs.add_child(tb)
 		_tab_buttons.append(tb)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.scroll_deadzone = 12   # a finger that moves more than this scrolls instead of pressing the row under it
 	root.add_child(scroll)
 	_content = VBoxContainer.new()
 	_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -98,14 +120,14 @@ func _build() -> void:
 	var foot := HBoxContainer.new()
 	root.add_child(foot)
 	var reset := UI.button("RESET TO DEFAULTS", 16)
-	reset.custom_minimum_size.y = ROW_H
+	reset.custom_minimum_size.y = _row_h
 	reset.pressed.connect(_on_reset)
 	foot.add_child(reset)
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(sp)
 	var done := UI.button("DONE", 20, false)
-	done.custom_minimum_size.y = ROW_H
+	done.custom_minimum_size.y = _row_h
 	done.pressed.connect(close_menu)
 	foot.add_child(done)
 
@@ -128,6 +150,7 @@ func _fill() -> void:
 	if a == null:
 		_content.add_child(UI.label("Settings service unavailable.", 16, UI.DIM))
 		return
+	_pass_touch.call_deferred()
 	match _tab:
 		0: _tab_display(a)
 		1: _tab_audio(a)
@@ -145,6 +168,9 @@ func _tab_display(a: Node) -> void:
 		_put(a, "psx_effects_enabled", v)
 		GFX.apply_scale(get_tree())
 		Prefs.apply_grain(get_tree()))
+	_option("PSX strength", G.PSX_LEVELS, G.psx_level(), func(i):
+		G.set_option("psx", i, get_tree())
+		_fill())
 	_toggle("Film grain", "Moving noise over the picture.", Prefs.get_bool("film_grain_enabled"), func(v):
 		Prefs.set_pref("film_grain_enabled", v)
 		Prefs.apply_grain(get_tree()))
@@ -153,9 +179,10 @@ func _tab_display(a: Node) -> void:
 		_put(a, "brightness", v / 100.0)
 		GFX.apply_display_look(get_tree()), "%")
 	_brightness_calibration(bright)
-	_option("Window mode", G.WINDOW_MODES, int(g["window_mode"]), func(i): G.set_option("window_mode", i, get_tree()))
-	_option("Resolution", G.RESOLUTIONS.map(func(v: Vector2i) -> String: return "%dx%d" % [v.x, v.y]), int(g["resolution"]), func(i): G.set_option("resolution", i, get_tree()))
-	_toggle("VSync", "Syncs frames to the monitor (no tearing).", bool(g["vsync"]), func(v): G.set_option("vsync", v, get_tree()))
+	if not G.is_mobile():   # window mode / resolution / vsync are PC settings; a phone is always full screen
+		_option("Window mode", G.WINDOW_MODES, int(g["window_mode"]), func(i): G.set_option("window_mode", i, get_tree()))
+		_option("Resolution", G.RESOLUTIONS.map(func(v: Vector2i) -> String: return "%dx%d" % [v.x, v.y]), int(g["resolution"]), func(i): G.set_option("resolution", i, get_tree()))
+		_toggle("VSync", "Syncs frames to the monitor (no tearing).", bool(g["vsync"]), func(v): G.set_option("vsync", v, get_tree()))
 	_option("Quality preset", G.PRESETS, int(g["preset"]), func(i):
 		G.set_option("preset", i, get_tree())
 		_fill())
@@ -245,7 +272,7 @@ func _tab_controls(a: Node) -> void:
 		var row := _row()
 		row.add_child(_row_label(ACTION_NAMES[action], ""))
 		var b := UI.button(_key_text(a, action), 16, false)
-		b.custom_minimum_size = Vector2(220, ROW_H)
+		b.custom_minimum_size = Vector2(220, _row_h)
 		b.pressed.connect(_begin_wait.bind(action, b))
 		row.add_child(b)
 
@@ -255,6 +282,8 @@ func _tab_language(a: Node) -> void:
 	var langs := ["en", "ur"]
 	_option("UI language", ["English", "Urdu"], maxi(0, langs.find(a.ui_language)), func(i): _put(a, "ui_language", langs[i]))
 	_option("Voice language", ["English", "Urdu"], maxi(0, langs.find(a.voice_language)), func(i): _put(a, "voice_language", langs[i]))
+	var sets := ["original", "deepgram"]
+	_option("English voices", ["Original", "Deepgram"], maxi(0, sets.find(a.voice_set)), func(i): _put(a, "voice_set", sets[i]), "Compare voice sets; each line falls back to the original if missing.")
 	var subs := ["en", "ur", "off"]
 	_option("Subtitles", ["English", "Urdu", "Off"], maxi(0, subs.find(a.subtitle_language)), func(i): _put(a, "subtitle_language", subs[i]))
 
@@ -263,7 +292,7 @@ func _tab_language(a: Node) -> void:
 ## One settings row: fixed-width label column, then the value right beside it (not pushed to the far edge).
 func _row() -> HBoxContainer:
 	var row := HBoxContainer.new()
-	row.custom_minimum_size.y = ROW_H
+	row.custom_minimum_size.y = _row_h
 	row.add_theme_constant_override("separation", 18)
 	_content.add_child(row)
 	return row
@@ -289,7 +318,7 @@ func _toggle(title: String, desc: String, value: bool, cb: Callable) -> void:
 	var row := _row()
 	row.add_child(_row_label(title, desc))
 	var b := UI.button("", 17, false)
-	b.custom_minimum_size = Vector2(120, ROW_H)
+	b.custom_minimum_size = Vector2(120, _row_h)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.text = I18N.t("ON") if value else I18N.t("OFF")
 	b.add_theme_color_override("font_color", UI.BLOOD_HI if value else UI.DIM)
@@ -305,7 +334,7 @@ func _slider(title: String, desc: String, value: float, lo: float, hi: float, cb
 	var row := _row()
 	row.add_child(_row_label(title, desc))
 	var s := HSlider.new()
-	s.custom_minimum_size = Vector2(260, ROW_H)
+	s.custom_minimum_size = Vector2(260, _row_h)
 	s.min_value = lo
 	s.max_value = hi
 	s.step = 1.0
@@ -330,7 +359,7 @@ func _option(title: String, options: Array, current: int, cb: Callable, desc: St
 	row.add_child(_row_label(title, desc))
 	var idx := current
 	var b := UI.button("", 17, false)
-	b.custom_minimum_size = Vector2(220, ROW_H)
+	b.custom_minimum_size = Vector2(220, _row_h)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.text = "< %s >" % I18N.t(String(options[clampi(idx, 0, options.size() - 1)])).to_upper()
 	b.pressed.connect(func() -> void:
@@ -434,6 +463,7 @@ func show_menu() -> void:
 			control.focus_mode = Control.FOCUS_NONE
 	visible = true
 	layout_direction = Control.LAYOUT_DIRECTION_RTL if I18N.is_ur_ui() else Control.LAYOUT_DIRECTION_LTR
+	_set_objective_hud(false)
 	_fit_panel()
 	_tab = 0
 	_fill()
@@ -445,6 +475,7 @@ func show_menu() -> void:
 func close_menu() -> void:
 	_cancel_wait()
 	visible = false
+	_set_objective_hud(true)
 	for control: Control in _outside_focus:
 		if is_instance_valid(control):
 			control.focus_mode = _outside_focus[control]
@@ -459,8 +490,42 @@ func close_menu() -> void:
 func _fit_panel() -> void:
 	if _panel == null or not is_inside_tree():
 		return
+	if GFX.is_mobile() or _dp > 1.01:
+		# a phone: the whole screen (minus the notch margin), not a 860x640 box
+		var full := get_viewport_rect().size - Vector2(24, 12)
+		_panel.custom_minimum_size = full
+		return
 	var available := get_viewport_rect().size - Vector2(32, 32)
 	_panel.custom_minimum_size = Vector2(minf(860, available.x), minf(640, available.y))
+
+
+## Touch scrolling: buttons, sliders and pickers normally swallow the finger, so a swipe that starts on a row never
+## scrolled the list (the phone report: "I can't scroll the settings"). PASS lets the ScrollContainer see the drag; past
+## its deadzone it scrolls and cancels the press. Taps still work.
+func _pass_touch() -> void:
+	if _content == null:
+		return
+	for n in _content.find_children("*", "Control", true, false):
+		var c := n as Control
+		if c.mouse_filter == Control.MOUSE_FILTER_STOP:
+			c.mouse_filter = Control.MOUSE_FILTER_PASS
+
+
+## The objective HUD lives on a higher CanvasLayer than this panel's dim, so it would
+## ghost through the top-left corner; the pause menu hides it the same way.
+func _set_objective_hud(show: bool) -> void:
+	var d := get_tree().get_first_node_in_group("story_director")
+	if d == null:
+		return
+	var oc: Variant = d.get("_obj_container")
+	if not (oc is CanvasItem):
+		return
+	var pause_open := false
+	var g := get_node_or_null("/root/Game")
+	if g != null:
+		var pp: Variant = g.get("_pause_panel")
+		pause_open = pp is Control and (pp as Control).visible
+	(oc as CanvasItem).visible = show and not pause_open
 
 func _rebuild_localized() -> void:
 	for child in get_children():

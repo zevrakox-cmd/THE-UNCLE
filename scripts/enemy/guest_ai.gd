@@ -1180,6 +1180,16 @@ func _physics_process(delta: float) -> void:
 			# Body is wedged. Force a target re-set so the agent re-plans.
 			_nav.navigate_to(_target_point)
 
+	# the threshold of the hidden room: he stops there and turns away
+	if not safe_cells.is_empty() and Vector2(velocity.x, velocity.z).length() > 0.05:
+		var ahead := global_position + Vector3(velocity.x, 0, velocity.z).normalized() * 0.7
+		if in_safe_zone(ahead):
+			velocity.x = 0.0
+			velocity.z = 0.0
+			if state == State.CHASE or state == State.SEARCH:
+				state = State.PATROL
+			_pick_new_wander()
+			_nav.navigate_to(_target_point)
 	var desired_dir := Vector3(velocity.x, 0, velocity.z)
 	move_and_slide()
 
@@ -1359,7 +1369,7 @@ func _do_chase(delta: float) -> void:
 	# allow a short grace period before giving up to SEARCH.
 	if not seen and _has_clear_line_to_player():
 		seen = true
-	if _player_is_hidden():
+	if _player_is_hidden() or _player_safe():
 		seen = false
 		_chase_lost_t = CHASE_LOST_GRACE
 	if seen:
@@ -1472,9 +1482,18 @@ func _build_spot_queue(around: Vector3) -> void:
 	_search_elapsed = 0.0
 	var spots: Array = []
 	for n in get_tree().get_nodes_in_group("hiding_spot"):
-		if n is Node3D and around.distance_to((n as Node3D).global_position) <= SPOT_SEARCH_RADIUS:
+		if n is Node3D and around.distance_to((n as Node3D).global_position) <= SPOT_SEARCH_RADIUS and not in_safe_zone((n as Node3D).global_position):
 			spots.append(n)
-	spots.sort_custom(func(a, b): return around.distance_to(a.global_position) < around.distance_to(b.global_position))
+	# remembered hiding places first (HunterMemory), even a little farther away
+	for n in get_tree().get_nodes_in_group("hiding_spot"):
+		if n is Node3D and n.has_meta("hunter_remembers") and not spots.has(n) and around.distance_to((n as Node3D).global_position) <= SPOT_SEARCH_RADIUS * 2.0 and not in_safe_zone((n as Node3D).global_position):
+			spots.append(n)
+	spots.sort_custom(func(a, b):
+		var ra: bool = a.has_meta("hunter_remembers")
+		var rb: bool = b.has_meta("hunter_remembers")
+		if ra != rb:
+			return ra
+		return around.distance_to(a.global_position) < around.distance_to(b.global_position))
 	_spot_queue = spots
 
 func _spot_phase_active() -> bool:
@@ -1498,6 +1517,10 @@ func _tick_spot_check(delta: float) -> void:
 		return
 	# At the spot: stop, face it, open it and look inside.
 	_nav.navigate_to(global_position)
+	if _spot_wait == 0.0:
+		# a low spot (under a bed, a cupboard's bottom) -> he stoops; anything else -> he pulls it open
+		var low := _spot_current.global_position.y - global_position.y < 0.7
+		_play_clip_direct(&"search_low" if low else &"search_door", false, 0.25)
 	_spot_wait += delta
 	var to: Vector3 = _spot_current.global_position - global_position
 	to.y = 0.0
@@ -1506,7 +1529,9 @@ func _tick_spot_check(delta: float) -> void:
 	if _spot_wait < SPOT_CHECK_SECONDS:
 		return
 	var occupied: bool = _player_is_hidden() and _spot_current.has_method("is_player_inside") and bool(_spot_current.call("is_player_inside"))
-	var found: bool = occupied and randf() <= search_check_chance
+	# a hiding place he has learned you like (HunterMemory): he looks properly
+	var chance: float = 0.92 if _spot_current.has_meta("hunter_remembers") else search_check_chance
+	var found: bool = occupied and randf() <= chance
 	spot_checks_log.append({"spot": String(_spot_current.name), "occupied": occupied, "found": found})
 	print("[GUEST] checked hiding spot %s occupied=%s found=%s" % [_spot_current.name, str(occupied), str(found)])
 	var spot := _spot_current
@@ -1812,10 +1837,24 @@ func _pick_available_encounter() -> Variant:
 # --- Helpers -------------------------------------------------------------------
 ## C.5: explicit patrol route (captive chapter: the abandoned house has no RoomBuilder waypoints or doors).
 var patrol_override: Array = []
+## Safe room (the captive house's hidden room behind the bookcase, secret_room.gd): cell keys on the 0.6 m flood grid
+## (x, z, y / 2). He never walks in, never sees or catches you in there, and ignores noise from inside.
+var safe_cells: Dictionary = {}
+
+func in_safe_zone(p: Vector3) -> bool:
+	return not safe_cells.is_empty() and safe_cells.has(Vector3i(roundi(p.x / 0.6), roundi(p.z / 0.6), roundi(p.y / 2.0)))
+
+func _player_safe() -> bool:
+	return not safe_cells.is_empty() and Game.player != null and in_safe_zone((Game.player as Node3D).global_position)
 
 func _pick_new_wander() -> void:
 	if not patrol_override.is_empty():
-		_target_point = patrol_override[randi() % patrol_override.size()]
+		for _try in 6:
+			_target_point = patrol_override[randi() % patrol_override.size()]
+			if not in_safe_zone(_target_point):
+				break
+		if in_safe_zone(_target_point):
+			_target_point = global_position
 		return
 	# Improvement #5: if the lead has assigned this Guest a flank target and
 	# it's still fresh, use it as the wander target. Followers coordinate
@@ -1862,6 +1901,8 @@ func _pick_new_wander() -> void:
 	else:
 		var offset := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized() * randf_range(2.0, wander_radius)
 		_target_point = _clamp_outside_bedroom(global_position + offset)
+	if in_safe_zone(_target_point):
+		_target_point = global_position
 
 ## Story.md Â§5 â€” "The Guest never enters your old bedroom." If a chosen target
 ## falls inside the bedroom AABB, clamp it to the bedroom's south threshold so
@@ -1892,6 +1933,8 @@ func _can_see_player() -> bool:
 	var player = Game.player
 	if player == null:
 		return false
+	if _player_safe():
+		return false   # the hidden room: he will not look in there
 	var stealth_mult: float = _player_stealth_mult(player)
 	if stealth_mult <= 0.0:
 		return false   # C.4: hidden in a closet - cannot be seen
@@ -2035,7 +2078,7 @@ func stagger(seconds: float, from_pos: Vector3 = Vector3.INF) -> void:
 		if away.length() > 0.01:
 			velocity.x = away.normalized().x * 5.0
 			velocity.z = away.normalized().z * 5.0
-	_play_clip_direct(&"grab", false)
+	_play_clip_direct(&"flinch", false, 0.08)
 	print("[GUEST] staggered for %.1fs" % seconds)
 
 func _end_stagger() -> void:
@@ -2050,6 +2093,12 @@ func _end_stagger() -> void:
 
 func _catch_player() -> void:
 	if bool(get_meta("story_cinematic_lock", false)):
+		return
+	if _player_safe():
+		return
+	# The director runs PROCESS_MODE_ALWAYS, so its proximity grab still reaches here
+	# while the note reader / keypad / pause menu owns the tree pause.
+	if Game != null and Game.has_method("is_ui_open") and Game.is_ui_open():
 		return
 	# Proximity callbacks also reach here: distance alone permits grabs through
 	# a closed door or the floor above the cellar stairs.
@@ -2452,6 +2501,8 @@ func _hunt_hide_next_target() -> Vector3:
 # --- Noise ----------------------------------------------------------------------
 ## Called by Game.emit_noise() â€” footprints, sprinting, loud objects.
 func on_noise(position: Vector3, loudness: float) -> void:
+	if in_safe_zone(position):
+		return
 	# Always feed personality: sprint / loud objects spike curiosity to 1.0
 	# and bump aggression. Quiet footsteps only nudge curiosity.
 	if _personality:
@@ -2863,6 +2914,11 @@ func _init_animation_bridge() -> void:
 		if library.has_animation(pair[0]):
 			library.remove_animation(pair[0])
 		library.add_animation(pair[0], load("res://assets/animations/retargeted/uncle_%s.tres" % pair[1]) as Animation)
+	# one-shots on the same retargeted rig: he opens a hiding place, stoops to look under / check the floor, flinches
+	for pair in [["search_door", "open_door"], ["search_low", "pick_up"], ["flinch", "hit"]]:
+		var extra := load("res://assets/animations/retargeted/uncle_%s.tres" % pair[1]) as Animation
+		if extra != null and not library.has_animation(pair[0]):
+			library.add_animation(pair[0], extra)
 	var skeletons := _model.find_children("*", "Skeleton3D", true, false)
 	if not skeletons.is_empty():
 		face = (load("res://scripts/characters/face_rig.gd") as GDScript).new()
@@ -2946,7 +3002,10 @@ func _find_animation_player(node: Node) -> AnimationPlayer:
 	return null
 
 
-func _play_clip_direct(clip_name: StringName, loop: bool = false) -> void:
+const ONE_SHOT_CLIPS := [&"grab", &"attack", &"search_door", &"search_low", &"flinch"]
+var _still_t := 0.0     # seconds he has stood still on patrol (a fidget every so often)
+
+func _play_clip_direct(clip_name: StringName, loop: bool = false, blend: float = -1.0) -> void:
 	if _anim_player == null:
 		return
 	var list := _anim_player.get_animation_list()
@@ -2955,7 +3014,7 @@ func _play_clip_direct(clip_name: StringName, loop: bool = false) -> void:
 			var anim := _anim_player.get_animation(cn)
 			if anim != null:
 				anim.loop_mode = Animation.LOOP_LINEAR if loop else Animation.LOOP_NONE
-			_anim_player.play(cn)
+			_anim_player.play(cn, blend)
 			_anim_current = StringName(cn)
 			return
 
@@ -2965,8 +3024,13 @@ func _play_state_clip() -> void:
 	var candidates: Array = ANIM_CLIP_NAMES.get(state, [])
 	# C.3: lurking posture while the Guest waits/creeps outside a hiding spot or circles the last-known
 	# position; falls back to the walk clip if it is actually travelling.
+	var spd := Vector2(velocity.x, velocity.z).length()
 	if state == State.SEARCH and (_patience_for_player or _stalking):
-		candidates = ["lurk"] if Vector2(velocity.x, velocity.z).length() < 0.35 else ["walk", "patrol"]
+		candidates = ["lurk"] if spd < 0.35 else ["walk", "patrol"]
+	elif (state == State.PATROL or state == State.SEARCH) and spd < (0.12 if String(_anim_current).to_lower().contains("walk") else 0.3):
+		candidates = ["idle", "stand", "breath"]   # stopped at a waypoint: stand, never walk in place
+	elif state == State.CHASE and spd < (0.2 if String(_anim_current).to_lower().contains("chase") else 0.45):
+		candidates = ["lurk", "idle"]               # planning / blocked for a moment: crouched and tense, never running in place
 	if candidates.is_empty():
 		return
 	var list := _anim_player.get_animation_list()
@@ -3002,11 +3066,24 @@ func _sync_animation_state(delta: float) -> void:
 	var has_clips := _anim_player != null and not _anim_player.get_animation_list().is_empty()
 	if has_clips:
 		# C.3: one-shot clips (grab on catch, attack lunge) own the model until they finish.
-		var one_shot_active: bool = (_anim_current == &"grab" or _anim_current == &"attack") and _anim_player.is_playing()
+		var one_shot_active: bool = _anim_current in ONE_SHOT_CLIPS and _anim_player.is_playing()
 		if not one_shot_active:
 			_play_state_clip()
+			# standing at a waypoint for a while: now and then he stoops and checks the floor (a trap? your footprints?)
+			var still := state == State.PATROL and Vector2(velocity.x, velocity.z).length() < 0.15
+			_still_t = _still_t + delta if still else 0.0
+			if _still_t > 4.0 and randf() < delta * 0.25:
+				_still_t = 0.0
+				_play_clip_direct(&"search_low", false, 0.3)
 
 	var moving_speed: float = Vector2(velocity.x, velocity.z).length()
+	if has_clips and _anim_player != null:
+		# Feet match the ground: the walk / chase clips play at the speed he really moves (measured natural speeds of the
+		# clips: walk 1.27 m/s, chase 2.94 m/s). Everything else plays at its own speed.
+		var cur := String(_anim_current).to_lower()
+		var ref := 1.27 if (cur.contains("walk") or cur.contains("patrol")) else (2.94 if (cur.contains("chase") or cur.contains("run")) else 0.0)
+		var want_scale := clampf(moving_speed / ref, 0.55, 1.75) if ref > 0.0 and moving_speed > 0.12 else 1.0
+		_anim_player.speed_scale = lerpf(_anim_player.speed_scale, want_scale, clampf(6.0 * delta, 0.0, 1.0))
 
 	if not has_clips:
 		var target_walk_amt: float = clampf(moving_speed / 2.2, 0.0, 1.35) if moving_speed > 0.08 else 0.0

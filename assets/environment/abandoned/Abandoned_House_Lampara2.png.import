@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bon6bkdpv8yso"
-path="res://.godot/imported/Abandoned_House_Lampara2.png-2f79c6729d954e88703b3db3f60de90e.ctex"
+path.s3tc="res://.godot/imported/Abandoned_House_Lampara2.png-2f79c6729d954e88703b3db3f60de90e.s3tc.ctex"
+path.etc2="res://.godot/imported/Abandoned_House_Lampara2.png-2f79c6729d954e88703b3db3f60de90e.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "62c0345a7f9d8938129172e97c906abe"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environment/abandoned/Abandoned_House_Lampara2.png"
-dest_files=["res://.godot/imported/Abandoned_House_Lampara2.png-2f79c6729d954e88703b3db3f60de90e.ctex"]
+dest_files=["res://.godot/imported/Abandoned_House_Lampara2.png-2f79c6729d954e88703b3db3f60de90e.s3tc.ctex", "res://.godot/imported/Abandoned_House_Lampara2.png-2f79c6729d954e88703b3db3f60de90e.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

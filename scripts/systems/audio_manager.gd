@@ -2,8 +2,8 @@ extends Node
 
 ## AudioManager (autoload: "Audio")
 ## Centralized audio for: humming lullaby, stingers, footsteps, ambient, wind,
-## TV static, heartbeat, door creaks, voice lines. All audio is procedural
-## (no external files).
+## TV static, heartbeat, door creaks, voice lines. Recorded SFX are provided by
+## the compatibility catalog; legacy generators are editor-only authoring tools.
 ##
 ## Bus layout (set up by scripts/build/setup_audio_bus.gd):
 ##   Master  — small room reverb
@@ -24,6 +24,46 @@ const WIND_PATH := "res://assets/audio/wind.tres"
 const TV_STATIC_PATH := "res://assets/audio/tv_static.tres"
 const HEARTBEAT_PATH := "res://assets/audio/heartbeat.tres"
 const CREAK_PATH := "res://assets/audio/creak.tres"
+const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
+const RecordingLoader := preload("res://scripts/audio/recorded_sfx_loader.gd")
+var _recording_loader: ResourceFormatLoader = null
+
+
+func _init() -> void:
+	# Register before _ready/scene loads, so direct legacy loads also get recordings.
+	_recording_loader = RecordingLoader.new()
+	ResourceLoader.add_resource_format_loader(_recording_loader, true)
+
+
+func _enter_tree() -> void:
+	get_tree().node_added.connect(_on_recorded_player_added)
+
+
+func _on_recorded_player_added(node: Node) -> void:
+	# PhoneUI is protected. Replace only its anonymous synthesized vibration at
+	# player insertion, before PhoneUI calls play(); imported notification audio is untouched.
+	var node_script: Script = node.get_script() as Script
+	if node_script != null and node_script.resource_path == "res://scripts/ui/phone_ui.gd":
+		# Its field is typed AudioStreamWAV. An empty compatibility sentinel skips
+		# _make_buzz entirely; the child-player hook below supplies recorded Vorbis.
+		if node.get("_buzz_stream") == null:
+			node.set("_buzz_stream", AudioStreamWAV.new())
+	if node is AudioStreamPlayer:
+		var player: AudioStreamPlayer = node as AudioStreamPlayer
+		var host: Node = player.get_parent()
+		if host != null and host.is_in_group("phone_ui") and player.stream is AudioStreamWAV:
+			if player.stream.resource_path.is_empty():
+				player.stream = RecordedSFX.stream("phone_vibrate")
+
+
+func _exit_tree() -> void:
+	if _recording_loader != null:
+		ResourceLoader.remove_resource_format_loader(_recording_loader)
+
+
+func _can_generate_audio() -> bool:
+	# Even a game run from the editor binary must use its packaged recordings.
+	return OS.has_feature("editor") and Engine.is_editor_hint()
 
 # 5 procedural sound categories (15 one-shots total, 3 variants each).
 const SFX_DIR := "res://assets/audio/sfx/"
@@ -1408,7 +1448,10 @@ func _get_character_voice_stream(id: String) -> AudioStream:
 		return s
 	# Generate on demand. Each generator handles its own pitch, noise
 	# colour, vibrato, and pacing.
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(VOICE_DIR))
+	if not _can_generate_audio():
+		return null
+	if _can_generate_audio():
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(VOICE_DIR))
 	match id:
 		"voice_mother": _generate_voice_mother(path)
 		"voice_grandmother": _generate_voice_grandmother(path)
@@ -1443,7 +1486,10 @@ func _get_voice_stream(id: String) -> AudioStream:
 		_voice_loaded[id] = s
 		return s
 	# Generate on demand and save.
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(VOICE_DIR))
+	if not _can_generate_audio():
+		return null
+	if _can_generate_audio():
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(VOICE_DIR))
 	var pitch: float = float(VOICE_LINE_PITCH.get(id, 110.0))
 	var text: String = String(VOICE_LINE_WORDS.get(id, "Hmm."))
 	var sr := 22050
@@ -1631,12 +1677,12 @@ func play_stinger(stream: AudioStream = null, volume_db: float = 3.0) -> void:
 		var pick: String = variants[randi() % variants.size()]
 		if ResourceLoader.exists(pick):
 			stream = load(pick)
-	elif ResourceLoader.exists(STINGER_PATH):
-		# Fallback to default stinger for any pre-loaded sound
+	if stream == null and ResourceLoader.exists(STINGER_PATH):
+		# Only use the default when no explicit/variant recording was available
 		stream = load(STINGER_PATH)
 	if stream:
 		_stinger.stream = stream
-		_stinger.volume_db = volume_db
+		_stinger.volume_db = minf(volume_db, -3.0)
 		_stinger.play()
 
 ## Play a named procedural stinger (chase/hide/tension set). Returns true if
@@ -1657,7 +1703,7 @@ func play_stinger_by_id(id: String, volume_db: float = 3.0) -> bool:
 	if ResourceLoader.exists(path):
 		var s: AudioStream = load(path)
 		_stinger.stream = s
-		_stinger.volume_db = volume_db
+		_stinger.volume_db = minf(volume_db, -3.0)
 		_stinger.play()
 		return true
 	play_stinger(null, volume_db)
@@ -1665,7 +1711,10 @@ func play_stinger_by_id(id: String, volume_db: float = 3.0) -> bool:
 
 ## Dispatch a stinger generator by id for the lazy fallback path.
 func _generate_stinger_for_id(id: String, path: String) -> void:
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://assets/audio/"))
+	if not _can_generate_audio():
+		return
+	if _can_generate_audio():
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://assets/audio/"))
 	match id:
 		"ghost_breath": _generate_stinger_ghost_breath(path)
 		"metal_scrape": _generate_stinger_metal_scrape(path)
@@ -1858,6 +1907,11 @@ func _custom_voice_override(id: String) -> AudioStream:
 
 
 func _get_vocal_stream(id: String) -> AudioStream:
+	# Curated nonverbal CC0 recordings take precedence; spoken override IDs are unchanged.
+	var recorded: AudioStream = RecordedSFX.stream("res://assets/audio/vocal/" + id + ".tres")
+	if recorded != null:
+		_vocal_loaded[id] = recorded
+		return recorded
 	if _vocal_loaded.has(id):
 		return _vocal_loaded[id]
 	# Drop-in override: a real recording at
@@ -1900,7 +1954,10 @@ func _get_vocal_stream(id: String) -> AudioStream:
 		_vocal_loaded[id] = s
 		return s
 	# Generate on demand.
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(VOCAL_DIR))
+	if not _can_generate_audio():
+		return null
+	if _can_generate_audio():
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(VOCAL_DIR))
 	match id:
 		"long_low_hum": _generate_long_low_hum(path)
 		"stutter_hum": _generate_stutter_hum(path)
@@ -1961,7 +2018,10 @@ func _get_ending_stream(id: String) -> AudioStream:
 		var s: AudioStream = load(path)
 		_ending_loaded[id] = s
 		return s
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ENDING_DIR))
+	if not _can_generate_audio():
+		return null
+	if _can_generate_audio():
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ENDING_DIR))
 	match id:
 		"chord": _generate_ending_chord(path)
 		"whisper": _generate_ending_whisper(path)
@@ -2156,9 +2216,12 @@ func _update_tension_music_layers(delta: float) -> void:
 
 
 func _generate_tension_music_for_id(id: String, path: String) -> void:
+	if not _can_generate_audio():
+		return
 	## Dispatch table for lazy tension-music generation. Mirrors the boot
 	## _ensure_audio_files calls so first-boot and on-demand paths agree.
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(MUSIC_DIR))
+	if _can_generate_audio():
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(MUSIC_DIR))
 	match id:
 		"calm_drone": _generate_tension_music_calm_drone(path)
 		"tense_hum": _generate_tension_music_tense_hum(path)
@@ -2233,7 +2296,10 @@ func _get_music_stream(id: String) -> AudioStream:
 	var path: String = String(MUSIC_REGISTRY.get(id, ""))
 	if path == "":
 		return null
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(MUSIC_DIR))
+	if not _can_generate_audio():
+		return null
+	if _can_generate_audio():
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(MUSIC_DIR))
 	if not ResourceLoader.exists(path):
 		_generate_music_for_id(id, path)
 	if ResourceLoader.exists(path):
@@ -2244,6 +2310,8 @@ func _get_music_stream(id: String) -> AudioStream:
 
 
 func _generate_music_for_id(id: String, path: String) -> void:
+	if not _can_generate_audio():
+		return
 	## Dispatch table for lazy music generation. Mirrors the boot
 	## _ensure_audio_files calls so first-boot and on-demand paths agree.
 	match id:
@@ -2259,6 +2327,8 @@ func _generate_music_for_id(id: String, path: String) -> void:
 		"ending_d": _generate_music_ending_d(path)
 
 func _ensure_audio_files() -> void:
+	if not _can_generate_audio():
+		return
 	_ensure_wav(LULLABY_PATH, _generate_lullaby)
 	_ensure_wav(FOOTSTEP_PATH, _generate_footstep)
 	_ensure_wav(FOOTSTEP_B_PATH, _generate_footstep_b)
@@ -2288,7 +2358,8 @@ func _ensure_audio_files() -> void:
 	_ensure_wav(STINGER_DEEP_GROAN_PATH, _generate_stinger_deep_groan)
 	# Music themes — generated on first boot so .tres exist before any caller
 	# asks for them (no first-play jank).
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(MUSIC_DIR))
+	if _can_generate_audio():
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(MUSIC_DIR))
 	_ensure_wav(MUSIC_MENU, _generate_music_menu)
 	_ensure_wav(MUSIC_INTRO, _generate_music_intro)
 	_ensure_wav(MUSIC_ACT1, _generate_music_act1)
@@ -2307,9 +2378,11 @@ func _ensure_audio_files() -> void:
 	_ensure_wav(MUSIC_STINGER_SPIKE_PATH, _generate_tension_music_stinger)
 	# Ending specials are generated lazily on first call so we don't always
 	# pay the disk-write cost at boot. Ensure dirs exist.
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ENDING_DIR))
+	if _can_generate_audio():
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(ENDING_DIR))
 	# Vocal ambient hums — same lazy policy.
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(VOCAL_DIR))
+	if _can_generate_audio():
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(VOCAL_DIR))
 	# 10 ambient house layers — generated on first boot so .tres exist before
 	# any caller asks for them. Same lazy policy as the stinger set.
 	_ensure_wav(AMB_RAIN_ROOF, _generate_amb_rain_roof)
@@ -2348,7 +2421,8 @@ func _ensure_audio_files() -> void:
 	_ensure_wav(AMB_CAR_PASS, _generate_amb_car_pass)
 	_ensure_wav(AMB_VOICES_DISTANT, _generate_amb_voices_distant)
 	# 5 sound categories (15 procedural SFX one-shots). Generated on first boot.
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SFX_DIR))
+	if _can_generate_audio():
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(SFX_DIR))
 	# Wood creaks
 	_ensure_wav(SFX_WOOD_FLOOR, _generate_sfx_wood_floor)
 	_ensure_wav(SFX_WOOD_DOOR, _generate_sfx_wood_door)
@@ -2371,13 +2445,18 @@ func _ensure_audio_files() -> void:
 	_ensure_wav(SFX_WATER_POUR, _generate_sfx_water_pour)
 
 func _ensure_wav(path: String, gen: Callable) -> void:
+	if not _can_generate_audio():
+		return
 	if not ResourceLoader.exists(path):
 		var dir_path := path.get_base_dir()
-		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_path))
+		if _can_generate_audio():
+			DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_path))
 		gen.call(path)
 		print("[Audio] Generated " + path)
 
 func _save_wav(path: String, sr: int, data: PackedByteArray, loop_begin: int = 0, loop_end: int = 0, loop_mode: int = AudioStreamWAV.LOOP_DISABLED) -> void:
+	if not _can_generate_audio():
+		return
 	var a := AudioStreamWAV.new()
 	a.format = AudioStreamWAV.FORMAT_16_BITS
 	a.mix_rate = sr
@@ -2388,6 +2467,8 @@ func _save_wav(path: String, sr: int, data: PackedByteArray, loop_begin: int = 0
 	ResourceSaver.save(a, path)
 
 func _generate_lullaby(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	# 24s lullaby. Each note now has a 4-stage velocity envelope
 	# (attack / sustain / decay / release) instead of the previous single
 	# triangle, so dynamics breathe instead of feeling flat.
@@ -2444,6 +2525,8 @@ func _generate_lullaby(path: String) -> void:
 	_save_wav(path, sr, data, 0, n, AudioStreamWAV.LOOP_FORWARD)
 
 func _generate_footstep(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var n := int(sr * 0.18)
 	var data := PackedByteArray()
@@ -2465,6 +2548,8 @@ func _generate_footstep(path: String) -> void:
 	_save_wav(path, sr, data)
 
 func _generate_footstep_b(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	# Lower / longer-decay variant for surface variety
 	var sr := 22050
 	var n := int(sr * 0.26)
@@ -2487,6 +2572,8 @@ func _generate_footstep_b(path: String) -> void:
 	_save_wav(path, sr, data)
 
 func _generate_stinger_a(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	# Stinger A — now ~0.9s with a sub-frequency tail (the hit + a low rumble)
 	var sr := 22050
 	var dur := 0.9
@@ -2514,6 +2601,8 @@ func _generate_stinger_a(path: String) -> void:
 	_save_wav(path, sr, data)
 
 func _generate_stinger_b(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	# High violin-screech — summed harmonics with a fast attack, 0.8s
 	var sr := 22050
 	var n := int(sr * 0.8)
@@ -2541,6 +2630,8 @@ func _generate_stinger_b(path: String) -> void:
 	_save_wav(path, sr, data)
 
 func _generate_stinger_c(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	# Sub-drop — 90Hz sine gliding down to 35Hz over 0.7s
 	var sr := 22050
 	var n := int(sr * 0.7)
@@ -2567,6 +2658,8 @@ func _generate_stinger_c(path: String) -> void:
 	_save_wav(path, sr, data)
 
 func _generate_ambient(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	# 20s dark drone: two detuned low sines + filtered brown noise, with a slow
 	# LFO. Pushed slightly down in level (-6dB) so downstream bus (low-pass at
 	# 400Hz) doesn't clip; the listener feels a muffled, distant room tone.
@@ -2599,6 +2692,8 @@ func _generate_ambient(path: String) -> void:
 	_save_wav(path, sr, data, 0, n, AudioStreamWAV.LOOP_FORWARD)
 
 func _generate_wind(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	# 30s wind loop: band-filtered noise with periodic swells (~0.05Hz)
 	var sr := 22050
 	var dur := 30.0
@@ -2624,6 +2719,8 @@ func _generate_wind(path: String) -> void:
 	_save_wav(path, sr, data, 0, n, AudioStreamWAV.LOOP_FORWARD)
 
 func _generate_tv_static(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	# 4s pure white-noise loop
 	var sr := 22050
 	var dur := 4.0
@@ -2638,6 +2735,8 @@ func _generate_tv_static(path: String) -> void:
 	_save_wav(path, sr, data, 0, n, AudioStreamWAV.LOOP_FORWARD)
 
 func _generate_heartbeat(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	# Two low sine pulses ~0.35s total (lub-dub). Now with two variants so
 	# callers can pick a "near" vs "far" heartbeat if needed; the default
 	# generator stays the same (so the pitch-rise hack below can read it).
@@ -2665,6 +2764,8 @@ func _generate_heartbeat(path: String) -> void:
 	_save_wav(path, sr, data)
 
 func _generate_creak(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	# 0.6s creak: 180->240Hz sine with vibrato and slow decay.
 	# Now with a brief wooden "creak" transient at t=0 (a click), a 4th
 	# harmonic to make it woodier, and a slight downward pitch droop at the
@@ -2712,6 +2813,8 @@ func _generate_creak(path: String) -> void:
 # WOOD CREAKS ------------------------------------------------------------
 # wood_floor -- 0.7s floorboard groan: low (110Hz) sine with crackle.
 func _generate_sfx_wood_floor(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 0.7
 	var n := int(sr * dur)
@@ -2737,6 +2840,8 @@ func _generate_sfx_wood_floor(path: String) -> void:
 
 # wood_door -- 0.5s hinge creak: mid (260Hz) sine with strong vibrato.
 func _generate_sfx_wood_door(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 0.5
 	var n := int(sr * dur)
@@ -2762,6 +2867,8 @@ func _generate_sfx_wood_door(path: String) -> void:
 
 # wood_furniture -- 0.6s settle wobble: 180Hz with slowly modulating pitch.
 func _generate_sfx_wood_furniture(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 0.6
 	var n := int(sr * dur)
@@ -2785,6 +2892,8 @@ func _generate_sfx_wood_furniture(path: String) -> void:
 # GLASS ------------------------------------------------------------------
 # glass_clink -- 0.25s bright tap: high sine + 2nd harmonic, fast decay.
 func _generate_sfx_glass_clink(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 0.25
 	var n := int(sr * dur)
@@ -2808,6 +2917,8 @@ func _generate_sfx_glass_clink(path: String) -> void:
 
 # glass_break -- 0.5s shatter: broadband noise burst + descending tinkle.
 func _generate_sfx_glass_break(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 0.5
 	var n := int(sr * dur)
@@ -2832,6 +2943,8 @@ func _generate_sfx_glass_break(path: String) -> void:
 
 # glass_ring -- 1.2s high-Q ring: 1800Hz sine with very slow decay.
 func _generate_sfx_glass_ring(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 1.2
 	var n := int(sr * dur)
@@ -2854,6 +2967,8 @@ func _generate_sfx_glass_ring(path: String) -> void:
 # FABRIC -----------------------------------------------------------------
 # fabric_cloth -- 0.4s rustle: heavily LP-filtered noise with quick decay.
 func _generate_sfx_fabric_cloth(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 0.4
 	var n := int(sr * dur)
@@ -2875,6 +2990,8 @@ func _generate_sfx_fabric_cloth(path: String) -> void:
 
 # fabric_paper -- 0.35s scrunch: HP-ish noise with sharp transient.
 func _generate_sfx_fabric_paper(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 0.35
 	var n := int(sr * dur)
@@ -2896,6 +3013,8 @@ func _generate_sfx_fabric_paper(path: String) -> void:
 
 # fabric_blanket -- 0.5s soft pull: very-LP noise with slow attack/decay.
 func _generate_sfx_fabric_blanket(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 0.5
 	var n := int(sr * dur)
@@ -2922,6 +3041,8 @@ func _generate_sfx_fabric_blanket(path: String) -> void:
 # METAL ------------------------------------------------------------------
 # metal_clank -- 0.3s impact: broadband burst + descending partials.
 func _generate_sfx_metal_clank(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 0.3
 	var n := int(sr * dur)
@@ -2947,6 +3068,8 @@ func _generate_sfx_metal_clank(path: String) -> void:
 
 # metal_ring -- 1.0s bell: long-decay inharmonic partials.
 func _generate_sfx_metal_ring(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 1.0
 	var n := int(sr * dur)
@@ -2970,6 +3093,8 @@ func _generate_sfx_metal_ring(path: String) -> void:
 
 # metal_scrape -- 0.6s drag: band-pass noise with downward pitch glide.
 func _generate_sfx_metal_scrape(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 0.6
 	var n := int(sr * dur)
@@ -2996,6 +3121,8 @@ func _generate_sfx_metal_scrape(path: String) -> void:
 # WATER ------------------------------------------------------------------
 # water_drip -- 0.25s plink: short 1500Hz sine w/ sub-thump on landing.
 func _generate_sfx_water_drip(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 0.25
 	var n := int(sr * dur)
@@ -3017,6 +3144,8 @@ func _generate_sfx_water_drip(path: String) -> void:
 
 # water_splash -- 0.5s bigger surface hit: LP noise burst + sub-tones.
 func _generate_sfx_water_splash(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 0.5
 	var n := int(sr * dur)
@@ -3040,6 +3169,8 @@ func _generate_sfx_water_splash(path: String) -> void:
 
 # water_pour -- 0.9s stream: continuous LP noise + abrupt cutoff tail.
 func _generate_sfx_water_pour(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 0.9
 	var n := int(sr * dur)
@@ -3065,6 +3196,8 @@ func _generate_sfx_water_pour(path: String) -> void:
 	_save_wav(path, sr, data)
 
 func _generate_ending_chord(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 4.0
 	var n := int(sr * dur)
@@ -3089,6 +3222,8 @@ func _generate_ending_chord(path: String) -> void:
 	_save_wav(path, sr, data)
 
 func _generate_ending_whisper(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	# 2s breath-like whisper: low-pass filtered noise with slow envelope.
 	var sr := 22050
 	var dur := 2.0
@@ -3112,6 +3247,8 @@ func _generate_ending_whisper(path: String) -> void:
 	_save_wav(path, sr, data)
 
 func _generate_ending_ring(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	# 1.5s telephone ring: dual-tone (350Hz + 440Hz) with amplitude modulation.
 	var sr := 22050
 	var dur := 1.5
@@ -3136,6 +3273,8 @@ func _generate_ending_ring(path: String) -> void:
 	_save_wav(path, sr, data)
 
 func _generate_ending_type(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	# 1.0s typewriter click: ~6 short impulses spaced ~0.16s apart.
 	var sr := 22050
 	var dur := 1.0
@@ -3168,6 +3307,8 @@ func _generate_ending_type(path: String) -> void:
 
 ## 1) Long low hum — 4-6s gentle sustained note around 110Hz with slow vibrato.
 func _generate_long_low_hum(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 5.0
 	var n := int(sr * dur)
@@ -3198,6 +3339,8 @@ func _generate_long_low_hum(path: String) -> void:
 
 ## 2) Short stuttering hum — 1-2s broken, falling-apart hum.
 func _generate_stutter_hum(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 1.6
 	var n := int(sr * dur)
@@ -3227,6 +3370,8 @@ func _generate_stutter_hum(path: String) -> void:
 
 ## 3) Whispered lullaby — repeated soft "shh" with breathy texture.
 func _generate_whispered_shh(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 2.5
 	var n := int(sr * dur)
@@ -3265,6 +3410,8 @@ func _generate_whispered_shh(path: String) -> void:
 
 ## 4) Inhale-exhale breathing — slow filtered noise, 4 phases.
 func _generate_breathing_vocal(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 3.5
 	var n := int(sr * dur)
@@ -3300,6 +3447,8 @@ func _generate_breathing_vocal(path: String) -> void:
 
 ## 5) Tapping — finger taps on a wooden surface, 6 taps in 3.5s.
 func _generate_tapping(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 3.5
 	var n := int(sr * dur)
@@ -3328,6 +3477,8 @@ func _generate_tapping(path: String) -> void:
 
 ## 6) Humming while walking — 4 footsteps + a continuous 4s hum underneath.
 func _generate_hum_walk(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 4.0
 	var n := int(sr * dur)
@@ -3364,6 +3515,8 @@ func _generate_hum_walk(path: String) -> void:
 
 ## 7) Deep sigh — 1s, sad, falling pitch.
 func _generate_sigh(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 1.0
 	var n := int(sr * dur)
@@ -3392,6 +3545,8 @@ func _generate_sigh(path: String) -> void:
 
 ## 8) Soft "hello" — three whispered hello syllables.
 func _generate_hello_repeat(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 1.5
 	var n := int(sr * dur)
@@ -3424,6 +3579,8 @@ func _generate_hello_repeat(path: String) -> void:
 
 ## 9) Counting — whispered "one, two, three, one, two".
 func _generate_counting(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 3.0
 	var n := int(sr * dur)
@@ -3455,6 +3612,8 @@ func _generate_counting(path: String) -> void:
 ## 10) Different song — a 4-note minor melody (E4 G4 A4 B4) over 4s, clearly
 ## not the lullaby.
 func _generate_different_song(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 4.0
 	var n := int(sr * dur)
@@ -3513,6 +3672,8 @@ func _generate_different_song(path: String) -> void:
 ## hum — sustained ~110Hz drone with subtle vibrato; sits under the ambient bed.
 ## 3s.
 func _generate_hum(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 3.0
 	var n := int(sr * dur)
@@ -3541,6 +3702,8 @@ func _generate_hum(path: String) -> void:
 ## sing — a 6-note lullaby fragment (C4 E4 G4 A4 G4 E4) over 4s, sung with a
 ## warmer voice envelope than the hum.
 func _generate_sing(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 4.0
 	var n := int(sr * dur)
@@ -3597,6 +3760,8 @@ func _generate_sing(path: String) -> void:
 ## weep — three soft crying pulses (220Hz w/ vibrato) over 3s, each with a
 ## long release tail so the sobs blend together.
 func _generate_weep(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 3.0
 	var n := int(sr * dur)
@@ -3638,6 +3803,8 @@ func _generate_weep(path: String) -> void:
 ## mutter — 4 indistinct syllables (90Hz fundamental) gated with very short
 ## envelopes so it sounds like closed-mouth mumbling. 2s.
 func _generate_mutter(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 2.0
 	var n := int(sr * dur)
@@ -3670,6 +3837,8 @@ func _generate_mutter(path: String) -> void:
 ## growl — sustained 65Hz fundamental with heavy harmonic saturation so it
 ## sounds like a chest growl. 1.5s.
 func _generate_growl(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 1.5
 	var n := int(sr * dur)
@@ -3703,6 +3872,8 @@ func _generate_growl(path: String) -> void:
 ## gasp — sudden sharp inhale (filtered noise with a fast attack and quick
 ## release). 0.5s.
 func _generate_gasp(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 0.5
 	var n := int(sr * dur)
@@ -3732,6 +3903,8 @@ func _generate_gasp(path: String) -> void:
 ## cough — two short bursts of filtered noise with low-pitched body, like a
 ## dry cough. 1.0s total.
 func _generate_cough(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 1.0
 	var n := int(sr * dur)
@@ -3770,6 +3943,8 @@ func _generate_cough(path: String) -> void:
 ## sigh_long — long slow exhale: filtered noise with a slow attack, hold, and
 ## 0.7s release. 2s.
 func _generate_sigh_long(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 2.0
 	var n := int(sr * dur)
@@ -3801,6 +3976,8 @@ func _generate_sigh_long(path: String) -> void:
 ## laugh — soft sad laugh: 3 short "ha" syllables (180Hz, breathy), descending
 ## pitch. 1.5s.
 func _generate_laugh(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 1.5
 	var n := int(sr * dur)
@@ -3840,6 +4017,8 @@ func _generate_laugh(path: String) -> void:
 ## tap — 6 short percussive taps on a hard surface (1.2kHz sine + click), each
 ## ~60ms, spaced ~0.45s apart for a clear rhythmic pattern. 3s.
 func _generate_tap(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 3.0
 	var n := int(sr * dur)
@@ -3884,6 +4063,8 @@ func _generate_tap(path: String) -> void:
 ## the Guest sounds like it just wants the player to know it's sorry.
 ## Approx 1.6s long; the voice trails off near the end.
 func _generate_whisper_sorry(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 1.6
 	var n := int(sr * dur)
@@ -3921,6 +4102,8 @@ func _generate_whisper_sorry(path: String) -> void:
 ## 12) Whisper of longing — higher, more breathy, with a rise on the second
 ## syllable that trails upward (the "where are you?" inflection). 2.0s.
 func _generate_whisper_miss(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 2.0
 	var n := int(sr * dur)
@@ -3958,6 +4141,8 @@ func _generate_whisper_miss(path: String) -> void:
 ## word. Lower pitch, faster pacing than the other whispers so it reads as
 ## an accusation, not a question. 1.4s.
 func _generate_whisper_angry(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 1.4
 	var n := int(sr * dur)
@@ -3999,6 +4184,8 @@ func _generate_whisper_angry(path: String) -> void:
 ## whispers). The line starts nearly inaudible and rises — like the Guest
 ## is leaning in to share a secret it doesn't want heard. 1.8s.
 func _generate_whisper_fear(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 1.8
 	var n := int(sr * dur)
@@ -4043,6 +4230,8 @@ func _generate_whisper_fear(path: String) -> void:
 ## repeats the second phrase so the "you came back, you came back" cadence
 ## is audible. 1.6s.
 func _generate_whisper_joy(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 1.6
 	var n := int(sr * dur)
@@ -4097,6 +4286,8 @@ func _generate_whisper_joy(path: String) -> void:
 
 ## Ghost breath — 0.8s filtered noise with a slow inhale/exhale arc.
 func _generate_stinger_ghost_breath(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 0.8
 	var n := int(sr * dur)
@@ -4122,6 +4313,8 @@ func _generate_stinger_ghost_breath(path: String) -> void:
 
 ## Metal scrape — 0.5s broadband noise swept through a high-mid band.
 func _generate_stinger_metal_scrape(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 0.5
 	var n := int(sr * dur)
@@ -4150,6 +4343,8 @@ func _generate_stinger_metal_scrape(path: String) -> void:
 
 ## Doll laugh — 1.2s rapid high-pitched chirps (~1.2kHz) clustered into "hee"s.
 func _generate_stinger_doll_laugh(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 1.2
 	var n := int(sr * dur)
@@ -4187,6 +4382,8 @@ func _generate_stinger_doll_laugh(path: String) -> void:
 
 ## Wolf howl — 1.5s low sine gliding 180Hz -> 320Hz -> 220Hz.
 func _generate_stinger_wolf_howl(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 1.5
 	var n := int(sr * dur)
@@ -4228,6 +4425,8 @@ func _generate_stinger_wolf_howl(path: String) -> void:
 
 ## Drip 2 — 0.3s short water-drop: pitched blip + resonant tail.
 func _generate_stinger_drip_2(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 0.3
 	var n := int(sr * dur)
@@ -4253,6 +4452,8 @@ func _generate_stinger_drip_2(path: String) -> void:
 
 ## Static burst — 0.2s sharp white-noise transient.
 func _generate_stinger_static_burst(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 0.2
 	var n := int(sr * dur)
@@ -4272,6 +4473,8 @@ func _generate_stinger_static_burst(path: String) -> void:
 
 ## Bone crack — 0.4s sharp snap (transient + brief woody mid-band decay).
 func _generate_stinger_bone_crack(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 0.4
 	var n := int(sr * dur)
@@ -4302,6 +4505,8 @@ func _generate_stinger_bone_crack(path: String) -> void:
 
 ## Wind gust (strong) — 1s wide-band noise with a sharp swell + howl tone.
 func _generate_stinger_wind_gust_strong(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 1.0
 	var n := int(sr * dur)
@@ -4329,6 +4534,8 @@ func _generate_stinger_wind_gust_strong(path: String) -> void:
 
 ## Clock chime — 0.6s bell-like ding with inharmonic partials.
 func _generate_stinger_clock_chime(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 0.6
 	var n := int(sr * dur)
@@ -4363,6 +4570,8 @@ func _generate_stinger_clock_chime(path: String) -> void:
 
 ## Heart stop — 0.4s single heavy thump with a quick low rumble tail.
 func _generate_stinger_heart_stop(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 0.4
 	var n := int(sr * dur)
@@ -4389,6 +4598,8 @@ func _generate_stinger_heart_stop(path: String) -> void:
 
 ## Tape rewind — 1s high-pitched whir that rises in pitch.
 func _generate_stinger_tape_rewind(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 1.0
 	var n := int(sr * dur)
@@ -4422,6 +4633,8 @@ func _generate_stinger_tape_rewind(path: String) -> void:
 
 ## Phone ring (loud) — 0.8s old analog twin-tone ring, persistent.
 func _generate_stinger_phone_ring_loud(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 0.8
 	var n := int(sr * dur)
@@ -4449,6 +4662,8 @@ func _generate_stinger_phone_ring_loud(path: String) -> void:
 
 ## Glass shatter — 0.5s initial high crackle + pinging shards tail.
 func _generate_stinger_glass_shatter(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 0.5
 	var n := int(sr * dur)
@@ -4486,6 +4701,8 @@ func _generate_stinger_glass_shatter(path: String) -> void:
 
 ## Child scream — 0.7s rising-falling formant, high pitch, fast attack.
 func _generate_stinger_child_scream(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 0.7
 	var n := int(sr * dur)
@@ -4528,6 +4745,8 @@ func _generate_stinger_child_scream(path: String) -> void:
 
 ## Deep groan — 1.2s low vocal with sub-harmonic + slow vibrato.
 func _generate_stinger_deep_groan(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 1.2
 	var n := int(sr * dur)
@@ -4567,6 +4786,8 @@ func _generate_stinger_deep_groan(path: String) -> void:
 ## reads as "bird" rather than another harsh stinger. Used by
 ## scary_choreographer.gd for the Act 4 -> Morning beat.
 func _generate_stinger_rooster_crow(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 1.4
 	var n := int(sr * dur)
@@ -4730,8 +4951,8 @@ func play_footstep(position: Vector3, stream: AudioStream = null, volume_db: flo
 #     Ambient bus volume, its low-pass cutoff, or the SFX bus volume. All
 #     values are re-derived from targets every frame with exponential
 #     smoothing, so there is no restore-order to get wrong.
-#   * The stream is generated in RAM (AudioStreamWAV) — nothing is written
-#     to res:// at runtime.
+#   * The proximity bed is a packaged room-tone recording. Runtime does
+#     not synthesize it or write to res://.
 # ------------------------------------------------------------------------------
 const DREAD_RANGE_M := 6.0            # drone starts fading in at 6 m
 const DREAD_FULL_M := 1.6             # drone fully present this close
@@ -4778,36 +4999,7 @@ func _init_dread_audio() -> void:
 
 
 func _build_dread_drone_stream() -> AudioStream:
-	## 6-second seamless stereo loop. Frequencies are integer multiples of
-	## 1/6 Hz so the loop point is sample-exact:
-	##   left ear  : 42.0  + 69.0  Hz
-	##   right ear : 46.0  + 69.5  Hz   -> 4.0 / 0.5 Hz binaural beats
-	## A 1/6 Hz swell (phase-inverted between ears) makes it "breathe".
-	var sr := 11025
-	var secs := 6.0
-	var n := int(sr * secs)
-	var data := PackedByteArray()
-	data.resize(n * 4)  # stereo, signed 16-bit
-	for i in range(n):
-		var t := float(i) / sr
-		var swell := sin(TAU * t / secs)
-		var l := sin(TAU * 42.0 * t) * 0.62 + sin(TAU * 69.0 * t) * 0.22
-		var r := sin(TAU * 46.0 * t) * 0.62 + sin(TAU * 69.5 * t) * 0.22
-		var lv := int(clampf(l * (0.72 + 0.28 * swell), -1.0, 1.0) * 32767.0)
-		var rv := int(clampf(r * (0.72 - 0.28 * swell), -1.0, 1.0) * 32767.0)
-		data[i * 4] = lv & 0xFF
-		data[i * 4 + 1] = (lv >> 8) & 0xFF
-		data[i * 4 + 2] = rv & 0xFF
-		data[i * 4 + 3] = (rv >> 8) & 0xFF
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = sr
-	wav.stereo = true
-	wav.data = data
-	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	wav.loop_begin = 0
-	wav.loop_end = n
-	return wav
+	return RecordedSFX.stream("room_tone_loop")
 
 
 func _tick_dread_audio(delta: float) -> void:
@@ -5091,8 +5283,11 @@ func _start_clock_layers() -> void:
 
 
 func _generate_ambient_layer_for_id(id: String, path: String) -> void:
+	if not _can_generate_audio():
+		return
 	## Lazy fallback for layers that weren't pre-generated at boot.
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://assets/audio/"))
+	if _can_generate_audio():
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://assets/audio/"))
 	match id:
 		"rain_roof": _generate_amb_rain_roof(path)
 		"wind_chimney": _generate_amb_wind_chimney(path)
@@ -5153,6 +5348,8 @@ func _tick_ambient_scheduler(delta: float) -> void:
 ## 1) Rain on roof — 30s loop. Band-limited white noise with a slow LFO
 ##    so the rain swells naturally.
 func _generate_amb_rain_roof(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 30.0
 	var n := int(sr * dur)
@@ -5186,6 +5383,8 @@ func _generate_amb_rain_roof(path: String) -> void:
 ##    a much slower LFO and a faint 60Hz "moan" so it sounds like air
 ##    resonating in a flue.
 func _generate_amb_wind_chimney(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 30.0
 	var n := int(sr * dur)
@@ -5216,11 +5415,15 @@ func _generate_amb_wind_chimney(path: String) -> void:
 
 ## 3a) Parlor clock — 6s tick / tock loop, slightly slower pendulum.
 func _generate_amb_clock_parlor(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	_generate_amb_clock(path, 0.62, 1750.0, -0.6)
 
 
 ## 3b) Hall clock — 6s loop, slightly higher pitch.
 func _generate_amb_clock_hall(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	_generate_amb_clock(path, 0.55, 1950.0, -0.55)
 
 
@@ -5228,12 +5431,16 @@ func _generate_amb_clock_hall(path: String) -> void:
 ##     it sounds like a kitchen wall clock rather than a precision
 ##     timepiece.
 func _generate_amb_clock_kitchen(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	_generate_amb_clock(path, 0.70, 1450.0, -0.5)
 
 
 ## Clock generator helper. `period` is the time between ticks, `freq` is
 ## the dominant tick resonance, `body_db` adds a sub-thud beneath.
 func _generate_amb_clock(path: String, period: float, freq: float, body_db: float) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := period * 10.0  # 10 ticks per loop
 	var n := int(sr * dur)
@@ -5269,6 +5476,8 @@ func _generate_amb_clock(path: String, period: float, freq: float, body_db: floa
 ##    short, rapid noise bursts at high frequency, with sub-burst silences
 ##    so it sounds like claws on wood.
 func _generate_amb_rat_scratch(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 3.0
 	var n := int(sr * dur)
@@ -5304,6 +5513,8 @@ func _generate_amb_rat_scratch(path: String) -> void:
 ##    the door-creak stinger; emphasises sub-bass and a long decay so it
 ##    sounds structural rather than mechanical.
 func _generate_amb_wood_creak(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 1.2
 	var n := int(sr * dur)
@@ -5333,6 +5544,8 @@ func _generate_amb_wood_creak(path: String) -> void:
 ## 6) Distant dog barking — 1.6s one-shot. Two muffled barks with a long
 ##    decay so it sounds miles away. Heavy low-pass to imply distance.
 func _generate_amb_dog_bark(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 1.6
 	var n := int(sr * dur)
@@ -5373,6 +5586,8 @@ func _generate_amb_dog_bark(path: String) -> void:
 ##    swells and fades, with a faint high-frequency tire hiss so it reads
 ##    as a vehicle rather than just a drone.
 func _generate_amb_car_street(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 3.5
 	var n := int(sr * dur)
@@ -5402,6 +5617,8 @@ func _generate_amb_car_street(path: String) -> void:
 ## 8) Pipes dripping — 2.2s one-shot. Three slow, irregular drips with
 ##    a metallic resonance so it sounds like a tap dripping in a basin.
 func _generate_amb_pipes_drip(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 2.2
 	var n := int(sr * dur)
@@ -5437,6 +5654,8 @@ func _generate_amb_pipes_drip(path: String) -> void:
 ##    soft attack so it sounds like a chair / table shifting under its
 ##    own weight, not a hinge.
 func _generate_amb_furniture_settle(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 0.8
 	var n := int(sr * dur)
@@ -5471,6 +5690,8 @@ func _generate_amb_furniture_settle(path: String) -> void:
 ##     ring briefly at semi-random times so the loop doesn't feel
 ##     mechanical. Slower attack on each so the chimes feel airy.
 func _generate_amb_wind_chimes(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 12.0
 	var n := int(sr * dur)
@@ -5523,6 +5744,8 @@ func _generate_amb_wind_chimes(path: String) -> void:
 ## M1) Pipes rattling in the basement — 20s loop. Low-mid band-limited
 ##     noise with periodic short bursts so it feels like water hammer.
 func _generate_amb_pipes_rattle(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 20.0
 	var n := int(sr * dur)
@@ -5552,6 +5775,8 @@ func _generate_amb_pipes_rattle(path: String) -> void:
 ## M2) Gear turning — 0.4s one-shot clockwork click. Three short detuned
 ##     metallic clicks with a brief harmonic ring.
 func _generate_amb_gear_turn(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 0.4
 	var n := int(sr * dur)
@@ -5581,6 +5806,8 @@ func _generate_amb_gear_turn(path: String) -> void:
 ## M3) Electric hum — 18s loop. Steady 60Hz mains buzz with 120/180Hz
 ##     harmonics, like a fridge or mains transformer.
 func _generate_amb_electric_hum(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 18.0
 	var n := int(sr * dur)
@@ -5607,6 +5834,8 @@ func _generate_amb_electric_hum(path: String) -> void:
 ## N1) Rain on window — 24s loop. Lighter, higher-frequency than the rain
 ##     on the roof, with individual droplet impulses.
 func _generate_amb_rain_window(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 24.0
 	var n := int(sr * dur)
@@ -5632,6 +5861,8 @@ func _generate_amb_rain_window(path: String) -> void:
 ## N2) Wind in trees — 22s loop. Mid-band noise with rustling leaves
 ##     and a slow whoosh.
 func _generate_amb_wind_trees(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 22.0
 	var n := int(sr * dur)
@@ -5660,6 +5891,8 @@ func _generate_amb_wind_trees(path: String) -> void:
 ## N3) Distant water stream — 20s loop. Higher-frequency babble with a
 ##     slow gurgle envelope so it sounds like a brook in the woods.
 func _generate_amb_water_stream(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 20.0
 	var n := int(sr * dur)
@@ -5690,6 +5923,8 @@ func _generate_amb_water_stream(path: String) -> void:
 
 ## B1) Own breathing — 4s loop. Slow inhale-exhale with chest resonance.
 func _generate_amb_breath_own(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 4.0
 	var n := int(sr * dur)
@@ -5716,6 +5951,8 @@ func _generate_amb_breath_own(path: String) -> void:
 
 ## B2) Own heartbeat — 1.0s loop. Lub-dub at 60bpm.
 func _generate_amb_heartbeat_own(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 1.0
 	var n := int(sr * dur)
@@ -5743,6 +5980,8 @@ func _generate_amb_heartbeat_own(path: String) -> void:
 
 ## B3) Own footstep — 0.18s one-shot. Soft body-impact step.
 func _generate_amb_footstep_own(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 0.18
 	var n := int(sr * dur)
@@ -5767,6 +6006,8 @@ func _generate_amb_footstep_own(path: String) -> void:
 
 ## I1) Ceiling fan hum — 16s loop. Steady whoosh with a periodic thump.
 func _generate_amb_fan_hum(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 16.0
 	var n := int(sr * dur)
@@ -5791,6 +6032,8 @@ func _generate_amb_fan_hum(path: String) -> void:
 
 ## I2) Fridge drone — 18s loop. Compressor drone with cycle clicks.
 func _generate_amb_fridge_drone(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 18.0
 	var n := int(sr * dur)
@@ -5821,6 +6064,8 @@ func _generate_amb_fridge_drone(path: String) -> void:
 
 ## I3) Grandma's mantel clock — 5s loop. Deep tick/tock, stately pace.
 func _generate_amb_clock_grandma(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 5.0
 	var n := int(sr * dur)
@@ -5856,6 +6101,8 @@ func _generate_amb_clock_grandma(path: String) -> void:
 
 ## O1) Distant dog bark — 1.4s one-shot. Muffled single bark.
 func _generate_amb_dog_bark_far(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 1.4
 	var n := int(sr * dur)
@@ -5888,6 +6135,8 @@ func _generate_amb_dog_bark_far(path: String) -> void:
 
 ## O2) Car pass — 3.0s one-shot. Doppler-style pass-by.
 func _generate_amb_car_pass(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 3.0
 	var n := int(sr * dur)
@@ -5917,6 +6166,8 @@ func _generate_amb_car_pass(path: String) -> void:
 
 ## O3) Distant voices — 12s loop. Filtered vowel-like sounds.
 func _generate_amb_voices_distant(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr := 22050
 	var dur := 12.0
 	var n := int(sr * dur)
@@ -6316,6 +6567,8 @@ func _build_music_track(sr: int, dur: float, voices: Array, fade_in: float = 1.5
 
 # 1) menu_theme - 30s warm synth pad. C major triad drone with soft pulse.
 func _generate_music_menu(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr: int = 22050
 	var dur: float = 30.0
 	var voices: Array = [
@@ -6337,6 +6590,8 @@ func _generate_music_menu(path: String) -> void:
 
 # 2) intro_theme - 45s sad piano. Sine + harmonics + decay envelope. A minor.
 func _generate_music_intro(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr: int = 22050
 	var dur: float = 45.0
 	var voices: Array = [
@@ -6390,6 +6645,8 @@ func _generate_music_intro(path: String) -> void:
 
 # 3) act1_theme - 60s lonely: single sustained drone + sparse higher shimmer.
 func _generate_music_act1(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr: int = 22050
 	var dur: float = 60.0
 	var voices: Array = [
@@ -6410,6 +6667,8 @@ func _generate_music_act1(path: String) -> void:
 
 # 4) act2_theme - 60s increasing dread: starts sparse, adds dissonant tones.
 func _generate_music_act2(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr: int = 22050
 	var dur: float = 60.0
 	var n: int = int(sr * dur)
@@ -6817,6 +7076,8 @@ func _init_audio_polish() -> void:
 
 # 5) act3_theme - 60s chase-like: faster pulse, detuned sines, urgency.
 func _generate_music_act3(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr: int = 22050
 	var dur: float = 60.0
 	var voices: Array = [
@@ -6838,6 +7099,8 @@ func _generate_music_act3(path: String) -> void:
 
 # 6) act4_theme - 60s climactic: louder, wider, multiple pulse layers.
 func _generate_music_act4(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr: int = 22050
 	var dur: float = 60.0
 	var voices: Array = [
@@ -6862,6 +7125,8 @@ func _generate_music_act4(path: String) -> void:
 
 # 7) ending_a_theme - 30s sunrise: warm major triad with gentle bell-like pulse.
 func _generate_music_ending_a(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr: int = 22050
 	var dur: float = 30.0
 	var voices: Array = [
@@ -6896,6 +7161,8 @@ func _generate_music_ending_a(path: String) -> void:
 ## feeling like a metronome. Matches the existing AMBIENT_PATH aesthetic so
 ## the calm layer slots in next to it without sounding foreign.
 func _generate_tension_music_calm_drone(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr: int = 22050
 	var dur: float = 30.0
 	var voices: Array = [
@@ -6920,6 +7187,8 @@ func _generate_tension_music_calm_drone(path: String) -> void:
 ## adds the "nervous" character. A narrow band of filtered noise under it
 ## gives the layer presence without filling the spectrum.
 func _generate_tension_music_tense_hum(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr: int = 22050
 	var dur: float = 30.0
 	var voices: Array = [
@@ -6944,6 +7213,8 @@ func _generate_tension_music_tense_hum(path: String) -> void:
 ## each voice make it sound like a bowed string rather than a clean sine.
 ## A small 880Hz harmonic layer gives the "violin body" resonance.
 func _generate_tension_music_panic_strings(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr: int = 22050
 	var dur: float = 30.0
 	var voices: Array = [
@@ -6973,6 +7244,8 @@ func _generate_tension_music_panic_strings(path: String) -> void:
 ## (TENSION_STINGER_DB = -2dB) so the spike punches through the ambient
 ## loops and the silence gate. Single-shot — not looped.
 func _generate_tension_music_stinger(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr: int = 22050
 	var dur: float = 1.0
 	var n: int = int(sr * dur)
@@ -7147,7 +7420,8 @@ func _init_sound_enhancements() -> void:
 		# Map [0..1] -> [1.0-RANGE .. 1.0+RANGE]
 		_voice_pitch_offsets[vid] = 1.0 + (t * 2.0 - 1.0) * VOICE_PITCH_JITTER_RANGE
 	# 3) Ensure heart variants are generated at boot.
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://assets/audio/"))
+	if _can_generate_audio():
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://assets/audio/"))
 	_ensure_wav(HEART_REST_PATH, _generate_heart_rest)
 	_ensure_wav(HEART_ANXIOUS_PATH, _generate_heart_anxious)
 	_ensure_wav(HEART_FRANTIC_PATH, _generate_heart_frantic)
@@ -7242,7 +7516,7 @@ func play_footstep_material(material: String, position: Vector3, volume_db: floa
 		# Unknown / missing — fall back to default.
 		play_footstep(position, null, volume_db)
 		return
-	var stream: AudioStream = load(path)
+	var stream: AudioStream = RecordedSFX.footstep(material)
 	if stream == null:
 		return
 	# Per-material pitch jitter so repeated steps on the same material don't
@@ -7401,7 +7675,10 @@ func get_heart_variants() -> Array:
 ## 65Hz + 130Hz harmonics so the layer feels like a slow heartbeat-rhythm
 ## pad. Filtered noise underneath to give the "room" body.
 func _generate_dynamic_music_for_id(id: String, path: String) -> void:
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DYN_MUSIC_DIR))
+	if not _can_generate_audio():
+		return
+	if _can_generate_audio():
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DYN_MUSIC_DIR))
 	match id:
 		"pulse_pad": _generate_dyn_music_pulse_pad(path)
 		"breath_drone": _generate_dyn_music_breath_drone(path)
@@ -7409,6 +7686,8 @@ func _generate_dynamic_music_for_id(id: String, path: String) -> void:
 
 
 func _generate_dyn_music_pulse_pad(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr: int = 22050
 	var dur: float = 30.0
 	var voices: Array = [
@@ -7425,6 +7704,8 @@ func _generate_dyn_music_pulse_pad(path: String) -> void:
 
 
 func _generate_dyn_music_breath_drone(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr: int = 22050
 	var dur: float = 30.0
 	var voices: Array = [
@@ -7441,6 +7722,8 @@ func _generate_dyn_music_breath_drone(path: String) -> void:
 
 
 func _generate_dyn_music_glass_choir(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr: int = 22050
 	var dur: float = 30.0
 	var voices: Array = [
@@ -7464,6 +7747,8 @@ func _generate_dyn_music_glass_choir(path: String) -> void:
 
 ## Wood — sharp transient + 110Hz thud, ~0.2s. Mid-band-heavy, dry.
 func _generate_footstep_wood(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr: int = 22050
 	var dur: float = 0.20
 	var n: int = int(sr * dur)
@@ -7490,6 +7775,8 @@ func _generate_footstep_wood(path: String) -> void:
 
 ## Carpet — soft, muffled, longer decay ~0.30s. Heavy LP + low amplitude.
 func _generate_footstep_carpet(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr: int = 22050
 	var dur: float = 0.30
 	var n: int = int(sr * dur)
@@ -7520,6 +7807,8 @@ func _generate_footstep_carpet(path: String) -> void:
 ## Tile — bright, ringing transient ~0.18s. High-frequency content + sharp
 ## tonal click so the surface reads as hard and reflective.
 func _generate_footstep_tile(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	var sr: int = 22050
 	var dur: float = 0.18
 	var n: int = int(sr * dur)
@@ -7553,6 +7842,8 @@ func _generate_footstep_tile(path: String) -> void:
 ## Shared heartbeat builder. `lub_hz` / `dub_hz` set the lub & dub pitches;
 ## `bpm` sets the cadence baked into the second-cycle spacing.
 func _generate_heart_variant(path: String, lub_hz: float, dub_hz: float, gap: float) -> void:
+	if not _can_generate_audio():
+		return
 	var sr: int = 22050
 	var dur: float = 0.30 + gap + 0.15
 	var n: int = int(sr * dur)
@@ -7582,16 +7873,22 @@ func _generate_heart_variant(path: String, lub_hz: float, dub_hz: float, gap: fl
 
 
 func _generate_heart_rest(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	# Slow, soft (60bpm cadence — ~1.0s between beats).
 	_generate_heart_variant(path, 50.0, 40.0, 0.18)
 
 
 func _generate_heart_anxious(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	# Faster, harder (90bpm — ~0.66s between beats).
 	_generate_heart_variant(path, 70.0, 55.0, 0.12)
 
 
 func _generate_heart_frantic(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	# Very fast, thready (140bpm — ~0.43s between beats).
 	_generate_heart_variant(path, 85.0, 65.0, 0.08)
 
@@ -7606,36 +7903,48 @@ func _generate_heart_frantic(path: String) -> void:
 # ------------------------------------------------------------------------------
 
 func _generate_voice_mother(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	# Warm maternal voice — ~190Hz fundamental, gentle vibrato.
 	var pitch: float = float(VOICE_LINE_PITCH.get("voice_mother", 190.0))
 	_generate_voice_clip(path, pitch, 0.9)
 
 
 func _generate_voice_grandmother(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	# Older voice, slightly lower and softer — ~155Hz.
 	var pitch: float = float(VOICE_LINE_PITCH.get("voice_grandmother", 155.0))
 	_generate_voice_clip(path, pitch, 1.0)
 
 
 func _generate_voice_aarav(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	# Arham is the child — higher pitch, slightly faster cadence — ~245Hz.
 	var pitch: float = float(VOICE_LINE_PITCH.get("voice_aarav", 245.0))
 	_generate_voice_clip(path, pitch, 0.7)
 
 
 func _generate_voice_stranger(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	# Stranger — neutral adult pitch but with more vibrato/tension — ~130Hz.
 	var pitch: float = float(VOICE_LINE_PITCH.get("voice_stranger", 130.0))
 	_generate_voice_clip(path, pitch, 1.1)
 
 
 func _generate_voice_house(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	# "Voice" of the house — deep, slightly dissonant, slow — ~90Hz.
 	var pitch: float = float(VOICE_LINE_PITCH.get("voice_house", 90.0))
 	_generate_voice_clip(path, pitch, 1.3)
 
 
 func _generate_voice_clip(path: String, pitch: float, dur: float) -> void:
+	if not _can_generate_audio():
+		return
 	# Shared in-line writer for the 5 character voice stubs. Builds a short
 	# mono 16-bit PCM WAV with fundamental + 2nd/3rd harmonics, a slow pitch
 	# wobble, a chest-resonance sub-octave and a tiny breath-noise component,
@@ -7684,6 +7993,8 @@ func _generate_voice_clip(path: String, pitch: float, dur: float) -> void:
 # ------------------------------------------------------------------------------
 
 func _generate_music_ending_b(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	# Dark drone — 60Hz fundamental + 90Hz sub + low brown noise. Sets a
 	# heavy, ominous tone for the bad ending.
 	var sr: int = 22050
@@ -7702,6 +8013,8 @@ func _generate_music_ending_b(path: String) -> void:
 
 
 func _generate_music_ending_c(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	# Warm drone — 180Hz fundamental + 220Hz minor-third overtone + soft
 	# filtered noise. Comforting closure for the bittersweet route.
 	var sr: int = 22050
@@ -7720,6 +8033,8 @@ func _generate_music_ending_c(path: String) -> void:
 
 
 func _generate_music_ending_d(path: String) -> void:
+	if not _can_generate_audio():
+		return
 	# Bright drone — 440Hz fundamental + 660Hz fifth + a quiet 1320Hz octave
 	# sparkle. Uplifting, hopeful tone for the best ending.
 	var sr: int = 22050

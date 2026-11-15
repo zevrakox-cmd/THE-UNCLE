@@ -1,5 +1,7 @@
 extends Node
 
+const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
+
 ## WeatherSystem — drives five outdoor weather effects that pile on top of the
 ## house's existing ambient layers:
 ##   1. Light rain        — GPU rain particles + soft patter SFX
@@ -203,7 +205,7 @@ func _tick_active(delta: float) -> void:
 				_trigger_lightning()
 		WeatherType.FOG:
 			# Subtle density breathing (between 0.04 and 0.06).
-			if _env_resource and is_instance_valid(_env_resource):
+			if _env_resource and is_instance_valid(_env_resource) and _env_resource.fog_mode != Environment.FOG_MODE_DEPTH:
 				var breathe: float = 0.05 + 0.01 * sin(Time.get_ticks_msec() / 1000.0 * 0.25)
 				_env_resource.fog_density = breathe
 
@@ -446,12 +448,19 @@ func _cache_world_environment() -> void:
 func _apply_fog_override(on: bool) -> void:
 	if _env_resource == null or not is_instance_valid(_env_resource):
 		return
+	var depth_fog := _env_resource.fog_mode == Environment.FOG_MODE_DEPTH   # density is the far cap there: leave it
 	if on:
-		_env_resource.fog_density = 0.05
+		if depth_fog:
+			_env_resource.fog_depth_end = 55.0
+		else:
+			_env_resource.fog_density = 0.05
 		_env_resource.fog_light_color = Color(0.45, 0.48, 0.52, 1.0)
 		_env_resource.ambient_light_energy = _base_ambient_energy * 0.7
 	else:
-		_env_resource.fog_density = _base_fog_density
+		if depth_fog:
+			_env_resource.fog_depth_end = 105.0
+		else:
+			_env_resource.fog_density = _base_fog_density
 		_env_resource.fog_light_color = _base_fog_color
 		_env_resource.ambient_light_energy = _base_ambient_energy
 
@@ -487,23 +496,23 @@ func _play_loop(player: AudioStreamPlayer, path: String, vol: float) -> void:
 	player.volume_db = vol
 	player.play()
 
-# --- Procedural WAV generation -------------------------------------
-# Saves to res:// so the audio manager / future runs can find them.
+# --- Legacy editor authoring helpers --------------------------------
+# Gameplay uses packaged recordings and never writes into res://.
 func _ensure_audio_files() -> void:
-	_ensure_wav(RAIN_LIGHT_WAV, _gen_rain_light)
-	_ensure_wav(RAIN_HEAVY_WAV, _gen_rain_heavy)
-	_ensure_wav(WIND_STORM_WAV, _gen_wind_storm)
-	_ensure_wav(SNOW_WAV, _gen_snow)
-	_ensure_wav(FOG_WAV, _gen_fog)
-	_ensure_wav(THUNDER_WAV, _gen_thunder)
-	_ensure_wav(LEAVES_WAV, _gen_leaves)
+	# Weather recordings are already packaged; never write into res://.
+	return
+
 
 func _ensure_wav(path: String, gen: Callable) -> void:
+	if not (OS.has_feature("editor") and Engine.is_editor_hint()):
+		return
 	if ResourceLoader.exists(path):
 		return
 	_generate_audio_for(path, gen)
 
 func _generate_audio_for(path: String, gen: Callable = Callable()) -> void:
+	if not (OS.has_feature("editor") and Engine.is_editor_hint()):
+		return
 	var dir := path.get_base_dir()
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
 	var which := path.get_file().get_basename().to_lower()
@@ -556,69 +565,8 @@ func _gen_leaves() -> AudioStream:
 	var dur := 3.0
 	return _build_loop_wav(sr, dur, "leaves")
 
-# Shared builder. Procedurally synthesizes a short seamless loop of the
-# requested "kind". All kept cheap so it runs once at boot.
+# Compatibility builder: resolve the requested weather kind to its recording.
 func _build_loop_wav(sr: int, dur: float, kind: String) -> AudioStream:
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(kind)
-	for i in range(n):
-		var t := float(i) / sr
-		var s: float = 0.0
-		match kind:
-			"rain_light":
-				# Soft noise, lightly band-passed.
-				var noise: float = rng.randf_range(-1.0, 1.0)
-				s = noise * 0.35
-				s += sin(t * 1800.0 * TAU) * 0.05
-			"rain_heavy":
-				# Dense noise + occasional drops.
-				var noise: float = rng.randf_range(-1.0, 1.0)
-				s = noise * 0.6
-				s += sin(t * 2400.0 * TAU) * 0.08
-				if rng.randf() < 0.0008:
-					s += rng.randf_range(-1.0, 1.0) * 0.6
-			"wind_storm":
-				# Modulated brown noise with a slow LFO.
-				var noise: float = rng.randf_range(-1.0, 1.0)
-				var lfo: float = 0.5 + 0.4 * sin(t * 0.7 * TAU)
-				s = noise * lfo * 0.7
-				s += sin(t * 110.0 * TAU) * 0.15 * lfo
-			"snow":
-				# Very low noise + faint wind bed.
-				var noise: float = rng.randf_range(-1.0, 1.0)
-				s = noise * 0.12
-				s += sin(t * 220.0 * TAU) * 0.04
-			"fog":
-				# Deep muffled drone, almost subliminal.
-				s = sin(t * 70.0 * TAU) * 0.18
-				s += sin(t * 110.0 * TAU) * 0.08
-				var noise: float = rng.randf_range(-1.0, 1.0)
-				s += noise * 0.05
-			"thunder":
-				# Low rumble: 60Hz with falling pitch and noise burst at start.
-				var env: float = exp(-t * 0.8)
-				s = sin(t * (60.0 + 20.0 * (1.0 - t / dur)) * TAU) * 0.7 * env
-				var noise: float = rng.randf_range(-1.0, 1.0)
-				s += noise * 0.4 * env
-			"leaves":
-				# Rustle: short noise bursts modulated by gust LFO.
-				var noise: float = rng.randf_range(-1.0, 1.0)
-				var lfo: float = 0.3 + 0.7 * pow(0.5 + 0.5 * sin(t * 1.4 * TAU), 2.0)
-				s = noise * 0.4 * lfo
-			_:
-				s = 0.0
-		s = clampf(s, -1.0, 1.0)
-		var v: int = int(s * 32767.0)
-		data[i * 2] = v & 0xFF
-		data[i * 2 + 1] = (v >> 8) & 0xFF
-	var a := AudioStreamWAV.new()
-	a.format = AudioStreamWAV.FORMAT_16_BITS
-	a.mix_rate = sr
-	a.data = data
-	a.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	a.loop_begin = 0
-	a.loop_end = n
-	return a
+	return RecordedSFX.stream("res://assets/audio/weather_" + kind + ".tres")
+
+

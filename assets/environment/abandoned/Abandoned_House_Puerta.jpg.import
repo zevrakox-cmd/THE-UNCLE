@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://detrvx64wf5dh"
-path="res://.godot/imported/Abandoned_House_Puerta.jpg-212cb321a1cb9b5291f8c98de4977f02.ctex"
+path.s3tc="res://.godot/imported/Abandoned_House_Puerta.jpg-212cb321a1cb9b5291f8c98de4977f02.s3tc.ctex"
+path.etc2="res://.godot/imported/Abandoned_House_Puerta.jpg-212cb321a1cb9b5291f8c98de4977f02.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "12d9ab3be32accf45bd566af72d65d4d"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environment/abandoned/Abandoned_House_Puerta.jpg"
-dest_files=["res://.godot/imported/Abandoned_House_Puerta.jpg-212cb321a1cb9b5291f8c98de4977f02.ctex"]
+dest_files=["res://.godot/imported/Abandoned_House_Puerta.jpg-212cb321a1cb9b5291f8c98de4977f02.s3tc.ctex", "res://.godot/imported/Abandoned_House_Puerta.jpg-212cb321a1cb9b5291f8c98de4977f02.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

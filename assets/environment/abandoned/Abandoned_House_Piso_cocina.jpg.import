@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cfvbboup4th2l"
-path="res://.godot/imported/Abandoned_House_Piso_cocina.jpg-0ab73e9446accc0afed9713d3988001b.ctex"
+path.s3tc="res://.godot/imported/Abandoned_House_Piso_cocina.jpg-0ab73e9446accc0afed9713d3988001b.s3tc.ctex"
+path.etc2="res://.godot/imported/Abandoned_House_Piso_cocina.jpg-0ab73e9446accc0afed9713d3988001b.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "17b5bd49d2ff749c9e7c5823ef5ceca3"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environment/abandoned/Abandoned_House_Piso_cocina.jpg"
-dest_files=["res://.godot/imported/Abandoned_House_Piso_cocina.jpg-0ab73e9446accc0afed9713d3988001b.ctex"]
+dest_files=["res://.godot/imported/Abandoned_House_Piso_cocina.jpg-0ab73e9446accc0afed9713d3988001b.s3tc.ctex", "res://.godot/imported/Abandoned_House_Piso_cocina.jpg-0ab73e9446accc0afed9713d3988001b.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

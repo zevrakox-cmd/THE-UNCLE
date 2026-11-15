@@ -26,11 +26,24 @@ const TEX_WOOD := "res://assets/interior/geometry/floorWood_albedo.png"
 const STAIRS := "res://assets/interior/geometry/stairsStone.glb"
 const DOOR := "res://assets/models/doors/door_wood_01.glb"
 const PROPS := "res://assets/interior/props/"
+const BENCH_TOP := -1.505   # top of the workbench planks (-1.54 + 0.07 / 2)
+const BULB_Z := -25.1        # the bulb hangs over the front of the bench: the box is lit and your own shadow falls behind you
+const BELONGINGS := "res://assets/textures/props/cellar/"
+## What he takes out of the box, in the order Arham names them: texture, real size in metres (w along X, d along Z), spot on the
+## bench (x, z) and yaw. The flap torn off the box comes first (that is how the box is opened).
+const BELONGING_ITEMS := [
+	["box_label.png", Vector2(0.16, 0.137), Vector2(5.78, -25.62), -14.0],
+	["id_card_boy.png", Vector2(0.086, 0.058), Vector2(4.78, -25.58), 9.0],
+	["bus_pass.png", Vector2(0.10, 0.065), Vector2(4.62, -25.80), -21.0],
+	["photo_arham.png", Vector2(0.10, 0.15), Vector2(4.38, -25.62), 4.0],
+]
 
 var door_pivot: Node3D = null
 var padlock: Node3D = null
 var bulb_light: OmniLight3D = null
+var belongings_box: Node3D = null
 var _mats := {}
+var _laid := 0
 
 
 func build() -> void:
@@ -203,7 +216,7 @@ func _dress_room() -> void:
 	_vis(Vector3(2.0, 0.07, 0.6), Vector3(5.0, -1.54, -25.7), TEX_WOOD, wood, 1.4)
 	for x in [4.15, 5.85]:
 		_vis(Vector3(0.22, 0.79, 0.5), Vector3(x, -1.97, -25.7), TEX_BRICK, Color(0.4, 0.33, 0.3), 0.5)
-	_prop("box", Vector3(5.25, -1.505, -25.72), 12.0, 1.0)       # the cardboard box with their things in it
+	belongings_box = _build_open_carton(Vector3(5.3, BENCH_TOP, -25.7), 8.0)   # the cardboard box with their things in it
 	_prop("bucket", Vector3(4.0, FLOOR_Y, -24.6), 0.0, 0.9)
 	_prop("broom", Vector3(2.25, FLOOR_Y, -23.7), 160.0, 1.0)
 	_prop("pallet", Vector3(2.9, FLOOR_Y, -25.4), 7.0, 0.7)
@@ -217,11 +230,52 @@ func _dress_room() -> void:
 	_prop("chair", Vector3(6.6, FLOOR_Y, -24.3), 120.0, 1.0)
 
 
+## The box on the bench: an open carton (bottom, four walls, three flaps folded back; the fourth flap was torn off and lies on
+## the bench with "گھر والے" written on it). Built like the room from thin slabs, in the pack's plain cardboard.
+func _build_open_carton(pos: Vector3, yaw: float) -> Node3D:
+	const W := 0.42
+	const D := 0.32
+	const H := 0.26
+	const T := 0.006
+	var tex := "res://assets/environment/cellar/Carton_plain.png"
+	var outside := Color(0.62, 0.55, 0.47)
+	var inside := Color(0.36, 0.32, 0.28)   # the inside sees no bulb light: darker
+	var root := Node3D.new()
+	root.name = "BelongingsCarton"
+	add_child(root)
+	root.position = pos
+	root.rotation_degrees.y = yaw
+	_vis_in(root, Vector3(W, T, D), Vector3(0, T * 0.5, 0), tex, inside, 2.5)
+	for zs in [-1.0, 1.0]:
+		_vis_in(root, Vector3(W, H, T), Vector3(0, H * 0.5, zs * (D - T) * 0.5), tex, outside, 2.5)
+	for xs in [-1.0, 1.0]:
+		_vis_in(root, Vector3(T, H, D - 2.0 * T), Vector3(xs * (W - T) * 0.5, H * 0.5, 0), tex, outside, 2.5)
+	# back flap stands up, leaning a little back; front flap hangs over the front; left flap folded down the side
+	_flap(root, Vector3(0, H, -D * 0.5), Vector3(W, T, D * 0.5), Vector3(0, 0, D * 0.25), Vector3(-100.0, 0, 0), tex, outside)
+	_flap(root, Vector3(0, H, D * 0.5), Vector3(W, T, D * 0.5), Vector3(0, 0, -D * 0.25), Vector3(-150.0, 0, 0), tex, outside)
+	_flap(root, Vector3(-W * 0.5, H, 0), Vector3(0.12, T, D - 0.01), Vector3(0.06, 0, 0), Vector3(0, 0, 200.0), tex, outside)
+	# what stays in the bottom of the box: the boy's schoolbook (the shoes and the bangle are under it, as Arham says)
+	var book := _prop("book2", Vector3.ZERO, 0.0, 1.0)
+	if book != null:
+		book.reparent(root, false)
+		book.position = Vector3(0.02, T + 0.001, 0.0)
+		book.rotation_degrees = Vector3(0, 8.0, 0)
+	return root
+
+
+func _flap(parent: Node3D, hinge: Vector3, size: Vector3, offset: Vector3, rot: Vector3, tex: String, tint: Color) -> void:
+	var pivot := Node3D.new()
+	parent.add_child(pivot)
+	pivot.position = hinge
+	pivot.rotation_degrees = rot
+	_vis_in(pivot, size, offset, tex, tint, 2.5)
+
+
 func _build_lights() -> void:
 	# one bare bulb on a flex in the room, a weak cold spill down the stairwell from the sky
-	var hang := _prop("ceilingLight", Vector3(5.0, CEIL_Y - 0.02, -24.5), 0.0, 0.8)
+	var hang := _prop("ceilingLight", Vector3(5.0, CEIL_Y - 0.02, BULB_Z), 0.0, 0.8)
 	if hang == null:
-		_mesh_in(self, _box(Vector3(0.08, 0.1, 0.08)), Vector3(5.0, CEIL_Y - 0.1, -24.5), null)
+		_mesh_in(self, _box(Vector3(0.08, 0.1, 0.08)), Vector3(5.0, CEIL_Y - 0.1, BULB_Z), null)
 	bulb_light = OmniLight3D.new()
 	bulb_light.name = "CellarBulb"
 	bulb_light.light_color = Color(1.0, 0.76, 0.48)
@@ -230,7 +284,7 @@ func _build_lights() -> void:
 	bulb_light.omni_attenuation = 1.6
 	bulb_light.shadow_enabled = true
 	add_child(bulb_light)
-	bulb_light.position = Vector3(5.0, CEIL_Y - 0.35, -24.5)
+	bulb_light.position = Vector3(5.0, CEIL_Y - 0.35, BULB_Z)
 	var sky := OmniLight3D.new()
 	sky.name = "StairwellSpill"
 	sky.light_color = Color(0.55, 0.65, 0.85)
@@ -238,6 +292,57 @@ func _build_lights() -> void:
 	sky.omni_range = 5.0
 	add_child(sky)
 	sky.position = Vector3(5.0, GROUND_Y + 0.6, -20.6)
+
+
+## Where to look while reading the box: the bench between the box and the things laid out beside it.
+func belongings_focus() -> Vector3:
+	return Vector3(4.95, BENCH_TOP + 0.05, -25.68)
+
+
+## Take the next thing out of the box: it rises out of the opening and is laid flat on the bench (real printed paper / laminated
+## card, lit by the bulb). Returns false when the box is empty.
+func take_out_next_belonging() -> bool:
+	if _laid >= BELONGING_ITEMS.size():
+		return false
+	var it: Array = BELONGING_ITEMS[_laid]
+	_laid += 1
+	var tex := load(BELONGINGS + String(it[0])) as Texture2D
+	if tex == null:
+		return true
+	var size: Vector2 = it[1]
+	var spot: Vector2 = it[2]
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = tex
+	m.albedo_color = Color(0.86, 0.82, 0.78)   # damp cellar, same dim as the props
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	m.roughness = 0.9 if not String(it[0]).contains("id_card") else 0.45   # the ID card is laminated
+	if not String(it[0]).begins_with("photo"):   # the cut-out cards and the torn flap have transparent surrounds
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		m.alpha_scissor_threshold = 0.5
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED   # paper turns over in the hand on the way out
+	var pm := PlaneMesh.new()
+	pm.size = size
+	var mi := MeshInstance3D.new()
+	mi.name = "Belonging_" + String(it[0]).get_basename()
+	mi.mesh = pm
+	mi.material_override = m
+	add_child(mi)
+	# start just inside the box opening, rise clear of the rim, then settle flat on the bench
+	var top := Vector3(5.3, BENCH_TOP + 0.26, -25.7)   # the carton's open top
+	if belongings_box != null:
+		top = belongings_box.global_position + Vector3(0, 0.26, 0)
+	var rest := Vector3(spot.x, BENCH_TOP + 0.002 + 0.0006 * _laid, spot.y)   # each one a hair above the last: no z-fighting
+	mi.position = top - Vector3(0, 0.06, 0)
+	mi.rotation_degrees = Vector3(70.0, float(it[3]) + 25.0, 0.0)
+	var lift := (top + rest) * 0.5 + Vector3(0, 0.16, 0)
+	var tw := create_tween()
+	tw.tween_property(mi, "position", top + Vector3(0, 0.1, 0), 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(mi, "position", lift, 0.3).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(mi, "position", rest, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	var rt := create_tween()
+	rt.tween_interval(0.25)
+	rt.tween_property(mi, "rotation_degrees", Vector3(0.0, float(it[3]), 0.0), 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	return true
 
 
 ## Bulb stutter (the second before the blow).

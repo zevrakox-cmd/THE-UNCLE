@@ -1,8 +1,9 @@
 extends Interactable
 
+const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
+
 ## Bathtub — "Use" prompt. Each interact triggers a few louder, faster
-## drip sounds. Cheap procedural drips via AudioStreamGenerator + noise
-## pulses. No persistent state beyond a "dripping" counter so the player
+## recorded drip sounds. No persistent state beyond a "dripping" counter so the player
 ## can't accidentally re-trigger the same burst.
 
 var _drip_count: int = 0
@@ -27,9 +28,6 @@ func interact() -> void:
 		Game.show_message("The water in the tub has gone cold. Long ago.", 2.5)
 
 func _play_drip() -> void:
-	var audio := get_node_or_null("/root/Audio")
-	if audio and audio.has_method("play_sfx"):
-		var stream := AudioStreamGenerator.new()
-		stream.mix_rate = 22050.0
-		stream.buffer_length = 0.10
-		audio.call("play_sfx", stream, -14.0)
+	RecordedSFX.play_at(self, "drip", -17.0)
+
+

@@ -1,12 +1,15 @@
 extends Interactable
 
-## Bathroom sink — "Wash" prompt. Plays a 5-second water-run sound (a
-## procedural noise stream) and then stops it. One-shot per interact.
+const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
 
-## Duration of the procedural water-run sound played per interaction.
+## Bathroom sink — "Wash" prompt. Plays recorded running water for five
+## seconds and then stops it. One wash cycle per interact.
+
+## Duration of the recorded water loop played per interaction.
 const WASH_SECONDS := 5.0
 
 var _running: bool = false
+var _water_audio: AudioStreamPlayer3D = null
 
 ## Registers the sink group and sets the default interact prompt.
 func _ready() -> void:
@@ -30,20 +33,17 @@ func interact() -> void:
 func _stop_water() -> void:
 	_running = false
 	prompt = "Wash Hands"
-	# Send a tiny "drip" tail sound so the off doesn't click.
-	var audio := get_node_or_null("/root/Audio")
-	if audio and audio.has_method("play_sfx"):
-		var stream := AudioStreamGenerator.new()
-		stream.mix_rate = 22050.0
-		stream.buffer_length = 0.2
-		audio.call("play_sfx", stream, -18.0)
+	if is_instance_valid(_water_audio):
+		_water_audio.stop()
+		_water_audio.queue_free()
+	_water_audio = null
+	RecordedSFX.play_at(self, "drip", -22.0)
 
-## Generates a procedural noise stream and plays it via the Audio autoload as the water loop.
+
+## Starts localized running water; _stop_water owns its stop/free lifecycle.
 func _play_water_loop() -> void:
-	var audio := get_node_or_null("/root/Audio")
-	if audio == null or not audio.has_method("play_sfx"):
-		return
-	var stream := AudioStreamGenerator.new()
-	stream.mix_rate = 22050.0
-	stream.buffer_length = WASH_SECONDS - 0.1
-	audio.call("play_sfx", stream, -10.0)
+	if is_instance_valid(_water_audio):
+		_water_audio.queue_free()
+	_water_audio = RecordedSFX.play_at(self, "water_loop", -20.0)
+
+

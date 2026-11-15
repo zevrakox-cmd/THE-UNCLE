@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cie11n8g840cq"
-path="res://.godot/imported/chair_roughness.png-7d5f6af5c2e2772dce9f6c80f5950bed.ctex"
+path.s3tc="res://.godot/imported/chair_roughness.png-7d5f6af5c2e2772dce9f6c80f5950bed.s3tc.ctex"
+path.etc2="res://.godot/imported/chair_roughness.png-7d5f6af5c2e2772dce9f6c80f5950bed.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "3818d2160bf169347ac0d01e43fdbd34"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/interior/props/chair_roughness.png"
-dest_files=["res://.godot/imported/chair_roughness.png-7d5f6af5c2e2772dce9f6c80f5950bed.ctex"]
+dest_files=["res://.godot/imported/chair_roughness.png-7d5f6af5c2e2772dce9f6c80f5950bed.s3tc.ctex", "res://.godot/imported/chair_roughness.png-7d5f6af5c2e2772dce9f6c80f5950bed.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

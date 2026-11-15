@@ -106,13 +106,13 @@ func _ready() -> void:
 	_prompt_label = _make_label(46)
 	_prompt_label.offset_top = -300.0
 	_prompt_label.offset_bottom = -230.0
-	_prompt_label.text = "PLAY AGAIN?"
+	_prompt_label.text = I18N.t("PLAY AGAIN?")
 	add_child(_prompt_label)
 
 	_input_label = _make_label(20)
 	_input_label.offset_top = -210.0
 	_input_label.offset_bottom = -170.0
-	_input_label.text = "E = NEW NIGHT    ESC = RETURN TO TITLE"
+	_input_label.text = I18N.t("E = NEW NIGHT    ESC = RETURN TO TITLE")
 	_input_label.add_theme_color_override("font_color", Color(0.7, 0.65, 0.58))
 	add_child(_input_label)
 
@@ -148,6 +148,7 @@ func _make_label(font_size: int) -> Label:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.set_anchors_preset(Control.PRESET_CENTER)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	I18N.style_text(l, I18N.ui_lang(), font_size)
 	return l
 
 
@@ -182,7 +183,7 @@ func _build_button_row() -> void:
 
 func _make_button(label_text: String, on_pressed: Callable) -> Button:
 	var b := Button.new()
-	b.text = label_text
+	b.text = I18N.t(label_text)
 	b.custom_minimum_size = Vector2(180, 44)
 	b.focus_mode = Control.FOCUS_ALL
 	b.pressed.connect(on_pressed)
@@ -201,6 +202,7 @@ func _make_button(label_text: String, on_pressed: Callable) -> Button:
 	b.add_theme_stylebox_override("hover", hover)
 	b.add_theme_color_override("font_color", Color(0.95, 0.92, 0.86))
 	b.add_theme_font_size_override("font_size", 18)
+	I18N.style_text(b, I18N.ui_lang(), 18)
 	return b
 
 
@@ -231,7 +233,7 @@ func _on_share_pressed() -> void:
 		DisplayServer.clipboard_set(summary)
 		ok = true
 	# Show a small toast so the player knows what happened.
-	_share_status.text = "COPIED TO CLIPBOARD" if ok else "COPY FAILED"
+	_share_status.text = I18N.t("COPIED TO CLIPBOARD" if ok else "COPY FAILED")
 	_share_status.visible = true
 	_share_status.modulate.a = 0.0
 	var t := create_tween()
@@ -257,19 +259,19 @@ func _on_other_endings_pressed() -> void:
 		if Night and Night.has_method("reset_night"):
 			Night.reset_night()
 		get_tree().paused = false
-		get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn"))
+		preload("res://scripts/ui/loading_screen.gd").go(get_tree(), "res://scenes/ui/main_menu.tscn"))
 
 
 func _build_share_summary() -> String:
 	# Compact, human-readable summary. Avoids newlines so a paste to chat
 	# apps stays single-line by default.
 	var ending_id := _letter if _letter != "" else "?"
-	var safe_title := _title.replace("\n", " ").replace("\r", " ")
-	var safe_body := _body.replace("\n", " ").replace("\r", " ")
+	var safe_title := I18N.t(_title).replace("\n", " ").replace("\r", " ")
+	var safe_body := I18N.t(_body).replace("\n", " ").replace("\r", " ")
 	# Trim the body to a tweet-ish length so it doesn't blow past chat limits.
 	if safe_body.length() > 220:
 		safe_body = safe_body.substr(0, 217) + "..."
-	return "The Uncle — Ending %s: %s. %s" % [ending_id, safe_title, safe_body]
+	return I18N.tf("The Uncle — Ending %s: %s. %s", [ending_id, safe_title, safe_body])
 
 
 # ---------------------------------------------------------------------------
@@ -422,12 +424,12 @@ func _show_frame(n: int) -> void:
 		_credits_panel.visible = (n == 5)
 
 	if n == 1:
-		_title_label.text = "ENDING %s — %s" % [_letter, _title]
+		_title_label.text = I18N.tf("ENDING %s — %s", [_letter, I18N.t(_title)])
 		# Stop any in-flight credits scroll when we restart the sequence.
 		if _credits_tween and _credits_tween.is_valid():
 			_credits_tween.kill()
 	elif n == 2:
-		_body_label.text = _body
+		_body_label.text = I18N.t(_body)
 		# Style-specific body shaping (e.g. telegram wire formatting).
 		_apply_style_body()
 	elif n == 3:
@@ -542,7 +544,7 @@ func _apply_style() -> void:
 func _apply_style_body() -> void:
 	if _style == "telegram":
 		_body_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		var telegram_body := _body.replace("\n", " STOP ")
+		var telegram_body: String = I18N.t(_body).replace("\n", I18N.t(" STOP "))
 		_body_label.text = telegram_body.to_upper()
 	else:
 		_body_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -867,7 +869,7 @@ func _start_new_night() -> void:
 		if Night and Night.has_method("reset_night"):
 			Night.reset_night()
 		get_tree().paused = false
-		get_tree().change_scene_to_file("res://scenes/environment/house.tscn"))
+		preload("res://scripts/ui/loading_screen.gd").go(get_tree(), "res://scenes/environment/house.tscn"))
 
 
 func _return_to_title() -> void:
@@ -880,4 +882,4 @@ func _return_to_title() -> void:
 		if Night and Night.has_method("reset_night"):
 			Night.reset_night()
 		get_tree().paused = false
-		get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn"))
+		preload("res://scripts/ui/loading_screen.gd").go(get_tree(), "res://scenes/ui/main_menu.tscn"))

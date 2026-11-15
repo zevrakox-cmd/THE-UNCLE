@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bqpd7oqh6m4mq"
-path="res://.godot/imported/Abandoned_House_Monitores.jpg-3fcb48169201c060da4c9effc461365d.ctex"
+path.s3tc="res://.godot/imported/Abandoned_House_Monitores.jpg-3fcb48169201c060da4c9effc461365d.s3tc.ctex"
+path.etc2="res://.godot/imported/Abandoned_House_Monitores.jpg-3fcb48169201c060da4c9effc461365d.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "fd231b10724aeab0300c4e0e8b575363"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environment/abandoned/Abandoned_House_Monitores.jpg"
-dest_files=["res://.godot/imported/Abandoned_House_Monitores.jpg-3fcb48169201c060da4c9effc461365d.ctex"]
+dest_files=["res://.godot/imported/Abandoned_House_Monitores.jpg-3fcb48169201c060da4c9effc461365d.s3tc.ctex", "res://.godot/imported/Abandoned_House_Monitores.jpg-3fcb48169201c060da4c9effc461365d.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

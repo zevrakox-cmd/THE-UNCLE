@@ -1,4 +1,6 @@
 extends CharacterBody3D
+
+const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
 signal hands_needed
 
 ## PlayerController — first-person character body for THE UNCLE.
@@ -56,10 +58,13 @@ signal hands_needed
 
 @export_group("Flashlight")
 @export var flashlight_on: bool = false
+## The player has no light until the story hands them the torch (equip_flashlight). Before that F / TORCH do nothing.
+var owns_flashlight: bool = false
 ## Beam tuning history: 2.5 blew out everything → ~0.9 still hot on close
 ## walls → 0.35 (room-pass era) → ROUND 4: 0.30 — the live capture still
 ## saturated the pool's core to pure white on the close front door.
 @export var flashlight_energy: float = 0.26
+var torch_scale: float = 1.0   # story scares dip / cut the torch through this (1 = normal)
 @export var flashlight_range: float = 12.0
 
 # ==============================================================================
@@ -178,6 +183,7 @@ var is_crouching: bool = false
 var is_sprinting: bool = false
 var step_cycle_distance: float = 0.0
 var flashlight: SpotLight3D
+var _spill: SpotLight3D = null    # the soft outer spill of the torch beam; follows the main beam's energy every frame
 var interact_ray: RayCast3D
 var interact_probe: ShapeCast3D
 var _mobile_input: Vector2 = Vector2.ZERO
@@ -317,6 +323,16 @@ func _head_bob_on() -> bool:
 var _look_delta: Vector2 = Vector2.ZERO
 # Base positions captured at setup for the visible arms + flashlight model.
 var _arms_base_pos: Vector3 = Vector3.ZERO
+var _arms_tilted := false
+var _arms_design_pos: Vector3 = Vector3.ZERO
+
+
+## The arms were framed for 16:9. Wider phones (19.5:9, 20:9) widen the view, so the hand drifted in from the corner and
+## floated; narrower screens (4:3 tablets) pushed it off. Move the rig sideways with the aspect so the hand stays in the corner.
+func _fit_viewmodel_to_aspect() -> void:
+	var vs := get_viewport().get_visible_rect().size
+	var aspect := vs.x / maxf(vs.y, 1.0)
+	_arms_base_pos = _arms_design_pos + Vector3((aspect - 16.0 / 9.0) * 0.24, 0.0, 0.0)
 var _flashlight_model_base_pos: Vector3 = Vector3.ZERO
 # Captured base light energy so we can flicker around it.
 var _flashlight_base_energy: float = 0.0
@@ -334,6 +350,14 @@ var weapon_target: Node3D
 var _weapon_grip: SkeletonModifier3D
 var _flashlight_model_base_rot: Vector3 = Vector3.ZERO
 var _vm_idle_t: float = 0.0
+## Flinch on a scare: the arms jerk up and back toward the face, the torch beam jolts (JumpScareFX.sting calls flinch()).
+var _flinch_t: float = 0.0
+const FLINCH_TIME := 0.5
+
+func flinch(strength: float = 1.0) -> void:
+	_flinch_t = FLINCH_TIME * clampf(strength, 0.2, 1.5)
+	_flashlight_snap_timer = 0.05
+	_flashlight_shake_timer = maxf(_flashlight_shake_timer, 0.25)
 
 # --- Feedback state ----------------------------------------------------------
 # Camera local-space offset (additive) — used for shake / push / hide slides.
@@ -536,7 +560,10 @@ func _setup_viewmodel_arms() -> void:
 			_weapon_grip.active = false
 			_weapon_grip.set("view_camera",camera)
 			skeleton.add_child(_weapon_grip)
-		_arms_base_pos = arms.position
+		_arms_design_pos = arms.position
+		_fit_viewmodel_to_aspect()
+		if not get_viewport().size_changed.is_connected(_fit_viewmodel_to_aspect):
+			get_viewport().size_changed.connect(_fit_viewmodel_to_aspect)
 		for mesh in arms.find_children("*", "MeshInstance3D",true,false):
 			(mesh as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_update_viewmodel_visibility()
@@ -600,8 +627,10 @@ func _setup_flashlight() -> void:
 	flashlight = SpotLight3D.new()
 	flashlight.name = "FlashlightSpot"
 	flashlight.spot_range = flashlight_range
-	flashlight.spot_angle = 32.0
-	flashlight.spot_angle_attenuation = 1.0  # long soft falloff to the edge: no hard-rimmed disc / outline
+	# A real torch beam: a hot centre that fades smoothly (this light) inside a dim, very soft spill (FlashlightSpill).
+	# One evenly lit 32 degree disc with a crisp rim read as "a white circle, then the real light".
+	flashlight.spot_angle = 22.0
+	flashlight.spot_angle_attenuation = 2.4
 	# No specular highlight: a specular hotspot on a close wall reads as a
 	# blown-out white disc (a visible "glitch"). Diffuse light only.
 	flashlight.light_specular = 0.0
@@ -609,11 +638,22 @@ func _setup_flashlight() -> void:
 	flashlight.light_energy = flashlight_energy if flashlight_on else 0.0
 	flashlight.light_color = Color(1.0, 0.94, 0.82) # Incandescent 90s bulb tint
 	flashlight.shadow_enabled = true
+	flashlight.visible = flashlight_on   # a hidden light costs nothing; at energy 0 it still rendered its shadow map
 	flashlight.shadow_bias = .03
 	flashlight.shadow_normal_bias = .6
 	# Moved slightly forward so beam originates cleanly in front of viewmodel
 	flashlight.position = Vector3(0.20, -0.20, -0.55)   # beam leaves the right hand
 	camera.add_child(flashlight)
+	_spill = SpotLight3D.new()
+	_spill.name = "FlashlightSpill"
+	_spill.spot_range = flashlight_range * 0.8
+	_spill.spot_angle = 42.0
+	_spill.spot_angle_attenuation = 1.8
+	_spill.spot_attenuation = 1.2
+	_spill.light_specular = 0.0
+	_spill.light_color = Color(1.0, 0.92, 0.78)
+	_spill.shadow_enabled = false
+	flashlight.add_child(_spill)
 	_flashlight_base_energy = flashlight_energy
 
 	# Add the visible flashlight model attached to the viewmodel arm or camera
@@ -664,10 +704,25 @@ func _calibrate_flashlight_mount() -> void:
 	var attachment := flashlight_model.get_parent() as Node3D
 	# The supplied torch is long on X, with its lens at -X. Align that
 	# axis to the view, then express the mount in the animated hand space.
+	# Held like a real torch: pointing ahead but angled in toward the centre of the view and slightly up, so its body is
+	# seen. The whole hand turns with it, about the wrist, so the fingers stay wrapped round the grip (turning only the
+	# torch left it sticking out through the fist).
+	var held := Basis(Vector3.UP, deg_to_rad(16.0)) * Basis(Vector3.RIGHT, deg_to_rad(7.0))
+	if not _arms_tilted:
+		_arms_tilted = true
+		var pivot := camera.to_local(attachment.global_position)
+		var before := arms.position
+		arms.transform = Transform3D(held, pivot) * Transform3D(Basis.IDENTITY, -pivot) * arms.transform
+		_arms_design_pos += arms.position - before
+		_fit_viewmodel_to_aspect()
+		await get_tree().process_frame
+		if not is_instance_valid(flashlight_model):
+			return
 	var camera_basis := camera.global_basis.orthonormalized()
 	var hand_basis := attachment.global_basis.orthonormalized()
-	flashlight_model.basis = hand_basis.inverse() * camera_basis * Basis(Vector3.UP, -PI * 0.5) * Basis.from_scale(Vector3.ONE * 0.9)
-	flashlight_model.position = hand_basis.inverse() * camera_basis * Vector3(0.0, 0.035, -0.025)
+	# the torch sits in the fist exactly as in the untilted grip, expressed in the tilted frame
+	flashlight_model.basis = hand_basis.inverse() * camera_basis * held * Basis(Vector3.UP, -PI * 0.5) * Basis.from_scale(Vector3.ONE * 0.9)
+	flashlight_model.position = hand_basis.inverse() * camera_basis * held * Vector3(0.0, 0.035, -0.025)
 	_flashlight_model_base_pos = flashlight_model.position
 	_flashlight_model_base_rot = flashlight_model.rotation
 	var bounds := AABB()
@@ -697,8 +752,9 @@ func _update_flashlight_origin() -> void:
 
 ## Story pickups and save restoration use this rather than changing a bool
 ## without updating the visible rig, animation and light.
-func equip_flashlight(on: bool = true) -> void:
-	flashlight_on = on
+func equip_flashlight(on: bool = true, owned: bool = true) -> void:
+	owns_flashlight = owns_flashlight or owned
+	flashlight_on = on and owns_flashlight
 	if flashlight != null:
 		flashlight.light_energy = _flashlight_base_energy if on else 0.0
 	_update_viewmodel_visibility()
@@ -852,32 +908,8 @@ func _toggle_flashlight() -> void:
 	_play_flashlight_click_sfx()
 
 func _play_flashlight_click_sfx() -> void:
-	# Generate a short, bright click procedurally so we don't depend on any
-	# external asset or touch audio_manager. The Audio autoload exposes
-	# play_sfx(stream, db); we build a one-shot AudioStreamWAV here.
-	var sr := 22050
-	var dur := 0.06
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	for i in range(n):
-		var t: float = float(i) / sr
-		# Two short transients: a click transient (white noise burst) + a tiny
-		# metallic ring (high sine sweep).
-		var env_click: float = exp(-t * 220.0)
-		var env_ring: float = exp(-t * 90.0)
-		var noise: float = (randf() * 2.0 - 1.0) * 0.85 * env_click
-		var ring: float = sin(t * 3200.0 * TAU) * 0.45 * env_ring
-		var s: float = clampf(noise + ring, -1.0, 1.0)
-		var v: int = int(s * 32767.0)
-		data[i * 2] = v & 0xFF
-		data[i * 2 + 1] = (v >> 8) & 0xFF
-	var stream := AudioStreamWAV.new()
-	stream.data = data
-	stream.mix_rate = sr
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.stereo = false
-	Audio.play_sfx(stream, -2.0)
+	Audio.play_sfx(RecordedSFX.stream("light_click"), -12.0)
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	# Mouse look rotation
@@ -961,6 +993,9 @@ func _select_inventory_slot(slot: int) -> void:
 
 func _process(delta: float) -> void:
 	_cine_update(delta)
+	if _spill != null and flashlight != null:
+		_spill.visible = flashlight.visible and flashlight.light_energy > 0.001
+		_spill.light_energy = flashlight.light_energy * 0.32
 	# Flashlight: in Hold mode (default for accessibility), the flashlight is
 	# on only while the key is held down. In Toggle mode, each press flips
 	# the state. The base _toggle_flashlight() flips the internal flag — we
@@ -972,6 +1007,8 @@ func _process(delta: float) -> void:
 			want_flashlight = not flashlight_on
 	else:
 		want_flashlight = Input.is_action_pressed("flashlight")
+	if not owns_flashlight:
+		want_flashlight = false   # no torch yet
 	if want_flashlight != flashlight_on:
 		_toggle_flashlight()
 
@@ -1014,7 +1051,8 @@ func _process(delta: float) -> void:
 	if head:
 		if seated:
 			# Physics loop is frozen while seated, so ease head height here.
-			_head_base_y = move_toward(_head_base_y, seated_head_y, 1.2 * delta)
+			# eased (fast start, soft landing) instead of a constant-speed slide that stopped dead
+			_head_base_y = lerpf(_head_base_y, seated_head_y, 1.0 - exp(-3.2 * delta))
 		head.position.x = 0.0
 		head.position.z = 0.0
 		head.rotation.z = 0.0
@@ -1062,7 +1100,12 @@ func _process(delta: float) -> void:
 	if arms:
 		var hold_lag := Vector3(0.0, sin(_vm_idle_t * 1.35 + 0.9) * 0.0018, 0.0)
 		var weapon_offset := Vector3(0,-.03,-.18) if weapon_raised else Vector3.ZERO
-		arms.position = arms.position.lerp(_arms_base_pos + weapon_offset + bob_sway + look_sway + hold_lag, clamp(10.0 * delta, 0.0, 1.0))
+		var flinch_off := Vector3.ZERO
+		if _flinch_t > 0.0:
+			_flinch_t = maxf(0.0, _flinch_t - delta)
+			var fk := _flinch_t / FLINCH_TIME
+			flinch_off = Vector3(0.0, 0.045, 0.1) * fk * fk   # up and back toward the face, easing out
+		arms.position = arms.position.lerp(_arms_base_pos + weapon_offset + bob_sway + look_sway + hold_lag + flinch_off, clamp((28.0 if _flinch_t > 0.0 else 10.0) * delta, 0.0, 1.0))
 	if flashlight_model:
 		var model_sway := bob_sway * 1.15 + look_sway * 1.35
 		# Snap-and-spring: after F is pressed the model rotates up briefly, then springs back.
@@ -1159,8 +1202,11 @@ func _process(delta: float) -> void:
 				# Closer = more chaotic flicker.
 				var chaos: float = clamp(1.0 - (dist / 6.0), 0.0, 1.0)
 				flicker_target = _flashlight_base_energy * randf_range(0.7, 1.0) - chaos * randf_range(0.0, 0.4)
-		# Smooth toward target so it doesn't strobe purely per-frame jitter.
-		flashlight.light_energy = lerp(flashlight.light_energy, flicker_target, clamp(15.0 * delta, 0.0, 1.0))
+		# Smooth toward target so it doesn't strobe purely per-frame jitter; story cuts (torch_scale < 1) are hard, not eased.
+		if torch_scale < 0.999:
+			flashlight.light_energy = flicker_target * torch_scale
+		else:
+			flashlight.light_energy = lerp(flashlight.light_energy, flicker_target, clamp(15.0 * delta, 0.0, 1.0))
 
 	# ---- Immersion (look speed / lean / footstep bump / breath / heartbeat) --
 	# Layered on TOP of whatever the controller authored above. Immersion
@@ -1252,7 +1298,7 @@ func _try_interact() -> void:
 		# Pickup detection: the prompt begins with "Pick up" (set in
 		# pickup_item.gd). This avoids tight coupling to that script.
 		var prompt_text: String = (collider as Interactable).get_prompt()
-		if prompt_text.begins_with("Pick up"):
+		if prompt_text.begins_with("Pick up") or prompt_text.begins_with("Read") or (collider as Object).has_meta("hand_reach"):
 			_freeze_timer = pickup_freeze_time
 			_pickup_lift_timer = 0.25
 			# Free-hand grab reach (kit clip) — the light-side hand keeps the
@@ -1260,6 +1306,52 @@ func _try_interact() -> void:
 			_play_arms_clip(VM_FREE_HAND_CLIP, 0.15)
 			get_tree().create_timer(1.1).timeout.connect(_pickup_settle_back)
 		(collider as Interactable).interact()
+
+# --- Exploration safety net ------------------------------------------------------------------------------------------
+# Players poke into every corner. Remember the last place we stood safely on real floor; if the body ever falls out of the
+# world (a gap in the collision, a drop off the map) or is wedged in the air with the stick held, put it back there.
+const FALL_LIMIT := 9.0          # metres below the last safe spot = out of the world
+const WEDGE_SECONDS := 4.0
+var _safe_pos := Vector3.INF
+var _safe_t := 0.0
+var _wedge_t := 0.0
+var _wedge_from := Vector3.ZERO
+
+func _safety_net(delta: float, direction: Vector3) -> void:
+	if seated or cine_lock:
+		return
+	_safe_t -= delta
+	if is_on_floor():
+		_wedge_t = 0.0
+		if _safe_t <= 0.0 and get_floor_normal().y > 0.8:
+			_safe_pos = global_position
+			_safe_t = 0.5
+	elif _safe_pos != Vector3.INF:
+		if global_position.y < _safe_pos.y - FALL_LIMIT:
+			_return_to_safe("fell out of the world")
+			return
+		if direction.length() > 0.1 and absf(velocity.y) < 0.05:
+			if _wedge_t == 0.0:
+				_wedge_from = global_position
+			_wedge_t += delta
+			if _wedge_t > WEDGE_SECONDS and global_position.distance_to(_wedge_from) < 0.15:
+				_return_to_safe("wedged off the floor")
+		else:
+			_wedge_t = 0.0
+
+
+func _return_to_safe(why: String) -> void:
+	print("[Safety] %s at %s -> back to %s" % [why, str(global_position.snapped(Vector3(0.01, 0.01, 0.01))), str(_safe_pos.snapped(Vector3(0.01, 0.01, 0.01)))])
+	global_position = _safe_pos + Vector3(0, 0.05, 0)
+	velocity = Vector3.ZERO
+	_wedge_t = 0.0
+
+
+## Story moves (catches, respawns, cut-scenes) make the new spot the safe one at once.
+func reset_safe_spot() -> void:
+	_safe_pos = global_position
+	_safe_t = 0.5
+
 
 func _physics_process(delta: float) -> void:
 	# Window glance: detect windows by scanning the "window" group and
@@ -1450,6 +1542,7 @@ func _physics_process(delta: float) -> void:
 	# 10. Perform Physics Movement & Collision Resolution
 	move_and_slide()
 	_apply_step_up(delta, direction)
+	_safety_net(delta, direction)
 
 	# 10b. Interact with whatever we're looking at
 	if Input.is_action_just_pressed("interact"):
@@ -1548,32 +1641,8 @@ func _apply_step_up(_delta: float, wish_dir: Vector3 = Vector3.ZERO) -> void:
 			global_position += dir_norm * 0.06
 
 func _play_heavy_breath() -> void:
-	# Procedural breath: low rumble + filtered noise envelope. We build a short
-	# looping AudioStreamWAV and pass it to Audio.play_sfx.
-	var sr := 22050
-	var dur := 1.4
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var prev_lp: float = 0.0
-	for i in range(n):
-		var t: float = float(i) / sr
-		# Two breaths in the sample: inhale/exhale cycles.
-		var env: float = 0.5 + 0.5 * sin(t * (TAU / 0.7))
-		var wn: float = (randf() * 2.0 - 1.0) * 0.4 * env
-		var lp: float = prev_lp + 0.08 * (wn - prev_lp)
-		prev_lp = lp
-		var sub: float = sin(t * 70.0 * TAU) * 0.18 * env
-		var s: float = clampf(lp + sub, -1.0, 1.0)
-		var v: int = int(s * 32767.0)
-		data[i * 2] = v & 0xFF
-		data[i * 2 + 1] = (v >> 8) & 0xFF
-	var stream := AudioStreamWAV.new()
-	stream.data = data
-	stream.mix_rate = sr
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.stereo = false
-	Audio.play_sfx(stream, -8.0)
+	Audio.play_sfx(RecordedSFX.stream("breath_player"), -14.0)
+
 
 ## Recorded footsteps (Kenney Impact Sounds, CC0) chosen by the surface under the player; never the same take twice.
 const STEP_DIR := "res://assets/audio/sfx/footsteps/footstep_%s_%03d.ogg"

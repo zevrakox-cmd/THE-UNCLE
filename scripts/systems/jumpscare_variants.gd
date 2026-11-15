@@ -1,4 +1,6 @@
 extends Node
+
+const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
 ## JumpscareVariants — 10 procedural jumpscare beats for THE UNCLE.
 ##
 ## Every variant is a self-contained function that:
@@ -45,8 +47,7 @@ const STINGERS: Array[String] = [
 	"res://assets/audio/stinger_b.tres",
 	"res://assets/audio/stinger_c.tres",
 ]
-## Procedural fallback when the resource isn't loaded: we use AudioStreamGenerator
-## filled with a brief noise burst. This is computed on the fly.
+## Legacy timing constant; the fallback now uses a recorded physical impact.
 const FALLBACK_STINGER_SECONDS := 0.18
 
 # --- State ------------------------------------------------------------------
@@ -291,18 +292,8 @@ func _play_stinger() -> void:
 	_play_procedural_stinger()
 
 func _play_procedural_stinger() -> void:
-	var stream := AudioStreamGenerator.new()
-	stream.mix_rate = 22050.0
-	stream.buffer_length = FALLBACK_STINGER_SECONDS
-	var player := AudioStreamPlayer.new()
-	player.stream = stream
-	player.volume_db = 4.0
-	add_child(player)
-	player.play()
-	# Schedule a tween to free the player once the buffer drains.
-	var tween := create_tween()
-	tween.tween_interval(FALLBACK_STINGER_SECONDS + 0.05)
-	tween.tween_callback(player.queue_free)
+	Audio.play_stinger(RecordedSFX.stream("metal_impact"), 0.0)
+
 
 # --- Procedural textures ----------------------------------------------------
 

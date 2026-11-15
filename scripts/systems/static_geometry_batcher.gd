@@ -5,6 +5,9 @@ extends RefCounted
 const CELL := 8.0
 const MOVING := ["door", "drawer", "window", "glass", "light", "lamp", "chandelier", "flower", "cereal", "refrigerator", "oven", "stove", "clock", "picture", "photo", "tv", "screen", "control"]
 
+## Names that contain a MOVING word but never move (door/window frames, wall switches, street lamps).
+const STATIC_OK := ["frame", "switch", "lamppost"]
+
 static func material_key(material: Material) -> String:
 	if material == null:
 		return "none"
@@ -60,13 +63,21 @@ static func bake_surface(source: Mesh, surface: int, transform: Transform3D) -> 
 	baked.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 	return baked
 
+## A coroutine: it works in slices of ~10 ms and lets frames through in between, so a phone (5-10x slower than the dev
+## PC, where this took 0.6-1.3 s in one frame) keeps drawing the loading screen instead of freezing for seconds.
 static func build(root: Node3D) -> Dictionary:
-	if root.has_node("StaticBatches"):
+	if root.has_node("StaticBatches") or root.has_meta("static_batching"):
 		return {}
+	root.set_meta("static_batching", true)
+	var tree := root.get_tree()
+	var slice_t := Time.get_ticks_usec()
 	var groups := {}
 	var material_keys := {}
 	var sources: Array[MeshInstance3D] = []
+	var jobs: Array = []   # [group key, mesh, surface, transform]
 	for node in root.find_children("*", "MeshInstance3D", true, false):
+		if not is_instance_valid(node):
+			continue   # freed while the batcher was waiting a frame
 		var mi := node as MeshInstance3D
 		if mi.mesh == null or mi.skin != null or not mi.is_visible_in_tree():
 			continue
@@ -75,6 +86,9 @@ static func build(root: Node3D) -> Dictionary:
 		for word in MOVING:
 			if word in nm:
 				skip = true
+		for word in STATIC_OK:
+			if word in nm:
+				skip = false
 		var ancestor := mi.get_parent()
 		while ancestor != null and ancestor != root:
 			if ancestor.get_script() != null or ancestor is CollisionObject3D or ancestor.is_in_group("static_batch_exclude"):
@@ -87,7 +101,8 @@ static func build(root: Node3D) -> Dictionary:
 			if mat is BaseMaterial3D:
 				var base := mat as BaseMaterial3D
 				var glows := base.emission_enabled and (base.emission.r + base.emission.g + base.emission.b > 0.03 or base.emission_texture != null)
-				if base.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or glows:
+				var cutout := base.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR or base.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
+				if (base.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED and not cutout) or glows:
 					skip = true
 		if skip:
 			continue
@@ -99,14 +114,22 @@ static func build(root: Node3D) -> Dictionary:
 			var material_id: int = mat.get_instance_id() if mat != null else 0
 			if not material_keys.has(material_id):
 				material_keys[material_id] = material_key(mat)
-			var key := "%s/%s/%s/%s" % [cell, material_keys[material_id], mi.layers, mi.cast_shadow]
+			var flat := mi.has_meta("psx_disable")   # flat ground kept out of the PSX snap stays out after merging
+			var key := "%s/%s/%s/%s/%s" % [cell, material_keys[material_id], mi.layers, mi.cast_shadow, flat]
 			if not groups.has(key):
 				var tool := SurfaceTool.new()
 				tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 				tool.set_material(mat)
-				groups[key] = {"tool": tool, "layers": mi.layers, "shadow": mi.cast_shadow}
-			(groups[key]["tool"] as SurfaceTool).append_from(bake_surface(mi.mesh,surf,xf),0,Transform3D.IDENTITY)
+				groups[key] = {"tool": tool, "layers": mi.layers, "shadow": mi.cast_shadow, "flat": flat}
+			jobs.append([key, mi.mesh, surf, xf])
 		sources.append(mi)
+	# pass 2 (the heavy part): merge the geometry in ~10 ms slices. The grouping above was decided in ONE frame, so the
+	# result is identical to the old single-frame build (materials swapped later by the PSX look cannot change it).
+	for j in jobs:
+		if Time.get_ticks_usec() - slice_t > 10000 and tree != null:
+			await tree.process_frame
+			slice_t = Time.get_ticks_usec()
+		(groups[j[0]]["tool"] as SurfaceTool).append_from(bake_surface(j[1], j[2], j[3]), 0, Transform3D.IDENTITY)
 	var container := Node3D.new()
 	container.name = "StaticBatches"
 	root.add_child(container)
@@ -116,9 +139,20 @@ static func build(root: Node3D) -> Dictionary:
 		batch.mesh = (info["tool"] as SurfaceTool).commit()
 		batch.layers = info["layers"]
 		batch.cast_shadow = info["shadow"]
+		if bool(info.get("flat", false)):
+			batch.set_meta("psx_disable", true)
 		container.add_child(batch)
 	for mi in sources:
 		mi.layers = 0
+	# precomputed light for the merged house (see baked_light.gd)
+	var bl := {}
+	var bl_script := load("res://scripts/systems/baked_light.gd") as GDScript
+	for b in container.get_children():
+		var k: String = bl_script.call("mesh_key", b, "house")
+		if k != "":
+			bl[k] = b
+	bl_script.call("apply", "house", bl)
+	root.remove_meta("static_batching")
 	var result := {"sources": sources.size(), "batches": groups.size()}
 	print("[StaticBatch] ", result)
 	return result

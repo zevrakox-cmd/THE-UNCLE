@@ -31,6 +31,9 @@ var _head_pitch: float = 0.0
 var _away_timer: float = 4.0
 var _away_yaw: float = 0.0
 var _bones: Dictionary = {}
+var _talk_w: float = 0.0   # 0..1, eases in / out over ~0.4 s: speech gestures never switch on or off in one frame
+var _rest_w: float = 0.0   # 0..1, the relaxed standing-arms offset, eased the same way
+var _stand_w: float = 0.0
 var _applied: Dictionary = {}   # bone -> [pose before our change, pose after our change] (this frame)
 
 const X := Vector3(0, 0, -1)
@@ -79,8 +82,18 @@ func _process(delta: float) -> void:
 	_applied.clear()
 	_fix_hands()
 	var standing := anim == null or not anim.is_playing() or String(anim.current_animation) in ["stand", "idle", ""]
-	if standing and anim != null and not authored_posture:
-		_neutral_stand()
+	var ew := 1.0 - exp(-6.0 * delta)
+	_talk_w = lerpf(_talk_w, 1.0 if speaking else 0.0, ew)
+	_stand_w = lerpf(_stand_w, 1.0 if (standing and anim != null and not authored_posture) else 0.0, ew)
+	_rest_w = lerpf(_rest_w, 1.0 if (standing and anim != null and authored_posture and not speaking) else 0.0, ew)
+	if _stand_w > 0.001:
+		_neutral_stand(_stand_w)
+	if _rest_w > 0.001:
+		# The baked idle holds the arms a little away from the body with locked elbows (reads as a bind pose at the door):
+		# let them hang in against the thighs and give the elbows a soft bend.
+		for sd in ["Left", "Right"]:
+			_rot(sd + "Arm", Z, 7.0 * _side(sd + "Arm") * _rest_w)
+			_rot(sd + "ForeArm", X, -10.0 * _rest_w)
 	if straighten > 0.0:
 		_straighten()
 	if face != null:
@@ -114,18 +127,19 @@ func _process(delta: float) -> void:
 	_env = lerpf(_env, _beat_target, 1.0 - exp(-4.0 * delta))
 	_nod = lerpf(_nod, _nod_target, 1.0 - exp(-9.0 * delta))
 	_nod_target = lerpf(_nod_target, 0.0, 1.0 - exp(-5.0 * delta))
-	if speaking:
+	if _talk_w > 0.001:
 		var g := gesture_hand
 		var o := "Left" if g == "Right" else "Right"
 		var wob := sin(_t * 5.3) * 0.12
-		# talking hand: upper arm forward/out, forearm raised, wrist flick
-		_rot(g + "Arm", X, (-10.0 - 14.0 * _env) * k)
-		_rot(g + "Arm", Z, -14.0 * _side(g + "Arm") * (0.5 + _env) * k)
-		_rot(g + "ForeArm", X, (-34.0 - 28.0 * _env + wob * 24.0) * k)
-		_rot(g + "Hand", X, wob * 26.0 * _env * k)
+		var w := _talk_w * k
+		# talking hand: upper arm forward/out, forearm raised, wrist flick (all of it scaled by the eased talk weight)
+		_rot(g + "Arm", X, (-10.0 - 14.0 * _env) * w)
+		_rot(g + "Arm", Z, -14.0 * _side(g + "Arm") * (0.5 + _env) * w)
+		_rot(g + "ForeArm", X, (-34.0 - 28.0 * _env + wob * 24.0) * w)
+		_rot(g + "Hand", X, wob * 26.0 * _env * w)
 		# other hand: lifts a little in sympathy
-		_rot(o + "Arm", X, -6.0 * _env * k)
-		_rot(o + "ForeArm", X, -22.0 * _env * k)
+		_rot(o + "Arm", X, -6.0 * _env * w)
+		_rot(o + "ForeArm", X, -22.0 * _env * w)
 
 	# --- head: look at the target with delay, idle micro motion, occasional look-away ---
 	var want_yaw := 0.0
@@ -162,12 +176,13 @@ func _side(bone_name: String) -> float:
 ## actor-space position of a bone (relative to the actor origin, rig facing +X, up +Y, right +Z)
 ## The rig's hands come out of the retargeted clips twisted about the forearm (palms facing back, thumbs out), which
 ## reads as "reversed hands". Counter-twist each hand around its own forearm axis every frame, after the clip.
-@export var hand_twist_right: float = 80.0
-@export var hand_twist_left: float = -80.0
+@export var hand_twist_right: float = 0.0   # was 80: turned the palms to face forward (2026-11-13 pose test)
+@export var hand_twist_left: float = 0.0
+@export var level_shoulders: bool = false   # resetting the collarbones to the bind pose pinched the shoulders in
 
 func _fix_hands() -> void:
 	# level the collarbones: the clips lift one shoulder higher than the other (Uncle looked tilted); back to rest
-	for sh in ["LeftShoulder", "RightShoulder"]:
+	for sh in (["LeftShoulder", "RightShoulder"] if level_shoulders else []):
 		var bi: int = int(_bones.get(sh, -1))
 		if bi >= 0:
 			sk.set_bone_pose_rotation(bi, sk.get_bone_rest(bi).basis.get_rotation_quaternion())
@@ -205,7 +220,7 @@ func _straighten() -> void:
 
 
 ## Standing pose from the symmetric rest pose of the rig ("stand" clip): upright and level by construction.
-func _neutral_stand() -> void:
+func _neutral_stand(w: float = 1.0) -> void:
 	# The rig's rest pose already hangs the arms relaxed at the sides; just ease the elbows forward a touch and drop the shoulders slightly.
-	_rot("RightForeArm", X, -12.0)
-	_rot("LeftForeArm", X, -12.0)
+	_rot("RightForeArm", X, -12.0 * w)
+	_rot("LeftForeArm", X, -12.0 * w)

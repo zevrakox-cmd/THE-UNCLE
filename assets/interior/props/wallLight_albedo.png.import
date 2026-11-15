@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bk1xtqmlc2tn"
-path="res://.godot/imported/wallLight_albedo.png-1ddb38e7274476048c0a2f20062f8f23.ctex"
+path.s3tc="res://.godot/imported/wallLight_albedo.png-1ddb38e7274476048c0a2f20062f8f23.s3tc.ctex"
+path.etc2="res://.godot/imported/wallLight_albedo.png-1ddb38e7274476048c0a2f20062f8f23.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f3964308885672d9663c335f9cefbc47"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/interior/props/wallLight_albedo.png"
-dest_files=["res://.godot/imported/wallLight_albedo.png-1ddb38e7274476048c0a2f20062f8f23.ctex"]
+dest_files=["res://.godot/imported/wallLight_albedo.png-1ddb38e7274476048c0a2f20062f8f23.s3tc.ctex", "res://.godot/imported/wallLight_albedo.png-1ddb38e7274476048c0a2f20062f8f23.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

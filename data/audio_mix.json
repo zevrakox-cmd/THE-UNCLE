@@ -35,8 +35,9 @@
   },
   "sources": {
     "car": {
-      "interior": -19,
-      "exterior": -27
+      "interior": -16,
+      "exterior": -20,
+      "cabin_engine": -9
     },
     "tv": {
       "static": -35

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cw5o5ua0n6ora"
-path="res://.godot/imported/plate2_albedo.png-e72aef629a045e1284c6949f5c6c2c1d.ctex"
+path.s3tc="res://.godot/imported/plate2_albedo.png-e72aef629a045e1284c6949f5c6c2c1d.s3tc.ctex"
+path.etc2="res://.godot/imported/plate2_albedo.png-e72aef629a045e1284c6949f5c6c2c1d.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8d36907fd77594e680f0bb111e6145b4"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/interior/props/plate2_albedo.png"
-dest_files=["res://.godot/imported/plate2_albedo.png-e72aef629a045e1284c6949f5c6c2c1d.ctex"]
+dest_files=["res://.godot/imported/plate2_albedo.png-e72aef629a045e1284c6949f5c6c2c1d.s3tc.ctex", "res://.godot/imported/plate2_albedo.png-e72aef629a045e1284c6949f5c6c2c1d.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

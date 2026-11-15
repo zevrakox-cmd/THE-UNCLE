@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dgwgc8qvmtw5q"
-path="res://.godot/imported/trashBag_albedo.png-71ab108031ffeab4e3cd7f959527832c.ctex"
+path.s3tc="res://.godot/imported/trashBag_albedo.png-71ab108031ffeab4e3cd7f959527832c.s3tc.ctex"
+path.etc2="res://.godot/imported/trashBag_albedo.png-71ab108031ffeab4e3cd7f959527832c.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "1d9754ca72e36eae57dc95ac22e843c3"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/interior/props/trashBag_albedo.png"
-dest_files=["res://.godot/imported/trashBag_albedo.png-71ab108031ffeab4e3cd7f959527832c.ctex"]
+dest_files=["res://.godot/imported/trashBag_albedo.png-71ab108031ffeab4e3cd7f959527832c.s3tc.ctex", "res://.godot/imported/trashBag_albedo.png-71ab108031ffeab4e3cd7f959527832c.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

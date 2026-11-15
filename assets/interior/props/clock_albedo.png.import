@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c8u8lfd0gxyy2"
-path="res://.godot/imported/clock_albedo.png-208ae560ad0dd75990d991fa2b945720.ctex"
+path.s3tc="res://.godot/imported/clock_albedo.png-208ae560ad0dd75990d991fa2b945720.s3tc.ctex"
+path.etc2="res://.godot/imported/clock_albedo.png-208ae560ad0dd75990d991fa2b945720.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0af6bd851914e8396501d946ce855141"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/interior/props/clock_albedo.png"
-dest_files=["res://.godot/imported/clock_albedo.png-208ae560ad0dd75990d991fa2b945720.ctex"]
+dest_files=["res://.godot/imported/clock_albedo.png-208ae560ad0dd75990d991fa2b945720.s3tc.ctex", "res://.godot/imported/clock_albedo.png-208ae560ad0dd75990d991fa2b945720.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

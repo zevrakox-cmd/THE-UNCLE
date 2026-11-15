@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dmmj75m14a3w6"
-path="res://.godot/imported/painting_roughness.png-e6e7fc26810360fdf1aaecb4846e0600.ctex"
+path.s3tc="res://.godot/imported/painting_roughness.png-e6e7fc26810360fdf1aaecb4846e0600.s3tc.ctex"
+path.etc2="res://.godot/imported/painting_roughness.png-e6e7fc26810360fdf1aaecb4846e0600.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5c1dd2b6266dfc39811ba1ae005f2920"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/interior/props/painting_roughness.png"
-dest_files=["res://.godot/imported/painting_roughness.png-e6e7fc26810360fdf1aaecb4846e0600.ctex"]
+dest_files=["res://.godot/imported/painting_roughness.png-e6e7fc26810360fdf1aaecb4846e0600.s3tc.ctex", "res://.godot/imported/painting_roughness.png-e6e7fc26810360fdf1aaecb4846e0600.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -18,7 +18,10 @@ Blood textures by Screaming Brain Studios and 1up Indie; blood sprite by AntumDe
 
 PSX Style Cars by GGBot (ggbot.net) — CC0 1.0.
 
-Red SUV cabin by som_natalino — CC0 1.0.
+"Retro Car With Interior" (Arham's car) by Bricchi Games — CC BY 4.0 (https://bricchi-games.itch.io/retro-car-with-interior).
+
+"Gas station" (the petrol station) by Elbolilloduro — CC0 1.0.
+
 
 Interface sounds by Kenney (kenney.nl) — CC0 1.0.
 
@@ -26,3 +29,5 @@ Fonts: IM Fell English SC, Inter, Noto Naskh Arabic and Noto Nastaliq Urdu — S
 
 This build is a local review version. Third-party voice, Urdu dialogue and selected supplied
 assets remain under review; no commercial-release clearance is claimed.
+
+Police Sirens.wav by chimerical — https://freesound.org/people/chimerical/sounds/385867/ — CC0 1.0 Universal (http://creativecommons.org/publicdomain/zero/1.0/). Edited16s excerpt for the police ending.

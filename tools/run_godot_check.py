@@ -26,10 +26,13 @@ def main():
     parser.add_argument('--evidence-dir', type=pathlib.Path, default=ROOT/'evidence/shots')
     parser.add_argument('--allow-autosave', action='store_true')
     parser.add_argument('--args', nargs='*', default=[])
+    parser.add_argument('--resolution', default='1280x720')
+    parser.add_argument('--driver', default='', help='rendering driver, e.g. opengl3_angle (GLES3 like Android)')
     opt = parser.parse_args()
     out = ROOT / opt.evidence_dir
     out.mkdir(exist_ok=True,parents=True)
     log = out / (opt.name + '.log')
+    log.unlink(missing_ok=True)   # a stale log from an earlier failed run must not abort this one
     cmd = [str(opt.engine)]
     if opt.engine == ENGINE:
         cmd += ['--path', str(ROOT)]
@@ -39,7 +42,9 @@ def main():
         if not opt.engine.with_suffix('.pck').is_file():
             raise FileNotFoundError(opt.engine.with_suffix('.pck'))
     cmd += ['--log-file', str(log)]
-    cmd += ['--headless'] if opt.headless else ['--windowed', '--position', '-12000,-12000', '--resolution', '1280x720']
+    if opt.driver:
+        cmd += ['--rendering-driver', opt.driver]
+    cmd += ['--headless'] if opt.headless else ['--windowed', '--position', '-12000,-12000', '--resolution', opt.resolution]
     if opt.disable_vsync:
         cmd += ['--disable-vsync']
     if opt.scene != '@main':

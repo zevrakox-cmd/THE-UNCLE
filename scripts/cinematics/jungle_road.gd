@@ -19,18 +19,33 @@ const SHOULDER := 8.0
 const CHUNK_M := 50.0
 const VIS_END := 230.0
 const GROUND_Y := 0.10
-const ROAD_Y := 0.20
+const LEAD_M := 160.0   # road that exists behind the car's starting point
+const ROAD_Y := 0.30     # local: ~2 cm under the colony asphalt it runs into
+const JOIN_HALF := 10.0  # the colony cross street is 20 m wide; the last JOIN_M of forest road widens to it
+const JOIN_M := 45.0
 
 var _route: PackedVector3Array
 var _end_s: float = 0.0
 var _tree_parts: Array = []   # [{mesh, xform, height}] per tree type
 var _rng := RandomNumberGenerator.new()
+## [Vector3 centre (path-local), radius] areas kept free of trees (the petrol station at the start of the road)
+var clear_zones: Array = []
 
 
 ## route: dense (1 m) samples, local space. end_s: arc length (m) at which the jungle ends and the colony's own road takes over.
 func build(route: PackedVector3Array, end_s: float) -> void:
-	_route = route
-	_end_s = minf(end_s, float(route.size() - 1))
+	# The car starts on route[0], already rolling, with the chase camera behind it: the road, verges and forest continue
+	# LEAD_M straight back from there so the camera never sees where the road begins.
+	var back := Vector3(route[mini(3, route.size() - 1)].x - route[0].x, 0.0, route[mini(3, route.size() - 1)].z - route[0].z).normalized()
+	var ext := PackedVector3Array()
+	for k in range(int(LEAD_M), 0, -1):
+		ext.append(route[0] - back * float(k))
+	ext.append_array(route)
+	_route = ext
+	_end_s = minf(end_s + LEAD_M, float(_route.size() - 1))
+	# Long flat road / ground strips: the PS1 affine warp and vertex snap bend the lane markings and make the asphalt swim
+	# as the car moves. Keep the forest road perspective-correct (scripts/fx/psx_materials.gd honours this meta).
+	set_meta("psx_disable", true)
 	_rng.seed = 7731
 	_build_ribbons()
 	_build_ground()
@@ -66,10 +81,15 @@ func _build_ribbons() -> void:
 		var l1 := _left(_tangent(i1))
 		var v0 := float(i0) / 6.0
 		var v1 := float(i1) / 6.0
-		_quad(road, c0 + l0 * ROAD_HALF, c0 - l0 * ROAD_HALF, c1 - l1 * ROAD_HALF, c1 + l1 * ROAD_HALF, ROAD_Y, Vector2(0, v0), Vector2(1, v0), Vector2(1, v1), Vector2(0, v1))
-		# shoulders on both sides (dirt, slightly lower)
-		_quad(shoulder, c0 + l0 * SHOULDER, c0 + l0 * ROAD_HALF, c1 + l1 * ROAD_HALF, c1 + l1 * SHOULDER, ROAD_Y - 0.05, Vector2(0, v0), Vector2(1, v0), Vector2(1, v1), Vector2(0, v1))
-		_quad(shoulder, c0 - l0 * ROAD_HALF, c0 - l0 * SHOULDER, c1 - l1 * SHOULDER, c1 - l1 * ROAD_HALF, ROAD_Y - 0.05, Vector2(0, v0), Vector2(1, v0), Vector2(1, v1), Vector2(0, v1))
+		var h0 := _half_at(i0)
+		var h1 := _half_at(i1)
+		var s0 := h0 + (SHOULDER - ROAD_HALF)
+		var s1 := h1 + (SHOULDER - ROAD_HALF)
+		_quad(road, c0 + l0 * h0, c0 - l0 * h0, c1 - l1 * h1, c1 + l1 * h1, ROAD_Y, Vector2(0, v0), Vector2(1, v0), Vector2(1, v1), Vector2(0, v1))
+		# shoulders on both sides (dirt, slightly lower); they stop before the colony's own kerbs and lawns
+		if float(i1) < _end_s - 10.0:
+			_quad(shoulder, c0 + l0 * s0, c0 + l0 * h0, c1 + l1 * h1, c1 + l1 * s1, ROAD_Y - 0.05, Vector2(0, v0), Vector2(1, v0), Vector2(1, v1), Vector2(0, v1))
+			_quad(shoulder, c0 - l0 * h0, c0 - l0 * s0, c1 - l1 * s1, c1 - l1 * h1, ROAD_Y - 0.05, Vector2(0, v0), Vector2(1, v0), Vector2(1, v1), Vector2(0, v1))
 	var rm := MeshInstance3D.new()
 	rm.name = "JungleRoadAsphalt"
 	rm.mesh = road.commit()
@@ -82,6 +102,12 @@ func _build_ribbons() -> void:
 	sm.material_override = _dirt_material()
 	sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(sm)
+
+
+## Road half-width at sample i: the forest width, easing out to the colony street's width over the last JOIN_M metres.
+func _half_at(i: int) -> float:
+	var t := clampf((float(i) - (_end_s - JOIN_M)) / JOIN_M, 0.0, 1.0)
+	return lerpf(ROAD_HALF, JOIN_HALF, t * t * (3.0 - 2.0 * t))
 
 
 func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, y: float, ua: Vector2, ub: Vector2, uc: Vector2, ud: Vector2) -> void:
@@ -155,8 +181,23 @@ func _build_ground() -> void:
 		maxv.x = maxf(maxv.x, _route[i].x)
 		minv.z = minf(minv.z, _route[i].z)
 		maxv.z = maxf(maxv.z, _route[i].z)
-	mi.position = Vector3((minv.x + maxv.x) * 0.5, GROUND_Y, (minv.z + maxv.z) * 0.5 + 60.0)
+	# the forest floor starts where the colony's lawns end and runs well past the far end
+	var z_south := minv.z + 3.0
+	var z_north := maxv.z + 200.0
+	pm.size = Vector2(900.0, z_north - z_south)
+	mi.position = Vector3((minv.x + maxv.x) * 0.5, GROUND_Y, (z_south + z_north) * 0.5)
 	add_child(mi)
+	# and a lower sheet of the same ground under the colony edge, so any gap between its lawns, kerbs and the forest is ground,
+	# not black sky (0.5 m down: never fights with the colony surfaces above it)
+	var under := MeshInstance3D.new()
+	under.name = "JungleGroundUnder"
+	var um := PlaneMesh.new()
+	um.size = Vector2(900.0, 120.0)
+	under.mesh = um
+	under.material_override = mi.material_override
+	under.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	under.position = Vector3(mi.position.x, GROUND_Y - 0.5, minv.z - 50.0)
+	add_child(under)
 
 
 func _load_tree_parts() -> void:
@@ -216,6 +257,12 @@ func _scatter() -> void:
 			var l := _left(_tangent(i))
 			var pos := ctr + l * off * side
 			var ti := _rng.randi() % _tree_parts.size()
+			var in_clear := false
+			for z in clear_zones:
+				if Vector2(pos.x - (z[0] as Vector3).x, pos.z - (z[0] as Vector3).z).length() < float(z[1]):
+					in_clear = true
+			if in_clear:
+				continue
 			per_type[ti].append([pos, ti])
 		for ti in _tree_parts.size():
 			var list: Array = per_type[ti]

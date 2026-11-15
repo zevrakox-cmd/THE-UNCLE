@@ -245,6 +245,10 @@ func reset_run() -> void:
 func _process(_delta: float) -> void:
 	if Game == null:
 		return
+	# The authored story (story_quest_director) owns every scare, figure and camera move; this v2 layer (decoys, fake knocks,
+	# Guest figures, tape/door/chair camera punch-ins) must stay silent while it runs.
+	if Game.is_authored_story_active():
+		return
 	if Game.is_ui_open():
 		return
 	if Night == null or Night.survived:

@@ -47,7 +47,13 @@ func _ready() -> void:
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
 	# Live 3D background: the real house at night (scripts/ui/menu_house_diorama.gd); the flat key art below is only the fallback.
-	_diorama = (load("res://scripts/ui/menu_house_diorama.gd") as GDScript).new() as Control
+	if OS.get_name() == "Android" or OS.get_name() == "iOS":
+		# Phones: a still of the same view (assets/ui/menu/menu_bg_mobile.png, rendered from the diorama) with a slow drift and
+		# the chandelier's flicker. Loading the whole house in 3D just for the menu froze low-end phones for seconds and kept a
+		# second copy of the house in memory while the game loaded.
+		_diorama = _phone_backdrop()
+	else:
+		_diorama = (load("res://scripts/ui/menu_house_diorama.gd") as GDScript).new() as Control
 	add_child(_diorama)
 	_art = Control.new()
 	_art.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -91,7 +97,7 @@ func _circle(center: Vector2, r: float, color: Color, steps: int = 28) -> Polygo
 
 
 func _draw_art() -> void:
-	if _diorama != null and bool(_diorama.get("ok")):
+	if _diorama != null and (_diorama.has_meta("phone_backdrop") or bool(_diorama.get("ok"))):
 		_draw_left_shade()
 		return
 	if _window_flicker != null and _window_flicker.is_valid():
@@ -468,7 +474,7 @@ func _fade_and_go(scene_path: String, before: Callable = Callable()) -> void:
 	tw.tween_callback(func() -> void:
 		if before.is_valid():
 			before.call()
-		get_tree().change_scene_to_file(scene_path))
+		preload("res://scripts/ui/loading_screen.gd").go(get_tree(), scene_path))
 
 
 func _start_new_game() -> void:
@@ -520,3 +526,35 @@ func _unhandled_input(event: InputEvent) -> void:
 				o.visible = false
 				get_viewport().set_input_as_handled()
 				return
+
+
+func _phone_backdrop() -> Control:
+	var holder := Control.new()
+	holder.set_anchors_preset(Control.PRESET_FULL_RECT)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.clip_contents = true
+	var path := "res://assets/ui/menu/menu_bg_mobile.png"
+	if ResourceLoader.exists(path):
+		holder.set_meta("phone_backdrop", true)
+	if not ResourceLoader.exists(path):
+		return holder
+	var tr := TextureRect.new()
+	tr.texture = load(path) as Texture2D
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	holder.add_child(tr)
+	# slow push-in and back (like the 3D camera's drift), and a rare dip of the light
+	tr.pivot_offset = get_viewport().get_visible_rect().size * Vector2(0.55, 0.45)
+	var drift := create_tween().set_loops()
+	drift.tween_property(tr, "scale", Vector2(1.06, 1.06), 24.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	drift.tween_property(tr, "scale", Vector2(1.0, 1.0), 24.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var flick := create_tween().set_loops()
+	flick.tween_interval(9.0)
+	flick.tween_property(tr, "modulate", Color(0.55, 0.52, 0.5), 0.06)
+	flick.tween_property(tr, "modulate", Color(1, 1, 1), 0.08)
+	flick.tween_property(tr, "modulate", Color(0.7, 0.68, 0.66), 0.05)
+	flick.tween_property(tr, "modulate", Color(1, 1, 1), 0.2)
+	flick.tween_interval(14.0)
+	return holder

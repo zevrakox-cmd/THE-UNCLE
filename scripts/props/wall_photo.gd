@@ -34,11 +34,11 @@ func interact() -> void:
 		# Fall back: drop the Game note overlay with the caption text.
 		Game.open_note(_title_for(photo_index), _caption_for(photo_index))
 		return
-	var titles: Array[String] = ["PHOTO 1 — BEFORE", "PHOTO 2 — AFTER", "PHOTO 3 — YOU. LAST NIGHT."]
+	var titles: Array[String] = ["PHOTO 1 — EID", "PHOTO 2 — THE PORCH", "PHOTO 3 — YOU. LAST NIGHT."]
 	var captions: Array[String] = [
-		"aarav, age 8. the birthday. nothing is wrong yet.",
-		"aarav, age 21. at the funeral. walking away.",
-		"aarav, last night. in the car, headlights off, watching the house.",
+		"Arham, age 8. Eid at Dadi's. Chacha Nadeem lifts him up for the camera.",
+		"Chacha Nadeem on the porch of 12 Briar Lane. Two chairs. One is always empty.",
+		"Arham, last night. Getting out of the car at the gate. Taken from inside the house.",
 	]
 	var tints: Array[Color] = [
 		Color(0.95, 0.78, 0.55),
@@ -46,10 +46,11 @@ func interact() -> void:
 		Color(0.18, 0.18, 0.22),
 	]
 	var idx: int = clampi(photo_index, 0, titles.size() - 1)
+	# story v3 photo art (Package D1) is not delivered yet: the viewer draws a procedural print until it is
 	var textures: Array[String] = [
-		"res://assets/story_art/family_portrait.png",
-		"res://assets/story_art/uncle_ravi_portrait.png",
-		"res://assets/story_art/creepy_child_drawing.png"
+		"res://assets/textures/props/house/family_dadi.png",
+		"res://assets/textures/props/house/family_chacha_young.png",
+		"",
 	]
 	var tex: String = textures[idx] if idx < textures.size() else ""
 	if tex != "" and ResourceLoader.exists(tex) and viewer.has_method("open_texture"):
@@ -58,16 +59,16 @@ func interact() -> void:
 		viewer.call("open_procedural", titles[idx], captions[idx], 0xA9A9 + idx * 31, tints[idx])
 
 func _title_for(idx: int) -> String:
-	var titles := ["PHOTO 1 — BEFORE", "PHOTO 2 — AFTER", "PHOTO 3 — YOU. LAST NIGHT."]
+	var titles := ["PHOTO 1 — EID", "PHOTO 2 — THE PORCH", "PHOTO 3 — YOU. LAST NIGHT."]
 	if idx < 0 or idx >= titles.size():
 		return "PHOTO"
 	return titles[idx]
 
 func _caption_for(idx: int) -> String:
 	var captions := [
-		"aarav, age 8. the birthday. nothing is wrong yet.",
-		"aarav, age 21. at the funeral. walking away.",
-		"aarav, last night. in the car, headlights off, watching the house.",
+		"Arham, age 8. Eid at Dadi's. Chacha Nadeem lifts him up for the camera.",
+		"Chacha Nadeem on the porch of 12 Briar Lane. Two chairs. One is always empty.",
+		"Arham, last night. Getting out of the car at the gate. Taken from inside the house.",
 	]
 	if idx < 0 or idx >= captions.size():
 		return ""

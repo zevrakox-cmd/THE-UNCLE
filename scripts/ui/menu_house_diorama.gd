@@ -31,11 +31,7 @@ const UNCLE_POS := Vector3(3.0, 0.68, -9.4)
 func _ready() -> void:
 	stretch = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var pc := get_parent_control()
-	if pc != null:
-		size = pc.size
-		pc.resized.connect(func() -> void: size = pc.size)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)   # full-rect anchors already follow the parent's size
 	if not ResourceLoader.exists(HOUSE):
 		return
 	_vp = SubViewport.new()

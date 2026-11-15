@@ -6,6 +6,7 @@ extends Control
 
 const UI := preload("res://scripts/ui/chilla_ui.gd")
 const I18N := preload("res://scripts/systems/i18n.gd")
+const MC := preload("res://scripts/ui/mobile_controls.gd")
 const TICK := "res://assets/audio/sfx/impacts/impactGeneric_light_00%d.ogg"
 const CONFIRM := "res://assets/audio/sfx/impacts/impactSoft_heavy_00%d.ogg"
 
@@ -15,6 +16,15 @@ var _buttons: Array[Button] = []
 var _markers: Dictionary = {}
 var _objective: Label
 var _player: AudioStreamPlayer
+var _veil: ColorRect
+var _hint: Label
+var _place: Label
+var _title: Label
+var _side: TextureRect
+var _grad: GradientTexture2D
+var _item_keys: Array[String] = []
+var _built_lang := ""
+var _dp := 1.0
 
 
 func _ready() -> void:
@@ -29,6 +39,7 @@ func _ready() -> void:
 	veil.color = Color(0.0, 0.0, 0.0, 0.55)
 	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(veil)
+	_veil = veil
 	var grad := Gradient.new()
 	grad.set_color(0, Color(0.0, 0.0, 0.0, 0.85))
 	grad.set_color(1, Color(0.0, 0.0, 0.0, 0.0))
@@ -43,10 +54,13 @@ func _ready() -> void:
 	side.anchor_right = 0.62
 	side.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(side)
+	_side = side
+	_grad = gt
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 72)
+	margin.add_theme_constant_override("margin_right", 72)
 	margin.add_theme_constant_override("margin_top", 64)
 	margin.add_theme_constant_override("margin_bottom", 48)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -58,8 +72,10 @@ func _ready() -> void:
 
 	var place := UI.label(I18N.t("12 BRIAR LANE"), 13, UI.BLOOD_HI)
 	_column.add_child(place)
+	_place = place
 	var title := UI.label(I18N.t("PAUSED"), 58, UI.BONE, true)
 	_column.add_child(title)
+	_title = title
 	var rule := ColorRect.new()
 	rule.color = Color(UI.BONE, 0.35)
 	rule.custom_minimum_size = Vector2(320, 1)
@@ -84,12 +100,67 @@ func _ready() -> void:
 	_column.add_child(spacer)
 	var hint := UI.label(I18N.t("Esc  Resume"), 12, Color(UI.DIM, 0.8))
 	_column.add_child(hint)
+	_hint = hint
 
 	_player = AudioStreamPlayer.new()
 	_player.bus = "SFX"
 	_player.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_player)
 	visibility_changed.connect(_on_shown)
+	get_viewport().size_changed.connect(_apply_phone_metrics)
+	_built_lang = I18N.ui_lang()
+	_apply_phone_metrics()
+
+
+## The panel is built once at startup; a language change in Settings must not leave
+## English buttons over an Urdu HUD the next time the player pauses.
+func _apply_language() -> void:
+	var lang := I18N.ui_lang()
+	layout_direction = Control.LAYOUT_DIRECTION_RTL if lang == "ur" else Control.LAYOUT_DIRECTION_LTR
+	# the reading column swaps sides in RTL, so the heavy veil edge must swap with it
+	if lang == "ur":
+		_side.anchor_left = 0.38
+		_side.anchor_right = 1.0
+		_grad.fill_from = Vector2(1, 0)
+		_grad.fill_to = Vector2(0, 0)
+	else:
+		_side.anchor_left = 0.0
+		_side.anchor_right = 0.62
+		_grad.fill_from = Vector2(0, 0)
+		_grad.fill_to = Vector2(1, 0)
+	if lang == _built_lang:
+		return
+	_built_lang = lang
+	_place.text = I18N.t("12 BRIAR LANE")
+	I18N.style_text(_place, lang, 13)
+	_title.text = I18N.t("PAUSED")
+	I18N.style_text(_title, lang, int(58 * 0.62) if lang == "ur" else 58, true)
+	for i in _buttons.size():
+		var b := _buttons[i]
+		b.text = I18N.t(_item_keys[i])
+		if lang == "ur":
+			I18N.style_text(b, lang, int(24 * 0.84))
+		else:
+			b.remove_theme_font_override("font")
+			var f := UI.font(UI.FONT_UI)
+			if f != null:
+				b.add_theme_font_override("font", f)
+			b.add_theme_font_size_override("font_size", 24)
+	I18N.style_text(_hint, lang, 15 if _dp > 1.01 else 12)
+
+
+## Phone rows must clear 48 dp, not 44 px: on a 420 dpi phone one viewport unit is
+## ~0.57 dp, so pixel-sized rows shrink to half a touch target.
+func _apply_phone_metrics() -> void:
+	if not is_inside_tree():
+		return
+	_dp = MC.dp_scale(get_viewport().get_visible_rect().size, bool(get_meta("qa_touch", false)))
+	var phone := _dp > 1.01
+	_veil.color = Color(0.0, 0.0, 0.0, 0.78 if phone else 0.55)
+	for b in _buttons:
+		b.custom_minimum_size = Vector2(360, maxf(44.0, 48.0 * _dp))
+	_hint.text = I18N.t("Tap an action to continue") if phone else I18N.t("Esc  Resume")
+	_hint.add_theme_font_size_override("font_size", 15 if phone else 12)
 
 
 func _game() -> Node:
@@ -97,6 +168,7 @@ func _game() -> Node:
 
 
 func _add_item(text: String, action: Callable) -> void:
+	_item_keys.append(text)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -108,7 +180,9 @@ func _add_item(text: String, action: Callable) -> void:
 	row.add_child(marker)
 	var b := UI.button(I18N.t(text), 24)
 	b.process_mode = Node.PROCESS_MODE_ALWAYS
-	b.custom_minimum_size = Vector2(360, 44)   # touch-sized
+	b.custom_minimum_size = Vector2(360, maxf(44.0, 48.0 * _dp))   # touch-sized, dp-aware
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART   # Urdu rows wrap instead of clipping
+	b.add_theme_color_override("font_color", UI.BONE)
 	b.focus_mode = Control.FOCUS_ALL
 	b.pressed.connect(func() -> void:
 		_sound(CONFIRM, -16.0, 0.8)
@@ -127,7 +201,7 @@ func _select(b: Button) -> void:
 		var m: ColorRect = _markers[other]
 		var tw := create_tween().set_parallel(true).set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 		tw.tween_property(m, "modulate:a", 1.0 if on else 0.0, 0.12)
-		tw.tween_property(other, "modulate", Color(1, 1, 1, 1) if on else Color(0.62, 0.6, 0.57, 1), 0.12)
+		tw.tween_property(other, "modulate", Color(1, 1, 1, 1) if on else Color(0.8, 0.78, 0.75, 1), 0.12)
 	_sound(TICK, -24.0, 1.5)
 
 
@@ -150,6 +224,8 @@ func _on_shown() -> void:
 			(oc as CanvasItem).visible = not visible
 	if not visible:
 		return
+	_apply_language()
+	_apply_phone_metrics()
 	_column.visible = true
 	var obj := String(d.get("_objective_source")) if d != null and d.get("_objective_source") != null else ""
 	_objective.text = I18N.t(obj) if obj != "" else ""
@@ -191,4 +267,4 @@ func _load_checkpoint() -> void:
 	var n := get_node_or_null("/root/Night")
 	if n != null and n.has_method("reset_night"):
 		n.call("reset_night")
-	get_tree().change_scene_to_file("res://scenes/environment/house.tscn")
+	preload("res://scripts/ui/loading_screen.gd").go(get_tree(), "res://scenes/environment/house.tscn")

@@ -16,6 +16,8 @@ const INTERACTABLE_LAYER := 3  # 1 << 3 = 8
 ## only other `1 << 4` is guest_ai's EncounterType flags, an unrelated space).
 const SOLID_BLOCK_LAYER := 1 << 4  # 16
 
+## English source string. Pickup detection ("Pick up …") and the touch verb
+## matcher read it verbatim, so localise at display time only (Game.set_prompt).
 @export var prompt: String = "Interact"
 @export var enabled: bool = true
 ## WORLD-SOLIDITY PASS: set true on interactables that should block the

@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://dynw58q43055f"
+
+[deps]
+
+files=["res://docs/VOICE_LINES_FINAL.speaker.translation", "res://docs/VOICE_LINES_FINAL.english.translation", "res://docs/VOICE_LINES_FINAL.urdu.translation", "res://docs/VOICE_LINES_FINAL.first.translation", "res://docs/VOICE_LINES_FINAL.has.translation"]
+
+source_file="res://docs/VOICE_LINES_FINAL.csv"
+dest_files=["res://docs/VOICE_LINES_FINAL.speaker.translation", "res://docs/VOICE_LINES_FINAL.english.translation", "res://docs/VOICE_LINES_FINAL.urdu.translation", "res://docs/VOICE_LINES_FINAL.first.translation", "res://docs/VOICE_LINES_FINAL.has.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

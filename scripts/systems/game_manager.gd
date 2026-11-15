@@ -512,7 +512,7 @@ func _on_a11y_tap_to_interact_missed() -> void:
 	# Soft "nothing to interact with here." feedback. Stays short + quiet
 	# so it doesn't spam the screen on misses.
 	if typeof(TranslationManager) != TYPE_NIL and TranslationManager != null:
-		show_message(TranslationManager.t("tap_to_interact_missed"), 1.0)
+		show_message(I18N.t(TranslationManager.t("tap_to_interact_missed")), 1.0)
 	else:
 		show_message("Nothing to interact with here.", 1.0)
 
@@ -678,16 +678,17 @@ func _refresh_pause_status() -> void:
 		for item_id in inventory:
 			var dname: String = held_item_display_name(item_id)
 			if dname != "":
-				item_names.append(dname)
+				item_names.append(I18N.t(dname))
 			elif item_id != "":
 				item_names.append(item_id.replace("_", " ").to_upper())
 		if not item_names.is_empty():
 			carried_str = ", ".join(item_names)
 	var diff_str: String = selected_difficulty.to_upper() if selected_difficulty != "" else "NORMAL"
-	var line1: String = "NIGHT %d / 5   |   DIFFICULTY: %s" % [night_num, diff_str]
-	var line2: String = "CARRYING: %s" % carried_str
-	var line3: String = "ESCAPE: Front Door (Cutters + Code + Key)  or  Backyard Car (Fuse + Key)"
+	var line1: String = I18N.tf("NIGHT %d / 5   |   DIFFICULTY: %s", [night_num, I18N.t(diff_str)])
+	var line2: String = I18N.tf("CARRYING: %s", [I18N.t(carried_str)])
+	var line3: String = I18N.t("ESCAPE: Front Door (Cutters + Code + Key)  or  Backyard Car (Fuse + Key)")
 	_pause_status_label.text = "%s\n%s\n%s" % [line1, line2, line3]
+	I18N.style_text(_pause_status_label, I18N.ui_lang(), 16)
 
 func _build_pause_menu() -> void:
 	# 2026-11-12: the pause screen lives in scripts/ui/pause_menu.gd (blurred frozen frame, current objective, Resume /
@@ -718,7 +719,7 @@ func _quit_to_title() -> void:
 		_pause_panel.visible = false
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 	reset_run()
-	get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
+	preload("res://scripts/ui/loading_screen.gd").go(get_tree(), "res://scenes/ui/main_menu.tscn")
 
 # ----------------------------------------------------------------------------
 # QUICKSAVE / QUICKLOAD (F5 / F9) — and the slot picker overlay.
@@ -728,19 +729,19 @@ var _slots_panel: Control = null
 func do_quicksave() -> bool:
 	var ok: bool = SaveManager.quick_save()
 	if ok:
-		show_message(TranslationManager.t("quicksave_msg"), 2.0)
+		show_message(I18N.t(TranslationManager.t("quicksave_msg")), 2.0)
 		flash_save_indicator(-1)  # Final polish V2 — save indicator
 	else:
-		show_message(TranslationManager.t("quicksave_fail"), 2.0)
+		show_message(I18N.t(TranslationManager.t("quicksave_fail")), 2.0)
 	return ok
 
 func do_quickload() -> bool:
 	if not SaveManager.has_save(0):
-		show_message(TranslationManager.t("quickload_empty"), 2.0)
+		show_message(I18N.t(TranslationManager.t("quickload_empty")), 2.0)
 		return false
 	var data_v: Variant = SaveManager.read_slot(0)
 	if typeof(data_v) != TYPE_DICTIONARY:
-		show_message(TranslationManager.t("quickload_corrupt"), 2.0)
+		show_message(I18N.t(TranslationManager.t("quickload_corrupt")), 2.0)
 		return false
 	var data: Dictionary = data_v
 	_apply_quickload(data)
@@ -759,7 +760,7 @@ func _apply_quickload(data: Dictionary) -> void:
 		if _pause_panel != null:
 			_pause_panel.visible = false
 		_close_save_slots()
-		get_tree().change_scene_to_file("res://scenes/environment/house.tscn")
+		preload("res://scripts/ui/loading_screen.gd").go(get_tree(), "res://scenes/environment/house.tscn")
 		return
 	# Fade to black first so the restoration isn't visible.
 	_flash.color = Color(0, 0, 0, 1.0)
@@ -775,7 +776,7 @@ func _apply_quickload(data: Dictionary) -> void:
 		_close_save_slots()
 		get_tree().paused = false
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
-		show_message(TranslationManager.t("quickload_done"), 1.6))
+		show_message(I18N.t(TranslationManager.t("quickload_done")), 1.6))
 	t.tween_interval(0.15)
 	t.tween_property(_flash, "color:a", 0.0, 0.5)
 
@@ -799,7 +800,7 @@ func _apply_pending_load(slot: int) -> void:
 		SaveManager.apply_save(data)
 		if _flash:
 			_flash.color = Color(0, 0, 0, 0.0)
-		show_message(TranslationManager.t("quickload_done"), 1.6)
+		show_message(I18N.t(TranslationManager.t("quickload_done")), 1.6)
 	)
 
 ## Quiet auto-save: same as quicksave but no message in normal cases.
@@ -807,7 +808,7 @@ func _apply_pending_load(slot: int) -> void:
 func _auto_save_quiet() -> void:
 	var ok: bool = SaveManager.auto_save()
 	if ok:
-		show_message(TranslationManager.t("autosave_done"), 1.4)
+		show_message(I18N.t(TranslationManager.t("autosave_done")), 1.4)
 		flash_save_indicator(-1)  # Final polish V2 — save indicator
 	else:
 		push_warning("[Game] auto-save failed")
@@ -864,9 +865,9 @@ func _build_slot_panel(title_text: String, save_mode: bool) -> Control:
 		# Slot label
 		var lbl := Label.new()
 		if slot == 0:
-			lbl.text = TranslationManager.t("main_menu_load_slot_quicksave")
+			lbl.text = I18N.t(TranslationManager.t("main_menu_load_slot_quicksave"))
 		else:
-			lbl.text = TranslationManager.tf("main_menu_load_slot", [slot])
+			lbl.text = I18N.t(TranslationManager.t("main_menu_load_slot")).format([slot])
 		lbl.add_theme_font_size_override("font_size", 18)
 		lbl.add_theme_color_override("font_color", Color(0.85, 0.8, 0.7))
 		lbl.set_custom_minimum_size(Vector2(160, 30))
@@ -877,7 +878,7 @@ func _build_slot_panel(title_text: String, save_mode: bool) -> Control:
 			info.text = SaveManager.slot_label(slot)
 			info.add_theme_color_override("font_color", Color(0.95, 0.85, 0.65))
 		else:
-			info.text = TranslationManager.t("main_menu_load_empty")
+			info.text = I18N.t(TranslationManager.t("main_menu_load_empty"))
 			info.add_theme_color_override("font_color", Color(0.5, 0.48, 0.45))
 		info.add_theme_font_size_override("font_size", 14)
 		info.set_custom_minimum_size(Vector2(180, 30))
@@ -892,18 +893,18 @@ func _build_slot_panel(title_text: String, save_mode: bool) -> Control:
 		btn.set_custom_minimum_size(Vector2(120, 30))
 		var slot_id: int = slot
 		if save_mode:
-			btn.text = TranslationManager.t("save_action")
+			btn.text = I18N.t(TranslationManager.t("save_action"))
 			if slot_id == 0:
 				# Slot 0 is the quicksave slot — clicking is identical to F5.
 				btn.disabled = true
-				btn.text = TranslationManager.t("save_f5_button")
+				btn.text = I18N.t(TranslationManager.t("save_f5_button"))
 			btn.pressed.connect(func() -> void:
 				SaveManager.save_to_slot(slot_id)
-				show_message(TranslationManager.tf("save_to_slot", [slot_id]), 2.0)
+				show_message(I18N.t(TranslationManager.t("save_to_slot")).format([slot_id]), 2.0)
 				flash_save_indicator(slot_id)  # Final polish V2 — save indicator
 				_close_save_slots())
 		else:
-			btn.text = TranslationManager.t("main_menu_load_load") if SaveManager.has_save(slot_id) else TranslationManager.t("main_menu_load_dash")
+			btn.text = I18N.t(TranslationManager.t("main_menu_load_load")) if SaveManager.has_save(slot_id) else I18N.t(TranslationManager.t("main_menu_load_dash"))
 			btn.disabled = not SaveManager.has_save(slot_id)
 			btn.pressed.connect(func() -> void:
 				var data_v: Variant = SaveManager.read_slot(slot_id)
@@ -914,7 +915,7 @@ func _build_slot_panel(title_text: String, save_mode: bool) -> Control:
 		y += 50.0
 	# Close button
 	var close := Button.new()
-	close.text = TranslationManager.t("save_panel_cancel")
+	close.text = I18N.t(TranslationManager.t("save_panel_cancel"))
 	close.flat = true
 	close.add_theme_font_size_override("font_size", 22)
 	close.add_theme_color_override("font_color", Color(0.7, 0.65, 0.55))
@@ -1657,7 +1658,7 @@ func _on_phase_changed(phase: int, _name: String) -> void:
 		if is_pacifist_run():
 			if _ending_sequences and _ending_sequences.has_method("play_ending_e"):
 				_ending_sequences.play_ending_e()
-			queue_special_ending("E", TranslationManager.t("ui_ending_e_card_title"), """6:00 AM.
+			queue_special_ending("E", I18N.t(TranslationManager.t("ui_ending_e_card_title")), """6:00 AM.
 
 You didn't sprint. You didn't shout. You didn't let the floorboards find the Guest's ear. The whole long night, you were a held breath.
 
@@ -1673,7 +1674,7 @@ Some guests come to dinner. You stayed.""")
 		# while the story note is opened.
 		if _ending_sequences and _ending_sequences.has_method("play_ending_a"):
 			_ending_sequences.play_ending_a()
-		open_note(TranslationManager.t("ui_ending_a_card_title"), """Sunlight.
+		open_note(I18N.t(TranslationManager.t("ui_ending_a_card_title")), """Sunlight.
 
 Birds, somewhere. The kind of ordinary sound that feels illegal after a night like this.
 
@@ -1688,7 +1689,7 @@ Over one plate, a chair pulls out — slowly, by itself — as if someone just s
 You didn't.
 
 The house is still yours.""")
-		queue_ending("A", TranslationManager.t("ui_ending_a_card_title"))
+		queue_ending("A", I18N.t(TranslationManager.t("ui_ending_a_card_title")))
 	# Update the brightness overlay to match the new night phase darkness.
 	_update_brightness_overlay()
 
@@ -1709,7 +1710,8 @@ func _update_checkpoint_label() -> void:
 	if _checkpoint_label == null:
 		return
 	var shown: int = _checkpoints_reached + 1
-	_checkpoint_label.text = "Checkpoints reached: %d/4" % clampi(shown, 0, 4)
+	_checkpoint_label.text = I18N.tf("Checkpoints reached: %d/4", [clampi(shown, 0, 4)])
+	_localize_hud(_checkpoint_label)
 
 ## Difficulty curve: scare frequency multiplier (0.5x -> 2.0x) that ramps
 ## smoothly with the night. At run start the multiplier is 0.5x (calm),
@@ -2436,7 +2438,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if pg != null and pg.has_method("capture"):
 					var p := String(pg.call("capture"))
 					if p != "":
-						show_message("Photo saved: %s" % p.get_file(), 1.6)
+						show_message(I18N.tf("Photo saved: %s", [p.get_file()]), 1.6)
 				get_viewport().set_input_as_handled()
 			# FINAL ADDITIONS LEAD — Feature 4: time control hotkeys.
 			# = / + speeds time up (Engine.time_scale step up), - slows it
@@ -2511,8 +2513,9 @@ func _build_ui() -> void:
 	# default and toggled by _show_catch_recovery_hint().
 	_catch_hint_label = Label.new()
 	_catch_hint_label.name = "CatchHint"
-	_catch_hint_label.text = "It carried you back. Try again."
+	_catch_hint_label.text = I18N.t("It carried you back. Try again.")
 	_catch_hint_label.add_theme_font_size_override("font_size", 20)
+	_localize_hud(_catch_hint_label)
 	_catch_hint_label.add_theme_color_override("font_color", Color(0.78, 0.72, 0.6))
 	_catch_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_catch_hint_label.set_anchors_preset(Control.PRESET_CENTER)
@@ -2637,7 +2640,8 @@ func _build_ui() -> void:
 	_checkpoint_label.offset_bottom = 76.0
 	_checkpoint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_checkpoint_label.add_theme_color_override("font_color", Color(0.55, 0.52, 0.48))
-	_checkpoint_label.text = "Checkpoints reached: 0/4"
+	_checkpoint_label.text = I18N.tf("Checkpoints reached: %d/4", [0])
+	_localize_hud(_checkpoint_label)
 	_checkpoint_label.visible = false  # Checkpoint saved toasts handle notifications cleanly
 	_ui.add_child(_checkpoint_label)
 
@@ -2812,7 +2816,8 @@ func _build_ui() -> void:
 
 	var cancel_btn := Button.new()
 	cancel_btn.name = "CancelButton"
-	cancel_btn.text = "CANCEL"
+	cancel_btn.text = I18N.t("CANCEL")
+	_localize_hud(cancel_btn)
 	cancel_btn.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	cancel_btn.offset_left = -90.0
 	cancel_btn.offset_right = 90.0
@@ -2840,7 +2845,8 @@ func _build_ui() -> void:
 	if NGPlus:
 		var lvl := NGPlus.get_ng_level()
 		if lvl >= 1:
-			_ng_indicator.text = "NG+%d" % lvl
+			_ng_indicator.text = I18N.tf("NG+%d", [lvl])
+			I18N.style_text(_ng_indicator, I18N.ui_lang(), 12)
 			_ng_indicator.visible = true
 		else:
 			_ng_indicator.visible = false
@@ -2908,7 +2914,8 @@ func _build_held_item_hud() -> void:
 
 	var tag := Label.new()
 	tag.name = "HeldItemTag"
-	tag.text = "HELD"
+	tag.text = I18N.t("HELD")
+	_localize_hud(tag)
 	tag.add_theme_font_size_override("font_size", 11)
 	tag.add_theme_color_override("font_color", Color(0.55, 0.5, 0.45))
 	tag.set_anchors_preset(Control.PRESET_TOP_LEFT)
@@ -2965,7 +2972,7 @@ func _tick_held_item() -> void:
 	if show and label != _held_item_last:
 		_held_item_last = label
 		if _held_item_label != null:
-			_held_item_label.text = label
+			_held_item_label.text = I18N.t(label)
 		if _held_item_icon != null and icon_id != "" and _item_icon_cache.has(icon_id):
 			_held_item_icon.texture = _item_icon_cache[icon_id]
 
@@ -3343,7 +3350,8 @@ func _build_hud_polish() -> void:
 	hide_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hiding_indicator.add_child(hide_panel)
 	_hiding_label = Label.new()
-	_hiding_label.text = "[ HIDING ]"
+	_hiding_label.text = I18N.t("[ HIDING ]")
+	_localize_hud(_hiding_label)
 	_hiding_label.add_theme_font_size_override("font_size", 16)
 	_hiding_label.add_theme_color_override("font_color", Color(0.95, 0.88, 0.55))
 	_hiding_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
@@ -3376,7 +3384,8 @@ func _build_hud_polish() -> void:
 	prox_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_proximity_indicator.add_child(prox_panel)
 	_proximity_label = Label.new()
-	_proximity_label.text = "!  NEAR  !"
+	_proximity_label.text = I18N.t("!  NEAR  !")
+	_localize_hud(_proximity_label)
 	_proximity_label.add_theme_font_size_override("font_size", 14)
 	_proximity_label.add_theme_color_override("font_color", Color(1, 0.92, 0.85))
 	_proximity_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
@@ -3582,8 +3591,9 @@ func _build_achievement_popup() -> void:
 	_achievement_popup_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_achievement_popup.add_child(_achievement_popup_icon)
 	_achievement_popup_label = Label.new()
-	_achievement_popup_label.text = "ACHIEVEMENT UNLOCKED"
+	_achievement_popup_label.text = I18N.t("ACHIEVEMENT UNLOCKED")
 	_achievement_popup_label.add_theme_font_size_override("font_size", 11)
+	_localize_hud(_achievement_popup_label)
 	_achievement_popup_label.add_theme_color_override("font_color", Color(0.95, 0.78, 0.32))
 	_achievement_popup_label.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	_achievement_popup_label.offset_left = 56.0
@@ -3661,11 +3671,12 @@ func _pump_achievement_popup_queue() -> void:
 		desc_text = String(entry.get("description", ""))
 	if display_name == "":
 		display_name = id
-	_achievement_popup_subtitle.text = display_name
+	_achievement_popup_subtitle.text = I18N.t(display_name)
 	if desc_text != "":
-		_achievement_popup_label.text = "ACHIEVEMENT — %s" % desc_text.substr(0, 60)
+		_achievement_popup_label.text = I18N.tf("ACHIEVEMENT — %s", [I18N.t(desc_text).substr(0, 60)])
 	else:
-		_achievement_popup_label.text = "ACHIEVEMENT UNLOCKED"
+		_achievement_popup_label.text = I18N.t("ACHIEVEMENT UNLOCKED")
+	_localize_hud(_achievement_popup_label)
 	_achievement_popup.visible = true
 	_achievement_popup.modulate = Color(1, 1, 1, 0.0)
 	_achievement_popup_active = true
@@ -3728,8 +3739,9 @@ func _build_save_indicator() -> void:
 	tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_save_indicator.add_child(tick)
 	_save_indicator_label = Label.new()
-	_save_indicator_label.text = "SAVED"
+	_save_indicator_label.text = I18N.t("SAVED")
 	_save_indicator_label.add_theme_font_size_override("font_size", 14)
+	_localize_hud(_save_indicator_label)
 	_save_indicator_label.add_theme_color_override("font_color", Color(0.95, 0.9, 0.78))
 	_save_indicator_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_save_indicator_label.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -3748,9 +3760,10 @@ func flash_save_indicator(slot: int = -1) -> void:
 	if _save_indicator_label == null:
 		return
 	if slot < 0:
-		_save_indicator_label.text = "SAVED"
+		_save_indicator_label.text = I18N.t("SAVED")
 	else:
-		_save_indicator_label.text = "SAVED TO SLOT %d" % slot
+		_save_indicator_label.text = I18N.tf("SAVED TO SLOT %d", [slot])
+	_localize_hud(_save_indicator_label)
 	_save_indicator.visible = true
 	if _save_indicator_tween and _save_indicator_tween.is_valid():
 		_save_indicator_tween.kill()
@@ -3850,6 +3863,12 @@ func jumpscare_variant(variant_id: String) -> bool:
 # ------------------------------------------------------------------------------
 # MESSAGES, PROMPTS, NOTES
 # ------------------------------------------------------------------------------
+## HUD labels are raw Controls built outside UI.label(); give Urdu the right
+## font and direction while leaving the English rendering untouched.
+func _localize_hud(c: Control) -> void:
+	if c != null and I18N.is_ur_ui():
+		I18N.style_text(c, "ur", c.get_theme_font_size("font_size"))
+
 func show_message(text: String, duration: float = 2.5) -> void:
 	if _message_showing:
 		# Already showing one — queue, capped at 3 to avoid runaway floods
@@ -3858,9 +3877,38 @@ func show_message(text: String, duration: float = 2.5) -> void:
 		return
 	_play_message_now(text, duration)
 
+const MESSAGE_TEXT_FORMATS := [
+	["Acquired: %s", "Acquired: ", ""],
+	["Dropped: %s", "Dropped: ", ""],
+	["Equipped: %s", "Equipped: ", ""],
+	["Picked up: %s", "Picked up: ", ""],
+	["Unlocked with %s.", "Unlocked with ", "."],
+	["Still locked: %s.", "Still locked: ", "."],
+	["Lights %s.", "Lights ", "."],
+	["The %s is gone from your hands.", "The ", " is gone from your hands."],
+	["The %s... he took it back.", "The ", "... he took it back."],
+	["Found: %s  (play it on the TV)", "Found: ", "  (play it on the TV)"],
+]
+
+
+func _localized_game_message(text_en: String) -> String:
+	var translated: String = I18N.t(text_en)
+	if translated != text_en or not I18N.is_ur_ui():
+		return translated
+	# Some older interactables format a string before sending it here. Translate
+	# its template and item name separately, without touching their gameplay code.
+	for format_rule: Array in MESSAGE_TEXT_FORMATS:
+		var prefix: String = String(format_rule[1])
+		var suffix: String = String(format_rule[2])
+		if text_en.begins_with(prefix) and text_en.ends_with(suffix):
+			var detail: String = text_en.substr(prefix.length(), text_en.length() - prefix.length() - suffix.length())
+			return I18N.tf(String(format_rule[0]), [I18N.t(detail)])
+	return translated
+
+
 func _play_message_now(text: String, duration: float) -> void:
 	_message_showing = true
-	_message.text = I18N.t(text)
+	_message.text = _localized_game_message(text)
 	I18N.style_text(_message, I18N.ui_lang(), 16)
 	_message.modulate.a = 0.0
 	_message_bg.modulate.a = 0.0
@@ -3894,14 +3942,27 @@ func set_prompt(text: String) -> void:
 		return
 	_last_prompt_text = text
 	var was_visible := _prompt.visible
-	_prompt.text = text
+	# Prompts are stored as English source (pickup + touch-verb matching); the
+	# key glyph stays, only the verb phrase is localised for display.
+	var shown := text
+	if shown.begins_with("[E] "):
+		shown = "[E] " + I18N.t(shown.substr(4))
+	else:
+		shown = I18N.t(shown)
+	_prompt.text = shown
 	_prompt.visible = text != ""
 	if not was_visible and _prompt.visible:
 		A11y.vibrate("light")
 	# Color blind mode + high contrast both push toward bright cyan/white,
 	# with a strong black outline so it reads against bright walls.
 	_prompt.add_theme_color_override("font_color", A11y.prompt_color())
-	_prompt.add_theme_font_size_override("font_size", A11y.prompt_size_px())
+	var ur := I18N.ui_lang() == "ur"
+	var pf := I18N.font_for("ur") if ur else null
+	if pf != null:
+		_prompt.add_theme_font_override("font", pf)
+	else:
+		_prompt.remove_theme_font_override("font")
+	_prompt.add_theme_font_size_override("font_size", int(float(A11y.prompt_size_px()) * (1.12 if ur else 1.0)))
 	# Crosshair feedback: warm yellow + bigger gap when looking at an interactable.
 	# The hot cross-shape (dot → cross) provides a *shape* cue that is
 	# independent of color, so colorblind players can tell interactable from
@@ -3999,12 +4060,12 @@ func _finish_note_close() -> void:
 		var title_line: String = String(entry.get("title", ""))
 		if title_line != "" and not title_line.contains("\n"):
 			# Heuristic: a bare string is treated as a translation key.
-			title_line = TranslationManager.t(title_line)
+			title_line = I18N.t(TranslationManager.t(title_line))
 		# Special endings (E/F/G and the new M..V categories) write their
 		# own body at queue time so the end card matches the cinematic.
 		# Letters A..D / H..L use the registry body.
 		var body_text: String = String(_special_ending_body.get(_ending_letter, entry.get("body", "")))
-		var body := TranslationManager.t("ui_ending_prefix") + _ending_letter + TranslationManager.t("ui_ending_separator") + _ending_title + "\n\n"
+		var body := I18N.t(TranslationManager.t("ui_ending_prefix")) + _ending_letter + I18N.t(TranslationManager.t("ui_ending_separator")) + _ending_title + "\n\n"
 		if title_line != "":
 			body += title_line + "\n\n"
 		body += body_text
@@ -4127,8 +4188,9 @@ func show_ending(ending_title: String, ending_body: String) -> void:
 	# Header: "YOU ESCAPED" / ending_title
 	var header := Label.new()
 	header.name = "EndingHeader"
-	header.text = ending_title
+	header.text = I18N.t(ending_title)
 	header.add_theme_font_size_override("font_size", 46)
+	I18N.style_text(header, I18N.ui_lang(), 46)
 	header.add_theme_color_override("font_color", Color(0.95, 0.25, 0.18))
 	header.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.95))
 	header.add_theme_constant_override("shadow_offset_x", 3)
@@ -4145,8 +4207,9 @@ func show_ending(ending_title: String, ending_body: String) -> void:
 	# Body narrative
 	var body_label := Label.new()
 	body_label.name = "EndingBody"
-	body_label.text = ending_body
+	body_label.text = I18N.t(ending_body)
 	body_label.add_theme_font_size_override("font_size", 20)
+	I18N.style_text(body_label, I18N.ui_lang(), 20)
 	body_label.add_theme_color_override("font_color", Color(0.9, 0.85, 0.75))
 	body_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
 	body_label.add_theme_constant_override("shadow_offset_x", 1)
@@ -4165,11 +4228,12 @@ func show_ending(ending_title: String, ending_body: String) -> void:
 	# Stats line: DIFFICULTY | TAPES FOUND | NIGHTS USED
 	var diff_str := selected_difficulty.to_upper() if selected_difficulty != "" else "NORMAL"
 	var nights_used := _catch_count + 1
-	var stats_text := "DIFFICULTY: %s   |   NIGHTS USED: %d" % [diff_str, nights_used]
+	var stats_text: String = I18N.tf("DIFFICULTY: %s   |   NIGHTS USED: %d", [I18N.t(diff_str), nights_used])
 	var stats_label := Label.new()
 	stats_label.name = "EndingStats"
 	stats_label.text = stats_text
 	stats_label.add_theme_font_size_override("font_size", 17)
+	I18N.style_text(stats_label, I18N.ui_lang(), 17)
 	stats_label.add_theme_color_override("font_color", Color(0.75, 0.70, 0.58))
 	stats_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
 	stats_label.add_theme_constant_override("shadow_offset_x", 1)
@@ -4214,7 +4278,7 @@ func show_ending(ending_title: String, ending_body: String) -> void:
 
 func _make_ending_button(text: String) -> Button:
 	var b := Button.new()
-	b.text = text
+	b.text = I18N.t(text)
 	b.custom_minimum_size = Vector2(180, 50)
 	b.focus_mode = Control.FOCUS_ALL
 	var normal := StyleBoxFlat.new()
@@ -4231,6 +4295,7 @@ func _make_ending_button(text: String) -> Button:
 	b.add_theme_stylebox_override("hover", hover)
 	b.add_theme_color_override("font_color", Color(0.95, 0.92, 0.86))
 	b.add_theme_font_size_override("font_size", 20)
+	I18N.style_text(b, I18N.ui_lang(), 20)
 	return b
 
 func _on_ending_play_again() -> void:
@@ -4241,7 +4306,7 @@ func _on_ending_play_again() -> void:
 	Game.reset_run()
 	Night.reset_night()
 	get_tree().paused = false
-	get_tree().change_scene_to_file("res://scenes/environment/house.tscn")
+	preload("res://scripts/ui/loading_screen.gd").go(get_tree(), "res://scenes/environment/house.tscn")
 
 func _on_ending_main_menu() -> void:
 	if _ending_screen != null and is_instance_valid(_ending_screen):
@@ -4250,7 +4315,7 @@ func _on_ending_main_menu() -> void:
 	Game.reset_run()
 	Night.reset_night()
 	get_tree().paused = false
-	get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
+	preload("res://scripts/ui/loading_screen.gd").go(get_tree(), "res://scenes/ui/main_menu.tscn")
 
 ## True when the player ran a clean pacifist run: no catches, no noise,
 ## and never sprinted. The morning handler checks this and routes to
@@ -5362,7 +5427,7 @@ func trigger_variation_watcher() -> void:
 	if _ending_queued or _ending_card_open:
 		return
 	_variation_w_fired = true
-	queue_special_ending("W", TranslationManager.t("ui_ending_w_card_title"), ENDING_TEXT["W"]["body"])
+	queue_special_ending("W", I18N.t(TranslationManager.t("ui_ending_w_card_title")), ENDING_TEXT["W"]["body"])
 
 ## ENDING X — "THE LIST". Called from the morning handler when
 ## AM.get_counter("notes_read") >= NOTE_LIST_THRESHOLD (8).
@@ -5375,7 +5440,7 @@ func trigger_variation_list() -> void:
 	if _ending_queued or _ending_card_open:
 		return
 	_variation_x_fired = true
-	queue_special_ending("X", TranslationManager.t("ui_ending_x_card_title"), ENDING_TEXT["X"]["body"])
+	queue_special_ending("X", I18N.t(TranslationManager.t("ui_ending_x_card_title")), ENDING_TEXT["X"]["body"])
 
 ## ENDING Y — "THE LIGHT". Fires when the player has kept the flashlight
 ## ON for FLASHLIGHT_ON_THRESHOLD_SEC (30 minutes) in a single continuous
@@ -5388,7 +5453,7 @@ func trigger_variation_light() -> void:
 	if _ending_queued or _ending_card_open:
 		return
 	_variation_y_fired = true
-	queue_special_ending("Y", TranslationManager.t("ui_ending_y_card_title"), ENDING_TEXT["Y"]["body"])
+	queue_special_ending("Y", I18N.t(TranslationManager.t("ui_ending_y_card_title")), ENDING_TEXT["Y"]["body"])
 
 ## ENDING Z — "THE WAIT". Called from the morning handler when the
 # _player_ever_sprinted flag stayed false for the entire night. Routes
@@ -5401,7 +5466,7 @@ func trigger_variation_wait() -> void:
 	if _ending_queued or _ending_card_open:
 		return
 	_variation_z_fired = true
-	queue_special_ending("Z", TranslationManager.t("ui_ending_z_card_title"), ENDING_TEXT["Z"]["body"])
+	queue_special_ending("Z", I18N.t(TranslationManager.t("ui_ending_z_card_title")), ENDING_TEXT["Z"]["body"])
 
 ## ENDING AA — "THE WALK". Fires when the player has accumulated
 ## >= WALK_DISTANCE_THRESHOLD_M (1000 m) of in-game walking distance.
@@ -5413,7 +5478,7 @@ func trigger_variation_walk() -> void:
 	if _ending_queued or _ending_card_open:
 		return
 	_variation_aa_fired = true
-	queue_special_ending("AA", TranslationManager.t("ui_ending_aa_card_title"), ENDING_TEXT["AA"]["body"])
+	queue_special_ending("AA", I18N.t(TranslationManager.t("ui_ending_aa_card_title")), ENDING_TEXT["AA"]["body"])
 
 
 ## Per-frame tick — credits delta to _stillness_continuous_time while the
@@ -5724,7 +5789,7 @@ func _trigger_specialized_walk() -> void:
 		return
 	if _ending_sequences and _ending_sequences.has_method("play_ending_ab"):
 		_ending_sequences.call("play_ending_ab")
-	queue_special_ending("AB", TranslationManager.t("ui_ending_ab_title"), ENDING_TEXT["AB"]["body"])
+	queue_special_ending("AB", I18N.t(TranslationManager.t("ui_ending_ab_title")), ENDING_TEXT["AB"]["body"])
 
 func _trigger_specialized_voice() -> void:
 	if is_authored_story_active():
@@ -5735,7 +5800,7 @@ func _trigger_specialized_voice() -> void:
 		return
 	if _ending_sequences and _ending_sequences.has_method("play_ending_ac"):
 		_ending_sequences.call("play_ending_ac")
-	queue_special_ending("AC", TranslationManager.t("ui_ending_ac_title"), ENDING_TEXT["AC"]["body"])
+	queue_special_ending("AC", I18N.t(TranslationManager.t("ui_ending_ac_title")), ENDING_TEXT["AC"]["body"])
 
 func _trigger_specialized_breath() -> void:
 	if is_authored_story_active():
@@ -5747,7 +5812,7 @@ func _trigger_specialized_breath() -> void:
 	_breath_ad_fired = true
 	if _ending_sequences and _ending_sequences.has_method("play_ending_ad"):
 		_ending_sequences.call("play_ending_ad")
-	queue_special_ending("AD", TranslationManager.t("ui_ending_ad_title"), ENDING_TEXT["AD"]["body"])
+	queue_special_ending("AD", I18N.t(TranslationManager.t("ui_ending_ad_title")), ENDING_TEXT["AD"]["body"])
 
 func _trigger_specialized_light() -> void:
 	if is_authored_story_active():
@@ -5760,7 +5825,7 @@ func _trigger_specialized_light() -> void:
 		return
 	if _ending_sequences and _ending_sequences.has_method("play_ending_ae"):
 		_ending_sequences.call("play_ending_ae")
-	queue_special_ending("AE", TranslationManager.t("ui_ending_ae_title"), ENDING_TEXT["AE"]["body"])
+	queue_special_ending("AE", I18N.t(TranslationManager.t("ui_ending_ae_title")), ENDING_TEXT["AE"]["body"])
 
 func _trigger_specialized_stillness() -> void:
 	if is_authored_story_active():
@@ -5772,7 +5837,7 @@ func _trigger_specialized_stillness() -> void:
 	_stillness_af_fired = true
 	if _ending_sequences and _ending_sequences.has_method("play_ending_af"):
 		_ending_sequences.call("play_ending_af")
-	queue_special_ending("AF", TranslationManager.t("ui_ending_af_title"), ENDING_TEXT["AF"]["body"])
+	queue_special_ending("AF", I18N.t(TranslationManager.t("ui_ending_af_title")), ENDING_TEXT["AF"]["body"])
 
 # --- Morning roll-over dispatch ----------------------------------------------
 func dispatch_specialized_endings_at_morning() -> bool:
@@ -5884,7 +5949,8 @@ func _build_minimap() -> void:
 	hdr.offset_top = -16.0
 	hdr.offset_right = 60.0
 	hdr.offset_bottom = 0.0
-	hdr.text = "MAP"
+	hdr.text = I18N.t("MAP")
+	_localize_hud(hdr)
 	hdr.add_theme_color_override("font_color", Color(0.7, 0.62, 0.5))
 	_minimap.add_child(hdr)
 
@@ -5988,7 +6054,8 @@ func _build_stamina_bar() -> void:
 	_stamina_bar_final_label.offset_right = 0.0
 	_stamina_bar_final_label.offset_top = 0.0
 	_stamina_bar_final_label.offset_bottom = 18.0
-	_stamina_bar_final_label.text = "STAMINA"
+	_stamina_bar_final_label.text = I18N.t("STAMINA")
+	_localize_hud(_stamina_bar_final_label)
 	_stamina_bar_final_label.add_theme_color_override("font_color", Color(0.95, 0.92, 0.85))
 	_stamina_bar_final_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_stamina_bar_final.add_child(_stamina_bar_final_label)
@@ -6272,8 +6339,9 @@ func show_achievement_toast(id: String) -> void:
 	accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast.add_child(accent)
 	var hdr := Label.new()
-	hdr.text = "ACHIEVEMENT UNLOCKED"
+	hdr.text = I18N.t("ACHIEVEMENT UNLOCKED")
 	hdr.add_theme_font_size_override("font_size", 10)
+	_localize_hud(hdr)
 	hdr.add_theme_color_override("font_color", Color(0.92, 0.78, 0.36))
 	hdr.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	hdr.offset_left = 14.0
@@ -6283,7 +6351,7 @@ func show_achievement_toast(id: String) -> void:
 	hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast.add_child(hdr)
 	var name_lbl := Label.new()
-	name_lbl.text = label_text
+	name_lbl.text = I18N.t(label_text)
 	name_lbl.add_theme_font_size_override("font_size", 18)
 	name_lbl.add_theme_color_override("font_color", Color(0.95, 0.92, 0.84))
 	name_lbl.set_anchors_preset(Control.PRESET_TOP_WIDE)
@@ -6349,8 +6417,9 @@ func show_recent_unlocks_widget() -> void:
 		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_recent_unlocks_widget.add_child(bg)
 		var hdr := Label.new()
-		hdr.text = "RECENT UNLOCKS"
+		hdr.text = I18N.t("RECENT UNLOCKS")
 		hdr.add_theme_font_size_override("font_size", 10)
+		_localize_hud(hdr)
 		hdr.add_theme_color_override("font_color", Color(0.92, 0.78, 0.36))
 		hdr.set_anchors_preset(Control.PRESET_TOP_WIDE)
 		hdr.offset_left = 8.0
@@ -6397,8 +6466,9 @@ func update_recent_unlocks_widget() -> void:
 			break
 	if recent.is_empty():
 		var empty := Label.new()
-		empty.text = "(no unlocks yet)"
+		empty.text = I18N.t("(no unlocks yet)")
 		empty.add_theme_font_size_override("font_size", 11)
+		_localize_hud(empty)
 		empty.add_theme_color_override("font_color", Color(0.55, 0.52, 0.48))
 		empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_recent_unlocks_list.add_child(empty)
@@ -6409,7 +6479,7 @@ func update_recent_unlocks_widget() -> void:
 		var display_name: String = String(entry.get("name", id))
 		if bool(entry.get("hidden", false)) and not AM.is_unlocked(id):
 			display_name = "???"
-		row.text = "* " + display_name
+		row.text = "* " + I18N.t(display_name)
 		row.add_theme_font_size_override("font_size", 12)
 		row.add_theme_color_override("font_color", Color(0.92, 0.88, 0.78))
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -6468,8 +6538,8 @@ func show_settings_reminder() -> void:
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_settings_reminder_panel.add_child(bg)
 	var lbl := Label.new()
-	var slot_name: String = TranslationManager.t("main_menu_load_slot_quicksave") if last_slot == 0 else TranslationManager.tf("main_menu_load_slot", [last_slot])
-	lbl.text = "Current save: %s  -  %s" % [slot_name, last_label]
+	var slot_name: String = I18N.t(TranslationManager.t("main_menu_load_slot_quicksave")) if last_slot == 0 else I18N.t(TranslationManager.t("main_menu_load_slot")).format([last_slot])
+	lbl.text = I18N.tf("Current save: %s  -  %s", [I18N.t(slot_name), I18N.t(last_label)])
 	lbl.add_theme_font_size_override("font_size", 14)
 	lbl.add_theme_color_override("font_color", Color(0.92, 0.86, 0.72))
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -6522,7 +6592,8 @@ func show_final_goodbye() -> void:
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_final_goodbye_overlay.add_child(bg)
 	var main_lbl := _make_label(42, Control.PRESET_CENTER)
-	main_lbl.text = "Until next time, Arham."
+	main_lbl.text = I18N.t("Until next time, Arham.")
+	_localize_hud(main_lbl)
 	main_lbl.add_theme_color_override("font_color", Color(0.92, 0.85, 0.7))
 	main_lbl.offset_left = -360.0
 	main_lbl.offset_right = 360.0
@@ -6532,7 +6603,8 @@ func show_final_goodbye() -> void:
 	main_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_final_goodbye_overlay.add_child(main_lbl)
 	var sub_lbl := _make_label(16, Control.PRESET_CENTER)
-	sub_lbl.text = "The house will be here when you're ready."
+	sub_lbl.text = I18N.t("The house will be here when you're ready.")
+	_localize_hud(sub_lbl)
 	sub_lbl.add_theme_color_override("font_color", Color(0.7, 0.65, 0.55))
 	sub_lbl.offset_left = -360.0
 	sub_lbl.offset_right = 360.0
@@ -6691,8 +6763,9 @@ func _build_hint_popup() -> void:
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint_popup_panel.add_child(bg)
 	var header := Label.new()
-	header.text = "HINT"
+	header.text = I18N.t("HINT")
 	header.add_theme_font_size_override("font_size", 11)
+	_localize_hud(header)
 	header.add_theme_color_override("font_color", Color(0.95, 0.78, 0.32))
 	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	header.set_anchors_preset(Control.PRESET_TOP_WIDE)
@@ -6762,7 +6835,8 @@ func show_hint_popup(text: String = "") -> void:
 		return
 	if _hint_popup_label == null:
 		return
-	_hint_popup_label.text = text
+	_hint_popup_label.text = I18N.t(text)
+	_localize_hud(_hint_popup_label)
 	_hint_popup_panel.visible = true
 	_hint_popup_panel.modulate.a = 0.0
 	_hint_popup_active = true
@@ -6776,6 +6850,31 @@ func show_hint_popup(text: String = "") -> void:
 		if _hint_popup_panel and is_instance_valid(_hint_popup_panel):
 			_hint_popup_panel.visible = false
 		_hint_popup_active = false)
+
+## Android / phone lifecycle. Back gesture: in the house it opens/closes the pause menu (never kills the game, which was
+## Godot's default and lost progress); elsewhere it acts as "cancel" for the open menu. Leaving the app (home button, a call,
+## the notification shade) pauses play so nobody comes back to find themselves caught.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if _in_house_play():
+			toggle_pause_overlay()
+		else:
+			var ev := InputEventAction.new()
+			ev.action = "ui_cancel"
+			ev.pressed = true
+			Input.parse_input_event(ev)
+	elif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		# phones only: on PC a window losing focus (alt-tab, a second monitor) must not pause the story
+		if (OS.get_name() == "Android" or OS.get_name() == "iOS") and _in_house_play() and not _is_paused:
+			toggle_pause_overlay()
+
+
+func _in_house_play() -> bool:
+	if not is_inside_tree():
+		return false
+	var cs := get_tree().current_scene
+	return cs != null and cs.scene_file_path.ends_with("house.tscn") and get_tree().root.get_node_or_null("LoadingScreen") == null
+
 
 # 3) PAUSE OVERLAY — Esc opens a dim overlay that pauses the tree. Already
 # implemented in _toggle_pause(); exposed here as a public entry point.
@@ -6961,7 +7060,7 @@ func open_keypad(title: String, code: String, on_success: Callable) -> void:
 	_keypad_code = code
 	_keypad_success = on_success
 	if _keypad_title != null:
-		_keypad_title.text = title
+		_keypad_title.text = I18N.t(title)
 	_keypad_input.text = ""
 	_keypad_overlay.visible = true
 	_keypad_open = true
@@ -6971,7 +7070,7 @@ func open_keypad(title: String, code: String, on_success: Callable) -> void:
 func tape_title(id: String) -> String:
 	var key_v: Variant = TAPE_TITLES.get(id, null)
 	var key: String = (key_v as String) if key_v != null else ("tape_" + id + "_title")
-	return TranslationManager.t(key)
+	return I18N.t(TranslationManager.t(key))
 
 func _emit_saved(slot: int, data: Dictionary, _extra := true) -> void:
 	# legacy stub for backward compat
@@ -7017,8 +7116,9 @@ func _build_catch_night_card() -> Control:
 
 	var header := Label.new()
 	header.name = "Header"
-	header.text = "NIGHT %d" % night_num
+	header.text = I18N.tf("NIGHT %d", [night_num])
 	header.add_theme_font_size_override("font_size", 88)
+	_localize_hud(header)
 	if night_num >= 5:
 		header.add_theme_color_override("font_color", Color(0.92, 0.18, 0.15))
 	else:
@@ -7040,11 +7140,12 @@ func _build_catch_night_card() -> Control:
 	subtitle.name = "Subtitle"
 	subtitle.add_theme_font_size_override("font_size", 24)
 	if night_num == 5:
-		subtitle.text = "FINAL NIGHT"
+		subtitle.text = I18N.t("FINAL NIGHT")
 		subtitle.add_theme_color_override("font_color", Color(0.95, 0.30, 0.25))
 	else:
-		subtitle.text = "%d NIGHTS REMAINING" % maxi(5 - night_num, 1)
+		subtitle.text = I18N.tf("%d NIGHTS REMAINING", [maxi(5 - night_num, 1)])
 		subtitle.add_theme_color_override("font_color", Color(0.72, 0.68, 0.60))
+	_localize_hud(subtitle)
 	subtitle.add_theme_color_override("font_shadow_color", Color(0.05, 0.0, 0.0))
 	subtitle.add_theme_constant_override("shadow_offset_x", 3)
 	subtitle.add_theme_constant_override("shadow_offset_y", 3)

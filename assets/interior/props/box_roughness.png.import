@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d0amsiv3y8eof"
-path="res://.godot/imported/box_roughness.png-7380784011c91336e6b8937d8557e5d7.ctex"
+path.s3tc="res://.godot/imported/box_roughness.png-7380784011c91336e6b8937d8557e5d7.s3tc.ctex"
+path.etc2="res://.godot/imported/box_roughness.png-7380784011c91336e6b8937d8557e5d7.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "65639a9d84b6eaf2bb62c26bcc0cadff"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/interior/props/box_roughness.png"
-dest_files=["res://.godot/imported/box_roughness.png-7380784011c91336e6b8937d8557e5d7.ctex"]
+dest_files=["res://.godot/imported/box_roughness.png-7380784011c91336e6b8937d8557e5d7.s3tc.ctex", "res://.godot/imported/box_roughness.png-7380784011c91336e6b8937d8557e5d7.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

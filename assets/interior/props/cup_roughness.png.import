@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cri1rlwkmp2b7"
-path="res://.godot/imported/cup_roughness.png-cd72541daba868ecf46c9ef2d26d7a5b.ctex"
+path.s3tc="res://.godot/imported/cup_roughness.png-cd72541daba868ecf46c9ef2d26d7a5b.s3tc.ctex"
+path.etc2="res://.godot/imported/cup_roughness.png-cd72541daba868ecf46c9ef2d26d7a5b.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7ed4118898bd25ca7aac2254e918b4fe"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/interior/props/cup_roughness.png"
-dest_files=["res://.godot/imported/cup_roughness.png-cd72541daba868ecf46c9ef2d26d7a5b.ctex"]
+dest_files=["res://.godot/imported/cup_roughness.png-cd72541daba868ecf46c9ef2d26d7a5b.s3tc.ctex", "res://.godot/imported/cup_roughness.png-cd72541daba868ecf46c9ef2d26d7a5b.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -1,5 +1,7 @@
 extends Node
 
+const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
+
 ## RandomEvents — ten atmospheric "house-is-alive" events that fire at most
 ## once per run, independent of the scare_scheduler's tension queue. They are
 ## meant to make each playthrough feel subtly different without ever being
@@ -366,38 +368,9 @@ func _spawn_cat_dash() -> void:
 	tw.tween_callback(mi.queue_free)
 
 func _ensure_cat_meow() -> void:
-	if ResourceLoader.exists(CAT_MEOW_PATH):
-		return
-	var dir_path := CAT_MEOW_PATH.get_base_dir()
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_path))
-	var sr := 22050
-	var dur := 0.45
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var prev: float = 0.0
-	for i in range(n):
-		var t := float(i) / sr
-		# Two-formant meow: 700 -> 550 Hz falling pitch + a brief upward inflection.
-		var k: float = clampf(t / dur, 0.0, 1.0)
-		var f0: float = lerp(700.0, 550.0, k)
-		if t > 0.30:
-			f0 = lerp(f0, 620.0, (t - 0.30) / (dur - 0.30))
-		var env: float = exp(-pow((t - 0.18) * 4.0, 2.0))
-		var wn := (randf() * 2.0 - 1.0)
-		prev = prev + 0.2 * (wn - prev)
-		var s := sin(t * f0 * TAU) * 0.30 * env
-		s += sin(t * (f0 * 2.0) * TAU) * 0.10 * env
-		s += prev * 0.10 * env
-		s = clampf(s, -1.0, 1.0)
-		var vi: int = int(s * 32767.0)
-		data[i * 2] = vi & 0xFF
-		data[i * 2 + 1] = (vi >> 8) & 0xFF
-	var a := AudioStreamWAV.new()
-	a.format = AudioStreamWAV.FORMAT_16_BITS
-	a.mix_rate = sr
-	a.data = data
-	ResourceSaver.save(a, CAT_MEOW_PATH)
+	# Packaged recordings are supplied by the compatibility loader.
+	return
+
 
 # ============================================================================
 # 2. Old photo falls off the wall — a picture frame in the dining room falls
@@ -434,43 +407,9 @@ func _try_photo_fall(tension: float, act: int) -> void:
 		Audio.play_sfx(load(FRAME_FALL_PATH), -6.0)
 
 func _ensure_frame_fall() -> void:
-	if ResourceLoader.exists(FRAME_FALL_PATH):
-		return
-	var dir_path := FRAME_FALL_PATH.get_base_dir()
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_path))
-	var sr := 22050
-	var dur := 0.55
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var prev: float = 0.0
-	for i in range(n):
-		var t := float(i) / sr
-		var s: float = 0.0
-		# Initial drop thud (first 80ms): 110Hz body + noise transient.
-		if t < 0.08:
-			var k: float = t / 0.08
-			s += sin(t * 110.0 * TAU) * 0.65 * (1.0 - k)
-			var wn := (randf() * 2.0 - 1.0)
-			prev = prev + 0.4 * (wn - prev)
-			s += prev * 0.5 * (1.0 - k)
-		# Skitter: brief bursts as the glass slides on the floor.
-		elif t < 0.45:
-			var burst: float = 0.0
-			if fmod(t * 6.0, 1.0) < 0.25:
-				burst = 0.35
-			var wn2 := (randf() * 2.0 - 1.0)
-			prev = prev + 0.3 * (wn2 - prev)
-			s += prev * burst
-		s = clampf(s, -1.0, 1.0)
-		var vi: int = int(s * 32767.0)
-		data[i * 2] = vi & 0xFF
-		data[i * 2 + 1] = (vi >> 8) & 0xFF
-	var a := AudioStreamWAV.new()
-	a.format = AudioStreamWAV.FORMAT_16_BITS
-	a.mix_rate = sr
-	a.data = data
-	ResourceSaver.save(a, FRAME_FALL_PATH)
+	# Packaged recordings are supplied by the compatibility loader.
+	return
+
 
 # ============================================================================
 # 3. The wind picks up — Act 3+. Wind audio gets louder for 30s. Windows
@@ -542,32 +481,9 @@ func _try_radiator(tension: float, act: int) -> void:
 	_spawn_radiator_puff()
 
 func _ensure_radiator_hiss() -> void:
-	if ResourceLoader.exists(RADIATOR_HISS_PATH):
-		return
-	var dir_path := RADIATOR_HISS_PATH.get_base_dir()
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_path))
-	var sr := 22050
-	var dur := 0.6
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var prev: float = 0.0
-	for i in range(n):
-		var t := float(i) / sr
-		var env: float = sin(PI * t / dur)  # smooth 0->1->0
-		var wn := (randf() * 2.0 - 1.0)
-		# Strong LP for "hiss" character
-		prev = prev + 0.6 * (wn - prev)
-		var s := prev * 0.55 * env
-		s = clampf(s, -1.0, 1.0)
-		var vi: int = int(s * 32767.0)
-		data[i * 2] = vi & 0xFF
-		data[i * 2 + 1] = (vi >> 8) & 0xFF
-	var a := AudioStreamWAV.new()
-	a.format = AudioStreamWAV.FORMAT_16_BITS
-	a.mix_rate = sr
-	a.data = data
-	ResourceSaver.save(a, RADIATOR_HISS_PATH)
+	# Packaged recordings are supplied by the compatibility loader.
+	return
+
 
 func _spawn_radiator_puff() -> void:
 	# A 0.3s one-shot mist plume from a wall-mounted heater. Heater positions
@@ -627,32 +543,9 @@ func _try_bird(tension: float, act: int) -> void:
 	_spawn_feather()
 
 func _ensure_bird_thud() -> void:
-	if ResourceLoader.exists(BIRD_THUD_PATH):
-		return
-	var dir_path := BIRD_THUD_PATH.get_base_dir()
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_path))
-	var sr := 22050
-	var dur := 0.20
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	for i in range(n):
-		var t := float(i) / sr
-		var env: float = exp(-t * 18.0)
-		var s := 0.0
-		# Body: dull 220Hz thump
-		s += sin(t * 220.0 * TAU) * 0.5 * env
-		# Contact noise: brief HP noise burst
-		s += (randf() * 2.0 - 1.0) * 0.6 * exp(-t * 60.0)
-		s = clampf(s, -1.0, 1.0)
-		var vi: int = int(s * 32767.0)
-		data[i * 2] = vi & 0xFF
-		data[i * 2 + 1] = (vi >> 8) & 0xFF
-	var a := AudioStreamWAV.new()
-	a.format = AudioStreamWAV.FORMAT_16_BITS
-	a.mix_rate = sr
-	a.data = data
-	ResourceSaver.save(a, BIRD_THUD_PATH)
+	# Packaged recordings are supplied by the compatibility loader.
+	return
+
 
 func _spawn_feather() -> void:
 	# A small unlit quad "feather" that drifts past the window.
@@ -699,39 +592,9 @@ func _try_radio(tension: float, act: int) -> void:
 		Audio.play_sfx(load(RADIO_STATIC_PATH), -8.0)
 
 func _ensure_radio_static() -> void:
-	if ResourceLoader.exists(RADIO_STATIC_PATH):
-		return
-	var dir_path := RADIO_STATIC_PATH.get_base_dir()
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_path))
-	var sr := 22050
-	var dur := 1.0
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var prev: float = 0.0
-	for i in range(n):
-		var t := float(i) / sr
-		# Brief squelch envelope: 0.05s in, hold, 0.10s out
-		var env: float = 1.0
-		if t < 0.05:
-			env = t / 0.05
-		elif t > dur - 0.10:
-			env = max(0.0, (dur - t) / 0.10)
-		var wn := (randf() * 2.0 - 1.0)
-		# Mild band-limiting — radio static has a slightly warmer feel than TV.
-		prev = prev + 0.3 * (wn - prev)
-		var s := prev * 0.55 * env
-		# A faint 1kHz pilot tone for that "tuned-in" feel
-		s += sin(t * 1000.0 * TAU) * 0.05 * env
-		s = clampf(s, -1.0, 1.0)
-		var vi: int = int(s * 32767.0)
-		data[i * 2] = vi & 0xFF
-		data[i * 2 + 1] = (vi >> 8) & 0xFF
-	var a := AudioStreamWAV.new()
-	a.format = AudioStreamWAV.FORMAT_16_BITS
-	a.mix_rate = sr
-	a.data = data
-	ResourceSaver.save(a, RADIO_STATIC_PATH)
+	# Packaged recordings are supplied by the compatibility loader.
+	return
+
 
 # ============================================================================
 # 7. A door slams somewhere — Act 2+. A distant door slams shut. Could be
@@ -768,40 +631,9 @@ func _try_door_slam(tension: float, act: int) -> void:
 		pass
 
 func _ensure_door_slam() -> void:
-	if ResourceLoader.exists(DOOR_SLAM_PATH):
-		return
-	var dir_path := DOOR_SLAM_PATH.get_base_dir()
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_path))
-	var sr := 22050
-	var dur := 0.5
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var prev: float = 0.0
-	for i in range(n):
-		var t := float(i) / sr
-		var env: float = exp(-t * 7.0)
-		var s: float = 0.0
-		# Initial slam transient (first 30ms): broad noise burst.
-		if t < 0.03:
-			var wn := (randf() * 2.0 - 1.0)
-			prev = prev + 0.5 * (wn - prev)
-			s += prev * 0.8 * (1.0 - t / 0.03)
-		# Wood thud: 90Hz body with 2nd harmonic
-		s += sin(t * 90.0 * TAU) * 0.55 * env
-		s += sin(t * 180.0 * TAU) * 0.18 * env
-		# A small rattle after the slam
-		if t > 0.05 and t < 0.18:
-			s += (randf() * 2.0 - 1.0) * 0.18 * exp(-(t - 0.05) * 22.0)
-		s = clampf(s, -1.0, 1.0)
-		var vi: int = int(s * 32767.0)
-		data[i * 2] = vi & 0xFF
-		data[i * 2 + 1] = (vi >> 8) & 0xFF
-	var a := AudioStreamWAV.new()
-	a.format = AudioStreamWAV.FORMAT_16_BITS
-	a.mix_rate = sr
-	a.data = data
-	ResourceSaver.save(a, DOOR_SLAM_PATH)
+	# Packaged recordings are supplied by the compatibility loader.
+	return
+
 
 # ============================================================================
 # 8. A child's laughter — in the upstairs hallway. Soft child laughter.
@@ -822,38 +654,9 @@ func _try_child_laugh(tension: float, act: int) -> void:
 		Audio.play_sfx(load(CHILD_LAUGH_PATH), -12.0)
 
 func _ensure_child_laugh() -> void:
-	if ResourceLoader.exists(CHILD_LAUGH_PATH):
-		return
-	var dir_path := CHILD_LAUGH_PATH.get_base_dir()
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_path))
-	var sr := 22050
-	var dur := 0.30
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var prev: float = 0.0
-	for i in range(n):
-		var t := float(i) / sr
-		# "Heh" — a brief breathy exhalation with a 1.1kHz center and breath noise.
-		var k: float = clampf(t / dur, 0.0, 1.0)
-		# Pitch falls slightly through the laugh.
-		var f0: float = lerp(1100.0, 950.0, k)
-		var env: float = sin(PI * k)  # 0->1->0
-		# Breath noise (low-passed)
-		var wn := (randf() * 2.0 - 1.0)
-		prev = prev + 0.4 * (wn - prev)
-		var s := prev * 0.45 * env
-		s += sin(t * f0 * TAU) * 0.20 * env
-		s += sin(t * (f0 * 2.0) * TAU) * 0.08 * env
-		s = clampf(s, -1.0, 1.0)
-		var vi: int = int(s * 32767.0)
-		data[i * 2] = vi & 0xFF
-		data[i * 2 + 1] = (vi >> 8) & 0xFF
-	var a := AudioStreamWAV.new()
-	a.format = AudioStreamWAV.FORMAT_16_BITS
-	a.mix_rate = sr
-	a.data = data
-	ResourceSaver.save(a, CHILD_LAUGH_PATH)
+	# Packaged recordings are supplied by the compatibility loader.
+	return
+
 
 # ============================================================================
 # 9. The Guest's line, but it wasn't — Act 2+. A faint "shh. he's sleeping."
@@ -962,36 +765,9 @@ func _spawn_cat_dash_upstairs() -> void:
 	tw.tween_callback(mi.queue_free)
 
 func _ensure_cat_meow2() -> void:
-	if ResourceLoader.exists(CAT_MEOW2_PATH):
-		return
-	var dir_path := CAT_MEOW2_PATH.get_base_dir()
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_path))
-	var sr := 22050
-	var dur := 0.40
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var prev: float = 0.0
-	for i in range(n):
-		var t := float(i) / sr
-		# Slightly higher, sharper than the first meow — a "mrp".
-		var k: float = clampf(t / dur, 0.0, 1.0)
-		var f0: float = lerp(820.0, 700.0, k)
-		var env: float = exp(-pow((t - 0.14) * 5.0, 2.0))
-		var wn := (randf() * 2.0 - 1.0)
-		prev = prev + 0.25 * (wn - prev)
-		var s := sin(t * f0 * TAU) * 0.28 * env
-		s += sin(t * (f0 * 2.0) * TAU) * 0.10 * env
-		s += prev * 0.08 * env
-		s = clampf(s, -1.0, 1.0)
-		var vi: int = int(s * 32767.0)
-		data[i * 2] = vi & 0xFF
-		data[i * 2 + 1] = (vi >> 8) & 0xFF
-	var a := AudioStreamWAV.new()
-	a.format = AudioStreamWAV.FORMAT_16_BITS
-	a.mix_rate = sr
-	a.data = data
-	ResourceSaver.save(a, CAT_MEOW2_PATH)
+	# Packaged recordings are supplied by the compatibility loader.
+	return
+
 
 # ============================================================================
 # 12. A leaf falls past the window — autumn. A small orange leaf drifts
@@ -1014,32 +790,9 @@ func _try_leaf_fall(tension: float, act: int) -> void:
 	_spawn_leaf()
 
 func _ensure_leaf_tickle() -> void:
-	if ResourceLoader.exists(LEAF_TICKLE_PATH):
-		return
-	var dir_path := LEAF_TICKLE_PATH.get_base_dir()
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_path))
-	var sr := 22050
-	var dur := 0.80
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var prev: float = 0.0
-	for i in range(n):
-		var t := float(i) / sr
-		# A very soft, rustle-like burst — like a leaf brushing glass.
-		var env: float = sin(PI * t / dur)
-		var wn := (randf() * 2.0 - 1.0)
-		prev = prev + 0.55 * (wn - prev)
-		var s := prev * 0.20 * env
-		s = clampf(s, -1.0, 1.0)
-		var vi: int = int(s * 32767.0)
-		data[i * 2] = vi & 0xFF
-		data[i * 2 + 1] = (vi >> 8) & 0xFF
-	var a := AudioStreamWAV.new()
-	a.format = AudioStreamWAV.FORMAT_16_BITS
-	a.mix_rate = sr
-	a.data = data
-	ResourceSaver.save(a, LEAF_TICKLE_PATH)
+	# Packaged recordings are supplied by the compatibility loader.
+	return
+
 
 func _spawn_leaf() -> void:
 	_leaf_quad = MeshInstance3D.new()
@@ -1086,48 +839,9 @@ func _try_wind_voice(tension: float, act: int) -> void:
 		Audio.play_sfx(load(WIND_VOICE_PATH), -18.0)
 
 func _ensure_wind_voice() -> void:
-	if ResourceLoader.exists(WIND_VOICE_PATH):
-		return
-	var dir_path := WIND_VOICE_PATH.get_base_dir()
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_path))
-	var sr := 22050
-	var dur := 2.4
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var prev_lp: float = 0.0
-	var prev_hp: float = 0.0
-	# A simple lullaby-ish phrase — a few notes that wander.
-	var notes := [392.0, 440.0, 392.0, 349.0, 392.0]  # G, A, G, F, G
-	var note_dur := dur / float(notes.size())
-	for i in range(n):
-		var t := float(i) / sr
-		var idx: int = clampi(int(t / note_dur), 0, notes.size() - 1)
-		var local_t: float = t - float(idx) * note_dur
-		# Slow vibrato
-		var vib: float = 1.0 + 0.01 * sin(t * 5.5 * TAU)
-		var f0: float = notes[idx] * vib
-		# Note envelope: short attack/release.
-		var k: float = clampf(local_t / note_dur, 0.0, 1.0)
-		var env: float = sin(PI * k)
-		# Formant synthesis: a vowel around 800Hz with a softer second formant.
-		var s := sin(t * f0 * TAU) * 0.30 * env
-		s += sin(t * (f0 * 2.0) * TAU) * 0.10 * env
-		# Wash with wind noise (LP noise)
-		var wn := (randf() * 2.0 - 1.0)
-		prev_lp = prev_lp + 0.45 * (wn - prev_lp)
-		var hp: float = wn - prev_hp
-		prev_hp = hp * 0.4
-		s += prev_lp * 0.35 * env
-		s = clampf(s, -1.0, 1.0)
-		var vi: int = int(s * 32767.0)
-		data[i * 2] = vi & 0xFF
-		data[i * 2 + 1] = (vi >> 8) & 0xFF
-	var a := AudioStreamWAV.new()
-	a.format = AudioStreamWAV.FORMAT_16_BITS
-	a.mix_rate = sr
-	a.data = data
-	ResourceSaver.save(a, WIND_VOICE_PATH)
+	# Packaged recordings are supplied by the compatibility loader.
+	return
+
 
 # ============================================================================
 # 14. A door opens by itself, then closes — a draft nudges a door. The door
@@ -1149,41 +863,9 @@ func _try_door_draft(tension: float, act: int) -> void:
 	_nudge_door()
 
 func _ensure_door_draft() -> void:
-	if ResourceLoader.exists(DOOR_DRAFT_PATH):
-		return
-	var dir_path := DOOR_DRAFT_PATH.get_base_dir()
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_path))
-	var sr := 22050
-	var dur := 1.2
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var prev: float = 0.0
-	for i in range(n):
-		var t := float(i) / sr
-		# Two-phase: open (0..0.5), close (0.5..1.2). Wood creak + light wind.
-		var phase: float = 1.0
-		if t < 0.5:
-			phase = t / 0.5
-		else:
-			phase = max(0.0, (1.2 - t) / 0.7)
-		var s: float = 0.0
-		# Wood creak: short sine sweeps
-		var sweep_f: float = lerp(220.0, 320.0, clampf(t / 0.5, 0.0, 1.0)) if t < 0.5 else lerp(320.0, 220.0, clampf((t - 0.5) / 0.7, 0.0, 1.0))
-		s += sin(t * sweep_f * TAU) * 0.18 * phase
-		# Light wind noise
-		var wn := (randf() * 2.0 - 1.0)
-		prev = prev + 0.35 * (wn - prev)
-		s += prev * 0.18 * phase
-		s = clampf(s, -1.0, 1.0)
-		var vi: int = int(s * 32767.0)
-		data[i * 2] = vi & 0xFF
-		data[i * 2 + 1] = (vi >> 8) & 0xFF
-	var a := AudioStreamWAV.new()
-	a.format = AudioStreamWAV.FORMAT_16_BITS
-	a.mix_rate = sr
-	a.data = data
-	ResourceSaver.save(a, DOOR_DRAFT_PATH)
+	# Packaged recordings are supplied by the compatibility loader.
+	return
+
 
 func _nudge_door() -> void:
 	var doors := get_tree().get_nodes_in_group("door")
@@ -1223,37 +905,9 @@ func _try_chandelier(tension: float, act: int) -> void:
 	_sway_chandelier()
 
 func _ensure_chandelier_sway() -> void:
-	if ResourceLoader.exists(CHANDELIER_PATH):
-		return
-	var dir_path := CHANDELIER_PATH.get_base_dir()
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_path))
-	var sr := 22050
-	var dur := 1.5
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	for i in range(n):
-		var t := float(i) / sr
-		# Two crystal-glass clinks at 0.2s and 0.9s.
-		var s: float = 0.0
-		for ev_t in [0.20, 0.92]:
-			var dt: float = t - ev_t
-			if dt >= 0.0 and dt < 0.18:
-				var env: float = exp(-dt * 18.0)
-				s += sin(t * 2200.0 * TAU) * 0.22 * env
-				s += sin(t * 3300.0 * TAU) * 0.10 * env
-		# Subtle chain creak: 90Hz tremolo
-		var chain_env: float = exp(-pow((t - 0.55) * 3.0, 2.0))
-		s += sin(t * 90.0 * TAU) * 0.06 * chain_env
-		s = clampf(s, -1.0, 1.0)
-		var vi: int = int(s * 32767.0)
-		data[i * 2] = vi & 0xFF
-		data[i * 2 + 1] = (vi >> 8) & 0xFF
-	var a := AudioStreamWAV.new()
-	a.format = AudioStreamWAV.FORMAT_16_BITS
-	a.mix_rate = sr
-	a.data = data
-	ResourceSaver.save(a, CHANDELIER_PATH)
+	# Packaged recordings are supplied by the compatibility loader.
+	return
+
 
 func _sway_chandelier() -> void:
 	# Look for any chandelier-style light: a node in group "chandelier",
@@ -1302,35 +956,9 @@ func _try_book_fall(tension: float, act: int) -> void:
 		Audio.play_sfx(load(BOOK_FALL_PATH), -8.0)
 
 func _ensure_book_fall() -> void:
-	if ResourceLoader.exists(BOOK_FALL_PATH):
-		return
-	var dir_path := BOOK_FALL_PATH.get_base_dir()
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_path))
-	var sr := 22050
-	var dur := 0.45
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	for i in range(n):
-		var t := float(i) / sr
-		# Falling-book thump: dull body around 160Hz with paper flutter.
-		var env: float = exp(-t * 8.0)
-		var s: float = 0.0
-		s += sin(t * 160.0 * TAU) * 0.40 * env
-		s += sin(t * 240.0 * TAU) * 0.18 * env
-		# Paper flutter (brief noise tail)
-		if t > 0.05 and t < 0.30:
-			var wn := (randf() * 2.0 - 1.0)
-			s += wn * 0.10 * exp(-(t - 0.05) * 12.0)
-		s = clampf(s, -1.0, 1.0)
-		var vi: int = int(s * 32767.0)
-		data[i * 2] = vi & 0xFF
-		data[i * 2 + 1] = (vi >> 8) & 0xFF
-	var a := AudioStreamWAV.new()
-	a.format = AudioStreamWAV.FORMAT_16_BITS
-	a.mix_rate = sr
-	a.data = data
-	ResourceSaver.save(a, BOOK_FALL_PATH)
+	# Packaged recordings are supplied by the compatibility loader.
+	return
+
 
 # ============================================================================
 # 17. The TV flickers on — Act 2+. ~1s of TV static. The TV mesh's screen
@@ -1355,39 +983,9 @@ func _try_tv_flicker(tension: float, act: int) -> void:
 	_flash_tv_screen()
 
 func _ensure_tv_flicker() -> void:
-	if ResourceLoader.exists(TV_FLICKER_PATH):
-		return
-	var dir_path := TV_FLICKER_PATH.get_base_dir()
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_path))
-	var sr := 22050
-	var dur := 1.0
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var prev: float = 0.0
-	var prev_hp: float = 0.0
-	for i in range(n):
-		var t := float(i) / sr
-		# Brighter than radio static, with a brief 15kHz hiss.
-		var env: float = 1.0
-		if t < 0.06:
-			env = t / 0.06
-		elif t > dur - 0.10:
-			env = max(0.0, (dur - t) / 0.10)
-		var wn := (randf() * 2.0 - 1.0)
-		prev = prev + 0.45 * (wn - prev)
-		var s := prev * 0.55 * env
-		# Faint 15kHz scanline whistle
-		s += sin(t * 15000.0 * TAU) * 0.05 * env
-		s = clampf(s, -1.0, 1.0)
-		var vi: int = int(s * 32767.0)
-		data[i * 2] = vi & 0xFF
-		data[i * 2 + 1] = (vi >> 8) & 0xFF
-	var a := AudioStreamWAV.new()
-	a.format = AudioStreamWAV.FORMAT_16_BITS
-	a.mix_rate = sr
-	a.data = data
-	ResourceSaver.save(a, TV_FLICKER_PATH)
+	# Packaged recordings are supplied by the compatibility loader.
+	return
+
 
 func _flash_tv_screen() -> void:
 	var tvs := get_tree().get_nodes_in_group("tv")
@@ -1434,32 +1032,9 @@ func _try_spider_web(tension: float, act: int) -> void:
 	_spawn_spider_web()
 
 func _ensure_spider_web() -> void:
-	if ResourceLoader.exists(SPIDER_WEB_PATH):
-		return
-	var dir_path := SPIDER_WEB_PATH.get_base_dir()
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_path))
-	var sr := 22050
-	var dur := 0.30
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var prev: float = 0.0
-	for i in range(n):
-		var t := float(i) / sr
-		# A faint, breathy texture — wind through cobweb.
-		var env: float = sin(PI * t / dur)
-		var wn := (randf() * 2.0 - 1.0)
-		prev = prev + 0.55 * (wn - prev)
-		var s := prev * 0.18 * env
-		s = clampf(s, -1.0, 1.0)
-		var vi: int = int(s * 32767.0)
-		data[i * 2] = vi & 0xFF
-		data[i * 2 + 1] = (vi >> 8) & 0xFF
-	var a := AudioStreamWAV.new()
-	a.format = AudioStreamWAV.FORMAT_16_BITS
-	a.mix_rate = sr
-	a.data = data
-	ResourceSaver.save(a, SPIDER_WEB_PATH)
+	# Packaged recordings are supplied by the compatibility loader.
+	return
+
 
 func _spawn_spider_web() -> void:
 	_spider_web_quad = MeshInstance3D.new()
@@ -1499,39 +1074,9 @@ func _try_clock_chime(tension: float, act: int) -> void:
 		Audio.play_sfx(load(CLOCK_CHIME_PATH), -10.0)
 
 func _ensure_clock_chime() -> void:
-	if ResourceLoader.exists(CLOCK_CHIME_PATH):
-		return
-	var dir_path := CLOCK_CHIME_PATH.get_base_dir()
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_path))
-	var sr := 22050
-	var dur := 1.4
-	var data := PackedByteArray()
-	data.resize(int(sr * dur) * 2)
-	# Single bell strike with a partial overtones ring-out.
-	var partials := [
-		{"f": 880.0, "a": 0.45, "d": 0.8},
-		{"f": 1320.0, "a": 0.20, "d": 0.6},
-		{"f": 2200.0, "a": 0.10, "d": 0.4},
-	]
-	for i in range(int(sr * dur)):
-		var t := float(i) / sr
-		var s: float = 0.0
-		for p in partials:
-			var env: float = exp(-t / p["d"])
-			s += sin(t * p["f"] * TAU) * p["a"] * env
-		# Initial transient (first 8ms): noisy strike.
-		if t < 0.008:
-			var wn := (randf() * 2.0 - 1.0)
-			s += wn * 0.30 * (1.0 - t / 0.008)
-		s = clampf(s, -1.0, 1.0)
-		var vi: int = int(s * 32767.0)
-		data[i * 2] = vi & 0xFF
-		data[i * 2 + 1] = (vi >> 8) & 0xFF
-	var a := AudioStreamWAV.new()
-	a.format = AudioStreamWAV.FORMAT_16_BITS
-	a.mix_rate = sr
-	a.data = data
-	ResourceSaver.save(a, CLOCK_CHIME_PATH)
+	# Packaged recordings are supplied by the compatibility loader.
+	return
+
 
 # ============================================================================
 # 20. The house settles — 1s of creaking. A composite wood-and-frame creak
@@ -1552,45 +1097,9 @@ func _try_house_settle(tension: float, act: int) -> void:
 		Audio.play_sfx(load(HOUSE_SETTLE_PATH), -8.0)
 
 func _ensure_house_settle() -> void:
-	if ResourceLoader.exists(HOUSE_SETTLE_PATH):
-		return
-	var dir_path := HOUSE_SETTLE_PATH.get_base_dir()
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_path))
-	var sr := 22050
-	var dur := 1.0
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var prev_lp: float = 0.0
-	for i in range(n):
-		var t := float(i) / sr
-		# A long creak: wood sweeping 110Hz -> 80Hz with a noisy tail.
-		var k: float = clampf(t / dur, 0.0, 1.0)
-		var f0: float = lerp(110.0, 80.0, k)
-		# Slow envelope: rises, plateaus, falls.
-		var env: float = 0.0
-		if t < 0.3:
-			env = t / 0.3
-		elif t < 0.7:
-			env = 1.0
-		else:
-			env = max(0.0, (dur - t) / 0.3)
-		var s: float = 0.0
-		s += sin(t * f0 * TAU) * 0.30 * env
-		s += sin(t * (f0 * 2.0) * TAU) * 0.10 * env
-		# Noisy tail (frame tick)
-		var wn := (randf() * 2.0 - 1.0)
-		prev_lp = prev_lp + 0.30 * (wn - prev_lp)
-		s += prev_lp * 0.20 * env
-		s = clampf(s, -1.0, 1.0)
-		var vi: int = int(s * 32767.0)
-		data[i * 2] = vi & 0xFF
-		data[i * 2 + 1] = (vi >> 8) & 0xFF
-	var a := AudioStreamWAV.new()
-	a.format = AudioStreamWAV.FORMAT_16_BITS
-	a.mix_rate = sr
-	a.data = data
-	ResourceSaver.save(a, HOUSE_SETTLE_PATH)
+	# Packaged recordings are supplied by the compatibility loader.
+	return
+
 
 # ============================================================================
 # 21. The cat meows upstairs — a faint meow from above. Positioned in the
@@ -1612,36 +1121,9 @@ func _try_cat_upstairs(tension: float, act: int) -> void:
 		Audio.play_sfx(load(CAT_MEOW_UPSTAIRS_PATH), -18.0)
 
 func _ensure_cat_meow_upstairs() -> void:
-	if ResourceLoader.exists(CAT_MEOW_UPSTAIRS_PATH):
-		return
-	var dir_path := CAT_MEOW_UPSTAIRS_PATH.get_base_dir()
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_path))
-	var sr := 22050
-	var dur := 0.55
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var prev: float = 0.0
-	for i in range(n):
-		var t := float(i) / sr
-		# Softer, longer meow than the hallway cat (more breath, more falling pitch)
-		var k: float = clampf(t / dur, 0.0, 1.0)
-		var f0: float = lerp(620.0, 420.0, k)
-		var env: float = exp(-pow((t - 0.22) * 3.5, 2.0))
-		var wn := (randf() * 2.0 - 1.0)
-		prev = prev + 0.30 * (wn - prev)
-		var s := sin(t * f0 * TAU) * 0.25 * env
-		s += sin(t * (f0 * 2.0) * TAU) * 0.08 * env
-		s += prev * 0.12 * env
-		s = clampf(s, -1.0, 1.0)
-		var vi: int = int(s * 32767.0)
-		data[i * 2] = vi & 0xFF
-		data[i * 2 + 1] = (vi >> 8) & 0xFF
-	var a := AudioStreamWAV.new()
-	a.format = AudioStreamWAV.FORMAT_16_BITS
-	a.mix_rate = sr
-	a.data = data
-	ResourceSaver.save(a, CAT_MEOW_UPSTAIRS_PATH)
+	# Packaged recordings are supplied by the compatibility loader.
+	return
+
 
 # ============================================================================
 # 22. A door creaks open by itself — pick a random door and have it slowly
@@ -1686,40 +1168,9 @@ func _try_door_creak_open(tension: float, act: int) -> void:
 			Audio.play_sfx(load(DOOR_CREAK_OPEN_PATH), -10.0)
 
 func _ensure_door_creak_open() -> void:
-	if ResourceLoader.exists(DOOR_CREAK_OPEN_PATH):
-		return
-	var dir_path := DOOR_CREAK_OPEN_PATH.get_base_dir()
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_path))
-	var sr := 22050
-	var dur := 2.4
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var prev: float = 0.0
-	for i in range(n):
-		var t := float(i) / sr
-		# Slow, sustained creak: a sawtooth-ish pitch sweep with breath noise.
-		var k: float = clampf(t / dur, 0.0, 1.0)
-		# Pitch starts ~150Hz, rises to ~220Hz, then falls.
-		var f0: float = 150.0 + 70.0 * sin(PI * k)
-		var env: float = sin(PI * k)  # 0->1->0 over the duration
-		var wn := (randf() * 2.0 - 1.0)
-		prev = prev + 0.18 * (wn - prev)
-		# Sawtooth approximation via summed sines
-		var s: float = 0.0
-		s += sin(t * f0 * TAU) * 0.35 * env
-		s += sin(t * f0 * 2.0 * TAU) * 0.18 * env
-		s += sin(t * f0 * 3.0 * TAU) * 0.10 * env
-		s += prev * 0.25 * env
-		s = clampf(s, -1.0, 1.0)
-		var vi: int = int(s * 32767.0)
-		data[i * 2] = vi & 0xFF
-		data[i * 2 + 1] = (vi >> 8) & 0xFF
-	var a := AudioStreamWAV.new()
-	a.format = AudioStreamWAV.FORMAT_16_BITS
-	a.mix_rate = sr
-	a.data = data
-	ResourceSaver.save(a, DOOR_CREAK_OPEN_PATH)
+	# Packaged recordings are supplied by the compatibility loader.
+	return
+
 
 # ============================================================================
 # 23. The fridge hums louder — a low electrical buzz from the kitchen. The
@@ -1748,40 +1199,9 @@ func _try_fridge_hum(tension: float, act: int) -> void:
 				Audio.play_sfx_3d(load(FRIDGE_HUM_PATH), kitchen_pos, -12.0))
 
 func _ensure_fridge_hum() -> void:
-	if ResourceLoader.exists(FRIDGE_HUM_PATH):
-		return
-	var dir_path := FRIDGE_HUM_PATH.get_base_dir()
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_path))
-	var sr := 22050
-	var dur := 0.9
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var prev: float = 0.0
-	for i in range(n):
-		var t := float(i) / sr
-		var k: float = clampf(t / dur, 0.0, 1.0)
-		# Fridge hum: ~120Hz mains body + a 2nd harmonic. Slight pitch drift
-		# upward over the sound for the "kicking on" feel.
-		var f0: float = 120.0 + 6.0 * k
-		var env: float = sin(PI * k)  # 0->1->0
-		var wn := (randf() * 2.0 - 1.0)
-		prev = prev + 0.12 * (wn - prev)
-		var s: float = 0.0
-		s += sin(t * f0 * TAU) * 0.40 * env
-		s += sin(t * (f0 * 2.0) * TAU) * 0.15 * env
-		s += sin(t * (f0 * 3.0) * TAU) * 0.06 * env
-		# Subtle mains-buzz hiss
-		s += prev * 0.20 * env
-		s = clampf(s, -1.0, 1.0)
-		var vi: int = int(s * 32767.0)
-		data[i * 2] = vi & 0xFF
-		data[i * 2 + 1] = (vi >> 8) & 0xFF
-	var a := AudioStreamWAV.new()
-	a.format = AudioStreamWAV.FORMAT_16_BITS
-	a.mix_rate = sr
-	a.data = data
-	ResourceSaver.save(a, FRIDGE_HUM_PATH)
+	# Packaged recordings are supplied by the compatibility loader.
+	return
+
 
 # ============================================================================
 # 24. A pipe rattles — a brief metallic vibration from a water pipe behind
@@ -1813,36 +1233,9 @@ func _try_pipe_rattle(tension: float, act: int) -> void:
 				Audio.play_sfx_3d(load(PIPE_RATTLE_PATH), pos, -8.0))
 
 func _ensure_pipe_rattle() -> void:
-	if ResourceLoader.exists(PIPE_RATTLE_PATH):
-		return
-	var dir_path := PIPE_RATTLE_PATH.get_base_dir()
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_path))
-	var sr := 22050
-	var dur := 0.35
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var prev: float = 0.0
-	for i in range(n):
-		var t := float(i) / sr
-		# Quick metallic rattle: ~600Hz carrier with rapid AM + decay envelope.
-		var env: float = exp(-t * 12.0)
-		var am: float = 0.5 + 0.5 * sin(t * 38.0 * TAU)  # 38Hz AM
-		var wn := (randf() * 2.0 - 1.0)
-		prev = prev + 0.25 * (wn - prev)
-		var s: float = 0.0
-		s += sin(t * 600.0 * TAU) * 0.30 * env * am
-		s += sin(t * 1200.0 * TAU) * 0.12 * env * am
-		s += prev * 0.40 * env
-		s = clampf(s, -1.0, 1.0)
-		var vi: int = int(s * 32767.0)
-		data[i * 2] = vi & 0xFF
-		data[i * 2 + 1] = (vi >> 8) & 0xFF
-	var a := AudioStreamWAV.new()
-	a.format = AudioStreamWAV.FORMAT_16_BITS
-	a.mix_rate = sr
-	a.data = data
-	ResourceSaver.save(a, PIPE_RATTLE_PATH)
+	# Packaged recordings are supplied by the compatibility loader.
+	return
+
 
 # ============================================================================
 # 25. The chandelier rings — a faint crystalline ring as if the chandelier
@@ -1867,33 +1260,9 @@ func _try_chandelier_ring(tension: float, act: int) -> void:
 		Audio.play_sfx_3d(load(CHANDELIER_RING_PATH), pos, -14.0)
 
 func _ensure_chandelier_ring() -> void:
-	if ResourceLoader.exists(CHANDELIER_RING_PATH):
-		return
-	var dir_path := CHANDELIER_RING_PATH.get_base_dir()
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_path))
-	var sr := 22050
-	var dur := 2.0
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	for i in range(n):
-		var t := float(i) / sr
-		# Crystalline ring: fundamental + inharmonic overtones, slow decay.
-		var env: float = exp(-t * 1.8)
-		var s: float = 0.0
-		s += sin(t * 2400.0 * TAU) * 0.30 * env
-		s += sin(t * 3700.0 * TAU) * 0.18 * env
-		s += sin(t * 5200.0 * TAU) * 0.10 * env
-		s += sin(t * 7100.0 * TAU) * 0.05 * env
-		s = clampf(s, -1.0, 1.0)
-		var vi: int = int(s * 32767.0)
-		data[i * 2] = vi & 0xFF
-		data[i * 2 + 1] = (vi >> 8) & 0xFF
-	var a := AudioStreamWAV.new()
-	a.format = AudioStreamWAV.FORMAT_16_BITS
-	a.mix_rate = sr
-	a.data = data
-	ResourceSaver.save(a, CHANDELIER_RING_PATH)
+	# Packaged recordings are supplied by the compatibility loader.
+	return
+
 
 # ============================================================================
 # 26. The clock ticks louder — one of the wall clocks audibly speeds up its
@@ -1924,33 +1293,7 @@ func _try_clock_tick_louder(tension: float, act: int) -> void:
 				Audio.play_sfx(load(CLOCK_TICK_LOUDER_PATH), -14.0))
 
 func _ensure_clock_tick_louder() -> void:
-	if ResourceLoader.exists(CLOCK_TICK_LOUDER_PATH):
-		return
-	var dir_path := CLOCK_TICK_LOUDER_PATH.get_base_dir()
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_path))
-	var sr := 22050
-	var dur := 0.10
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	for i in range(n):
-		var t := float(i) / sr
-		# A clock tick: very brief, sharp body at ~1800Hz with a quick decay
-		# and a tiny click transient at the start.
-		var env: float = exp(-t * 60.0)
-		var s: float = 0.0
-		s += sin(t * 1800.0 * TAU) * 0.50 * env
-		s += sin(t * 3600.0 * TAU) * 0.18 * env
-		# Initial click (first 4ms): brief noise burst.
-		if t < 0.004:
-			var wn := (randf() * 2.0 - 1.0)
-			s += wn * 0.40 * (1.0 - t / 0.004)
-		s = clampf(s, -1.0, 1.0)
-		var vi: int = s * 32767.0
-		data[i * 2] = vi & 0xFF
-		data[i * 2 + 1] = (vi >> 8) & 0xFF
-	var a := AudioStreamWAV.new()
-	a.format = AudioStreamWAV.FORMAT_16_BITS
-	a.mix_rate = sr
-	a.data = data
-	ResourceSaver.save(a, CLOCK_TICK_LOUDER_PATH)
+	# Packaged recordings are supplied by the compatibility loader.
+	return
+
+

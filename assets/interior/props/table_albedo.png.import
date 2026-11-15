@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://0tfspvj6v4vy"
-path="res://.godot/imported/table_albedo.png-63f0d3cada34a473674736878c814eaa.ctex"
+path.s3tc="res://.godot/imported/table_albedo.png-63f0d3cada34a473674736878c814eaa.s3tc.ctex"
+path.etc2="res://.godot/imported/table_albedo.png-63f0d3cada34a473674736878c814eaa.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "81a1580c123f5da981babc3bd7077008"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/interior/props/table_albedo.png"
-dest_files=["res://.godot/imported/table_albedo.png-63f0d3cada34a473674736878c814eaa.ctex"]
+dest_files=["res://.godot/imported/table_albedo.png-63f0d3cada34a473674736878c814eaa.s3tc.ctex", "res://.godot/imported/table_albedo.png-63f0d3cada34a473674736878c814eaa.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

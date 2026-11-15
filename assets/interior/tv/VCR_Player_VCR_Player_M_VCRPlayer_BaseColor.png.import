@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dtmvfsuiy8yhq"
-path="res://.godot/imported/VCR_Player_VCR_Player_M_VCRPlayer_BaseColor.png-e900cc065f2bbd3062ade4c616916be6.ctex"
+path.s3tc="res://.godot/imported/VCR_Player_VCR_Player_M_VCRPlayer_BaseColor.png-e900cc065f2bbd3062ade4c616916be6.s3tc.ctex"
+path.etc2="res://.godot/imported/VCR_Player_VCR_Player_M_VCRPlayer_BaseColor.png-e900cc065f2bbd3062ade4c616916be6.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "831a26ab68263a72de206e82575b98d5"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/interior/tv/VCR_Player_VCR_Player_M_VCRPlayer_BaseColor.png"
-dest_files=["res://.godot/imported/VCR_Player_VCR_Player_M_VCRPlayer_BaseColor.png-e900cc065f2bbd3062ade4c616916be6.ctex"]
+dest_files=["res://.godot/imported/VCR_Player_VCR_Player_M_VCRPlayer_BaseColor.png-e900cc065f2bbd3062ade4c616916be6.s3tc.ctex", "res://.godot/imported/VCR_Player_VCR_Player_M_VCRPlayer_BaseColor.png-e900cc065f2bbd3062ade4c616916be6.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

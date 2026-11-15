@@ -3,13 +3,13 @@ extends Node
 ## weather (rain from the blackout on). Calm play has no music: this IS the soundtrack, so levels are low and steady.
 ##   var beds := AmbienceBeds.new(); add_child(beds); beds.setup(player); beds.set_rain(true)
 ## Inside = there is a roof within 8 m above the player (one ray up), cellar = below y -1.
-## Sources (CC0): OpenGameArt "crickets ambient noise loopable", "Dark Rainy Night (ambience)"; Liminal Games
-## "Free Horror SFX Vol. 1" Ambient Wind. Licences in assets/audio/ambience/README.txt.
+## Sources (CC0): OpenGameArt crickets, Freesound field-recorded wind/rain and interior window rain.
+## Field-recorded wind/rain now use the processed CC0 library; see docs/ASSET_LICENSES.md.
 
 const LAYERS := {
 	"crickets": "res://assets/audio/ambience/crickets_night.ogg",
-	"wind": "res://assets/audio/ambience/wind_outside_a.mp3",
-	"rain": "res://assets/audio/ambience/rain_night.ogg",
+	"wind": "res://assets/audio/real/ambience/wind_soft_loop.ogg",
+	"rain": "res://assets/audio/real/ambience/rain_outside_loop.ogg",
 	"rain_in": "res://assets/audio/ambience/fs_rain_window_interior.ogg",
 }
 ## target dB per area for each layer; -80 = off
@@ -18,6 +18,7 @@ const MIX := {
 	"inside": {"crickets": -26.0, "wind": -22.0, "rain": -24.0, "rain_in": -14.0},
 	"cellar": {"crickets": -80.0, "wind": -34.0, "rain": -30.0, "rain_in": -80.0},
 }
+const SOURCE_TRIM_DB := {"rain": -6.0}  # Recorded roof rain: preserve the existing outdoor-bed balance.
 const FADE := 1.5
 const DUCK_DB := -6.0   # while a line of dialogue plays
 const AudioMix := preload("res://scripts/audio/audio_mix.gd")
@@ -98,6 +99,8 @@ func _update(force: bool) -> void:
 	var mix: Dictionary = MIX[area]
 	for id in _players:
 		var target: float = AudioMix.db("beds.%s.%s" % [area, id], float(mix.get(id, -80.0)))
+		if target > -79.0:
+			target += float(SOURCE_TRIM_DB.get(id, 0.0))
 		if (id == "rain" or id == "rain_in") and not rain_on:
 			target = -80.0
 		if id == "crickets" and rain_on:

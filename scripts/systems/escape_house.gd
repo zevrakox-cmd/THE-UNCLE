@@ -1,0 +1,1785 @@
+extends Node
+## EscapeHouse: the Granny-style escape loop of the captive chapter, on top of CaptiveChapter's plot, gate and hunter.
+##   - Every new game hides the items in different places: some lie in the open on tables and shelves, most are inside
+##     things you have to search (chests, boxes, wardrobes, the fridge, the washing machines). Many of those are empty.
+##     Searching makes noise.
+##   - Two ways out, each with more than one solution:
+##       PATIO GATE   chain (bolt cutters) + padlock (brass key) + seized winch bolt (wrench)
+##       SIDE DOOR    boards (crowbar OR claw hammer) + lock (iron key OR screwdriver on the hinges)
+##   - A padlocked chest (small key) holds his shotgun. Shells are rare; gunpowder + empty shells combine into two more.
+##     A hit puts him down for a while; it never kills him.
+##   - Caught: he takes back the last thing you found and hides it somewhere new.
+##   - No markers here. Items and exits are found by looking.
+## A real brick wall (supplied modular kit) closes the plot instead of the old invisible boundary.
+
+const EscapeItems := preload("res://scripts/systems/escape_items.gd")
+const ItemSfx := preload("res://scripts/systems/item_sfx.gd")
+const PropKit := preload("res://scripts/world/prop_kit.gd")
+const I18N := preload("res://scripts/systems/i18n.gd")
+const InventoryScript := preload("res://scripts/systems/inventory.gd")
+const InventoryMenuScript := preload("res://scripts/ui/inventory_menu.gd")
+const GEO := "res://assets/interior/geometry/"
+
+## Where things can be: mesh-name prefix of the abandoned house -> prompt (search) / "" (an open surface)
+const SEARCH := {"cofre": "Search the chest", "caja": "Search the box", "closet": "Search the wardrobe", "refrigerador": "Open the fridge",
+	"lavadora": "Look in the washing machine", "secadora": "Look in the dryer", "cesta": "Search the basket", "estufa": "Open the oven"}
+const SURFACE := ["mesa", "mesa_trabajo", "estanteria", "librero", "anaquel", "estante", "cama"]
+const ITEMS_TO_HIDE := ["key_basement", "crowbar", "hammer", "cutters", "key_padlock", "wrench", "key_iron", "screwdriver", "key_small", "gunpowder", "casings", "shells", "key_car", "tire_iron", "phone"]
+## what opens the stair barriers is never hidden behind them: these stay on the ground floor / patio
+const GROUND_ONLY := ["key_basement", "crowbar", "hammer"]
+## house-local (model space) barrier spots, measured with the c1 harness "cstairs" profile
+const GRILLE_AT := Vector3(-35.2, -0.19, -126.7)     # top of the cellar stairs
+const PLANKS_AT := Vector3(-29.15, -0.19, -126.7)    # foot of the stairs up
+## extra containers from the supplied retro interior pack, set against walls (the house's own boxes are mostly downstairs)
+const PROP_CONTAINERS := [["box.glb", "Search the box"], ["box2.glb", "Search the box"], ["box3.glb", "Search the box"],
+	["cabinetLow.glb", "Open the cabinet"], ["sideboard.glb", "Open the sideboard"]]
+const EXTRA_CONTAINERS := 12
+const OPEN_SHARE := 0.45        # nearly half lie in the open (with a glint), the rest are inside containers
+const SEARCH_NOISE := 0.4
+const WORLD_ITEM_SCALE := 1.5    # items lying in the open read on a phone screen (Granny-style), the item screen is true size
+
+var cap: Node = null              # CaptiveChapter
+var sqd: Node = null
+var house: Node3D = null
+var rng := RandomNumberGenerator.new()
+var seed_value := 0
+var spots: Array = []             # [{type, prompt, pos (item / interact), stand, mesh}]
+var placed: Dictionary = {}       # item id -> {"spot": int, "taken": bool, "node": Node3D, "ia": Node}
+var containers: Dictionary = {}   # spot index -> {"ia": Node, "item": String, "searched": bool}
+var last_taken := ""
+var gate_used: Dictionary = {"chain": false, "padlock": false, "winch": false, "power": false}
+var door_state: Dictionary = {"boards": false, "lock": false, "open": false}
+var chest_state: Dictionary = {"open": false, "spot": -1}
+var inventory: Node = null
+var menu: CanvasLayer = null
+var _door_pos := Vector3.ZERO
+var _door_out := Vector3.LEFT
+var _door_ia: Node = null
+var _door_leaf: Node3D = null
+var _door_planks: Node3D = null
+var _door_block: StaticBody3D = null
+var _chest_ia: Node = null
+var _chest_lock: Node3D = null
+var _done := false
+var secret: Node = null          # SecretRoom: Dadi's room behind the bookcase (safe room + the gun cabinet)
+var secret_gun := false          # the shotgun is in the secret room's cabinet (number lock) instead of the chest
+
+
+## Dadi's room (secret_room.gd): a doorway closed by a bookcase. Spots inside are dropped (nothing is hidden behind
+## the bookcase except the gun), the diary with the cabinet code goes on a free surface outside.
+func _build_secret_room() -> void:
+	secret = (load("res://scripts/systems/secret_room.gd") as GDScript).new()
+	add_child(secret)
+	var keep: Array = [house.call("to_world", GRILLE_AT), house.call("to_world", PLANKS_AT)]
+	if not bool(secret.call("setup", self, rng, keep)):
+		secret.queue_free()
+		secret = null
+		return
+	var kept: Array = []
+	for sp in spots:
+		if not secret.call("contains", sp.stand) and not secret.call("contains", sp.pos):
+			kept.append(sp)
+	spots = kept
+	var cd = cap.get("doors")
+	if cd != null:
+		cd.call("remove_near", secret.get("door_center"), 1.6)   # the bookcase stands in that doorway
+	secret_gun = bool(secret.call("build_cabinet"))
+	if not secret_gun:
+		return
+	# the diary: a free surface on the ground floor, away from the bookcase
+	var spawn_y: float = (cap.get("spawn_pos") as Vector3).y
+	var order: Array = range(spots.size())
+	for i in range(order.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var t = order[i]
+		order[i] = order[j]
+		order[j] = t
+	for i in order:
+		var sp: Dictionary = spots[i]
+		if sp.type == "surface" and absf((sp.stand as Vector3).y - spawn_y) < 1.2 and (sp.pos as Vector3).distance_to(secret.get("door_center")) > 5.0:
+			secret.call("place_diary", sp.pos)
+			spots.remove_at(i)
+			return
+	for i in order:   # anywhere then
+		if spots[i].type == "surface":
+			secret.call("place_diary", spots[i].pos)
+			spots.remove_at(i)
+			return
+
+
+func setup(captive: Node, cells: Array[Vector3], seed_in: int) -> void:
+	cap = captive
+	sqd = captive.get("sqd")
+	house = captive.get("house")
+	seed_value = seed_in if seed_in != 0 else int(Time.get_unix_time_from_system()) ^ randi()
+	rng.seed = seed_value
+	_ensure_inventory()
+	_collect_spots(cells)
+	_add_prop_containers(cells)
+	_build_secret_room()
+	_build_walls(cells)
+	_place_chest()
+	_build_barriers()
+	_place_items()
+	_place_traps(cells)
+	_scatter_notes()
+	var fuse_cells: Array[Vector3] = []
+	for c in cells:
+		if secret == null or not secret.call("contains", c):
+			fuse_cells.append(c)
+	_build_fuse_box(fuse_cells)
+	_tag_hand_reach()
+	print("[Escape] seed=%d spots=%d items=%d containers=%d" % [seed_value, spots.size(), placed.size(), containers.size()])
+
+
+# ---- the missing people's story: every captive-house note goes to a different free surface, all floors ---------------
+func _scatter_notes() -> void:
+	var notes := sqd.get_node_or_null("StoryNotes")
+	if notes == null:
+		return
+	var placed_notes: Dictionary = notes.get("_notes")
+	var free: Array = []
+	for i in spots.size():
+		if spots[i].type != "surface" or i == chest_state.spot:
+			continue
+		var used := false
+		for id in placed:
+			if int(placed[id].spot) == i:
+				used = true
+		if not used:
+			free.append(i)
+	for i in range(free.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var t = free[i]
+		free[i] = free[j]
+		free[j] = t
+	var k := 0
+	for id in placed_notes:
+		var gate := int((notes.get("PLACEMENTS") as Dictionary).get(id, [0])[0]) if notes.get("PLACEMENTS") != null else 0
+		if gate != 26 or k >= free.size():
+			continue
+		var n := placed_notes[id] as Node3D
+		n.global_position = (spots[free[k]].pos as Vector3) + Vector3(0, 0.03, 0)
+		n.rotation.y = rng.randf_range(-PI, PI)
+		k += 1
+	print("[Escape] %d notes scattered" % k)
+
+
+# ---- noise traps (glass, buckets, loose boards): placed anew every game, never on the way to items or exits ---------
+var traps: Node3D = null
+
+func _place_traps(cells: Array[Vector3]) -> void:
+	var avoid: Array = [cap.get("spawn_pos"), cap.get("gate_pos"), _door_pos]
+	for sp in spots:
+		avoid.append((sp.stand as Vector3))
+	traps = (load("res://scripts/systems/captive_traps.gd") as GDScript).new()
+	sqd.get_parent().add_child(traps)
+	traps.call("setup", sqd.player, cells, avoid, seed_value)
+
+
+# ---- inventory --------------------------------------------------------------------------------------------------------
+func _ensure_inventory() -> void:
+	inventory = sqd.get("inventory") as Node
+	if inventory == null:
+		inventory = InventoryScript.new()
+		inventory.name = "Inventory"
+		sqd.add_child(inventory)
+		sqd.set("inventory", inventory)
+	menu = sqd.get_node_or_null("InventoryMenu") as CanvasLayer
+	if menu == null:
+		menu = InventoryMenuScript.new()
+		menu.name = "InventoryMenu"
+		menu.set("inventory", inventory)
+		menu.set("director", sqd)
+		menu.set("use_handler", use_item)
+		sqd.add_child(menu)
+	menu.set("available", true)
+
+
+## USE / EQUIP / LOAD from the item screen. Returns the line shown under the slots.
+func use_item(id: String) -> String:
+	match id:
+		"shotgun":
+			_equip_shotgun()
+			return I18N.t("You hold the shotgun.")
+		"shells":
+			var gun: Node = sqd.get("gun_system")
+			if gun == null or not is_instance_valid(gun):
+				return I18N.t("Nothing to load them into.")
+			var n := int(inventory.call("count", "shells"))
+			gun.call("set_ammo", int(gun.get("ammo")) + n)
+			inventory.call("remove", "shells", n)
+			ItemSfx.play(get_tree(), "load")
+			return I18N.t("Loaded.")
+	return I18N.t("Not here. Use it where it is needed.")
+
+
+func _equip_shotgun() -> void:
+	if sqd.get("gun_system") != null and is_instance_valid(sqd.get("gun_system")):
+		return
+	var player: Node = sqd.player
+	sqd.set("has_shotgun", true)
+	var gun: Node = (load("res://scripts/player/gun_system.gd") as GDScript).new()
+	gun.name = "GunSystem"
+	player.add_child(gun)
+	gun.call("setup", player)
+	gun.call("set_ammo", 0)
+	sqd.set("gun_system", gun)
+	ItemSfx.play(get_tree(), "load")
+
+
+# ---- spots ------------------------------------------------------------------------------------------------------------
+func _collect_spots(cells: Array[Vector3]) -> void:
+	var space := (sqd.player as Node3D).get_world_3d().direct_space_state
+	var all_cells: Array = house.get("reachable")   # every walkable cell (the roomy subset keeps away from the furniture)
+	if all_cells.is_empty():
+		all_cells = cells
+	var hide_meshes: Array = []
+	for h in cap.get("hide_spots"):
+		hide_meshes.append((h as Node3D).global_position)
+	for n in house.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var nm := String(mi.name).to_lower()
+		var base := nm.rstrip("0123456789_. ")
+		var prompt := ""
+		var is_search := false
+		for k in SEARCH:
+			if base == k:
+				prompt = SEARCH[k]
+				is_search = true
+		var is_surface := base in SURFACE
+		if not is_search and not is_surface:
+			continue
+		var bb: AABB = mi.global_transform * mi.mesh.get_aabb()
+		if bb.size.x > 6.0 or bb.size.z > 6.0 or bb.size.y > 3.6:
+			continue
+		var c := bb.get_center()
+		if base == "closet":
+			var used_for_hiding := false
+			for h in hide_meshes:
+				if Vector2(h.x - c.x, h.z - c.z).length() < 1.0:
+					used_for_hiding = true
+			if used_for_hiding:
+				continue
+		# a reachable floor cell beside it, on the same storey, that can SEE it (1.9 m can be the room behind the wall)
+		var near: Array = []
+		for cell in all_cells:
+			if absf(cell.y - bb.position.y) > 0.75:
+				continue
+			var d := Vector2(cell.x - c.x, cell.z - c.z).length()
+			if d < 1.9:
+				near.append([d, cell])
+		near.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+		var stand := Vector3.INF
+		var grown := bb.grow(0.12)
+		for pair in near.slice(0, 12):
+			var cell: Vector3 = pair[1]
+			var eye := cell + Vector3(0, 1.5, 0)
+			var aim := Vector3(c.x, minf(c.y, cell.y + 1.1), c.z)
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, aim, 1))
+			if hit.is_empty() or grown.has_point(hit.position as Vector3):
+				stand = cell
+				break
+		if stand == Vector3.INF:
+			continue
+		var spot := {"type": "search" if is_search else "surface", "prompt": prompt, "stand": stand, "mesh": mi}
+		if is_search:
+			spot["pos"] = Vector3(c.x, minf(c.y, stand.y + 1.1), c.z)
+		else:
+			# the top board within reach: cast down from just above arm height
+			var from := Vector3(c.x, minf(bb.end.y + 0.15, stand.y + 1.7), c.z)
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, Vector3(c.x, stand.y - 0.2, c.z), 1))
+			var top: float = (hit.position as Vector3).y if not hit.is_empty() else bb.end.y
+			if top - stand.y < 0.35 or top - stand.y > 1.65:
+				continue
+			spot["pos"] = Vector3(c.x, top + 0.005, c.z)
+		spots.append(spot)
+
+
+## Wall-side cells (reachable, not roomy) whose inward neighbour is roomy: a 0.5 m box there never closes a corridor.
+func _add_prop_containers(roomy_cells: Array[Vector3]) -> void:
+	var all_cells: Array = house.get("reachable")
+	var hb := _world_aabb(house.get("house_aabb"))
+	var roomy := {}
+	for c in roomy_cells:
+		roomy[Vector3i(roundi(c.x / 0.6), roundi(c.z / 0.6), roundi(c.y / 2.0))] = true
+	var space := (sqd.player as Node3D).get_world_3d().direct_space_state
+	var cands: Array = []
+	for c in all_cells:
+		var cc: Vector3 = c
+		if not Rect2(hb.position.x, hb.position.z, hb.size.x, hb.size.z).has_point(Vector2(cc.x, cc.z)):
+			continue   # inside the house only
+		var k := Vector3i(roundi(cc.x / 0.6), roundi(cc.z / 0.6), roundi(cc.y / 2.0))
+		if roomy.has(k):
+			continue
+		for dv in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
+			var d: Vector3 = dv
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(cc + Vector3(0, 0.5, 0), cc + Vector3(0, 0.5, 0) + d * 0.75, 1))
+			if hit.is_empty():
+				continue
+			var inner := cc - d * 0.6
+			if roomy.has(Vector3i(roundi(inner.x / 0.6), roundi(inner.z / 0.6), roundi(cc.y / 2.0))):
+				cands.append([cc, d, (hit.position as Vector3)])
+			break
+	# spread them out
+	var chosen: Array = []
+	for i in range(cands.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var t = cands[i]
+		cands[i] = cands[j]
+		cands[j] = t
+	for cd in cands:
+		if chosen.size() >= EXTRA_CONTAINERS:
+			break
+		var far := true
+		for o in chosen:
+			if (o[0] as Vector3).distance_to(cd[0]) < 3.5:
+				far = false
+		for sp in spots:
+			if (sp.pos as Vector3).distance_to(cd[0]) < 2.0:
+				far = false
+		for dn in get_tree().get_nodes_in_group("door"):   # never in a door's swing
+			if dn.has_meta("captive_door") and (dn.get_parent() as Node3D).global_position.distance_to(cd[0]) < 1.5:
+				far = false
+		if far:
+			chosen.append(cd)
+	_route_blocked.clear()
+	_route_count = _reach_count()
+	for cd in chosen:
+		var kind: Array = PROP_CONTAINERS[rng.randi_range(0, PROP_CONTAINERS.size() - 1)]
+		var ps := load("res://assets/interior/props/" + String(kind[0])) as PackedScene
+		if ps == null:
+			continue
+		var inst := ps.instantiate() as Node3D
+		sqd.get_parent().add_child(inst)
+		var wall_dir: Vector3 = cd[1]
+		var wall_hit: Vector3 = cd[2]
+		var floor_y: float = (cd[0] as Vector3).y
+		var mi := inst.find_children("*", "MeshInstance3D", true, false)
+		var bb := AABB()
+		if not mi.is_empty():
+			bb = (mi[0] as MeshInstance3D).get_aabb()
+		inst.rotation.y = atan2(-wall_dir.x, -wall_dir.z)   # its front (+Z) faces into the room
+		var depth := maxf(bb.size.z, 0.3)
+		var at := Vector3(wall_hit.x, floor_y, wall_hit.z) - wall_dir * (depth * 0.5 + 0.04)
+		inst.global_position = at - Vector3(0, bb.position.y, 0)
+		# never in a doorway / corridor: drop it if its footprint (+ the player's radius) cuts any part of the house off
+		if not _footprint_ok(at, inst.rotation.y, Vector2(maxf(bb.size.x, 0.3), depth), floor_y):
+			inst.queue_free()
+			continue
+		var body := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(maxf(bb.size.x, 0.3), maxf(bb.size.y, 0.3), depth)
+		cs.shape = bs
+		body.add_child(cs)
+		inst.add_child(body)
+		cs.position = bb.get_center()
+		var top := floor_y + bb.size.y
+		spots.append({"type": "search", "prompt": String(kind[1]), "stand": (cd[0] as Vector3) - wall_dir * 0.6, "mesh": mi[0] if not mi.is_empty() else inst,
+			"pos": Vector3(at.x, minf(top, floor_y + 1.0) - 0.15, at.z)})
+
+
+# ---- route safety for the random wall-side boxes ---------------------------------------------------------------------
+var _route_blocked := {}   # Vector3i cell keys covered by boxes placed this game
+var _route_count := 0      # cells reachable from the spawn with those boxes in place
+
+
+func _cell_key(c: Vector3) -> Vector3i:
+	return Vector3i(roundi(c.x / 0.6), roundi(c.z / 0.6), roundi(c.y / 2.0))
+
+
+## Cells reachable from the spawn over the flood grid (4-neighbours, steps under 0.6 m), skipping blocked cells.
+func _reach_count(extra: Dictionary = {}) -> int:
+	var cells: Array = house.get("reachable")
+	var by_xz := {}
+	for c in cells:
+		var v: Vector3 = c
+		var k := Vector2i(roundi(v.x / 0.6), roundi(v.z / 0.6))
+		if not by_xz.has(k):
+			by_xz[k] = []
+		(by_xz[k] as Array).append(v)
+	var sp: Vector3 = cap.get("spawn_pos")
+	var start: Variant = null
+	var best := INF
+	for c in cells:
+		var d := (c as Vector3).distance_to(sp)
+		if d < best and not _route_blocked.has(_cell_key(c)) and not extra.has(_cell_key(c)):
+			best = d
+			start = c
+	if start == null:
+		return 0
+	var seen := {_cell_key(start): true}
+	var queue: Array = [start]
+	var qi := 0
+	while qi < queue.size():
+		var cur: Vector3 = queue[qi]
+		qi += 1
+		var g := Vector2i(roundi(cur.x / 0.6), roundi(cur.z / 0.6))
+		for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var nk: Vector2i = g + o
+			if not by_xz.has(nk):
+				continue
+			for n in by_xz[nk]:
+				var nv: Vector3 = n
+				if absf(nv.y - cur.y) > 0.6:
+					continue
+				var key := _cell_key(nv)
+				if seen.has(key) or _route_blocked.has(key) or extra.has(key):
+					continue
+				seen[key] = true
+				queue.append(nv)
+	return queue.size()
+
+
+func _footprint_ok(at: Vector3, yaw: float, size: Vector2, floor_y: float) -> bool:
+	var rot := Basis(Vector3.UP, yaw)
+	var hx := size.x * 0.5 + 0.3
+	var hz := size.y * 0.5 + 0.3
+	var mine := {}
+	for c in (house.get("reachable") as Array):
+		var v: Vector3 = c
+		if absf(v.y - floor_y) > 0.5:
+			continue
+		var local: Vector3 = rot.inverse() * (v - at)
+		if absf(local.x) <= hx and absf(local.z) <= hz:
+			mine[_cell_key(v)] = true
+	if mine.is_empty():
+		return true
+	var after := _reach_count(mine)
+	# allowed to lose only the cells under it (plus a little slack at wall corners); anything more = a cut-off room
+	if after < _route_count - mine.size() - 2:
+		print("[Escape] box skipped: it would cut off %d cells" % (_route_count - mine.size() - after))
+		return false
+	for k in mine:
+		_route_blocked[k] = true
+	_route_count = after
+	return true
+
+
+func _pick_spot(want_search: bool, avoid: Array, ground_only := false) -> int:
+	var order: Array = range(spots.size())
+	# deterministic shuffle from the run seed
+	for i in range(order.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var t = order[i]
+		order[i] = order[j]
+		order[j] = t
+	for strict in [true, false]:
+		for i in order:
+			var s: Dictionary = spots[i]
+			if (s.type == "search") != want_search or (containers.has(i) and String(containers[i].item) != "") or i == chest_state.spot:
+				continue
+			var dy: float = (s.stand as Vector3).y - (cap.get("spawn_pos") as Vector3).y
+			if ground_only and absf(dy) > 1.2:
+				continue
+			if dy < -1.2 and not barrier_state.grille:
+				continue   # never behind a barrier the player has not opened yet
+			if dy > 1.2 and not barrier_state.planks:
+				continue
+			var taken := false
+			for k in placed:
+				if int(placed[k].spot) == i:
+					taken = true
+			if taken:
+				continue
+			if strict:
+				var near := false
+				for p in avoid:
+					if (p as Vector3).distance_to(s.pos) < 4.0:
+						near = true
+				if near:
+					continue
+			return i
+	return -1
+
+
+# ---- items ------------------------------------------------------------------------------------------------------------
+func _place_items() -> void:
+	var avoid: Array = [cap.get("spawn_pos")]
+	var skip: Array[String] = []
+	if secret_gun:
+		skip.append_array(["key_small", "shells"])   # the cabinet has a number lock and its own three shells
+	if _car == null:
+		skip.append_array(["key_car", "tire_iron"])  # no car this game: never fill the bag with dead weight
+	for id in ITEMS_TO_HIDE:
+		if id in skip:
+			continue
+		var open := rng.randf() < OPEN_SHARE
+		var g_only: bool = id in GROUND_ONLY
+		var i := _pick_spot(not open, avoid, g_only)
+		if i < 0:
+			i = _pick_spot(open, avoid, g_only)
+		if i < 0:
+			push_warning("[Escape] no spot for " + id)
+			continue
+		avoid.append(spots[i].pos)
+		placed[id] = {"spot": i, "taken": false, "node": null, "ia": null}
+		_materialise(id)
+	# every other container is searchable too (mostly empty: that is the point)
+	for i in spots.size():
+		if spots[i].type == "search" and not containers.has(i) and i != chest_state.spot:
+			_make_container(i, "")
+
+
+## Put item `id` at its current spot: visible on a surface, or hidden inside a container.
+func _materialise(id: String) -> void:
+	var p: Dictionary = placed[id]
+	var s: Dictionary = spots[int(p.spot)]
+	if s.type == "search":
+		if containers.has(int(p.spot)):
+			containers[int(p.spot)].item = id
+			containers[int(p.spot)].searched = false
+			(containers[int(p.spot)].ia as Node).call("set_enabled", true)
+			(containers[int(p.spot)].ia as Node).set_meta("prompt", s.prompt)
+		else:
+			_make_container(int(p.spot), id)
+		return
+	var m := EscapeItems.make_model(id, sqd)
+	m.scale = Vector3.ONE * WORLD_ITEM_SCALE
+	m.set_meta("item_size", (m.get_meta("item_size", Vector3(0.1, 0.03, 0.1)) as Vector3) * WORLD_ITEM_SCALE)
+	sqd.get_parent().add_child(m)
+	m.global_position = s.pos
+	m.rotation.y = rng.randf_range(-PI, PI)
+	p.node = m
+	_add_glint(m)
+	var ia: Node = sqd._create_interactable("EscItem_" + id, s.pos + Vector3(0, 0.2, 0), Vector3(0.7, 0.5, 0.7), I18N.t("Take the %s") % I18N.t(EscapeItems.item_name(id)).to_lower(), func() -> void: _take(id))
+	ia.remove_meta("enabled_at")
+	p.ia = ia
+
+
+## A tiny sparkle on items lying in the open: catches the eye within a few metres (in the torch or not), never from afar.
+func _add_glint(item: Node3D) -> void:
+	var g := MeshInstance3D.new()
+	g.name = "Glint"
+	var q := QuadMesh.new()
+	q.size = Vector2(0.09, 0.09)
+	g.mesh = q
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_color = Color(1.0, 0.92, 0.75, 0.0)
+	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	for y in 16:
+		for x in 16:
+			var dx := absf(x - 7.5) / 7.5
+			var dy := absf(y - 7.5) / 7.5
+			var v := clampf(1.0 - minf(dx * 4.0 + dy, dy * 4.0 + dx), 0.0, 1.0)   # four-point star
+			img.set_pixel(x, y, Color(1, 1, 1, v))
+	mat.albedo_texture = ImageTexture.create_from_image(img)
+	g.material_override = mat
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	g.visibility_range_end = 7.0
+	g.set_meta("psx_disable", true)
+	var size: Vector3 = item.get_meta("item_size", Vector3(0.1, 0.03, 0.1))
+	g.position = Vector3(0.0, size.y + 0.03, 0.0)
+	item.add_child(g)
+	var tw := g.create_tween().set_loops()
+	tw.tween_interval(rng.randf_range(1.2, 3.5))
+	tw.tween_property(mat, "albedo_color:a", 0.85, 0.12)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.35)
+
+
+func _make_container(i: int, item: String) -> void:
+	var s: Dictionary = spots[i]
+	var ia: Node = sqd._create_interactable("EscSearch%d" % i, s.pos, Vector3(1.0, 0.9, 1.0), I18N.t(String(s.prompt)), func() -> void: _search(i))
+	ia.remove_meta("enabled_at")
+	containers[i] = {"ia": ia, "item": item, "searched": false}
+
+
+func _search(i: int) -> void:
+	var c: Dictionary = containers[i]
+	if c.searched:
+		return
+	_noise((spots[i].pos as Vector3), SEARCH_NOISE)
+	ItemSfx.play(get_tree(), "search")
+	c.searched = true
+	(c.ia as Node).call("set_enabled", false)
+	var id := String(c.item)
+	if id == "":
+		_say(_pick(["Nothing.", "Empty.", "Only dust and rags.", "Nothing useful."]))
+		return
+	c.item = ""
+	if not inventory.call("add", id, _amount(id)):
+		c.item = id
+		c.searched = false
+		(c.ia as Node).call("set_enabled", true)
+		_say("I can't carry any more.")
+		return
+	placed[id].taken = true
+	last_taken = id
+	_found(id)
+	if id == "phone":
+		_phone_found()
+
+
+func _take(id: String) -> void:
+	var p: Dictionary = placed[id]
+	if p.taken:
+		return
+	if not inventory.call("add", id, _amount(id)):
+		_say("I can't carry any more.")
+		return
+	p.taken = true
+	last_taken = id
+	if p.node != null and is_instance_valid(p.node):
+		(p.node as Node3D).queue_free()
+	p.node = null
+	if p.ia != null and is_instance_valid(p.ia):
+		(p.ia as Node).queue_free()
+	p.ia = null
+	_noise((sqd.player as Node3D).global_position, 0.2)
+	_found(id)
+	if id == "phone":
+		_phone_found()
+
+
+func _amount(id: String) -> int:
+	return 2 if id in ["shells", "casings"] else 1
+
+
+func _found(id: String) -> void:
+	var kind := String(EscapeItems.info(id).get("kind", ""))
+	ItemSfx.play(get_tree(), "pickup_metal" if kind in ["key", "tool"] else ("pickup_heavy" if kind == "weapon" else "pickup"))
+	if I18N.sub_lang() != "off":
+		sqd._show_subtitle_raw(I18N.speaker("Arham"), I18N.sub_str("Found: %s") % I18N.sub_str(EscapeItems.item_name(id)), 2.6)
+
+
+## Caught: he takes back the last thing you found and hides it again, somewhere new.
+func on_caught() -> void:
+	if last_taken == "" or not inventory.call("has", last_taken) or last_taken == "shotgun":
+		return
+	var id := last_taken
+	last_taken = ""
+	inventory.call("remove", id, int(inventory.call("count", id)))
+	var old := int(placed[id].spot)
+	var avoid: Array = [(spots[old].pos as Vector3), (sqd.player as Node3D).global_position]
+	var g_only: bool = id in GROUND_ONLY
+	var i := _pick_spot(rng.randf() > 0.25, avoid, g_only)
+	if i < 0:
+		i = _pick_spot(true, avoid, g_only)
+	if i < 0:
+		i = _pick_spot(false, avoid, g_only)
+	if i < 0:
+		i = old
+	placed[id].spot = i
+	placed[id].taken = false
+	_materialise(id)
+	_tag_hand_reach()
+	get_tree().create_timer(4.6).timeout.connect(func() -> void:
+		if is_instance_valid(sqd):
+			sqd.show_subtitle("Arham", "The %s... he took it back." % EscapeItems.item_name(id).to_lower(), 3.2))
+
+
+# ---- the patio gate ---------------------------------------------------------------------------------------------------
+## Called by CaptiveChapter when the player uses the gate. Applies whatever the inventory can do; true when it opens.
+func try_gate() -> bool:
+	var did := false
+	if not gate_used.chain and inventory.call("has", "cutters"):
+		gate_used.chain = true
+		did = true
+		if sqd.gate_chain_mesh:
+			sqd.gate_chain_mesh.visible = false
+		ItemSfx.play(get_tree(), "unlock")
+	if not gate_used.padlock and inventory.call("has", "key_padlock"):
+		gate_used.padlock = true
+		did = true
+		inventory.call("remove", "key_padlock")
+		ItemSfx.play(get_tree(), "unlock")
+	if not gate_used.winch and inventory.call("has", "wrench"):
+		gate_used.winch = true
+		did = true
+		ItemSfx.play(get_tree(), "load")
+	var left: Array = []
+	if not gate_used.chain:
+		left.append("a chain")
+	if not gate_used.padlock:
+		left.append("a padlock")
+	if not gate_used.winch:
+		left.append("a winch bolt rusted solid")
+	if not bool(gate_used.get("power", false)):
+		left.append("no power to the winch motor")
+	if left.is_empty():
+		return true
+	if not did:
+		ItemSfx.play(get_tree(), "locked")
+	_noise((sqd.player as Node3D).global_position, 0.5)
+	_say(("Still locked: %s." if did else "The gate won't move: %s.") % ", ".join(left))
+	if cap.get("gate_ia") != null:
+		(cap.get("gate_ia") as Node).set_meta("prompt", I18N.tf("Use the gate (%d more needed)", [left.size()]))
+	return false
+
+
+# ---- the third way out: Arham's own car in the yard, facing a boarded wooden gate -------------------------------------
+# He drove Arham here in Arham's car. The wheel nuts are loose (tyre iron), the battery clamp is off (wrench - the same
+# wrench the patio gate's winch needs), the key is hidden. Starting it is LOUD: he comes running; then ram the gate.
+const CAR_SCENE := "res://scenes/vehicles/wagon_model.tscn"
+const CAR_SCALE := 0.72
+var car_state: Dictionary = {"wheel": false, "battery": false, "key": false, "gone": false}
+var _car: Node3D = null
+var _car_spot := Vector3.INF
+var _car_dir := Vector3.FORWARD      # nose direction (toward the wall it rams)
+var _car_ia: Node = null
+var _garage_vis: Node3D = null
+var _garage_block: StaticBody3D = null
+var _car_light: SpotLight3D = null
+
+
+## A flat, clear 5.4 x 2.6 m patch of yard (outside the house), 3.5-6 m from a plot wall, the car facing that wall.
+func _find_car_spot(a: AABB) -> void:
+	var cells: Array = house.get("reachable")
+	var hb := _world_aabb(house.get("house_aabb"))
+	var keys := {}
+	for c in cells:
+		keys[Vector2i(roundi(c.x / 0.6), roundi(c.z / 0.6))] = c.y
+	var gate_pos: Vector3 = cap.get("gate_pos")
+	var best := INF
+	for c in cells:
+		var cc: Vector3 = c
+		if Rect2(hb.position.x - 0.8, hb.position.z - 0.8, hb.size.x + 1.6, hb.size.z + 1.6).has_point(Vector2(cc.x, cc.z)):
+			continue
+		if cc.distance_to(gate_pos) < 8.0 or cc.distance_to(_door_pos) < 8.0:
+			continue
+		for side in [[absf(cc.z - a.end.z), Vector3(0, 0, 1)], [absf(cc.z - a.position.z), Vector3(0, 0, -1)], [absf(cc.x - a.end.x), Vector3(1, 0, 0)], [absf(cc.x - a.position.x), Vector3(-1, 0, 0)]]:
+			var d: float = side[0]
+			if d < 3.5 or d > 6.0:
+				continue
+			var dir: Vector3 = side[1]
+			var along_z := absf(dir.z) > 0.5
+			var ok := true
+			for i in range(-4, 5):
+				for j in range(-2, 3):
+					var k := Vector2i(roundi(cc.x / 0.6) + (j if along_z else i), roundi(cc.z / 0.6) + (i if along_z else j))
+					if not keys.has(k) or absf(float(keys[k]) - cc.y) > 0.25:
+						ok = false
+						break
+				if not ok:
+					break
+			if not ok:
+				continue
+			var score := absf(d - 4.6)
+			if score < best:
+				best = score
+				_car_spot = cc
+				_car_dir = dir
+
+
+func _build_car(root: Node3D, floor_y: float) -> void:
+	if _car_spot == Vector3.INF:
+		print("[Escape] no room for the car: two exits this game")
+		return
+	var ps := load(CAR_SCENE) as PackedScene
+	if ps == null:
+		return
+	_car = ps.instantiate() as Node3D
+	sqd.get_parent().add_child(_car)
+	# the wagon model faces +Z at yaw 0
+	_car.global_transform = Transform3D(Basis(Vector3.UP, atan2(_car_dir.x, _car_dir.z)).scaled(Vector3.ONE * CAR_SCALE), _car_spot + Vector3(0, 0.0, 0))
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(2.5, 2.1, 6.1)
+	cs.shape = bs
+	cs.position = Vector3(0, 1.1, 0)
+	body.add_child(cs)
+	_car.add_child(body)
+	var side := Vector3(-_car_dir.z, 0, _car_dir.x)
+	_car_ia = sqd._create_interactable("EscCar", _car_spot + side * 1.35 + Vector3(0, 1.0, 0), Vector3(1.0, 1.4, 2.4), I18N.t("Arham's car"), _use_car)
+	_car_ia.remove_meta("enabled_at")
+	# the boarded wooden gate in the wall in front of the bumper
+	var wall_pt := _car_spot + _car_dir * 5.0
+	_garage_vis = Node3D.new()
+	root.add_child(_garage_vis)
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.48, 0.37, 0.27)
+	wood.roughness = 0.95
+	if ResourceLoader.exists("res://assets/environment/halloween/WoodPlanksOld.jpg"):
+		wood.albedo_texture = load("res://assets/environment/halloween/WoodPlanksOld.jpg")
+		wood.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+	var across := Vector3(-_car_dir.z, 0, _car_dir.x)
+	for k in 11:
+		var pm := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.34, 2.7 + rng.randf_range(-0.15, 0.15), 0.06)
+		pm.mesh = bm
+		pm.material_override = wood
+		_garage_vis.add_child(pm)
+		pm.global_transform = Transform3D(Basis(Vector3.UP, atan2(across.x, across.z) - PI * 0.5), Vector3(wall_pt.x, floor_y + 1.35, wall_pt.z) + across * (-1.8 + k * 0.36) - _car_dir * 0.15)
+	for h in [0.6, 2.1]:
+		var bar := MeshInstance3D.new()
+		var bb := BoxMesh.new()
+		bb.size = Vector3(4.0, 0.16, 0.06)
+		bar.mesh = bb
+		bar.material_override = wood
+		_garage_vis.add_child(bar)
+		bar.global_transform = Transform3D(Basis(Vector3.UP, atan2(across.x, across.z) - PI * 0.5), Vector3(wall_pt.x, floor_y + h, wall_pt.z) - _car_dir * 0.22)
+	_garage_block = sqd._static_box(sqd.get_parent(), Vector3(4.2, 3.0, 4.2), Vector3(wall_pt.x, floor_y + 1.5, wall_pt.z) + _car_dir * 1.9, "GarageGateBlock")
+
+
+func _use_car() -> void:
+	if car_state.gone:
+		return
+	var did := false
+	var p := (sqd.player as Node3D).global_position
+	if not car_state.wheel and inventory.call("has", "tire_iron"):
+		car_state.wheel = true
+		did = true
+		ItemSfx.play(get_tree(), "load")
+		_noise(p, 0.45)
+		_say("The wheel nuts were loose. Tight now.")
+	elif not car_state.battery and inventory.call("has", "wrench"):
+		car_state.battery = true
+		did = true
+		ItemSfx.play(get_tree(), "unlock")
+		_say("The battery clamp was off. Back on.")
+	elif not car_state.key and inventory.call("has", "key_car"):
+		car_state.key = true
+		did = true
+		inventory.call("remove", "key_car")
+		ItemSfx.play(get_tree(), "pickup_metal")
+	if did:
+		_car_prompt()
+		return
+	if car_state.wheel and car_state.battery and car_state.key:
+		_start_car()
+		return
+	ItemSfx.play(get_tree(), "locked")
+	var missing: Array = []
+	if not car_state.key:
+		missing.append("the key")
+	if not car_state.wheel:
+		missing.append("a wheel nearly off")
+	if not car_state.battery:
+		missing.append("the battery disconnected")
+	var m := ", ".join(missing)
+	_say("My car. He drove me here in my own car. " + m.substr(0, 1).to_upper() + m.substr(1) + ".")
+
+
+func _car_prompt() -> void:
+	if _car_ia == null:
+		return
+	var ready: bool = car_state.wheel and car_state.battery and car_state.key
+	_car_ia.set_meta("prompt", I18N.t("Start the car") if ready else I18N.t("Arham's car"))
+
+
+func _start_car() -> void:
+	car_state.gone = true
+	(_car_ia as Node).call("set_enabled", false)
+	var p := (sqd.player as Node3D)
+	if p.has_method("set_seated"):
+		p.call("set_seated", true, 1.15)
+	p.global_position = _car_spot + Vector3(-_car_dir.z, 0, _car_dir.x) * 0.45 + Vector3(0, 0.25, 0)
+	p.rotation.y = atan2(-_car_dir.x, -_car_dir.z)
+	# the starter grinds twice - loud - then catches
+	var eng := AudioStreamPlayer3D.new()
+	eng.stream = load("res://assets/audio/ambience/fs_alt_engine_idle_outside.ogg")
+	eng.unit_size = 10.0
+	eng.bus = "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
+	_car.add_child(eng)
+	ItemSfx.play(get_tree(), "load")
+	_noise(_car_spot, 1.0)
+	_done = true   # committed: the ending is coming, nothing else may end the game now
+	var g = sqd.guest_stalker
+	if g != null and is_instance_valid(g):
+		g.set("state", 2)
+		g.set_meta("story_cinematic_lock", true)   # he runs at the noise, too late
+	_say("Come on... come on...")
+	await get_tree().create_timer(1.6).timeout
+	ItemSfx.play(get_tree(), "load")
+	await get_tree().create_timer(1.2).timeout
+	eng.play()
+	_car_light = SpotLight3D.new()
+	_car_light.spot_range = 14.0
+	_car_light.spot_angle = 35.0
+	_car_light.light_energy = 3.0
+	_car_light.light_color = Color(1.0, 0.95, 0.8)
+	sqd.get_parent().add_child(_car_light)
+	_car_light.global_transform = Transform3D(Basis.looking_at(_car_dir, Vector3.UP), _car_spot + _car_dir * 2.4 + Vector3(0, 0.8, 0))
+	await get_tree().create_timer(0.8).timeout
+	# floor it: through the boards
+	var tw := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(_car, "global_position", _car.global_position + _car_dir * 4.6, 1.0)
+	tw.parallel().tween_property(p, "global_position", p.global_position + _car_dir * 4.6, 1.0)
+	await tw.finished
+	ItemSfx.play(get_tree(), "boards")
+	if _garage_vis != null:
+		for c in _garage_vis.get_children():
+			var away: Vector3 = _car_dir * rng.randf_range(2.0, 5.0) + Vector3(rng.randf_range(-1.5, 1.5), rng.randf_range(0.5, 1.5), rng.randf_range(-1.5, 1.5))
+			create_tween().tween_property(c, "global_position", (c as Node3D).global_position + away, 0.5)
+	if _garage_block != null:
+		_garage_block.queue_free()
+	var tw2 := create_tween()
+	tw2.tween_property(_car, "global_position", _car.global_position + _car_dir * 14.0, 1.4)
+	tw2.parallel().tween_property(p, "global_position", p.global_position + _car_dir * 14.0, 1.4)
+	await get_tree().create_timer(0.9).timeout
+	if not bool(sqd.get("game_ended")):
+		sqd._trigger_game_completion_ending()
+
+
+# ---- stair barriers: an iron grille over the cellar stairs (rusted key), planks across the stairs up (crowbar / hammer) --
+var barrier_state: Dictionary = {"grille": false, "planks": false}
+var _grille_body: StaticBody3D = null
+var _grille_vis: Node3D = null
+var _planks_body: StaticBody3D = null
+var _planks_vis: Node3D = null
+var _grille_ia: Node = null
+var _planks_ia: Node = null
+
+
+func _build_barriers() -> void:
+	var PK := preload("res://scripts/world/prop_kit.gd")
+	var g: Vector3 = house.call("to_world", GRILLE_AT)
+	_grille_vis = PK.piece("res://assets/environment/halloween/halloween.fbx", ["Fence_Metal_05"], 1.4, true)
+	sqd.get_parent().add_child(_grille_vis)
+	_grille_vis.global_position = g
+	_grille_vis.rotation.y = PI * 0.5   # spans the 1.3 m stair width (along Z)
+	_grille_vis.scale = Vector3(1.0, 0.85, 1.0)
+	_grille_body = sqd._static_box(sqd.get_parent(), Vector3(0.15, 2.4, 1.5), g + Vector3(0, 1.2, 0), "CellarGrille")
+	_grille_ia = sqd._create_interactable("EscGrille", g + Vector3(-0.5, 1.1, 0), Vector3(0.6, 1.6, 1.4), I18N.t("A padlocked grille"), _use_grille)
+	_grille_ia.remove_meta("enabled_at")
+	var p: Vector3 = house.call("to_world", PLANKS_AT)
+	_planks_vis = Node3D.new()
+	sqd.get_parent().add_child(_planks_vis)
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.5, 0.38, 0.27)
+	wood.roughness = 0.95
+	if ResourceLoader.exists("res://assets/environment/halloween/WoodPlanksOld.jpg"):
+		wood.albedo_texture = load("res://assets/environment/halloween/WoodPlanksOld.jpg")
+		wood.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+	for k in 4:
+		var pm := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.05, 0.18, 1.55)
+		pm.mesh = bm
+		pm.material_override = wood
+		_planks_vis.add_child(pm)
+		pm.global_position = p + Vector3(0.12, 0.35 + k * 0.42, 0)
+		pm.rotation_degrees = Vector3(rng.randf_range(-12.0, 12.0), 0, 0)
+	_planks_body = sqd._static_box(sqd.get_parent(), Vector3(0.15, 2.2, 1.5), p + Vector3(0.12, 1.1, 0), "StairPlanks")
+	_planks_ia = sqd._create_interactable("EscPlanks", p + Vector3(0.6, 1.1, 0), Vector3(0.6, 1.6, 1.4), I18N.t("Boards nailed across the stairs"), _use_planks)
+	_planks_ia.remove_meta("enabled_at")
+
+
+func _use_grille() -> void:
+	if barrier_state.grille:
+		return
+	if not inventory.call("has", "key_basement"):
+		ItemSfx.play(get_tree(), "locked")
+		_noise((sqd.player as Node3D).global_position, 0.3)
+		_say("A padlocked grille over the cellar stairs. Something down there smells of oil and rust.")
+		return
+	inventory.call("remove", "key_basement")
+	_open_grille()
+	ItemSfx.play(get_tree(), "unlock")
+
+
+## The hunter's grid A* caches "blocked" per cell; a removed barrier must be forgotten or he can never follow.
+func _forget_hunter_grid() -> void:
+	var g = sqd.guest_stalker
+	if g == null or not is_instance_valid(g):
+		return
+	var nav = g.get("_nav")
+	var agent = nav.get("_agent") if nav != null else null
+	if agent != null:
+		(agent.get("_cache") as Dictionary).clear()
+
+
+func _open_grille() -> void:
+	barrier_state.grille = true
+	if _grille_body != null:
+		_grille_body.queue_free()
+	_forget_hunter_grid.call_deferred()
+	if _grille_ia != null:
+		(_grille_ia as Node).call("set_enabled", false)
+	if _grille_vis != null:
+		create_tween().tween_property(_grille_vis, "rotation:y", _grille_vis.rotation.y + 1.6, 0.9)
+
+
+func _use_planks() -> void:
+	if barrier_state.planks:
+		return
+	if not (inventory.call("has", "crowbar") or inventory.call("has", "hammer")):
+		ItemSfx.play(get_tree(), "locked")
+		_say("Boards nailed across the stairs. I need something to pry them off.")
+		return
+	ItemSfx.play(get_tree(), "boards")
+	_noise((sqd.player as Node3D).global_position, 0.85)
+	_open_planks(true)
+
+
+func _open_planks(animate: bool) -> void:
+	barrier_state.planks = true
+	if _planks_body != null:
+		_planks_body.queue_free()
+	_forget_hunter_grid.call_deferred()
+	if _planks_ia != null:
+		(_planks_ia as Node).call("set_enabled", false)
+	if _planks_vis != null:
+		if animate:
+			var tw := create_tween()
+			for c in _planks_vis.get_children():
+				tw.tween_property(c, "global_position", (c as Node3D).global_position + Vector3(0.6, -1.0, 0), 0.22)
+			tw.tween_callback(_planks_vis.queue_free)
+		else:
+			_planks_vis.queue_free()
+
+
+# ---- the weapon chest -------------------------------------------------------------------------------------------------
+func _place_chest() -> void:
+	if secret_gun:   # the gun is in Dadi's room, behind a number lock
+		chest_state.spot = -1
+		_chest_ia = secret.get("cabinet_ia")
+		_chest_lock = secret.get("cabinet_lock")
+		return
+	var cands: Array = []
+	for i in spots.size():
+		var nm := String((spots[i].mesh as Node).name).to_lower()
+		if nm.begins_with("cofre"):
+			cands.append(i)
+	if cands.is_empty():
+		for i in spots.size():
+			if spots[i].type == "search":
+				cands.append(i)
+	if cands.is_empty():
+		return
+	var i: int = cands[rng.randi_range(0, cands.size() - 1)]
+	chest_state.spot = i
+	var s: Dictionary = spots[i]
+	var raw := EscapeItems._from_scene(EscapeItems.KIT, ["Lock_Body-V2_0", "Lock_Bar-V2_0"], "")
+	_chest_lock = EscapeItems._normalise(raw if raw != null else Node3D.new(), 0.09)
+	sqd.get_parent().add_child(_chest_lock)
+	var face := (s.stand as Vector3) - (s.pos as Vector3)
+	face.y = 0.0
+	face = face.normalized() if face.length() > 0.01 else Vector3.FORWARD
+	_chest_lock.global_position = (s.pos as Vector3) + face * 0.42 - Vector3(0, 0.05, 0)
+	_chest_lock.rotation.y = atan2(face.x, face.z)
+	_chest_ia = sqd._create_interactable("EscChest", s.pos, Vector3(1.1, 0.9, 1.1), I18N.t("A padlocked chest"), _use_chest)
+	_chest_ia.remove_meta("enabled_at")
+
+
+func _use_chest() -> void:
+	if chest_state.open:
+		return
+	if not inventory.call("has", "key_small"):
+		ItemSfx.play(get_tree(), "locked")
+		_noise((sqd.player as Node3D).global_position, 0.25)
+		_say("Padlocked. Something long and heavy shifts inside.")
+		return
+	inventory.call("remove", "key_small")
+	_open_chest(1)
+
+
+## The chest / the gun cabinet opens: the shotgun and `shells` shells (kept in the bag even when it is full).
+func _open_chest(shells: int) -> void:
+	if chest_state.open:
+		return
+	chest_state.open = true
+	ItemSfx.play(get_tree(), "unlock")
+	if _chest_lock != null and is_instance_valid(_chest_lock):
+		_chest_lock.queue_free()
+	_chest_lock = null
+	if _chest_ia != null and is_instance_valid(_chest_ia):
+		(_chest_ia as Node).call("set_enabled", false)
+	inventory.call("add", "shotgun")
+	inventory.call("add", "shells", shells)   # 15 slots: there is always room (see inventory.gd)
+	_found("shotgun")
+	var line := "His shotgun. One shell. It won't kill him... but it might put him down." if shells == 1 else "His father's shotgun. Three shells. It won't kill him... but it will put him down."
+	get_tree().create_timer(2.8).timeout.connect(func() -> void:
+		if is_instance_valid(sqd):
+			sqd.show_subtitle("Arham", line, 4.0))
+
+
+# ---- the brick wall and the side door ---------------------------------------------------------------------------------
+func _build_walls(cells: Array[Vector3]) -> void:
+	var a: AABB = house.get("patio_aabb")
+	if a.size.x < 5.0:
+		return
+	a = _world_aabb(a)
+	var gate_pos: Vector3 = cap.get("gate_pos")
+	var gate_out: Vector3 = cap.get("gate_outward")
+	var x0 := a.position.x
+	var x1 := a.end.x
+	var z0 := a.position.z
+	var z1 := a.end.z
+	# the side door: the west wall, at the reachable cell closest to the wall's middle
+	var wz := (z0 + z1) * 0.5
+	var best := Vector3.INF
+	var bd := 1e9
+	for c in cells:
+		if absf(c.x - (x0 + 1.2)) > 1.4:
+			continue
+		var d := absf(c.z - wz) + absf(c.x - (x0 + 1.2)) * 2.0
+		if d < bd:
+			bd = d
+			best = c
+	if best == Vector3.INF:
+		best = Vector3(x0 + 1.2, -0.48, wz)
+	_door_pos = Vector3(x0, best.y, best.z)
+	_door_out = Vector3.LEFT
+	_find_car_spot(a)
+	var floor_y := best.y - 0.35
+	var root := Node3D.new()
+	root.name = "PlotBrickWall"
+	sqd.get_parent().add_child(root)
+	# sides: [start, end, fixed, along_x, inward normal]
+	var sides := [
+		[x0, x1, z0, true, Vector3(0, 0, 1)],
+		[x0, x1, z1, true, Vector3(0, 0, -1)],
+		[z0, z1, x0, false, Vector3(1, 0, 0)],
+		[z0, z1, x1, false, Vector3(-1, 0, 0)],
+	]
+	for sd in sides:
+		var gaps: Array = []
+		var along_x: bool = sd[3]
+		var fixed: float = sd[2]
+		# the gate's gap, if the gate faces this side
+		var on_side := (along_x and absf(gate_out.z) > 0.5 and signf(gate_out.z) == -signf((sd[4] as Vector3).z)) or (not along_x and absf(gate_out.x) > 0.5 and signf(gate_out.x) == -signf((sd[4] as Vector3).x))
+		if on_side:
+			var g := gate_pos.x if along_x else gate_pos.z
+			gaps.append([g - 1.7, g + 1.7, "gate"])
+		if not along_x and is_equal_approx(fixed, x0):
+			gaps.append([_door_pos.z - 2.0, _door_pos.z + 2.0, "door"])
+		if _car_spot != Vector3.INF:
+			var wp := _car_spot + _car_dir * 5.0
+			if along_x and absf(_car_dir.z) > 0.5 and absf(wp.z - fixed) < 1.0:
+				gaps.append([wp.x - 2.0, wp.x + 2.0, "garage"])
+			elif not along_x and absf(_car_dir.x) > 0.5 and absf(wp.x - fixed) < 1.0:
+				gaps.append([wp.z - 2.0, wp.z + 2.0, "garage"])
+		gaps.sort_custom(func(p, q) -> bool: return p[0] < q[0])
+		var cur: float = sd[0]
+		for g in gaps:
+			_wall_run(root, cur, g[0], fixed, along_x, sd[4], floor_y)
+			if g[2] == "door":
+				_wall_piece(root, "wallDoorBrick", (g[0] + g[1]) * 0.5, fixed, along_x, sd[4], floor_y, 1.0)
+			cur = g[1]
+		_wall_run(root, cur, sd[1], fixed, along_x, sd[4], floor_y)
+	_build_side_door(root, floor_y)
+	_build_car(root, floor_y)
+	_build_forest(a, floor_y)
+
+
+## Outside the wall: a dead forest instead of black. Forest-floor strips around the plot and ~170 trees / bushes (supplied
+## PSX trees + the Halloween pack's dead trees) as MultiMeshes, thinning out into the depth fog. Nothing stands in front of
+## the gate or the side door, so both ways out read as paths into the trees.
+const FOREST_TREES := [
+	["res://assets/props/trees/slr/dead_tree_rt_2.glb", 7.5, 40], ["res://assets/props/trees/slr/tree_rt_1.glb", 9.0, 30],
+	["res://assets/props/trees/slr/tree_rt_3.glb", 10.0, 30], ["res://assets/props/trees/slr/tree_rt_2.glb", 8.5, 25],
+	["res://assets/props/trees/slr/small_tree_rt_1.glb", 2.2, 45],
+]
+
+
+func _build_forest(a: AABB, floor_y: float) -> void:
+	var root := Node3D.new()
+	root.name = "CaptiveForest"
+	sqd.get_parent().add_child(root)
+	root.set_meta("psx_disable", true)
+	# ground: four strips round the plot (not under it: the pool and patio have their own floors)
+	var mat := StandardMaterial3D.new()
+	var img := Image.create(32, 32, false, Image.FORMAT_RGB8)
+	var r2 := RandomNumberGenerator.new()
+	r2.seed = 41
+	for y in 32:
+		for x in 32:
+			var k := 0.75 + r2.randf() * 0.5
+			img.set_pixel(x, y, Color(0.07 * k, 0.085 * k, 0.05 * k))
+	mat.albedo_texture = ImageTexture.create_from_image(img)
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+	mat.uv1_scale = Vector3(40, 40, 1)
+	mat.roughness = 1.0
+	var R := 70.0
+	var gy := floor_y + 0.25
+	for strip in [
+		[Vector3((a.position.x + a.end.x) * 0.5, gy, a.position.z - R * 0.5 - 0.5), Vector2(a.size.x + 2.0 * R + 2.0, R)],
+		[Vector3((a.position.x + a.end.x) * 0.5, gy, a.end.z + R * 0.5 + 0.5), Vector2(a.size.x + 2.0 * R + 2.0, R)],
+		[Vector3(a.position.x - R * 0.5 - 0.5, gy, (a.position.z + a.end.z) * 0.5), Vector2(R, a.size.z + 1.0)],
+		[Vector3(a.end.x + R * 0.5 + 0.5, gy, (a.position.z + a.end.z) * 0.5), Vector2(R, a.size.z + 1.0)],
+	]:
+		var mi := MeshInstance3D.new()
+		var pm := PlaneMesh.new()
+		pm.size = strip[1]
+		mi.mesh = pm
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(mi)
+		mi.global_position = strip[0]
+	# keep-clear lanes in front of the exits
+	var gate_pos: Vector3 = cap.get("gate_pos")
+	var gate_out: Vector3 = cap.get("gate_outward")
+	var lanes := [[gate_pos, gate_out], [_door_pos, _door_out]]
+	if _car_spot != Vector3.INF:
+		lanes.append([_car_spot + _car_dir * 5.0, _car_dir])
+	var inner := a.grow(2.5)
+	var outer := a.grow(55.0)
+	for t in FOREST_TREES:
+		var ps := load(String(t[0])) as PackedScene
+		if ps == null:
+			continue
+		var src := ps.instantiate() as Node3D
+		var parts: Array = []
+		var bb := AABB()
+		var first := true
+		for n in src.find_children("*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			if mi.mesh == null:
+				continue
+			var xf: Transform3D = EscapeItems._rel_xf(mi, src)
+			parts.append([mi.mesh, xf])
+			var b := xf * mi.mesh.get_aabb()
+			bb = b if first else bb.merge(b)
+			first = false
+		src.free()
+		if first:
+			continue
+		var base_k := float(t[1]) / maxf(bb.size.y, 0.01)
+		var xforms: Array[Transform3D] = []
+		var tries := 0
+		while xforms.size() < int(t[2]) and tries < int(t[2]) * 20:
+			tries += 1
+			var p := Vector3(rng.randf_range(outer.position.x, outer.end.x), gy - 0.05, rng.randf_range(outer.position.z, outer.end.z))
+			if inner.has_point(Vector3(p.x, inner.get_center().y, p.z)):
+				continue
+			var blocked := false
+			for ln in lanes:
+				var o: Vector3 = ln[0]
+				var d: Vector3 = ln[1]
+				var rel := Vector3(p.x - o.x, 0, p.z - o.z)
+				var along := rel.dot(d)
+				if along > -1.0 and along < 26.0 and absf(rel.dot(Vector3(-d.z, 0, d.x))) < 3.5:
+					blocked = true
+			if blocked:
+				continue
+			var k := base_k * rng.randf_range(0.8, 1.25)
+			xforms.append(Transform3D(Basis(Vector3.UP, rng.randf_range(-PI, PI)).scaled(Vector3.ONE * k), p - Vector3(0, bb.position.y * k, 0)))
+		for part in parts:
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = part[0]
+			mm.instance_count = xforms.size()
+			for i in xforms.size():
+				mm.set_instance_transform(i, xforms[i] * (part[1] as Transform3D))
+			var mmi := MultiMeshInstance3D.new()
+			mmi.multimesh = mm
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(mmi)
+
+
+func _wall_run(root: Node3D, from: float, to: float, fixed: float, along_x: bool, inward: Vector3, floor_y: float) -> void:
+	var length := to - from
+	if length < 0.3:
+		return
+	var n := maxi(1, int(ceil(length / 4.0)))
+	var w := length / float(n)
+	for k in n:
+		_wall_piece(root, "wallBrick", from + w * (float(k) + 0.5), fixed, along_x, inward, floor_y, w / 4.0)
+
+
+## One 4 m kit panel (a single plane at local z = 1.95) placed so the plane lies on the wall line, facing into the plot.
+func _wall_piece(root: Node3D, piece: String, centre: float, fixed: float, along_x: bool, inward: Vector3, floor_y: float, sx: float) -> void:
+	var ps := load(GEO + piece + ".glb") as PackedScene
+	if ps == null:
+		return
+	var inst := ps.instantiate() as Node3D
+	root.add_child(inst)
+	var yaw := atan2(-inward.x, -inward.z)   # local +Z (where the plane sits) points out of the plot; the face looks in
+	var basis := Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(sx, 1.0, 1.0))
+	var p := Vector3(centre, floor_y, fixed) if along_x else Vector3(fixed, floor_y, centre)
+	inst.global_transform = Transform3D(basis, p - Basis(Vector3.UP, yaw) * Vector3(0, 0, 1.95))
+	for m in inst.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		for s in mi.mesh.get_surface_count():
+			var mat := mi.get_active_material(s)
+			if mat is BaseMaterial3D:
+				var d := (mat as BaseMaterial3D).duplicate() as BaseMaterial3D
+				d.cull_mode = BaseMaterial3D.CULL_DISABLED
+				d.uv1_scale = Vector3(sx, 1.0, 1.0)
+				mi.set_surface_override_material(s, d)
+
+
+func _build_side_door(root: Node3D, floor_y: float) -> void:
+	# a gap in the invisible plot wall, closed by the door's own collider until it opens
+	var walls := house.get_node_or_null("PlotWalls") as StaticBody3D
+	if walls != null:
+		for cs in walls.get_children():
+			var shape := cs as CollisionShape3D
+			if shape == null or not (shape.shape is BoxShape3D):
+				continue
+			var gp := shape.global_position
+			var bs := (shape.shape as BoxShape3D).size
+			if bs.x < 2.0 and absf(gp.x - (_door_pos.x - 0.5)) < 0.6:
+				var z_lo := gp.z - bs.z * 0.5
+				var z_hi := gp.z + bs.z * 0.5
+				var gap0 := _door_pos.z - 0.8
+				var gap1 := _door_pos.z + 0.8
+				shape.queue_free()
+				for seg in [[z_lo, gap0], [gap1, z_hi]]:
+					var c := CollisionShape3D.new()
+					var b := BoxShape3D.new()
+					b.size = Vector3(bs.x, bs.y, seg[1] - seg[0])
+					c.shape = b
+					walls.add_child(c)
+					c.global_position = Vector3(gp.x, gp.y, (seg[0] + seg[1]) * 0.5)
+	# the door itself (kit frame + leaf, hinged), seen from the plot
+	var ps := load(GEO + "doorWood.glb") as PackedScene
+	var door := ps.instantiate() as Node3D if ps != null else Node3D.new()
+	root.add_child(door)
+	var yaw := atan2(-1.0, 0.0)   # inward = +X
+	door.global_transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(_door_pos.x, floor_y, _door_pos.z) - Basis(Vector3.UP, yaw) * Vector3(0, 0, 1.95))
+	_door_leaf = door.find_child("doorWood_001", true, false) as Node3D
+	# boards nailed across it (planks: the kit's own wood material on thin boards)
+	_door_planks = Node3D.new()
+	root.add_child(_door_planks)
+	var wood := StandardMaterial3D.new()   # rough boards: the door's own wood texture, darker and weathered
+	wood.albedo_color = Color(0.55, 0.42, 0.3)
+	wood.roughness = 0.95
+	var dmi := door.find_child("doorWood", true, false) as MeshInstance3D
+	if dmi != null and dmi.mesh != null and dmi.get_active_material(0) is BaseMaterial3D:
+		wood.albedo_texture = (dmi.get_active_material(0) as BaseMaterial3D).albedo_texture
+		wood.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+	for k in 3:
+		var pm := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.05, 0.16, 1.75)
+		pm.mesh = bm
+		pm.material_override = wood
+		_door_planks.add_child(pm)
+		pm.global_position = Vector3(_door_pos.x + 0.32, floor_y + 0.75 + k * 0.62, _door_pos.z)
+		pm.rotation_degrees = Vector3(rng.randf_range(-9.0, 9.0), 0, 0)
+	var bulb := OmniLight3D.new()   # a dying bulb over the door: the way out is seen from across the yard
+	bulb.name = "SideDoorBulb"
+	bulb.light_color = Color(1.0, 0.8, 0.55)
+	bulb.light_energy = 0.8
+	bulb.omni_range = 6.0
+	root.add_child(bulb)
+	bulb.global_position = Vector3(_door_pos.x + 0.6, floor_y + 3.1, _door_pos.z)
+	_door_block = sqd._static_box(sqd.get_parent(), Vector3(0.3, 3.0, 1.7), Vector3(_door_pos.x, floor_y + 1.5, _door_pos.z), "SideDoorBlock")
+	_door_ia = sqd._create_interactable("EscSideDoor", Vector3(_door_pos.x + 0.55, floor_y + 1.3, _door_pos.z), Vector3(0.6, 2.0, 1.6), I18N.t("A boarded door"), _use_door)
+	_door_ia.remove_meta("enabled_at")
+
+
+func _use_door() -> void:
+	if door_state.open:
+		return
+	var did := false
+	if not door_state.boards:
+		if inventory.call("has", "crowbar") or inventory.call("has", "hammer"):
+			door_state.boards = true
+			did = true
+			ItemSfx.play(get_tree(), "boards")
+			_noise(_door_pos, 0.85)   # prying boards is loud: he will come
+			if _door_planks != null:
+				var tw := create_tween()
+				for p in _door_planks.get_children():
+					tw.tween_property(p, "global_position", (p as Node3D).global_position + Vector3(0.5, -1.2, 0), 0.25)
+				tw.tween_callback(_door_planks.queue_free)
+		else:
+			ItemSfx.play(get_tree(), "locked")
+			_say("Boards nailed across it. I need something to pry them off.")
+			return
+	if not door_state.lock:
+		if inventory.call("has", "key_iron"):
+			inventory.call("remove", "key_iron")
+			door_state.lock = true
+			did = true
+			ItemSfx.play(get_tree(), "unlock")
+		elif inventory.call("has", "screwdriver"):
+			door_state.lock = true
+			did = true
+			ItemSfx.play(get_tree(), "load")
+			_say("The hinge screws come out one by one...")
+		else:
+			if not did:
+				ItemSfx.play(get_tree(), "locked")
+			_say("The boards are off. The door is still locked - an old key, or the hinges.")
+			if _door_ia != null:
+				_door_ia.set_meta("prompt", I18N.t("A locked door"))
+			return
+	door_state.open = true
+	(_door_ia as Node).call("set_enabled", false)
+	if _door_block != null:
+		_door_block.queue_free()
+	if _door_leaf != null:
+		create_tween().tween_property(_door_leaf, "rotation_degrees:y", _door_leaf.rotation_degrees.y + 95.0, 1.2)
+	sqd.show_subtitle("Arham", "It's open... the street. Go. Now.", 3.0)
+	var g = sqd.guest_stalker
+	if g != null and is_instance_valid(g):
+		g.set("state", 2)   # he heard it
+
+
+func _process(delta: float) -> void:
+	if sqd != null and sqd.player != null:
+		_tick_police(delta)
+	if _done or not door_state.open or sqd == null or sqd.player == null or bool(sqd.get("game_ended")) or bool(sqd.get("_catch_active")):
+		return
+	var p := (sqd.player as Node3D).global_position
+	if p.x < _door_pos.x - 0.8 and absf(p.z - _door_pos.z) < 2.0:
+		_done = true
+		sqd._trigger_game_completion_ending()
+
+
+# ---- helpers ----------------------------------------------------------------------------------------------------------
+## The plot's AABBs are stored in model space; the house node is only moved (HOUSE_OFFSET), never rotated or scaled.
+func _world_aabb(a: AABB) -> AABB:
+	return AABB(house.call("to_world", a.position), a.size)
+
+
+## Things you take, search or open with your hand: the first-person arm reaches for them (player_controller checks the
+## "hand_reach" meta - prompts are translated, so their wording cannot be used).
+func _tag_hand_reach() -> void:
+	for n in sqd.get_children():
+		var nm := String(n.name)
+		if nm.begins_with("EscItem_") or nm.begins_with("EscSearch") or nm.begins_with("EscFuseBox") or nm.begins_with("EscChest"):
+			n.set_meta("hand_reach", true)
+
+
+# ---- the fourth way out: your phone ------------------------------------------------------------------------------
+# He hid it with everything else. 2 % battery and no signal - except upstairs, close to an outside wall, where one bar
+# comes and goes. Sub-Inspector Farhan writes first (your mother reported you missing); answer him and the police are
+# on their way: survive until they reach the gate, then go to them. The battery dies after his answer.
+const POLICE_DELAY := 150.0
+const SIREN := "res://assets/audio/real/ambience/police_siren.ogg"   # optional (a recorded siren, when added)
+var police_state := 0          # 0 not found, 1 found, 2 Farhan wrote, 3 you answered - they are coming, 4 at the gate
+var _police_t := POLICE_DELAY
+var _phone_ui: Node = null
+var _signal_poll := 0.0
+var _police_lights: Array[OmniLight3D] = []
+var _flash_t := 0.0
+
+
+func _phone_found(restoring := false) -> void:
+	police_state = maxi(police_state, 1)
+	_phone_ui = sqd.get_parent().get_node_or_null("PhoneUI")
+	if _phone_ui == null:   # Continue: PhoneStory creates it a few seconds in
+		get_tree().create_timer(3.5).timeout.connect(func() -> void:
+			if is_instance_valid(self) and is_instance_valid(sqd):
+				_phone_found(true))
+		return
+	_phone_ui.set("available", police_state < 3)
+	_phone_ui.set("battery_pct", 2)
+	_phone_ui.set("signal_bars", 0)
+	_phone_ui.set("clock_text", "4:02 AM")
+	# the map: no route any more, just a dot in the trees - wherever he took you
+	_phone_ui.call("set_route", PackedVector3Array(), Vector3.ZERO, "")
+	_phone_ui.call("set_tracker", sqd.player)
+	var hb := _world_aabb(house.get("house_aabb"))
+	_phone_ui.call("add_map_label", hb.get_center(), "Unknown location")
+	if not _phone_ui.is_connected("replied", _on_phone_replied):
+		_phone_ui.connect("replied", _on_phone_replied)
+	if not restoring:
+		get_tree().create_timer(1.2).timeout.connect(func() -> void:
+			if is_instance_valid(self) and is_instance_valid(sqd):
+				_say("My phone! Two percent. No signal down here... Upstairs. By a window."))
+	if police_state >= 3:
+		_phone_ui.set("available", false)
+
+
+func _tick_police(delta: float) -> void:
+	if police_state == 0 or police_state >= 4:
+		_flash_lights(delta)
+		return
+	if police_state == 3:
+		_police_t -= delta
+		if _police_t <= 0.0:
+			_police_arrive()
+		return
+	_signal_poll -= delta
+	if _signal_poll > 0.0 or _phone_ui == null or not is_instance_valid(_phone_ui):
+		return
+	_signal_poll = 0.5
+	if not bool(inventory.call("has", "phone")):   # he took it back (a catch): no phone, no signal
+		_phone_ui.set("available", false)
+		return
+	_phone_ui.set("available", true)   # PhoneStory hid it when he took it; you have it back now
+	var p := (sqd.player as Node3D).global_position
+	var hb := _world_aabb(house.get("house_aabb"))
+	var edge := minf(minf(absf(p.x - hb.position.x), absf(hb.end.x - p.x)), minf(absf(p.z - hb.position.z), absf(hb.end.z - p.z)))
+	var bar := 1 if (p.y > 2.0 and edge < 2.2) else 0
+	_phone_ui.set("signal_bars", bar)
+	if bar == 1 and police_state == 1:
+		police_state = 2
+		_phone_ui.call("push_message", "farhan", "Sub-Inspector Farhan Ali", "This is Farhan Ali, Gulshan police. Your mother reported you missing tonight. Where are you?", true)
+		var r: Array[String] = ["Help. He's keeping me in a house in the forest. Please hurry."]
+		_phone_ui.call("offer_replies", "farhan", r)
+
+
+func _on_phone_replied(thread_id: String, _choice: int, _text: String) -> void:
+	if thread_id != "farhan" or police_state != 2:
+		return
+	police_state = 3
+	_police_t = POLICE_DELAY
+	_phone_ui.call("show_typing", "farhan", 3.0)
+	await get_tree().create_timer(3.3).timeout
+	if not is_instance_valid(_phone_ui):
+		return
+	_phone_ui.call("push_message", "farhan", "Sub-Inspector Farhan Ali", "We're tracing your phone. We're close. Stay hidden - don't let him find you.", true)
+	await get_tree().create_timer(4.0).timeout
+	if is_instance_valid(_phone_ui):
+		if bool(_phone_ui.call("is_open")):
+			_phone_ui.call("close_phone")
+		_phone_ui.set("battery_pct", 0)
+		_phone_ui.set("available", false)
+	if bool(sqd.get("game_ended")):
+		return
+	_say("The screen went black. Hide. Just hide until they come.")
+	sqd.set_objective("Hide. Survive until the police come.")
+
+
+func _police_arrive() -> void:
+	police_state = 4
+	var gate_pos: Vector3 = cap.get("gate_pos")
+	var outward: Vector3 = cap.get("gate_outward")
+	for i in 2:
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.08, 0.06) if i == 0 else Color(0.1, 0.25, 1.0)
+		l.light_energy = 0.0
+		l.omni_range = 16.0
+		l.shadow_enabled = false
+		sqd.get_parent().add_child(l)
+		l.global_position = gate_pos + outward * 6.0 + Vector3(float(i) * 1.6 - 0.8, 2.2, 0)
+		_police_lights.append(l)
+	if ResourceLoader.exists(SIREN):
+		var a := AudioStreamPlayer3D.new()
+		a.stream = load(SIREN)
+		a.unit_size = 20.0
+		a.bus = &"SFX" if AudioServer.get_bus_index("SFX") >= 0 else &"Master"
+		sqd.get_parent().add_child(a)
+		a.global_position = gate_pos + outward * 8.0
+		a.play()
+	_say("Lights. Red and blue. At the gate.")
+	sqd.set_objective("The police are at the gate. Go to them.")
+	var g = sqd.guest_stalker
+	if g != null and is_instance_valid(g):
+		g.set("state", 3)   # he knows; he searches for you one last time
+
+
+func _flash_lights(delta: float) -> void:
+	if _police_lights.is_empty():
+		return
+	_flash_t += delta
+	var on := int(_flash_t * 3.0) % 2
+	_police_lights[0].light_energy = 3.0 if on == 0 else 0.0
+	_police_lights[1].light_energy = 0.0 if on == 0 else 3.0
+	if police_state == 4 and not _done and not bool(sqd.get("game_ended")) and not bool(sqd.get("_catch_active")):
+		var gate_pos: Vector3 = cap.get("gate_pos")
+		if (sqd.player as Node3D).global_position.distance_to(gate_pos) < 3.2:
+			_done = true
+			sqd.set("_ending_lines", sqd.get("ENDING_POLICE_LINES"))
+			sqd._trigger_game_completion_ending()
+
+
+# ---- power: the gate's winch is electric; he cut the house power at the fuse box in the basement ----------------------
+# The cover is screwed shut (screwdriver). Throwing the main breaker is LOUD: a clunk through the whole house, every bulb
+# flickers - he hears it. Fuse box model: "Gas station" pack by Elbolilloduro (CC0), its Fusible + Fusible_D meshes.
+const FUSE_PACK := "res://assets/environment/gas_station/Models/Gas_station_Props.fbx"
+var fuse_state := 0            # 0 screwed shut, 1 cover off, 2 power on
+var _fuse_ia: Node = null
+var _fuse_door: Node3D = null
+var _fuse_pos := Vector3.INF
+
+
+func _build_fuse_box(cells: Array[Vector3]) -> void:
+	# a basement wall (else any interior wall far from the spawn): a walkable cell with a wall within 0.75 m
+	var space := (sqd.player as Node3D).get_world_3d().direct_space_state
+	var hb := _world_aabb(house.get("house_aabb"))
+	var best: Array = []
+	var best_score := -INF
+	var all_cells: Array = house.get("reachable")   # every walkable cell (the "roomy" ones keep away from walls)
+	for c in all_cells:
+		var cc: Vector3 = c
+		if cc.y >= -2.0 and not Rect2(hb.position.x, hb.position.z, hb.size.x, hb.size.z).has_point(Vector2(cc.x, cc.z)):
+			continue   # (the cellar runs out under the yard: no footprint test down there)
+		for dv in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
+			var d: Vector3 = dv
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(cc + Vector3(0, 1.3, 0), cc + Vector3(0, 1.3, 0) + d * 0.75, 1))
+			if hit.is_empty():
+				continue
+			var score := (8.0 if cc.y < -2.0 else 0.0) + cc.distance_to(cap.get("spawn_pos")) * 0.05 + rng.randf() * 2.0
+			if score > best_score:
+				best_score = score
+				best = [cc, d, hit.position]
+			break
+	if best.is_empty():
+		gate_used["power"] = true   # nowhere sensible to mount it: the winch simply has power
+		return
+	var cc2: Vector3 = best[0]
+	var wall_dir: Vector3 = best[1]
+	var hitp: Vector3 = best[2]
+	var box := PropKit.piece(FUSE_PACK, ["Fusible", "Fusible_D"], 0.55)
+	box.name = "FuseBox"
+	sqd.get_parent().add_child(box)
+	box.rotation.y = atan2(-wall_dir.x, -wall_dir.z)   # its front (+Z) into the room
+	box.global_position = Vector3(hitp.x, cc2.y + 1.05, hitp.z) - wall_dir * 0.08
+	for n in box.find_children("*", "MeshInstance3D", true, false):
+		if String(n.name).begins_with("Fusible_D"):
+			_fuse_door = n as Node3D
+	_fuse_pos = box.global_position + Vector3(0, 0.3, 0)
+	_fuse_ia = sqd._create_interactable("EscFuseBox", _fuse_pos - wall_dir * 0.2, Vector3(0.7, 0.8, 0.7), I18N.t("Fuse box"), _use_fuse_box)
+	_fuse_ia.remove_meta("enabled_at")   # not an objective marker target
+	_fuse_prompt()
+
+
+func _fuse_prompt() -> void:
+	if _fuse_ia == null:
+		return
+	var p := "Fuse box" if fuse_state == 0 else ("Throw the main breaker" if fuse_state == 1 else "Fuse box (power on)")
+	_fuse_ia.set_meta("prompt", I18N.t(p))
+
+
+func _use_fuse_box() -> void:
+	match fuse_state:
+		0:
+			if not inventory.call("has", "screwdriver"):
+				ItemSfx.play(get_tree(), "locked")
+				_say("The cover is screwed shut. Four screws.")
+				return
+			fuse_state = 1
+			ItemSfx.play(get_tree(), "unlock")
+			if _fuse_door != null:
+				_fuse_door.visible = false
+			_noise(_fuse_pos, 0.3)
+			_say("The main breaker is down. Someone pulled it on purpose.")
+		1:
+			fuse_state = 2
+			gate_used["power"] = true
+			ItemSfx.play(get_tree(), "boards")
+			_noise(_fuse_pos, 1.0)   # the whole house hears it - so does he
+			_flicker_house()
+			_say("Power. The gate's winch motor should run now. He heard that.")
+		_:
+			_say("The breaker is up. The power is on.")
+	_fuse_prompt()
+
+
+func _flicker_house() -> void:
+	var lamps: Array = house.get("lamps")
+	for l in lamps:
+		var lamp := l as OmniLight3D
+		if lamp == null:
+			continue
+		var base := lamp.light_energy
+		var tw := create_tween()
+		for i in 4:
+			tw.tween_property(lamp, "light_energy", base * 2.2, 0.06)
+			tw.tween_property(lamp, "light_energy", base * 0.2, 0.09)
+		tw.tween_property(lamp, "light_energy", base, 0.2)
+
+
+func _noise(at: Vector3, loud: float) -> void:
+	var g := get_node_or_null("/root/Game")
+	if g != null and g.has_method("emit_noise"):
+		g.call("emit_noise", at, loud)
+
+
+func _say(line: String) -> void:
+	if I18N.sub_lang() != "off":
+		sqd._show_subtitle_raw(I18N.speaker("Arham"), I18N.sub_str(line), 3.0)
+
+
+func _pick(a: Array) -> String:
+	return String(a[rng.randi() % a.size()])
+
+
+# ---- save / continue --------------------------------------------------------------------------------------------------
+func capture() -> Dictionary:
+	var taken := {}
+	var where := {}
+	for id in placed:
+		taken[id] = bool(placed[id].taken)
+		where[id] = int(placed[id].spot)
+	var searched := []
+	for i in containers:
+		if containers[i].searched:
+			searched.append(int(i))
+	return {"seed": seed_value, "taken": taken, "where": where, "searched": searched, "gate": gate_used.duplicate(),
+		"door": door_state.duplicate(), "fuse": fuse_state, "police": police_state, "police_t": _police_t, "secret": secret != null and bool(secret.get("opened")), "chest": bool(chest_state.open), "barriers": barrier_state.duplicate(), "car": car_state.duplicate(), "inv": inventory.call("capture"), "last": last_taken}
+
+
+## After setup() rebuilt the same layout from the saved seed: re-apply what had happened.
+func restore(st: Dictionary) -> void:
+	for id in st.get("where", {}):
+		if placed.has(id) and int(st.where[id]) != int(placed[id].spot):
+			_unmaterialise(id)
+			placed[id].spot = int(st.where[id])
+			_materialise(id)
+	for id in st.get("taken", {}):
+		if placed.has(id) and bool(st.taken[id]):
+			placed[id].taken = true
+			_unmaterialise(id)
+	for i in st.get("searched", []):
+		if containers.has(int(i)):
+			containers[int(i)].searched = true
+			containers[int(i)].item = ""
+			(containers[int(i)].ia as Node).call("set_enabled", false)
+	gate_used = (st.get("gate", gate_used) as Dictionary).duplicate()
+	if not gate_used.has("power"):
+		gate_used["power"] = false
+	fuse_state = int(st.get("fuse", 0))
+	police_state = int(st.get("police", 0))
+	_police_t = float(st.get("police_t", POLICE_DELAY))
+	if police_state == 2:
+		police_state = 1          # the reply offer is not saved: Farhan writes again at the next bar of signal
+	if police_state >= 4:
+		police_state = 3          # the lights come back at once (the countdown is over)
+		_police_t = 0.0
+	if police_state >= 1:
+		_phone_found(true)
+	if fuse_state >= 1 and _fuse_door != null:
+		_fuse_door.visible = false
+	_fuse_prompt()
+	if gate_used.chain and sqd.gate_chain_mesh:
+		sqd.gate_chain_mesh.visible = false
+	if bool(st.get("chest", false)):
+		chest_state.open = true
+		if _chest_lock != null:
+			_chest_lock.queue_free()
+		if _chest_ia != null:
+			(_chest_ia as Node).call("set_enabled", false)
+	var cs: Dictionary = st.get("car", {})
+	for k in ["wheel", "battery", "key"]:
+		car_state[k] = bool(cs.get(k, false))
+	_car_prompt()
+	var bs: Dictionary = st.get("barriers", {})
+	if bool(bs.get("grille", false)):
+		_open_grille()
+	if bool(bs.get("planks", false)):
+		_open_planks(false)
+	var ds: Dictionary = st.get("door", {})
+	if bool(ds.get("boards", false)) and _door_planks != null:
+		door_state.boards = true
+		_door_planks.queue_free()
+	door_state.lock = bool(ds.get("lock", false))
+	if door_state.boards and not door_state.lock and _door_ia != null:
+		_door_ia.set_meta("prompt", I18N.t("A locked door"))
+	if bool(ds.get("open", false)):
+		door_state.boards = true
+		door_state.lock = true
+		door_state.open = true
+		if _door_block != null:
+			_door_block.queue_free()
+			_door_block = null
+		if _door_ia != null:
+			(_door_ia as Node).call("set_enabled", false)
+		if _door_leaf != null:
+			_door_leaf.rotation_degrees.y += 95.0
+	if secret != null and bool(st.get("secret", false)):
+		secret.call("open_instant")
+	inventory.call("restore", st.get("inv", []))
+	last_taken = String(st.get("last", ""))
+	if inventory.call("has", "shotgun"):
+		pass   # equipped again from the item screen
+
+
+func _unmaterialise(id: String) -> void:
+	var p: Dictionary = placed[id]
+	if p.node != null and is_instance_valid(p.node):
+		(p.node as Node3D).queue_free()
+	p.node = null
+	if p.ia != null and is_instance_valid(p.ia):
+		(p.ia as Node).queue_free()
+	p.ia = null
+	var s := int(p.spot)
+	if containers.has(s) and String(containers[s].item) == id:
+		containers[s].item = ""

@@ -1,6 +1,8 @@
 extends Node3D
 class_name StoryQuestDirector
 
+const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
+
 ## StoryQuestDirector — Authoritative Domestic Narrative Arc & Gameplay Director
 ##
 ## AUTHORITATIVE STORY SCENES:
@@ -88,6 +90,7 @@ const JumpScareFX := preload("res://scripts/fx/jumpscare_fx.gd")
 var shotgun_interactable: StaticBody3D = null
 var shotgun_world_mesh: Node3D = null
 var has_shotgun: bool = false
+var inventory: Node = null      # scripts/systems/inventory.gd (created by the captive escape)
 var gun_system: Node = null
 var _gore_placed: bool = false
 var _hide_toggle_ms: int = -1000
@@ -1109,7 +1112,7 @@ func _uncle_take_remote() -> void:
 	_uncle_pose_cur = {}
 
 
-func _uncle_sit_on_sofa() -> void:
+func _uncle_sit_on_sofa(with_remote: bool = true) -> void:
 	_uncle_snap_ground = false
 	_uncle_is_seated = true
 	if _uncle_anim:
@@ -1119,9 +1122,10 @@ func _uncle_sit_on_sofa() -> void:
 	a.rotation_degrees.y = -90.0
 	_uncle_pose_cur = POSE_ZERO.duplicate()
 	var seated := SEATED_BASE.duplicate()
-	seated["r_arm_x"] = -30.0
-	seated["r_fore_x"] = -78.0   # remote in the right hand
-	seated["r_arm_z"] = 8.0
+	if with_remote:
+		seated["r_arm_x"] = -30.0
+		seated["r_fore_x"] = -78.0   # remote in the right hand
+		seated["r_arm_z"] = 8.0
 	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_property(a, "global_position", SOFA_SEAT_ROOT, 1.2)
 	tw.tween_property(a, "rotation_degrees:y", SOFA_SEAT_YAW, 1.2)
@@ -1244,19 +1248,84 @@ func _uncle_place_in_bed() -> void:
 	uncle_actor.global_transform = Transform3D(Basis(q1), UNCLE_BED_LIE)
 
 
+## The TV evening: he waits standing by the sofa with the news on, tells you to sit, and only lowers himself onto the sofa
+## after you have sat down (no cut to him already seated). At bedtime he gets up properly before the cut upstairs.
+const PLAYER_SOFA_SEAT := Vector3(7.15, 0.6114, -4.0)
+const PLAYER_SOFA_STAND := Vector3(7.15, 0.6114, -3.15)
+var sofa_interactable: StaticBody3D = null
+var _player_on_sofa := false
+
 func _tv_sequence() -> void:
 	if uncle_actor == null:
 		return
-	# cut: he is already on the sofa, the news is on
 	await _cut(func() -> void:
-		_uncle_place_on_sofa()
+		_uncle_wait_by_sofa()
 		_turn_on_tv_screen(), 0.6)
 	await _say("res://assets/audio/voice/uncle_tv_line1.wav", "Uncle Nadeem", "Sit. Let's see if the world has ended yet.", 4.0, 0.2)
+	set_objective("Sit on the sofa.")
+	_player_on_sofa = false
+	if sofa_interactable == null:
+		sofa_interactable = _create_interactable("SofaInteractable", PLAYER_SOFA_SEAT + Vector3(0, 0.5, 0), Vector3(1.1, 1.0, 1.0), "Sit on the Sofa", _on_player_sit_sofa)
+	else:
+		sofa_interactable.call("set_enabled", true)
+	var waited := 0.0
+	while not _player_on_sofa and is_inside_tree():
+		await get_tree().create_timer(0.5).timeout
+		waited += 0.5
+		if is_equal_approx(waited, 14.0) or is_equal_approx(waited, 40.0):
+			show_subtitle("Uncle Nadeem", "Arham. Sit with me.", 2.6)
+	await get_tree().create_timer(0.6).timeout
+	await _uncle_sit_on_sofa(false)
+	set_objective("")
 	await _say("res://assets/audio/voice/tv_news_bulletin_n2.wav", "TV Anchor", "City Police advise residents of Gulshan Enclave to lock all doors after dark. Two residents have been missing since Tuesday. A third report was filed this evening. Anyone with information is asked to come forward.", 9.5, 0.5)
 	await _say("res://assets/audio/voice/uncle_tv_react.wav", "Uncle Nadeem", "Missing. People go missing everywhere. They wander off. They always come back... or they don't.", 6.2, 0.3)
 	_play_voice_line("res://assets/audio/voice/uncle_bedtime_n2.wav", "Uncle Nadeem", "I'm going up. My knees. Lock the front door before you sleep, Arham. And whatever you hear tonight... the house is old. It talks.", 7.2)
-	await get_tree().create_timer(7.6).timeout   # let the bedtime line finish before the cut
+	await get_tree().create_timer(4.2).timeout
+	await _uncle_stand_from_sofa()
+	_play_uncle_anim("guest_idle", 0.4)
+	await get_tree().create_timer(3.0).timeout   # let the bedtime line finish before the cut
+	_player_leave_sofa()
 	_advance_to_bedtime()
+
+
+## Standing beside the sofa, facing the room, waiting.
+func _uncle_wait_by_sofa() -> void:
+	_uncle_is_seated = false
+	_uncle_pose_cur = {}
+	_uncle_pose_hold = false
+	_reset_uncle_skeletal_pose()
+	_play_uncle_anim("guest_idle", 0.0)
+	_uncle_snap_ground = false
+	uncle_actor.visible = true
+	uncle_actor.global_position = Vector3(SOFA_STAND_SPOT.x, SOFA_SEAT_ROOT.y, SOFA_STAND_SPOT.z)
+	uncle_actor.rotation_degrees = Vector3(0, -90.0, 0)
+
+
+func _on_player_sit_sofa() -> void:
+	if _player_on_sofa or player == null:
+		return
+	_player_on_sofa = true
+	sofa_interactable.call("set_enabled", false)
+	_play_chair_slide_sfx()
+	var head := player.get_node_or_null("Head") as Node3D
+	player.global_position = PLAYER_SOFA_SEAT
+	var tv := Vector3(9.25, 1.2, -2.23)
+	var d := tv - PLAYER_SOFA_SEAT
+	player.rotation.y = atan2(-d.x, -d.z)
+	if "_pitch" in player:
+		player.set("_pitch", deg_to_rad(-6.0))
+	if head != null:
+		head.rotation.x = deg_to_rad(-6.0)
+	player.call("set_seated", true, 1.05)
+
+
+func _player_leave_sofa() -> void:
+	if player == null or not _player_on_sofa:
+		return
+	_player_on_sofa = false
+	player.call("set_seated", false)
+	player.global_position = PLAYER_SOFA_STAND
+	player.velocity = Vector3.ZERO
 
 
 func _turn_off_living_tv() -> void:
@@ -1467,6 +1536,7 @@ func _appliances_restore() -> void:
 
 ## One prompt: short cut, the leftovers are in your hands, the fridge is shut again.
 func _on_fridge_take_leftovers() -> void:
+	get_tree().create_timer(2.2, false).timeout.connect(_overhead_steps)
 	if fridge_interactable and fridge_interactable.has_method("set_enabled"):
 		fridge_interactable.call("set_enabled", false)
 	_ensure_appliances()
@@ -1610,7 +1680,8 @@ func _on_oven_timer_dial() -> void:
 	set_objective("Wait for the food.")
 	_start_oven_ticking()
 	# After 2.5 seconds of ticking, sudden police knocking at front door!
-	get_tree().create_timer(2.5).timeout.connect(_trigger_police_encounter)
+	# process_always=false: the knock must wait while a note reader owns the pause.
+	get_tree().create_timer(2.5, false).timeout.connect(_trigger_police_encounter)
 
 
 func _start_oven_ticking() -> void:
@@ -1743,6 +1814,7 @@ func _on_lock_deadbolt() -> void:
 
 	# The microwave finishes on its own timer; once the door is locked AND the countdown is over, the food can be taken out
 	_after_lock_check_ding()
+	_stairs_w_lock_t = _game_time
 
 
 func _after_lock_check_ding() -> void:
@@ -1826,6 +1898,9 @@ func _on_player_sleep() -> void:
 		await _sleep_seq.call("play", player, _fade_rect, Callable(self, "_bedroom_tv_on"), func(t: String) -> void: show_subtitle("Arham", t, 3.2))
 	else:
 		await get_tree().create_timer(2.5).timeout
+	# Build the captive house now, while the screen is dark between sleep and the blackout: on a phone this is seconds of
+	# work, and doing it when the cellar door opened froze the game mid-play.
+	_ensure_captive()
 	_start_blackout_sequence()
 
 
@@ -1866,6 +1941,9 @@ func _set_house_lights_for_blackout() -> void:
 	_set_ambient(false, 1.5)
 	if _tube_fx != null:
 		_tube_fx.call("power_cut")
+	if light_switch_interactable != null:
+		light_switch_interactable.set_meta("prompt", "Try the Light Switch")
+		light_switch_interactable.set_meta("ambient", false)
 	if root.get_node_or_null("BlackoutMoonGlow") == null:
 		var glow := OmniLight3D.new()
 		glow.name = "BlackoutMoonGlow"
@@ -1961,6 +2039,7 @@ func _on_pickup_flashlight() -> void:
 	set_objective("Try the light switch.")
 
 	if light_switch_interactable and light_switch_interactable.has_method("set_enabled"):
+		light_switch_interactable.set_meta("prompt", _light_switch_prompt())
 		light_switch_interactable.call("set_enabled", true)
 	if window_look_interactable and window_look_interactable.has_method("set_enabled"):
 		window_look_interactable.call("set_enabled", true)
@@ -1974,14 +2053,19 @@ func _ensure_tube_fx() -> void:
 	if _tube_fx != null or player == null:
 		return
 	var ceil_y := 6.4
+	var ceil_n := Vector3.DOWN
 	var q := PhysicsRayQueryParameters3D.create(Vector3(4.6, 4.8, -2.4), Vector3(4.6, 10.0, -2.4))
 	q.collision_mask = 1
+	q.hit_back_faces = true
 	var hit := player.get_world_3d().direct_space_state.intersect_ray(q)
 	if not hit.is_empty():
-		ceil_y = float(hit["position"].y) - 0.05
+		ceil_y = float(hit["position"].y) - 0.01
+		ceil_n = hit["normal"] as Vector3
+		if ceil_n.y > 0.0:
+			ceil_n = -ceil_n   # a back face: the normal must point down into the room
 	_tube_fx = (load("res://scripts/fx/tube_light_fx.gd") as GDScript).new() as Node3D
 	get_parent().add_child(_tube_fx)
-	_tube_fx.call("setup", Vector3(4.6, ceil_y, -2.4), LIGHT_SWITCH_POS, 4.06, Vector3(0, 0, 1))
+	_tube_fx.call("setup", Vector3(4.6, ceil_y, -2.4), LIGHT_SWITCH_POS, 4.06, Vector3(0, 0, 1), ceil_n)
 
 
 var _tube_broken: bool = false
@@ -1999,8 +2083,17 @@ func _setup_bedroom_tube() -> void:
 	else:
 		_tube_fx.call("set_lit", true)
 	if light_switch_interactable and not _tube_broken:
-		light_switch_interactable.set_meta("prompt", "Switch Bedroom Light Off" if bool(_tube_fx.get("lit")) else "Switch Bedroom Light On")
+		light_switch_interactable.set_meta("prompt", _light_switch_prompt())
+		# an ordinary working switch before the blackout: usable, but not an objective (the marker ignores it)
+		light_switch_interactable.set_meta("ambient", current_stage < StoryStage.BLACKOUT_WAKE)
 		light_switch_interactable.call("set_enabled", true)
+
+
+## After the power cut the switch is something you TRY (the tube may still be "lit" in its own state from before the cut).
+func _light_switch_prompt() -> String:
+	if current_stage >= StoryStage.BLACKOUT_WAKE:
+		return "Try the Light Switch"
+	return "Switch Bedroom Light Off" if _tube_fx != null and bool(_tube_fx.get("lit")) else "Switch Bedroom Light On"
 
 
 func _on_interact_light_switch() -> void:
@@ -2011,7 +2104,7 @@ func _on_interact_light_switch() -> void:
 		# ordinary switch: on / off with a short flicker-on
 		light_switch_interactable.call("set_enabled", false)
 		await _tube_fx.call("toggle")
-		light_switch_interactable.set_meta("prompt", "Switch Bedroom Light Off" if bool(_tube_fx.get("lit")) else "Switch Bedroom Light On")
+		light_switch_interactable.set_meta("prompt", _light_switch_prompt())
 		light_switch_interactable.call("set_enabled", true)
 		return
 	if current_stage < StoryStage.FLASHLIGHT_ACQUIRED:
@@ -2129,7 +2222,7 @@ func _on_check_uncle_room() -> void:
 	get_tree().create_timer(4.2).timeout.connect(func() -> void: show_subtitle("Arham", "His slippers are by the bed. There is dust on them.", 3.4))
 
 	# After 2.5 seconds, environmental crash downstairs!
-	get_tree().create_timer(2.5).timeout.connect(_trigger_downstairs_crash)
+	get_tree().create_timer(2.5, false).timeout.connect(_trigger_downstairs_crash)
 
 
 func _trigger_downstairs_crash() -> void:
@@ -2343,32 +2436,81 @@ func on_guest_caught() -> void:
 
 func _trigger_uncle_catch_jumpscare() -> void:
 	# C.3: this fired every frame while the Guest stayed within 1.8 m (39 triggers in one catch).
-	if _catch_active:
+	if _catch_active or game_ended:
 		return
 	_catch_active = true
 	times_spotted += 1
-	_play_audio_tone(90.0, 0.6, 1.0)
-	_silence_before_reveal(1.6)
-	# The grab is SEEN: the camera snaps to the Guest's face for a beat (his grab clip plays), then the red flash and the fade.
-	if player != null and player.has_method("cine_follow") and guest_stalker != null:
+	# Build -> silence -> burst -> cut (the reference's one rule for a real jump scare):
+	# a beat of dead silence, the camera snaps to him as he lunges to arm's length with his face lit from below, the
+	# burst (sting, red flash, jolt) lands on the face, a short hold, then a hard cut to black with his whisper.
+	_silence_before_reveal(1.2)
+	var cam := player.get_node_or_null("Head/Camera3D") as Camera3D if player != null else null
+	var g := guest_stalker as Node3D
+	var face_light: OmniLight3D = null
+	if cam != null and g != null and is_instance_valid(g):
+		g.set_physics_process(false)
+		var fwd := -cam.global_basis.z
+		fwd.y = 0.0
+		fwd = fwd.normalized() if fwd.length() > 0.01 else Vector3.FORWARD
+		var to_pl := cam.global_position - g.global_position
+		to_pl.y = 0.0
+		if to_pl.length() > 0.1 and fwd.dot(-to_pl.normalized()) < 0.2:
+			fwd = -to_pl.normalized()   # he is behind or beside: the camera turns to him, he lunges from there
+		var lunge_to := Vector3(cam.global_position.x, g.global_position.y, cam.global_position.z) + fwd * 0.62
+		var face_dir := cam.global_position - lunge_to
+		face_dir.y = 0.0
+		var lt := create_tween().set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		lt.tween_property(g, "global_position", lunge_to, 0.2)
+		g.rotation.y = atan2(-face_dir.x, -face_dir.z)   # the hunter body faces -Z (guest_ai convention)
+		face_light = OmniLight3D.new()
+		face_light.light_color = Color(1.0, 0.82, 0.62)
+		face_light.light_energy = 1.6
+		face_light.omni_range = 1.6
+		add_child(face_light)
+		face_light.global_position = lunge_to + Vector3(0, 0.95, 0) + face_dir.normalized() * 0.35
+		# his hands come for your face (two-bone IK, into the frame)
+		var hb: Node = (load("res://scripts/ai/hunter_body.gd") as GDScript).call("ensure", g)
+		if hb != null:
+			hb.call("reach", cam, 0.2)
+	if player != null and player.has_method("cine_follow") and g != null:
 		player.call("cine_follow", func() -> Vector3:
-			return guest_stalker.global_position + Vector3(0, 1.55, 0) if is_instance_valid(guest_stalker) else Vector3.ZERO, 62.0, 8.0)
-	get_tree().create_timer(0.4).timeout.connect(func() -> void: GoreFX.screen_splatter(self, 1.6))
-	_play_voice_line("res://assets/audio/voice/uncle_catch_whisper.wav", "Uncle Nadeem", "There you are, beta. Where would you go? This is your family's house. Stay.", 3.2)
-
-	# The grab, then a hard cut to a result card: this is a failure, not a free revive. Retry from where he left you.
-	await get_tree().create_timer(0.75).timeout
+			return g.global_position + Vector3(0, 1.58, 0) if is_instance_valid(g) else Vector3.ZERO, 50.0, 22.0)
+	await get_tree().create_timer(0.16).timeout
+	JumpScareFX.sting(self, 1.0)
+	JumpScareFX.flash(self, Color(0.55, 0.02, 0.02), 0.05)
+	JumpScareFX.shake(player, 0.09, 0.45)
+	GoreFX.screen_splatter(self, 1.6)
+	await get_tree().create_timer(0.55).timeout
 	if _fade_rect:
-		_fade_rect.color = Color(0, 0, 0, 1.0)
+		_fade_rect.color = Color(0, 0, 0, 1.0)   # hard cut
+	if face_light != null:
+		face_light.queue_free()
+	_play_voice_line("res://assets/audio/voice/uncle_catch_whisper.wav", "Uncle Nadeem", "There you are, beta. Where would you go? This is your family's house. Stay.", 3.2)
+	if g != null and is_instance_valid(g):
+		g.set_physics_process(true)
+		var hb2 := g.get_node_or_null("HunterBody")
+		if hb2 != null:
+			hb2.call("release")
 	if player != null and player.has_method("cine_release"):
 		player.call("cine_release")
 	if current_stage == StoryStage.CAPTIVE_ESCAPE:
 		_captive_catches += 1
-		if _captive_catches >= 3:
+		if _captive_catches >= captive_nights():
 			_catch_active = false
 			_trigger_bad_ending()
 			return
-	await _show_result_card("CAUGHT", "He carried you back to the room. He was not angry. That was the worst part." if _captive_catches < 2 else "Once more and he will not let you go.", 4.2)
+		if captive != null and is_instance_valid(captive):
+			captive.call("on_caught")
+	var nights_left := captive_nights() - _captive_catches
+	var card_title := "CAUGHT" if current_stage != StoryStage.CAPTIVE_ESCAPE else I18N.tf("NIGHT %d OF %d", [_captive_catches + 1, captive_nights()])
+	var card_body := "He carried you back to the room. He was not angry. That was the worst part." if nights_left > 1 else "Once more and he will not let you go."
+	if current_stage == StoryStage.CAPTIVE_ESCAPE and captive != null and is_instance_valid(captive):
+		var hint := String(captive.call("night_hint"))
+		if hint != "":
+			card_body = I18N.t(card_body) + "
+
+" + I18N.t(hint)
+	await _show_result_card(card_title, card_body, 4.6)
 	if player:
 		if player.has_method("set_seated"):
 			player.call("set_seated", false)
@@ -2467,16 +2609,8 @@ func _on_interact_cellar_door() -> void:
 		cellar_world.call("open_door")
 	set_objective("")
 	_play_voice_line("res://assets/audio/voice/aarav_cellar_open.wav", "Arham", "The key turns. The air down here is cold... and it smells of iron.", 3.8)
-	# build the other house now, while the player is still on the stairs (one hitch here instead of at the blow)
-	if captive == null:
-		var cc := (load("res://scripts/systems/captive_chapter.gd") as GDScript).new() as Node
-		if cc.call("available"):
-			captive = cc
-			add_child(cc)
-			cc.call("setup", self)
-			cc.call("prepare")
-		else:
-			cc.free()
+	# normally already built during the sleep fade (_ensure_captive); this is the fallback for a game continued past it
+	_ensure_captive()
 	_enable_cellar_belongings()
 
 
@@ -2491,6 +2625,29 @@ func _enable_cellar_belongings() -> void:
 	set_objective("Look around the cellar. The box on the workbench.")
 
 
+var _belongings_out := 0
+
+func _ensure_captive() -> void:
+	if captive != null and is_instance_valid(captive):
+		return
+	var cc := (load("res://scripts/systems/captive_chapter.gd") as GDScript).new() as Node
+	if cc.call("available"):
+		captive = cc
+		add_child(cc)
+		cc.call("setup", self)
+		cc.call("prepare")
+	else:
+		cc.free()
+
+
+func _take_out_belonging() -> void:
+	if cellar_world != null and is_instance_valid(cellar_world) and cellar_world.has_method("take_out_next_belonging"):
+		cellar_world.call("take_out_next_belonging")
+		# dry paper / card handled in the box; the first one is the stiff cardboard flap (lower, heavier)
+		Audio.call("play_sfx_by_id", "fabric_paper", -12.0 if _belongings_out == 0 else -16.0, 0.72 if _belongings_out == 0 else randf_range(0.95, 1.12))
+		_belongings_out += 1
+
+
 func _cellar_trap() -> void:
 	if _cellar_trap_started:
 		return
@@ -2499,9 +2656,22 @@ func _cellar_trap() -> void:
 	set_objective("")
 	if player != null and player.has_method("set_seated"):
 		player.call("set_seated", true, 1.55)   # crouched over the box: no walking away mid-read
+	# the flap comes off, and each thing he names is lifted out and laid on the bench where he can see it
+	var bench_look := Vector3(4.95, -1.45, -25.68)
+	if cellar_world != null and cellar_world.has_method("belongings_focus"):
+		bench_look = cellar_world.call("belongings_focus")
+	if player != null and player.has_method("cine_follow"):
+		player.call("cine_follow", func() -> Vector3: return bench_look, 48.0, 2.4)
+	_take_out_belonging()
+	await get_tree().create_timer(0.7).timeout
+	_take_out_belonging()
 	await _say("res://assets/audio/voice/aarav_box_1_v3.wav", "Arham", "Shoes. A school ID card. A boy... fourteen.", 3.6, 0.6)
+	_take_out_belonging()
 	await _say("res://assets/audio/voice/aarav_box_2_n2.wav", "Arham", "A woman's bangle. A bus pass. Gulshan Enclave. All of them.", 3.8, 0.6)
+	_take_out_belonging()
 	await _say("res://assets/audio/voice/aarav_box_3.wav", "Arham", "And under them... a photo of me. From Mum's album.", 3.8, 0.2)
+	if player != null and player.has_method("cine_release"):
+		player.call("cine_release")
 	# engineered silence, then one creak on the stairs behind
 	_silence_before_reveal(3.2)
 	await get_tree().create_timer(2.4).timeout
@@ -2524,6 +2694,8 @@ func _cellar_trap() -> void:
 		if player != null and player.has_method("set_seated"):
 			player.call("set_seated", false)
 		set_objective("The colony gate is chained. Find something to cut it.")
+		if bolt_cutters_interactable != null:
+			bolt_cutters_interactable.call("set_enabled", true)   # the cutters on the bench: this fallback must stay finishable
 
 
 func _on_pickup_shotgun() -> void:
@@ -2600,6 +2772,12 @@ func _on_interact_gate_escape() -> void:
 var _end_sub: Label = null
 var _end_desc: Label = null
 var _captive_catches := 0
+
+## Granny-style strikes in the captive house: each catch costs a night. Normal 5, Hard 4, Nightmare 3, Practice/Easy 6.
+func captive_nights() -> int:
+	var g := get_node_or_null("/root/Game")
+	var d := String(g.get("selected_difficulty")) if g != null else "normal"
+	return {"practice": 6, "easy": 6, "normal": 5, "hard": 4, "nightmare": 3}.get(d, 5)
 const ENDING_A_LINES := [
 	"You ran until the road had streetlights again.",
 	"At dawn the police went into 12 Briar Lane. The cellar was open. The box was empty. Chacha was not there.",
@@ -2612,6 +2790,14 @@ const ENDING_B_LINES := [
 	"He was not angry. He washed your face. He set a second plate.",
 	"In the morning the colony was quiet.",
 	"Nobody asked questions. Nobody ever does on Briar Lane.",
+]
+## The fourth way out (the captive house): your phone, Sub-Inspector Farhan, the police at the gate.
+const ENDING_POLICE_LINES := [
+	"The sirens came up the forest road at 4:40 in the morning.",
+	"Sub-Inspector Farhan found you at the gate, your dead phone still in your hand.",
+	"They searched the house until noon. Upstairs, they found the Polaroids. Four pins. Three faces.",
+	"Chacha was never found.",
+	"Your phone still buzzes sometimes, at 3:07. From a number that does not exist.",
 ]
 var _ending_lines: Array = ENDING_A_LINES
 
@@ -2667,6 +2853,8 @@ func _play_epilogue(lines: Array) -> void:
 
 
 func _trigger_game_completion_ending() -> void:
+	if game_ended:
+		return   # one ending only (the car, the door, the gate and the police can never stack)
 	current_stage = StoryStage.GAME_COMPLETED
 	game_ended = true
 	print("[STORY] ALPHA COMPLETE: Player successfully escaped 12 Briar Lane!")
@@ -2703,6 +2891,8 @@ var _beds: Node = null
 
 func _process(delta: float) -> void:
 	_presence_tick(delta)
+	_tick_hall_figure(delta)
+	_tick_stairs_watcher(delta)
 	if _beds != null and _beds.get("player") == null and player != null:
 		_beds.call("setup", player)
 	_tick_story_checkpoint(delta)
@@ -2714,7 +2904,7 @@ func _process(delta: float) -> void:
 		var nxt: Array = _voice_queue.pop_front()
 		_start_voice_line(nxt[0], nxt[1], nxt[2], nxt[3])
 
-	if _subtitle_timer > 0.0:
+	if _subtitle_timer > 0.0 and not get_tree().paused:
 		_subtitle_timer -= delta
 		if _subtitle_timer <= 0.0 and _subtitle_container:
 			if _sub_tween and _sub_tween.is_valid():
@@ -2933,7 +3123,7 @@ func _play_uncle_anim(clip: String, blend: float = 0.2) -> void:
 # MEASURED: at yaw 0 the Nadeem rig faces +X (hip L-R vector lies on Z, left hip at -Z).
 # Angles are degrees about ACTOR-space axes. Pitch axis = -Z (so negative angle swings a
 # down-pointing limb FORWARD and a positive angle leans the torso FORWARD), roll axis = +X.
-const UNCLE_SEAT_ROOT := Vector3(6.314, 0.6114, -6.888)
+const UNCLE_SEAT_ROOT := Vector3(6.364, 0.6114, -6.888)   # +5 cm off the chair back
 const SEATED_BASE := {
 	"hips_back": 0.0,
 	"thigh_x": -90.0, "thigh_spread": 4.0,
@@ -2950,8 +3140,11 @@ var _stand_snap: Array[Transform3D] = []
 
 func _capture_standing_snapshot() -> void:
 	var sk := _uncle_skeleton
-	if _uncle_anim and _uncle_anim.has_animation("guest_idle"):
-		_uncle_anim.play("guest_idle")
+	# the upright, symmetric "stand" clip (retargeted idle): guest_idle frame 0 twists the upper body ~65 deg, which put one
+	# shoulder inside the chair back and made the shoulders look pinched from the front
+	var base_clip := "stand" if _uncle_anim and _uncle_anim.has_animation("stand") else "guest_idle"
+	if _uncle_anim and _uncle_anim.has_animation(base_clip):
+		_uncle_anim.play(base_clip)
 		_uncle_anim.seek(0.0, true)
 		_uncle_anim.pause()
 	_stand_snap.clear()
@@ -3284,6 +3477,7 @@ func _create_interactable(node_name: String, pos: Vector3, size: Vector3, defaul
 
 	body.set_meta("prompt", default_prompt)
 	body.set_meta("enabled", true)
+	body.set_meta("enabled_at", Time.get_ticks_msec())   # objective marker: created enabled counts as newly enabled
 	body.set_meta("callback", on_interact)
 	body.set_script(load("res://scripts/interactables/story_interactable_proxy.gd"))
 
@@ -3332,9 +3526,13 @@ func _setup_audio() -> void:
 	# one-time performance pass once the house, the batcher and the cellar have settled (scripts/systems/perf_tuner.gd)
 	get_tree().create_timer(2.5).timeout.connect(func() -> void:
 		if is_inside_tree() and get_parent() != null:
+			var t0 := Time.get_ticks_msec()
 			print("[Dress] set: ", (load("res://scripts/world/set_dressing.gd") as GDScript).call("apply", get_parent()))
+			var t1 := Time.get_ticks_msec()
 			print("[Light] pass: ", (load("res://scripts/systems/lighting_pass.gd") as GDScript).call("apply", get_parent()))
-			print("[Perf] tuner: ", (load("res://scripts/systems/perf_tuner.gd") as GDScript).call("apply", get_parent())))
+			var t2 := Time.get_ticks_msec()
+			print("[Perf] tuner: ", (load("res://scripts/systems/perf_tuner.gd") as GDScript).call("apply", get_parent()))
+			print("[Timing] dressing %d ms, lighting %d ms, perf tuner+occluder %d ms" % [t1 - t0, t2 - t1, Time.get_ticks_msec() - t2]))
 
 
 func _play_firm_knock_sfx() -> void:
@@ -3414,10 +3612,9 @@ func _start_house_clock() -> void:
 
 
 func _play_latch_click_sfx() -> void:
-	if ResourceLoader.exists("res://assets/audio/ui/switch_001.wav"):
-		_audio_sfx.stream = load("res://assets/audio/ui/switch_001.wav")
-		_audio_sfx.volume_db = 3.0
-		_audio_sfx.play()
+	_audio_sfx.stream = RecordedSFX.stream("lock_turn")
+	_audio_sfx.volume_db = -16.0
+	_audio_sfx.play()
 
 
 func _play_deadbolt_lock_sfx() -> void:
@@ -3430,45 +3627,49 @@ func _play_oven_ding_sfx() -> void:
 
 
 func _play_door_shut_sfx() -> void:
-	if ResourceLoader.exists("res://assets/audio/sfx/wood_door.tres"):
-		_audio_sfx.stream = load("res://assets/audio/sfx/wood_door.tres")
-		_audio_sfx.volume_db = 0.0
-		_audio_sfx.play()
+	_audio_sfx.stream = RecordedSFX.stream("door_slam")
+	_audio_sfx.volume_db = -12.0
+	_audio_sfx.play()
 
 
 func _play_chair_slide_sfx() -> void:
 	if ResourceLoader.exists("res://assets/audio/sfx/wood_furniture.tres"):
 		_audio_sfx.stream = load("res://assets/audio/sfx/wood_furniture.tres")
-		_audio_sfx.volume_db = -2.0
+		_audio_sfx.volume_db = -14.0
 		_audio_sfx.play()
 
 
 func _play_cutlery_sfx() -> void:
-	if ResourceLoader.exists("res://assets/audio/sfx/glass_clink.tres"):
-		_audio_sfx.stream = load("res://assets/audio/sfx/glass_clink.tres")
-		_audio_sfx.volume_db = -12.0
-		_audio_sfx.play()
-	elif ResourceLoader.exists("res://assets/audio/sfx/metal_clank.tres"):
-		_audio_sfx.stream = load("res://assets/audio/sfx/metal_clank.tres")
-		_audio_sfx.volume_db = -6.0
-		_audio_sfx.play()
+	_audio_sfx.stream = RecordedSFX.stream("plate_clink")
+	_audio_sfx.volume_db = -16.0
+	_audio_sfx.play()
 
 
 func _play_audio_tone(freq: float, duration: float, vol: float = 0.5) -> void:
-	var stream := AudioStreamWAV.new()
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.mix_rate = 22050
-	var frames := PackedByteArray()
-	var total := int(duration * 22050.0)
-	for i in range(total):
-		var t := float(i) / 22050.0
-		var env := sin((float(i) / float(total)) * PI)
-		var s := int(sin(t * freq * TAU) * 14000.0 * env * vol)
-		frames.append(s & 0xFF)
-		frames.append((s >> 8) & 0xFF)
-	stream.data = frames
-	_audio_sfx.stream = stream
-	_audio_sfx.play()
+	# Frequency/duration arguments are retained for existing callers; they select physical cues now.
+	var cue: String = "light_click"
+	if is_equal_approx(freq, 55.0):
+		cue = "wood_impact"
+	elif is_equal_approx(freq, 80.0):
+		cue = "thunder"
+	elif is_equal_approx(freq, 120.0) or is_equal_approx(freq, 180.0):
+		cue = "door_knock"
+	elif is_equal_approx(freq, 160.0) or is_equal_approx(freq, 220.0):
+		cue = "lock_turn"
+	elif is_equal_approx(freq, 350.0):
+		cue = "tv_static_burst"
+	elif is_equal_approx(freq, 1200.0):
+		cue = "oven_ping"
+	var recording: AudioStream = RecordedSFX.stream(cue)
+	if recording == null:
+		return
+	var fx: AudioStreamPlayer = AudioStreamPlayer.new()
+	fx.stream = recording
+	fx.bus = "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
+	fx.volume_db = linear_to_db(clampf(vol, 0.01, 1.0)) - 6.0
+	fx.finished.connect(fx.queue_free)
+	add_child(fx)
+	fx.play()
 
 
 # =============================================================================
@@ -3498,6 +3699,22 @@ func _build_narrative_hud() -> void:
 	obj.add_theme_constant_override("separation", 3)
 	obj.modulate.a = 0.0
 	_obj_container = obj
+	# navigation: where the current objective is (scripts/ui/objective_marker.gd)
+	if get_node_or_null("ObjectiveMarker") == null:
+		var marker: CanvasLayer = (load("res://scripts/ui/objective_marker.gd") as GDScript).new()
+		marker.name = "ObjectiveMarker"
+		marker.set("director", self)
+		add_child(marker)
+	# Arham's breathing follows his fear (scripts/player/fear_breath.gd)
+	if get_node_or_null("FearBreath") == null:
+		var fb: Node = (load("res://scripts/player/fear_breath.gd") as GDScript).new()
+		fb.call("setup", self)
+		add_child(fb)
+	# Arham's phone through the night (scripts/systems/phone_story.gd)
+	if get_node_or_null("PhoneStory") == null:
+		var ps: Node = (load("res://scripts/systems/phone_story.gd") as GDScript).new()
+		ps.call("setup", self)
+		add_child(ps)
 
 	_obj_header = Label.new()
 	_obj_header.text = I18N.t("OBJECTIVE")
@@ -3555,6 +3772,8 @@ func _layout_hud() -> void:
 	var vp := get_viewport().get_visible_rect().size
 	var scale_h := clampf(vp.y / 720.0, 0.75, 1.6)
 	var margin_x := clampf(vp.x * 0.04, 16.0, 56.0)
+	if get_tree().get_first_node_in_group("touch_controls") != null:
+		margin_x += 96.0   # the touch pause button owns the top-left corner
 	# Objective block
 	var obj_w := clampf(vp.x * 0.36, 220.0, 560.0)
 	_obj_container.set_anchors_preset(Control.PRESET_TOP_LEFT)
@@ -3587,7 +3806,7 @@ func set_objective(text: String) -> void:
 		_obj_label.text = text
 	if not _objective_history.has(text):
 		_objective_history.append(text)
-	_show_objective(5.5)
+	_show_objective(9.0)   # long enough to read twice on a phone; the marker keeps pointing after it fades
 
 
 ## Fade the objective in and (re)start the auto-fade timer. Always kills the previous fade tween so
@@ -3811,24 +4030,61 @@ func _prop_box(parent: Node3D, size: Vector3, pos: Vector3, color: Color, metall
 
 
 func _create_gate_mesh() -> Node3D:
-	# C.4: posts + top rail are fixed; the bars, rails and chain live on a "GateLeaf" hinged at the west post so
-	# the leaf can swing open after the chain is cut.
+	# Two brick pillars (supplied wall kit) and a wrought-iron leaf (supplied Halloween pack, Fence_Metal_04) hinged at the
+	# west pillar, a chain of real links and the horror-kit padlock. The leaf swings open after the chain is cut.
+	var PK := preload("res://scripts/world/prop_kit.gd")
 	var g := Node3D.new()
-	var iron := Color(0.12, 0.12, 0.13)
-	_prop_box(g, Vector3(0.25, 2.4, 0.25), Vector3(-1.5, 1.2, 0), iron, 0.6)
-	_prop_box(g, Vector3(0.25, 2.4, 0.25), Vector3(1.5, 1.2, 0), iron, 0.6)
+	for x in [-1.62, 1.62]:
+		var pil: Node3D = PK.piece("res://assets/interior/geometry/pillarBrick.glb", ["pillarBrick"], 2.9)
+		pil.scale = Vector3(0.62, 1.0, 0.62)
+		pil.position = Vector3(x, 0, 0)
+		g.add_child(pil)
 	var leaf := Node3D.new()
 	leaf.name = "GateLeaf"
 	leaf.position = Vector3(-1.375, 0, 0)
 	g.add_child(leaf)
-	for i in 7:
-		_prop_box(leaf, Vector3(0.08, 2.0, 0.08), Vector3(0.175 + i * 0.4, 1.1, 0), iron, 0.6)
-	_prop_box(leaf, Vector3(2.75, 0.1, 0.1), Vector3(1.375, 1.9, 0), iron, 0.6)
-	_prop_box(leaf, Vector3(2.75, 0.1, 0.1), Vector3(1.375, 0.4, 0), iron, 0.6)
+	var iron: Node3D = PK.piece("res://assets/environment/halloween/halloween.fbx", ["Fence_Metal_04"], 2.75, true)
+	iron.position = Vector3(1.375, 0.05, 0)
+	iron.scale = Vector3(1.0, 0.95, 1.0)
+	leaf.add_child(iron)
+	if iron.get_child_count() == 0 or (iron.get_child(0) as Node3D).get_child_count() == 0:
+		# pack missing: plain bars so the gate still reads
+		var bars := Color(0.12, 0.12, 0.13)
+		for k in 7:
+			_prop_box(leaf, Vector3(0.06, 2.1, 0.06), Vector3(0.2 + k * 0.4, 1.1, 0), bars, 0.6)
+	# chain: a short run of real links wrapped round the leaf's free end, and the padlock hanging from it
 	gate_chain_mesh = Node3D.new()
-	_prop_box(gate_chain_mesh, Vector3(1.2, 0.07, 0.12), Vector3(1.375, 1.2, 0.1), Color(0.35, 0.34, 0.32), 0.8)
-	_prop_box(gate_chain_mesh, Vector3(0.18, 0.22, 0.14), Vector3(1.375, 1.2, 0.1), Color(0.55, 0.45, 0.15), 0.8)
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color(0.32, 0.31, 0.3)
+	steel.metallic = 0.85
+	steel.roughness = 0.45
+	for k in 9:
+		var link := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = 0.018
+		tm.outer_radius = 0.034
+		tm.rings = 8
+		tm.ring_segments = 6
+		link.mesh = tm
+		link.material_override = steel
+		link.position = Vector3(2.62 + (k % 3) * 0.05, 1.32 - k * 0.055, 0.06 * (1 if k % 2 == 0 else -1))
+		link.rotation_degrees = Vector3(90 if k % 2 == 0 else 0, 0, 90)
+		gate_chain_mesh.add_child(link)
+	var EI := preload("res://scripts/systems/escape_items.gd")
+	var raw := EI._from_scene(EI.KIT, ["Lock_Body-V2_0", "Lock_Bar-V2_0"], "")
+	if raw != null:
+		var lock := EI._normalise(raw, 0.11)
+		lock.position = Vector3(2.68, 0.8, 0.09)
+		gate_chain_mesh.add_child(lock)
 	leaf.add_child(gate_chain_mesh)
+	# a dim, failing bulb over the gate: the way out has to be seen from across the yard
+	var bulb := OmniLight3D.new()
+	bulb.name = "GateBulb"
+	bulb.light_color = Color(1.0, 0.78, 0.5)
+	bulb.light_energy = 0.9
+	bulb.omni_range = 7.0
+	bulb.position = Vector3(1.62, 3.2, 0.4)
+	g.add_child(bulb)
 	return g
 
 
@@ -4072,6 +4328,189 @@ func _build_alpha_ending_screen() -> void:
 	btn.add_theme_font_size_override("font_size", 14)
 	I18N.style_text(btn,I18N.ui_lang(),14)
 	btn.pressed.connect(func():
-		get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
+		preload("res://scripts/ui/loading_screen.gd").go(get_tree(), "res://scenes/ui/main_menu.tscn")
 	)
 	center.add_child(btn)
+
+# ----- Blackout: the hall figure ("seen once, gone") -------------------------------------------------------------------------
+# Stepping out of the bedroom to check on Chacha, he is standing at the far end of the dark upstairs hall. Hold the torch on
+# him for a moment and the torch dies for half a second; when it comes back he is gone. No sting: silence and one breath.
+const HALL_FIGURE_POS := Vector3(5.45, 3.97, -8.75)   # in front of the door at the end of the hall
+var _hall_fig := 0          # 0 not yet, 1 standing there, 2 done
+var _hall_fig_t := 0.0
+var _hall_fig_seen := 0.0
+
+func _tick_hall_figure(delta: float) -> void:
+	if _hall_fig == 2 or player == null or uncle_actor == null or current_stage != StoryStage.CHECK_UNCLE_ROOM:
+		return
+	var pos := player.global_position
+	if _hall_fig == 0:
+		if pos.y > 3.5 and pos.z < -5.3 and pos.z > -7.5 and not uncle_actor.visible:
+			_hall_fig = 1
+			_hall_fig_t = 0.0
+			_hall_fig_seen = 0.0
+			_uncle_is_seated = false
+			_uncle_pose_hold = false
+			_reset_uncle_skeletal_pose()
+			_play_uncle_anim("guest_idle", 0.0)
+			if _uncle_anim:
+				_uncle_anim.pause()
+			var fp := HALL_FIGURE_POS
+			fp.y = _floor_y_at(fp.x, fp.z, fp.y + 1.0, fp.y)
+			# facing the player (south, +Z): the rig faces +X at yaw 0
+			uncle_actor.global_transform = Transform3D(Basis(Vector3.UP, deg_to_rad(-90.0)), fp)
+			uncle_actor.visible = true
+		return
+	_hall_fig_t += delta
+	var cam := player.get_node_or_null("Head/Camera3D") as Node3D
+	var lit := bool(player.get("flashlight_on"))
+	if cam != null:
+		var to := (uncle_actor.global_position + Vector3(0, 1.4, 0)) - cam.global_position
+		if lit and to.length() < 7.0 and (-cam.global_transform.basis.z).dot(to.normalized()) > 0.93:
+			_hall_fig_seen += delta
+	if _hall_fig_seen > 0.55:
+		_hall_fig = 2
+		_hall_figure_vanish()
+	elif _hall_fig_t > 9.0 or pos.z < -8.0:
+		_hall_fig = 2
+		uncle_actor.visible = false   # never caught in the beam: he is simply not there any more
+
+
+func _hall_figure_vanish() -> void:
+	_silence_before_reveal(1.4)
+	var tw := create_tween()
+	tw.tween_property(player, "torch_scale", 0.15, 0.05)
+	tw.tween_property(player, "torch_scale", 1.0, 0.05)
+	tw.tween_property(player, "torch_scale", 0.0, 0.04)
+	tw.tween_callback(func() -> void: uncle_actor.visible = false)
+	tw.tween_interval(0.45)
+	tw.tween_property(player, "torch_scale", 0.4, 0.05)
+	tw.tween_property(player, "torch_scale", 0.0, 0.05)
+	tw.tween_property(player, "torch_scale", 1.0, 0.12)
+	get_tree().create_timer(1.1).timeout.connect(func() -> void:
+		if is_instance_valid(player):
+			show_subtitle("Arham", "...Chacha?", 2.0))
+
+
+# ----- Calm middle: someone walks overhead, then he is on the stairs ("seen once, gone") --------------------------------------
+# Taking the leftovers: slow steps cross the ceiling above the kitchen toward the stairs (he is supposed to be asleep).
+# After the police leave and the door is locked, the player goes back to the microwave with their back to the stairs. Turn round:
+# Chacha is standing on the third step behind the banister, watching. Hold the look and the dining lights buzz out for a
+# moment; when they come back the stairs are empty. Never seen -> he is quietly back in bed.
+const STAIRS_WATCH_POS := Vector3(3.8, 0.0, -6.75)
+var _stairs_w := 0           # 0 waiting, 1 standing there, 2 done
+var _stairs_w_t := 0.0
+var _stairs_w_seen := 0.0
+var _stairs_w_lock_t := -1.0
+var _stairs_w_lights: Array = []
+
+func _overhead_steps() -> void:
+	if current_stage > StoryStage.OVEN_COOKING or not is_inside_tree():
+		return
+	var stream := load("res://assets/audio/footstep_wood.tres") as AudioStream
+	if stream == null:
+		return
+	var sp := AudioStreamPlayer3D.new()
+	sp.name = "OverheadSteps"
+	sp.stream = stream
+	sp.unit_size = 4.0
+	sp.volume_db = -4.0
+	sp.bus = "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
+	get_parent().add_child(sp)
+	var a := Vector3(7.2, 3.5, -11.6)
+	var b := Vector3(5.2, 3.5, -7.4)
+	for i in 7:
+		if not is_instance_valid(sp):
+			return
+		sp.global_position = a.lerp(b, float(i) / 6.0)
+		sp.pitch_scale = randf_range(0.82, 0.92)
+		sp.play()
+		await get_tree().create_timer(0.85 + (0.5 if i == 3 else 0.0), false).timeout   # a stop halfway: he listens
+	if is_instance_valid(sp):
+		sp.queue_free()
+	if current_stage <= StoryStage.OVEN_COOKING:
+		show_subtitle("Arham", "...Chacha's up?", 2.2)
+
+
+func _tick_stairs_watcher(delta: float) -> void:
+	if _stairs_w == 2 or player == null or uncle_actor == null:
+		return
+	var cam := player.get_node_or_null("Head/Camera3D") as Node3D
+	if cam == null:
+		return
+	var spot := STAIRS_WATCH_POS
+	if _stairs_w == 0:
+		if current_stage != StoryStage.DOOR_LOCKED or _stairs_w_lock_t < 0.0 or _game_time - _stairs_w_lock_t < 4.0:
+			return
+		var pos := player.global_position
+		if pos.x < 7.4 or pos.z > -9.4 or pos.y > 2.0:
+			return
+		spot.y = _floor_y_at(spot.x, spot.z, 2.6, 1.0)
+		var to0 := (spot + Vector3(0, 1.5, 0)) - cam.global_position
+		if (-cam.global_transform.basis.z).dot(to0.normalized()) > 0.2:
+			return   # only while his spot is behind the player
+		_stairs_w = 1
+		_stairs_w_t = 0.0
+		_stairs_w_seen = 0.0
+		_uncle_is_seated = false
+		_uncle_pose_cur = {}
+		_uncle_pose_hold = false
+		_reset_uncle_skeletal_pose()
+		_play_uncle_anim("guest_idle", 0.0)
+		if _uncle_anim:
+			_uncle_anim.pause()
+		_uncle_snap_ground = false
+		uncle_actor.global_transform = Transform3D(Basis(Vector3.UP, deg_to_rad(_yaw_for_dir(Vector3(8.2, 0, -10.6) - spot))), spot)
+		uncle_actor.visible = true
+		return
+	_stairs_w_t += delta
+	if current_stage != StoryStage.DOOR_LOCKED:
+		_stairs_watcher_end(false)
+		return
+	var head := uncle_actor.global_position + Vector3(0, 1.55, 0)
+	var to := head - cam.global_position
+	if to.length() < 14.0 and (-cam.global_transform.basis.z).dot(to.normalized()) > 0.95:
+		var r := player.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(cam.global_position, head, 1, [player.get_rid()]))
+		if r.is_empty() or (r.position as Vector3).distance_to(head) < 0.8:
+			_stairs_w_seen += delta
+	if _stairs_w_seen > 0.5:
+		_stairs_watcher_end(true)
+	elif _stairs_w_t > 30.0:
+		_stairs_watcher_end(false)
+
+
+func _stairs_watcher_end(seen: bool) -> void:
+	_stairs_w = 2
+	if not seen:
+		_uncle_place_in_bed()
+		return
+	_silence_before_reveal(1.6)
+	_stairs_w_lights.clear()
+	var root := get_parent()
+	for n in root.find_children("*", "Light3D", true, false):
+		var l := n as Light3D
+		if l is DirectionalLight3D or not l.visible or player.is_ancestor_of(l):
+			continue
+		if l.global_position.distance_to(Vector3(6.5, 2.0, -8.0)) < 7.5:
+			_stairs_w_lights.append(l)
+	var lights_set := func(on: bool) -> void:
+		for l in _stairs_w_lights:
+			if is_instance_valid(l):
+				(l as Light3D).visible = on
+	var tw := create_tween()
+	tw.tween_callback(lights_set.bind(false))
+	tw.tween_interval(0.06)
+	tw.tween_callback(lights_set.bind(true))
+	tw.tween_interval(0.08)
+	tw.tween_callback(lights_set.bind(false))
+	tw.tween_callback(func() -> void:
+		var am := get_node_or_null("/root/Audio")
+		if am != null:
+			am.call("play_sfx_by_id", "metal_ring", -16.0, 0.5))
+	tw.tween_interval(0.12)
+	tw.tween_callback(_uncle_place_in_bed)
+	tw.tween_interval(0.5)
+	tw.tween_callback(lights_set.bind(true))
+	get_tree().create_timer(1.6).timeout.connect(func() -> void:
+		if is_instance_valid(player):
+			show_subtitle("Arham", "...He was watching me.", 2.4))

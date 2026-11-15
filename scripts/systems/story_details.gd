@@ -1,5 +1,7 @@
 extends Node3D
 
+const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
+
 ## StoryDetails — purely cosmetic dread layer from story.md §5/§6.
 ##
 ## Builds:
@@ -59,9 +61,9 @@ const PHOTO_TITLES: Array[String] = [
 
 # Each photo's fullscreen caption. The last one names the moment.
 const PHOTO_CAPTIONS: Array[String] = [
-	"aarav, age 8. the birthday. nothing is wrong yet.",
-	"aarav, age 21. at the funeral. walking away.",
-	"aarav, last night. in the car, headlights off, watching the house.",
+	"arham, age 8. the birthday. nothing is wrong yet.",
+	"arham, age 21. at the funeral. walking away.",
+	"arham, last night. in the car, headlights off, watching the house.",
 ]
 
 # Per-photo procedural tint (sepia -> cold -> stark black-and-white).
@@ -428,28 +430,9 @@ func _play_clock_tick(pos: Vector3) -> void:
 	Audio.play_sfx(stream, -10.0)
 
 func _ensure_click_wav() -> void:
-	if ResourceLoader.exists(CLICK_WAV_PATH):
-		return
-	var dir_path := CLICK_WAV_PATH.get_base_dir()
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_path))
-	var sr := 22050
-	var dur := 0.05
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	for i in range(n):
-		var t := float(i) / sr
-		# Short high-frequency click: 2kHz sine with very fast envelope.
-		var env: float = exp(-t * 80.0)
-		var s: float = sin(t * 2000.0 * TAU) * 0.35 * env
-		var v: int = int(clampf(s, -1.0, 1.0) * 32767.0)
-		data[i * 2] = v & 0xFF
-		data[i * 2 + 1] = (v >> 8) & 0xFF
-	var a := AudioStreamWAV.new()
-	a.format = AudioStreamWAV.FORMAT_16_BITS
-	a.mix_rate = sr
-	a.data = data
-	ResourceSaver.save(a, CLICK_WAV_PATH)
+	# Packaged recordings are supplied by the compatibility loader.
+	return
+
 
 func _tick_random_clock() -> void:
 	if _clocks.is_empty():

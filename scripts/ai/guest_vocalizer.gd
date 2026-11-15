@@ -20,6 +20,8 @@ extends Node
 
 class_name GuestVocalizer
 
+const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
+
 # --- Asset paths (procedural, generated on first use) ---------------------------
 
 const BREATH_PATH := "res://assets/audio/guest_breath.tres"
@@ -254,19 +256,21 @@ func _play_ambient_vocalization(dist: float) -> void:
 # ------------------------------------------------------------------------------
 
 func _ensure_generated() -> void:
-	_ensure_wav(BREATH_PATH, _gen_breath)
-	_ensure_wav(THUMP_PATH, _gen_thump)
-	_ensure_wav(WEEP_PATH, _gen_weep)
-	_ensure_wav(DOOR_JIGGLE_PATH, _gen_door_jiggle)
-	_ensure_wav(RECOGNIZE_PATH, _gen_recognize)
+	# All five aliases are packaged recordings.
+	return
+
 
 func _ensure_wav(path: String, gen: Callable) -> void:
+	if not (OS.has_feature("editor") and Engine.is_editor_hint()):
+		return
 	if not ResourceLoader.exists(path):
 		var dir_path := path.get_base_dir()
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_path))
 		gen.call(path)
 
 func _save_wav(path: String, sr: int, data: PackedByteArray) -> void:
+	if not (OS.has_feature("editor") and Engine.is_editor_hint()):
+		return
 	var a := AudioStreamWAV.new()
 	a.format = AudioStreamWAV.FORMAT_16_BITS
 	a.mix_rate = sr
@@ -275,6 +279,8 @@ func _save_wav(path: String, sr: int, data: PackedByteArray) -> void:
 
 ## Filtered noise burst 0.2s — breathing
 func _gen_breath(path: String) -> void:
+	if not (OS.has_feature("editor") and Engine.is_editor_hint()):
+		return
 	var sr := 22050
 	var dur := 0.2
 	var n := int(sr * dur)
@@ -298,6 +304,8 @@ func _gen_breath(path: String) -> void:
 
 ## Low sine 80Hz with quick decay — footstep thump
 func _gen_thump(path: String) -> void:
+	if not (OS.has_feature("editor") and Engine.is_editor_hint()):
+		return
 	var sr := 22050
 	var dur := 0.18
 	var n := int(sr * dur)
@@ -316,6 +324,8 @@ func _gen_thump(path: String) -> void:
 
 ## 220Hz sine + vibrato, 1s — muffled weeping
 func _gen_weep(path: String) -> void:
+	if not (OS.has_feature("editor") and Engine.is_editor_hint()):
+		return
 	var sr := 22050
 	var dur := 1.0
 	var n := int(sr * dur)
@@ -339,6 +349,8 @@ func _gen_weep(path: String) -> void:
 
 ## Three short metallic clicks 0.05s apart — doorknob jiggle
 func _gen_door_jiggle(path: String) -> void:
+	if not (OS.has_feature("editor") and Engine.is_editor_hint()):
+		return
 	var sr := 22050
 	var dur := 0.5
 	var n := int(sr * dur)
@@ -363,6 +375,8 @@ func _gen_door_jiggle(path: String) -> void:
 
 ## 180Hz sine, 0.4s gentle attack — recognition "oh"
 func _gen_recognize(path: String) -> void:
+	if not (OS.has_feature("editor") and Engine.is_editor_hint()):
+		return
 	var sr := 22050
 	var dur := 0.4
 	var n := int(sr * dur)

@@ -855,7 +855,7 @@ func _place_prop_compass() -> void:
 	_make_prop(pos, "res://scripts/interactables/compass.gd",
 		Vector3(0.08, 0.04, 0.08), Color(0.55, 0.42, 0.20), "compass", "PropCompass")
 
-# 19. Watch (Ravi's old watch) — on the entry hall side table.
+# 19. Watch (Arham's old watch) — on the entry hall side table.
 func _place_prop_watch() -> void:
 	var pos := Vector3(4.5, 0.88, 1.92)
 	_make_prop(pos, "res://scripts/interactables/watch.gd",
@@ -1478,7 +1478,7 @@ func _build_detail_wedding_photo() -> void:
 	body.add_child(img)
 	# A tiny label so the player reads it as "the wedding photo, 1992".
 	var cap := Label3D.new()
-	cap.text = "ravi & p. — 1992"
+	cap.text = "amma & abbu — 1992"
 	cap.font_size = 12
 	cap.modulate = Color(0.5, 0.45, 0.40)
 	cap.outline_modulate = Color(0, 0, 0, 1)
@@ -4186,9 +4186,9 @@ func _build_house_detail_faded_photograph() -> void:
 	photo.material_override = mat
 	photo.name = "HouseDetailFadedPhotograph"
 	builder.add_child(photo)
-	# Caption — two initials and a year, like a tiny inscription.
+	# Caption — a year only; the old initials named the removed protagonist.
 	var cap := Label3D.new()
-	cap.text = "R & M\n1986"
+	cap.text = "1986"
 	cap.font_size = 14
 	cap.modulate = Color(0.40, 0.32, 0.25, 0.7)
 	cap.outline_modulate = Color(0, 0, 0, 0.5)
@@ -4453,9 +4453,9 @@ func _build_atmosphere_detail_nightstand_photograph() -> void:
 	photo.material_override = pmat
 	photo.name = "AtmosphereDetailNightstandPhotograph"
 	builder.add_child(photo)
-	# A small caption across the bottom of the photo (just two initials).
+	# Caption removed: the old initials named the removed protagonist; no canon replacement yet.
 	var cap := Label3D.new()
-	cap.text = "R & M"
+	cap.text = ""
 	cap.font_size = 12
 	cap.modulate = Color(0.25, 0.20, 0.15, 0.75)
 	cap.outline_modulate = Color(0, 0, 0, 0.4)

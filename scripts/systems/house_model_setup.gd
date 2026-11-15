@@ -19,7 +19,67 @@ func _ready() -> void:
 		# Western leftovers removed before batching (a hidden node inside the static batch would still draw).
 		for n in find_children("*Pizza*", "Node3D", true, false):
 			n.queue_free()
+		# The colony's "Background" is a 16 m high flat shell around the whole map (cheap skyline cards that read as a huge
+		# grey box at night). Distance fog that melts into the sky's horizon colour ends the world instead (GTA-style).
+		for n in find_children("Background*", "MeshInstance3D", true, false):
+			n.queue_free()
+		_horizon_fog()
+		_flat_ground_no_snap()
+		_cutout_foliage()
 		_batch_static.call_deferred()
+
+
+## Lawns, roads, pavements and floors never get the PS1 vertex snap. Their triangles are huge: a vertex near the camera
+## jumped while the far corners stayed, so the lawn tilted under the ground / pavement and the grass vanished right after
+## the player stepped out of the car (low camera, ground close). Must run before PsxMaterials' deferred conversion.
+func _flat_ground_no_snap() -> void:
+	var n_flat := 0
+	for n in find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var bb: AABB = mi.global_transform * mi.mesh.get_aabb()
+		if bb.size.y < 0.35 and maxf(bb.size.x, bb.size.z) > 3.0:
+			mi.set_meta("psx_disable", true)
+			n_flat += 1
+	print("[Ground] %d flat ground meshes kept out of the PSX vertex snap" % n_flat)
+
+
+## Depth fog: clear for the first 22 m, then thickening into the sky's horizon colour, fully opaque by ~105 m, so the edges of
+## the colony (and the far ends of its roads) fade out instead of ending in a wall. The invisible outer limits stay.
+func _horizon_fog() -> void:
+	var we := get_parent().get_node_or_null("Environment") as WorldEnvironment if get_parent() != null else null
+	if we == null or we.environment == null:
+		return
+	var env := we.environment
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_light_color = Color(0.06, 0.085, 0.155)   # night_sky.gdshader horizon_color, a touch darker
+	env.fog_light_energy = 1.0
+	env.fog_density = 1.0
+	env.fog_depth_begin = 22.0
+	env.fog_depth_end = 105.0
+	env.fog_depth_curve = 1.6
+	env.fog_sky_affect = 0.0
+	env.fog_height_density = 0.0
+
+
+## Trees, plants and fences were imported as "alpha + depth pre-pass": the costliest transparency mode (two passes, sorted,
+## never batched). Hard alpha cut-outs look the same at PS1 resolution (and are period-correct), draw in the opaque pass and
+## can be merged by the static batcher. Real see-through surfaces (glass, mode ALPHA) are left alone.
+func _cutout_foliage() -> void:
+	var seen := {}
+	for n in find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for s in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(s) as BaseMaterial3D
+			if m == null or seen.has(m) or m.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS:
+				continue
+			seen[m] = true
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			m.alpha_scissor_threshold = 0.5
 
 ## Kitchen island: one assembly (table + radio, blender, cutlery, pizza box standing on it) moved as a unit BEFORE collision generation and
 ## static batching run. The imported position left only ~0.4 m between the island and the counter run (the player capsule is 0.56 m);
@@ -40,7 +100,13 @@ func _batch_static() -> void:
 	# Collision/door builders and the narrative prop edits must complete first.
 	await get_tree().physics_frame
 	await get_tree().physics_frame
-	(load("res://scripts/systems/static_geometry_batcher.gd") as GDScript).call("build", self)
+	var t0 := Time.get_ticks_msec()
+	await (load("res://scripts/systems/static_geometry_batcher.gd") as GDScript).call("build", self)
+	print("[Timing] static batch %d ms" % (Time.get_ticks_msec() - t0))
+	# every material once under every light kind, off-screen (no hitch at the first torch-on / blackout / scare)
+	get_tree().create_timer(0.5).timeout.connect(func() -> void:
+		if is_inside_tree():
+			(load("res://scripts/fx/shader_warmup.gd") as GDScript).call("run", get_parent() if get_parent() != null else self))
 
 func _reposition_table_obstructions() -> void:
 	for child in get_children():

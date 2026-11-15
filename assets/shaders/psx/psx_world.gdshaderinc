@@ -26,11 +26,13 @@ varying float psx_aff_k;      // affine weight, faded out near the camera (big g
 void vertex() {
 	UV = UV * uv_scale.xy + uv_offset.xy;
 	vec4 clip = PROJECTION_MATRIX * (MODELVIEW_MATRIX * vec4(VERTEX, 1.0));
-	// only near vertices snap: on huge far triangles (a 900 m ground plane) the snap error grows with distance and
-	// tilts the whole triangle up through the road
-	if (psx_snap_res.x > 0.0 && clip.w > 0.0 && clip.w < 40.0) {
+	// Only near vertices snap, fading out from 6 to 14 m. The snap error is in screen pixels, so in world units it grows
+	// with distance: far away it opened hairline cracks between meshes (white / black lines on far houses that vanished
+	// as you walked up) and tilted huge ground triangles through the road.
+	if (psx_snap_res.x > 0.0 && clip.w > 0.0 && clip.w < 14.0) {
 		vec2 grid = psx_snap_res * 0.5;
-		clip.xy = round(clip.xy / clip.w * grid) / grid * clip.w;
+		vec2 snapped = round(clip.xy / clip.w * grid) / grid * clip.w;
+		clip.xy = mix(snapped, clip.xy, smoothstep(6.0, 14.0, clip.w));
 	}
 	POSITION = clip;
 	psx_affine_uv = vec3(UV * clip.w, clip.w);
@@ -42,7 +44,7 @@ vec4 psx_albedo(vec2 uv_in, vec4 vcol) {
 	vec2 uv = mix(uv_in, affine_uv, psx_aff_k);
 	vec4 c = albedo_color;
 	if (has_albedo_tex) {
-		c *= texture(albedo_tex, uv);
+		c *= texture(albedo_tex, uv, -0.6);   // a sharper mip: atlas neighbours no longer bleed in as lines at distance
 	}
 	if (use_vertex_color) {
 		c *= vcol;

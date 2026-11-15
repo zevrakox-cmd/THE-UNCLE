@@ -1,8 +1,9 @@
 extends Interactable
 
+const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
+
 ## Light switch in the entry hall. Press E to toggle ALL house lights on/off.
-## Plays a soft "click" (a procedural short noise burst via Audio.play_sfx on
-## an AudioStreamGenerator). Flips every OmniLight3D energy between ON/OFF
+## Plays a soft recorded click. Flips every OmniLight3D energy between ON/OFF
 ## values and updates LightArtist's tracked lights (if present).
 
 const ON_ENERGY := 0.5
@@ -39,9 +40,6 @@ func interact() -> void:
 	Game.show_message("Lights %s." % ("on" if _lights_on else "off"), 1.4)
 
 func _make_click_stream() -> AudioStream:
-	# Procedural 80ms white-noise burst — a cheap "click" placeholder when
-	# no real audio asset is available.
-	var stream := AudioStreamGenerator.new()
-	stream.mix_rate = 22050.0
-	stream.buffer_length = 0.08
-	return stream
+	return RecordedSFX.stream("light_click")
+
+

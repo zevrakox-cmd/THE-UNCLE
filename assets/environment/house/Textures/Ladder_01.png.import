@@ -3,19 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dwh70pbgmer05"
-path="res://.godot/imported/Ladder_01.png-a662b55255a787e25b39b2da6b172222.ctex"
+path.s3tc="res://.godot/imported/Ladder_01.png-a662b55255a787e25b39b2da6b172222.s3tc.ctex"
+path.etc2="res://.godot/imported/Ladder_01.png-a662b55255a787e25b39b2da6b172222.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/environment/house/Textures/Ladder_01.png"
-dest_files=["res://.godot/imported/Ladder_01.png-a662b55255a787e25b39b2da6b172222.ctex"]
+dest_files=["res://.godot/imported/Ladder_01.png-a662b55255a787e25b39b2da6b172222.s3tc.ctex", "res://.godot/imported/Ladder_01.png-a662b55255a787e25b39b2da6b172222.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -23,7 +25,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

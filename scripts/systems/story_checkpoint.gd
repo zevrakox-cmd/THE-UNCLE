@@ -170,7 +170,7 @@ static func restore(d: Node, state: Dictionary) -> bool:
 		d.set("has_shotgun", false)
 		d.call("_on_pickup_shotgun")
 		(d.get("gun_system") as Node).call("set_ammo", int(state.get("ammo", 2)))
-	p.call("equip_flashlight", bool(state.get("flashlight_on", false)))
+	p.call("equip_flashlight", bool(state.get("flashlight_on", false)), bool(flags.get("has_flashlight", false)))
 	p.set("_pitch", float(state.get("pitch", 0.0)))
 	p.set("cine_lock", false)
 	return true

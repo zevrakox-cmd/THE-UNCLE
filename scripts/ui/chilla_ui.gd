@@ -1,4 +1,6 @@
 extends RefCounted
+
+const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
 ## ChillaUI: shared look for every menu (main, settings, pause) and the HUD palette.
 ## Style: stark black, bone-white text, dried-blood red accents, hard edges, no gradients/rounding, uppercase,
 ## wide letter spacing. Reads like a 90s PSX horror front-end.
@@ -19,38 +21,11 @@ static var _ui_streams: Dictionary = {}
 
 
 ## Procedural UI sounds: "hover" = soft low tick, "click" = dull wooden knock + faint high ping, "back" = lower knock.
-static func _ui_stream(kind: String) -> AudioStreamWAV:
-	if _ui_streams.has(kind):
-		return _ui_streams[kind]
-	var recording: String = "res://assets/audio/ui/" + String({"hover": "tick_001", "click": "click_001", "back": "back_001"}.get(kind, "click_001")) + ".wav"
-	if ResourceLoader.exists(recording):
-		var sample := load(recording) as AudioStreamWAV
-		if sample != null:
-			_ui_streams[kind] = sample
-			return sample
-	var rate := 22050
-	var dur := 0.07 if kind == "hover" else 0.16
-	var n := int(dur * rate)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var f0 := 520.0 if kind == "hover" else (150.0 if kind == "click" else 105.0)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 77
-	var lp := 0.0
-	for i in n:
-		var t := float(i) / float(rate)
-		var body := sin(TAU * (f0 + 60.0 * exp(-t / 0.02)) * t) * exp(-t / (0.02 if kind == "hover" else 0.05))
-		lp += (rng.randf_range(-1.0, 1.0) - lp) * 0.25
-		var tick := lp * exp(-t / 0.004) * 0.5
-		var ping := sin(TAU * 1180.0 * t) * exp(-t / 0.05) * (0.12 if kind == "click" else 0.0)
-		var v := clampf((body * 0.8 + tick + ping) * (0.35 if kind == "hover" else 0.6), -1.0, 1.0)
-		data.encode_s16(i * 2, int(v * 30000.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = rate
-	w.data = data
-	_ui_streams[kind] = w
-	return w
+static func _ui_stream(kind: String) -> AudioStream:
+	if not _ui_streams.has(kind):
+		var cue: String = "finger_tap" if kind == "hover" else ("type_click" if kind == "back" else "light_click")
+		_ui_streams[kind] = RecordedSFX.stream(cue)
+	return _ui_streams[kind]
 
 
 static func play_ui(host: Node, kind: String) -> void:

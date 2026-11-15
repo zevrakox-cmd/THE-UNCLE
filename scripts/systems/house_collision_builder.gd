@@ -40,6 +40,12 @@ func _ready() -> void:
 	call_deferred("_build")
 
 func _build() -> void:
+	var t0 := Time.get_ticks_msec()
+	_build_inner()
+	print("[Timing] house collision %d ms" % (Time.get_ticks_msec() - t0))
+
+
+func _build_inner() -> void:
 	var house_root := get_node_or_null(house_path) as Node3D
 	if house_root == null:
 		push_warning("[HouseCollision] No house node found at " + str(house_path))

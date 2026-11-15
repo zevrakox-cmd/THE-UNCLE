@@ -1,0 +1,216 @@
+extends RefCounted
+## EscapeItems: every carryable thing of the captive-house escape (Granny-style loop, Resident Evil-style inventory).
+## Each item has a name, an examine line, a real 3D model (supplied / CC0 packs, see docs/ASSET_LICENSES.md), a length in metres
+## (models are normalised to it) and a kind. Recipes combine two items into a third.
+##   EscapeItems.make_model("crowbar") -> Node3D, bottom at y = 0, centred, longest side = the item's length
+
+const TOOLS := "res://assets/items/tools/pbr/tools_pack.fbx"
+const TOOLS_TEX := "res://assets/items/tools/pbr/"
+const KIT := "res://assets/items/horror_kit/horror_kit.glb"
+const RETRO := "res://assets/interior/props/"
+const PLIERS := "res://assets/items/tools/pliers.glb"
+const PHONE := "res://assets/items/phone/PSX_MOBILE_000.glb"   # supplied PSX Mobile Phone pack   # CC0 cutting pliers, scaled up to a long-handled cutter
+
+## id -> {name, desc, kind, len, src: [scene, [mesh names]], tex, tint, stack}
+const ITEMS := {
+	"cutters": {"name": "Bolt cutters", "kind": "tool", "len": 0.6, "src": [PLIERS, []],
+		"desc": "Long-handled cutters. Heavy enough to bite through a chain."},
+	"key_padlock": {"name": "Brass padlock key", "kind": "key", "len": 0.11, "src": [KIT, ["Key-V2_0"]], "tint": Color(1.0, 0.82, 0.45),
+		"desc": "A brass key with a paper tag: GATE. The tag is stained brown."},
+	"wrench": {"name": "Wrench", "kind": "tool", "len": 0.26, "src": [TOOLS, ["Wrench"]], "tex": "wrench.png",
+		"desc": "An open-ended spanner. Fits a big bolt - the gate winch, or a car battery clamp."},
+	"key_iron": {"name": "Iron key", "kind": "key", "len": 0.15, "src": [KIT, ["Key-V2_0"]], "tint": Color(0.42, 0.42, 0.45),
+		"desc": "A long, old iron key. Too big for any padlock. A door, then."},
+	"crowbar": {"name": "Crowbar", "kind": "tool", "len": 0.75, "src": [TOOLS, ["Crowbar"]], "tex": "crowbar.png",
+		"desc": "Rusted at the claw. It would pull boards off a wall."},
+	"hammer": {"name": "Claw hammer", "kind": "tool", "len": 0.33, "src": [TOOLS, ["Claw Hammer"]], "tex": "claw_hammer.png",
+		"desc": "The claw end pulls nails. Loud if you use it wrong."},
+	"screwdriver": {"name": "Screwdriver", "kind": "tool", "len": 0.22, "src": [TOOLS, ["Screwdriver"]], "tex": "screwdriver.png",
+		"desc": "Flat head. Old hinges are only held by screws."},
+	"key_car": {"name": "Car key", "kind": "key", "len": 0.09, "src": [KIT, ["Key-V2_0"]], "tint": Color(0.75, 0.78, 0.82),
+		"desc": "A worn car key on a ring. The car outside is the only one on the street."},
+	"tire_iron": {"name": "Tyre iron", "kind": "tool", "len": 0.42, "src": [TOOLS, ["Tire Iron"]], "tex": "tire_iron.png",
+		"desc": "L-shaped wheel brace. Someone loosened the nuts on that car on purpose."},
+	"key_basement": {"name": "Rusted key", "kind": "key", "len": 0.12, "src": [KIT, ["Key-V2_0"]], "tint": Color(0.62, 0.42, 0.3),
+		"desc": "Rust-red, a tag with a downward arrow scratched into it. The grille over the cellar stairs."},
+	"key_small": {"name": "Small key", "kind": "key", "len": 0.08, "src": [KIT, ["Key-V2_0"]], "tint": Color(0.85, 0.85, 0.8),
+		"desc": "A tiny key. A padlock on a chest, maybe."},
+	"shotgun": {"name": "Shotgun", "kind": "weapon", "len": 0.75,
+		"desc": "His sawed-off. It will not kill him. It will put him down for a while."},
+	"shells": {"name": "Shotgun shells", "kind": "ammo", "len": 0.07, "stack": true,
+		"desc": "Red paper shells. Load them into the shotgun."},
+	"gunpowder": {"name": "Gunpowder", "kind": "material", "len": 0.16, "src": [RETRO + "bottle.glb", []], "tint": Color(0.35, 0.33, 0.3),
+		"desc": "A bottle of black powder. With empty cases you could pack shells."},
+	"phone": {"name": "Your phone", "kind": "key", "len": 0.14, "src": [PHONE, []],
+		"desc": "Your own phone. He hid it. Two percent battery, no signal down here - upstairs, by an outside wall, maybe."},
+	"casings": {"name": "Empty shells", "kind": "material", "len": 0.07, "stack": true,
+		"desc": "Spent cases, primers still good. They need powder."},
+}
+
+## [a, b, result, count]
+const RECIPES := [
+	["gunpowder", "casings", "shells", 2],
+]
+
+
+static func info(id: String) -> Dictionary:
+	return ITEMS.get(id, {"name": id, "desc": "", "kind": "misc", "len": 0.2})
+
+
+static func item_name(id: String) -> String:
+	return String(info(id).get("name", id))
+
+
+static func combine_result(a: String, b: String) -> Array:
+	for r in RECIPES:
+		if (r[0] == a and r[1] == b) or (r[0] == b and r[1] == a):
+			return [r[2], r[3]]
+	return []
+
+
+## A display model for the item. `director` builds the few that are not file models (bolt cutters, shotgun, shells).
+static func make_model(id: String, director: Node = null) -> Node3D:
+	var it := info(id)
+	var raw: Node3D = null
+	if it.has("src"):
+		raw = _from_scene(String(it.src[0]), it.src[1], String(it.get("tex", "")))
+	elif id == "cutters" and director != null and director.has_method("_create_bolt_cutters_mesh"):
+		raw = director.call("_create_bolt_cutters_mesh")
+	elif id == "shotgun":
+		raw = (load("res://scripts/player/gun_system.gd") as GDScript).call("make_fitted_model", 0.75)
+	elif id == "shells" or id == "casings":
+		raw = _shells(id == "shells")
+	if raw == null:
+		raw = Node3D.new()
+	if it.has("tint"):
+		_tint(raw, it.tint)
+	return _normalise(raw, float(it.get("len", 0.2)))
+
+
+static func _from_scene(path: String, names: Array, tex: String) -> Node3D:
+	if not ResourceLoader.exists(path):
+		return null
+	var src := (load(path) as PackedScene).instantiate() as Node3D
+	var out := Node3D.new()
+	var mat: StandardMaterial3D = null
+	if tex != "" and ResourceLoader.exists(TOOLS_TEX + tex):
+		mat = StandardMaterial3D.new()
+		mat.albedo_texture = load(TOOLS_TEX + tex)
+		mat.roughness = 0.75
+		mat.metallic = 0.3
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+	for n in src.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var nm := String(mi.name)
+		if not names.is_empty():
+			var hit := false
+			for want in names:
+				if nm == String(want):
+					hit = true
+			if not hit:
+				continue
+		var copy := MeshInstance3D.new()
+		copy.mesh = mi.mesh
+		copy.transform = _rel_xf(mi, src)
+		if mat != null:
+			copy.material_override = mat
+		else:
+			for s in mi.mesh.get_surface_count():
+				var m := mi.get_active_material(s)
+				if m != null:
+					copy.set_surface_override_material(s, m)
+		out.add_child(copy)
+		if not names.is_empty() and out.get_child_count() >= names.size():
+			break
+	src.free()
+	return out
+
+
+## Two shotgun shells: red paper hull and a brass head.
+static func _shells(live: bool) -> Node3D:
+	var root := Node3D.new()
+	var hull := StandardMaterial3D.new()
+	hull.albedo_color = Color(0.62, 0.08, 0.06) if live else Color(0.45, 0.12, 0.1)
+	hull.roughness = 0.8
+	var brass := StandardMaterial3D.new()
+	brass.albedo_color = Color(0.78, 0.6, 0.28)
+	brass.metallic = 0.8
+	brass.roughness = 0.35
+	for k in 2:
+		var h := MeshInstance3D.new()
+		var cy := CylinderMesh.new()
+		cy.top_radius = 0.0105
+		cy.bottom_radius = 0.0105
+		cy.height = 0.05
+		cy.radial_segments = 10
+		h.mesh = cy
+		h.material_override = hull
+		h.position = Vector3(k * 0.024, 0.0105, 0.0)
+		h.rotation_degrees = Vector3(0, 0, 90)
+		root.add_child(h)
+		var b := MeshInstance3D.new()
+		var bc := CylinderMesh.new()
+		bc.top_radius = 0.011
+		bc.bottom_radius = 0.011
+		bc.height = 0.016
+		bc.radial_segments = 10
+		b.mesh = bc
+		b.material_override = brass
+		b.position = Vector3(k * 0.024, 0.0105, 0.0) + Vector3(-0.033, 0, 0)
+		b.rotation_degrees = Vector3(0, 0, 90)
+		root.add_child(b)
+	return root
+
+
+static func _tint(root: Node3D, c: Color) -> void:
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for s in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(s)
+			if m is StandardMaterial3D:
+				var d := (m as StandardMaterial3D).duplicate() as StandardMaterial3D
+				d.albedo_color = d.albedo_color * c
+				mi.set_surface_override_material(s, d)
+
+
+## Scale so the longest side is `length` metres, centre on X/Z, bottom on y = 0. The result is a wrapper node (the
+## caller can rotate / place it freely).
+static func _normalise(raw: Node3D, length: float) -> Node3D:
+	var bb := AABB()
+	var first := true
+	for n in raw.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var b := _rel_xf(mi, raw) * mi.mesh.get_aabb()
+		bb = b if first else bb.merge(b)
+		first = false
+	var wrap := Node3D.new()
+	wrap.add_child(raw)
+	if first:
+		return wrap
+	var longest := maxf(bb.size.x, maxf(bb.size.y, bb.size.z))
+	var k := length / maxf(longest, 0.0001)
+	# lay long things flat: if the tallest side is Y, tip it onto its side
+	if bb.size.y >= maxf(bb.size.x, bb.size.z) and length > 0.12:
+		raw.rotation_degrees = Vector3(0, 0, 90)
+		bb = Transform3D(Basis(Vector3(0, 0, 1), PI * 0.5), Vector3.ZERO) * bb
+	raw.scale = Vector3.ONE * k
+	var c := bb.get_center() * k
+	raw.position = Vector3(-c.x, -bb.position.y * k, -c.z)
+	wrap.set_meta("item_size", bb.size * k)
+	return wrap
+
+
+static func _rel_xf(node: Node3D, root: Node3D) -> Transform3D:
+	var xf := Transform3D.IDENTITY
+	var n: Node = node
+	while n != null and n != root:
+		if n is Node3D:
+			xf = (n as Node3D).transform * xf
+		n = n.get_parent()
+	return xf

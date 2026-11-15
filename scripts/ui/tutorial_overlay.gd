@@ -1,5 +1,8 @@
 extends CanvasLayer
 
+const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
+const I18N := preload("res://scripts/systems/i18n.gd")
+
 ## Contextual Tutorial Overlay.
 ##
 ## Replaces the "find the tapes" message with floating hints that point at the
@@ -130,7 +133,7 @@ var _active_toast: Control = null
 # fallback beep; if a real cue is loaded at startup it takes over.
 var _sfx_player: AudioStreamPlayer
 var _synth_player  # AudioStreamGeneratorPlayer (typed Variant to avoid parse coupling)
-var _synth_stream: AudioStreamGenerator
+var _synth_stream: AudioStream
 
 var _current: String = ""
 var _show_t: float = 0.0
@@ -221,7 +224,8 @@ func _build_ui() -> void:
 	_category_label = Label.new()
 	_category_label.add_theme_font_size_override("font_size", 10)
 	_category_label.add_theme_color_override("font_color", Color(0.7, 0.7, 0.7))
-	_category_label.text = "ITEMS"
+	_category_label.text = I18N.t("ITEMS")
+	I18N.style_text(_category_label, I18N.ui_lang(), 10)
 	_category_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_category_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_category_label.offset_left = -158.0
@@ -232,6 +236,7 @@ func _build_ui() -> void:
 
 	_bubble_label = Label.new()
 	_bubble_label.add_theme_font_size_override("font_size", 18)
+	I18N.style_text(_bubble_label, I18N.ui_lang(), 18)
 	_bubble_label.add_theme_color_override("font_color", Color(0.95, 0.9, 0.78))
 	_bubble_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_bubble_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -308,7 +313,7 @@ func _controls_text() -> String:
 		var joined := ", ".join(names)
 		if joined == "":
 			continue
-		parts.append("%s — %s" % [joined, row[0]])
+		parts.append("%s — %s" % [joined, I18N.t(String(row[0]))])
 	return "     ".join(parts.slice(0, 4)) + "\n" + "     ".join(parts.slice(4))
 
 
@@ -326,24 +331,11 @@ func _key_label_for_action(action: String) -> String:
 
 
 func _build_audio() -> void:
-	# SFX player. We route through the "SFX" bus when it exists so volume
-	# follows A11y.sfx_volume_db.
 	_sfx_player = AudioStreamPlayer.new()
-	if AudioServer.get_bus_index("SFX") != -1:
-		_sfx_player.bus = "SFX"
+	_sfx_player.bus = "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
 	add_child(_sfx_player)
-
-	# Fallback synthesized beep — plays a square tone for ~120 ms so
-	# the cue is audible even without a real .wav registered.
-	_synth_stream = AudioStreamGenerator.new()
-	_synth_stream.mix_rate = 22050.0
-	_synth_stream.buffer_length = 0.25
-	_synth_player = AudioStreamPlayer.new()
-	_synth_player.stream = _synth_stream
-	_synth_player.volume_db = -12.0
-	if AudioServer.get_bus_index("SFX") != -1:
-		_synth_player.bus = "SFX"
-	add_child(_synth_player)
+	_synth_stream = RecordedSFX.stream("light_click")
+	_synth_player = _sfx_player
 
 
 func _process(delta: float) -> void:
@@ -452,8 +444,8 @@ func _resolve_text(key: String) -> String:
 	if tkey != "":
 		var translated := TranslationManager.t(tkey)
 		if translated != "" and translated != "[%s]" % tkey:
-			return translated
-	return TUTORIAL_FALLBACKS.get(key, key)
+			return I18N.t(translated)
+	return I18N.t(String(TUTORIAL_FALLBACKS.get(key, key)))
 
 
 func _reload_locale() -> void:
@@ -467,9 +459,10 @@ func _on_locale_changed() -> void:
 	# Re-render the active bubble in the new language.
 	if _current != "":
 		_bubble_label.text = _resolve_text(_current)
+		I18N.style_text(_bubble_label, I18N.ui_lang(), 18)
 		var cat: int = HINT_CATEGORIES.get(_current, HintCategory.ITEMS)
 		_category_pip.color = CATEGORY_COLORS[cat]
-		_category_label.text = CATEGORY_NAMES[cat]
+		_category_label.text = I18N.t(String(CATEGORY_NAMES[cat]))
 
 
 # ----------------------------------------------------------------------------
@@ -519,7 +512,7 @@ func right_click_history_at(index: int) -> void:
 	_bubble_label.text = text
 	var cat: int = HINT_CATEGORIES.get(key, HintCategory.ITEMS)
 	_category_pip.color = CATEGORY_COLORS[cat]
-	_category_label.text = CATEGORY_NAMES[cat]
+	_category_label.text = I18N.t(String(CATEGORY_NAMES[cat]))
 	_position_bubble()
 	_bubble.visible = true
 	var t := create_tween()
@@ -562,6 +555,7 @@ func show_toast(key: String) -> void:
 	var label := Label.new()
 	label.text = text
 	label.add_theme_font_size_override("font_size", 16)
+	I18N.style_text(label, I18N.ui_lang(), 16)
 	label.add_theme_color_override("font_color", Color(0.95, 0.9, 0.78))
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -611,7 +605,7 @@ func _show(key: String) -> void:
 	_bubble_label.text = text
 	var cat: int = HINT_CATEGORIES.get(key, HintCategory.ITEMS)
 	_category_pip.color = CATEGORY_COLORS[cat]
-	_category_label.text = CATEGORY_NAMES[cat]
+	_category_label.text = I18N.t(String(CATEGORY_NAMES[cat]))
 	_record_history(key, text, cat)
 	_position_bubble()
 	_redraw_indicator()
@@ -700,67 +694,19 @@ func _play_hint_sound(category: int, extra_db: float = 0.0) -> void:
 
 
 func _lookup_hint_stream(category: int) -> AudioStream:
-	# The audio assets live in audio/sfx/. We probe the conventional paths;
-	# if any exist we play that, otherwise return null to trigger the
-	# synthesised fallback. This keeps the cue layer working even on
-	# machines where the WAV files aren't shipped.
-	var candidates := [
-		"res://audio/sfx/tutorial_blip.wav",
-		"res://audio/sfx/ui_hint.wav",
-		"res://audio/sfx/blip.wav",
-	]
-	for p in candidates:
-		if ResourceLoader.exists(p):
-			var res: Resource = load(p)
-			if res is AudioStream:
-				return res
-	return null
+	return RecordedSFX.stream("finger_tap")
 
 
 func _play_synth_beep(category: int, extra_db: float = 0.0) -> void:
-	if _synth_player == null or _synth_stream == null:
-		return
-	if not _synth_player.playing:
-		_synth_player.volume_db = -12.0 + extra_db
-		_synth_player.play()
-	# Category drives a small pitch variation so the player can hear at a
-	# glance whether the cue is a movement, item, hiding or lore tip.
-	var freq := 220.0
-	match category:
-		HintCategory.MOVEMENT: freq = 320.0
-		HintCategory.ITEMS: freq = 440.0
-		HintCategory.HIDING: freq = 180.0
-		HintCategory.LORE: freq = 260.0
-	_fill_synth_buffer(freq, 0.12)
+	if _sfx_player != null:
+		_sfx_player.stream = RecordedSFX.stream("finger_tap")
+		_sfx_player.volume_db = -18.0 + extra_db
+		_sfx_player.play()
 
 
 func _fill_synth_buffer(freq: float, duration: float) -> void:
-	if _synth_player == null or _synth_stream == null:
-		return
-	var playback = _synth_player.get_stream_playback()
-	if playback == null:
-		return
-	var sample_rate: float = _synth_stream.mix_rate
-	var frames := int(duration * sample_rate)
-	# Square-ish wave blended with a softer sine for a less harsh cue.
-	var phase: float = 0.0
-	var step := TAU * freq / sample_rate
-	for i in frames:
-		var s := 0.0
-		if sin(phase) > 0.0:
-			s = 0.4
-		else:
-			s = -0.4
-		# Soft envelope: quick attack, short release, silence by end.
-		var env: float = 1.0
-		if i < int(sample_rate * 0.005):
-			env = float(i) / float(int(sample_rate * 0.005))
-		elif i > frames - int(sample_rate * 0.04):
-			env = maxf(0.0, float(frames - i) / float(int(sample_rate * 0.04)))
-		playback.push_frame(Vector2(s * env, s * env))
-		phase += step
-		if phase > TAU:
-			phase -= TAU
+	# Kept for compatibility. Audio is now a packaged recording.
+	return
 
 
 # ----------------------------------------------------------------------------

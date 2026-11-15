@@ -284,7 +284,10 @@ UNFINISHED (needs files outside my scope):
 - captive_chapter.gd _pickup/_use_gate now format subtitle template and item through I18N.sub_str, then use
   _show_subtitle_raw with I18N.speaker. UI language no longer selects these subtitles; off skips formatting/display.
 - Added c1_harness -- p0language covering UI en/ur crossed with subtitles en/ur/off on real pickup/gate methods.
-  Runtime check NOT RUN: Android export PID 20752 owns Godot. No concurrent engine started; git diff --check clean.
+  RUN AND PASSED: `p0_language_verified` exit=0, runtime_errors=[], shutdown_leaks=[], passed=true. All six
+  combinations produced the expected subtitle (English `"Bolt cutters."`, Urdu `"بولٹ کٹر۔"`, off leaves the
+  label untouched), and the gate line `"Bolt cutters done. 2 more."` / `"بولٹ کٹر ہو گیا۔ 2 باقی۔"`.
+  Log: evidence/shots/p0_language_verified.console.txt.
 - P1/P2 are not applied by this request; stale ALL-INDIA key retained so this preservation pass removes no entries.
 
 ## 2026-11-12 Package Q — Android export completion evidence
@@ -294,7 +297,7 @@ UNFINISHED (needs files outside my scope):
 - apksigner verify --verbose succeeds: APK Signature Scheme v2=true, one signer. Production AAB format restored.
 - Export log android_debug_apk_v2.console.txt includes an unrecognized UID and empty-resource-path error.
   Installation/launch are not verified; post-task-6 full route and phone UI task remain pending.
-- P0 language runtime check remains waiting: another Godot run is active after the export exited.
+- P0 language runtime check has since passed (see the P0 section above).
 
 ## 2026-11-12 — set dressing pass 1 verified (Claude)
 - Fixed: harness parse error at `debug_tools/c1_harness.gd:396` (typed `var proxy: Node`); every run had been aborting with exit 125.
@@ -309,3 +312,223 @@ UNFINISHED (needs files outside my scope):
   porch doormat, framed painting on the upstairs hall wall. Wall props need a flat wall (5-ray test) so they never land on chair backs or the TV.
 - Packages D1 (family photos, Ayat-ul-Kursi, calendar...) and D2 (Pakistani CC0 models) were never delivered — re-sent to agents.
 - Legacy `story_details.gd` photo wall is disabled; `wall_photo.gd` still has old "aarav" captions (Qoder task).
+
+## 2026-11-12 — M4 performance + size pass 1 (Claude)
+Measured with `perfcensus` (draw calls per view, same camera spots):
+| view | before | after |
+|---|---|---|
+| dining | 750 | 206 |
+| kitchen | 542 | 144 |
+| front yard | 1257 | 374 |
+- Root cause: the 0.2-energy moonlight's shadow cascades re-drew the whole map (~500 draws). `perf_tuner.gd` now turns the
+  DirectionalLight shadow off (lightning keeps its own). The flashlight starts hidden when off (`player_controller.gd`), since at
+  energy 0 it still rendered its shadow map.
+- `project.godot`: the occlusion-culling and texture-compression keys had a doubled `rendering/` prefix and were ignored. Fixed;
+  `scripts/systems/occluder_builder.gd` builds one ArrayOccluder3D from the house shells (real triangles, openings stay open).
+- Foliage/fences: "alpha + depth pre-pass" -> alpha scissor (`house_model_setup._cutout_foliage`), so they batch; batcher
+  now accepts cut-out materials and static frames/switches/lampposts.
+- Size: 129 synthesized `.tres` sounds re-encoded in place to QOA (63 -> 12.8 MB) by `tools/build/compress_synth_audio.gd`;
+  rain loops re-encoded to Vorbis q1.5 (13.3 -> 5.8 MB); unused `fs_alt_rain_roof_window.ogg` moved to TheUncle_Assets;
+  30 large 3D textures capped at 512 px. The `perfcensus` harness mode now also reports shadow lights, unbatched meshes and a
+  shadow on/off experiment.
+- Result: debug AAB 113 MB (was 187 MB APK). Full route: failures=0, ending reached, runner `passed: true`, no runtime errors.
+- Also fixed the two open bugs: `cinematic_camera.gd` used nonexistent move_* actions (now ui_up/down/left/right);
+  `light_artist._on_light_freed` typed param failed at shutdown (now untyped + is_instance_valid).
+
+## Quality pass 2026-11-12 (Claude, after M4) — nothing committed
+- C2 cellar box reveal DONE: `cellar_world.gd` builds an open carton (thin slabs, `assets/environment/cellar/Carton_plain.png`
+  cropped from the Abandoned House `Carton.jpg`, three flaps folded back, a schoolbook `book2.glb` inside) instead of the
+  closed taped box. `take_out_next_belonging()` lifts the torn flap (`box_label`), the ID card, the bus pass and Arham's
+  photo out of the box and lays each flat on the bench, in step with Arham's three lines (`_cellar_trap`, camera eases to
+  the bench with `cine_follow`, released before the blow). Paper rustle per item (`fabric_paper`). Harness: `-- boxshots`.
+- Cellar bulb moved over the bench front (`BULB_Z = -25.1`): the player's own head shadow used to cover the box.
+- Uncle standing pose: arms eased in against the thighs and elbows softened when idle and not talking
+  (`actor_acting.gd`, authored-posture branch). Before: stiff A-pose at the front door.
+- `paranoid_events.gd` is now silent while the authored story runs (it could fire v2 decoys/knocks/camera punch-ins).
+- Bedroom switch prompt after the blackout is "Try the Light Switch" (was "Switch Bedroom Light Off" when the light had been
+  left on). Fallback route (no captive house) now enables the bolt cutters so it cannot softlock.
+- `wall_photo.gd` captions rewritten for story v3 (dead code: only the disabled story_details spawns it).
+- Urdu: 6 missing strings added (switch prompts, microwave, Stand Up). Every voiced line has Urdu by stem.
+- `evidence/.gdignore`, `build/.gdignore`: Godot no longer imports harness screenshots.
+- Checked, not bugs: export-log case warning for `textures/AsphaltDamaged.jpg` (importer probe; imported house scene stores
+  the correct `Textures/` paths); harness walk_to "stuck" lines (targets next to furniture/doors); legacy KnockingDoor /
+  Landline / CarEscape nodes in house.tscn (disabled, not solid, outside or inert during the story).
+- `continues` mode: every checkpoint stage 0-26 restores (runner passed, no runtime errors).
+- RELEASE BLOCKERS still open (user): ElevenLabs free-plan lines are NON-COMMERCIAL (regenerate under a paid plan or other
+  voices); Urdu Edge-TTS rights unresolved; phone test; signing key; store assets; D1/D2 art.
+- D1 placement READY (art not delivered yet): `set_dressing.gd` places, only when the file exists in
+  `assets/textures/props/house/`: `family_dadi.png` (replaces the stock painting in the upstairs hall frame),
+  `ayat_ul_kursi.png` (framed, foyer wall by the front door, 1.34, 2.25, -2.6), `family_chacha_young.png` (framed, same wall,
+  -3.3), `calendar_urdu.png` (paper, kitchen-side wall by the stairs, x 4.94 z -10). Pictures are painted into a 512 px copy
+  of the painting2 frame's texture sheet (canvas UV 0.063-0.692 x 0.028-0.732), cropped to fit, mipmapped (the PS1 shader
+  samples with mipmaps; without them the old art shows). Verified with stand-in images: `c1_harness -- picshots`
+  (`SetDressing.picture_override`). `-- wallprobe` lists flat walls. Dining room has no free wall; foyer end = louvred closet.
+- Fresh debug AAB: build/the-uncle-m4b.aab (all of the above).
+
+## 2026-11-12 Package D1 — Antigravity (House Wall & Paper Prop Textures)
+- Created all 9 prop textures in `assets/textures/props/house/`: `family_dadi.png` (200x256), `family_chacha_young.png` (201x256), `ayat_ul_kursi.png` (256x197), `calendar_urdu.png` (157x256), `family_parents.png` (256x246), `family_group.png` (256x194), `flyer_missing.png` (182x256), `colony_plaque.png` (256x140), `house_number_12.png` (256x183), and `README.md`.
+- All assets are 32-bit RGBA PNG with alpha transparency around flat objects, max 256 px, with authentic Urdu typography and PS1-calibrated print grain.
+- Appended all 9 commercial generation licences to `docs/ASSET_LICENSES.md`.
+- Unblocks `set_dressing.gd` auto-placement for house picture frames, wall calendar, missing flyer, and exterior colony/door plates.
+
+## 2026-11-13 Paused-note catch / story-timer fix (Qoder)
+- Red first: `notepause_red` failures=2 (story timer/subtitle advanced behind the reader; stalker caught the
+  frozen player). Logs evidence/shots/notepause_red.console.txt.
+- Fixes: guest_ai.gd `_catch_player` returns early while `Game.is_ui_open()` (note/keypad/pause/mirror/ending/
+  respawn) — the director is PROCESS_MODE_ALWAYS so its proximity grab reached the Guest during a read.
+  story_quest_director.gd: subtitle countdown now skips while `get_tree().paused`; the police-knock and
+  downstairs-crash stage beats use `create_timer(2.5, false)` so they wait for the reader to close.
+- Harness corrected: it used to park the Guest 0.6 m from the player BEFORE opening the ledger, so the
+  director's proximity grab fired during setup and the assertion measured its own race. Now the note opens
+  first, the grab is attempted while paused, and a positive control re-attempts it after close (so a blocked
+  catch cannot pass for the wrong reason). Baseline `times_spotted` is captured instead of assuming 0.
+- Green: `notepause_green2` exit=0, failures=0, runtime_errors=[], passed=true. Screenshot
+  evidence/shots/note_pause_captive.png shows the ledger reader over the frozen captive house.
+- Not changed: the other ~50 authored `create_timer` calls still use process_always (voice lines, SFX, dressing).
+  Only the two stage-advancing beats that can fire while a note is readable were made pause-aware.
+
+## 2026-11-13 Package D2 — Antigravity (CC0 Pakistani Home 3D Models)
+- Sourced and verified CC0 1.0 models under `TheUncle_Assets/Sourced_CC0/`:
+  - `ceiling_fan`: Kenney Ceiling Fan (`ceiling_fan.glb`, 428 tris, CC0).
+  - `plastic_chair`: Poly Haven Monobloc Chair 01 (`plastic_monobloc_chair_01.glb`, 3,356 tris, CC0, textures resized to 256px).
+  - `prayer_mat`: Quaternius (108 tris) and Kenney (56 tris) low-poly rectangular rug geometry bases (`prayer_mat_base_*.glb`, CC0).
+  - `gas_hob`: MilkAndBanana Tabletop Gas Stovetop (`tabletop_gas_hob.glb`, 392 tris, CC0).
+  - `tube_light`: Quaternius Batten Fluorescent Ceiling/Wall Fitting (`fluorescent_tube_fitting.glb`, 232 tris, CC0).
+- Created `docs/MODEL_SOURCES.md` documenting source URLs, authors, licenses, triangle counts, and status of all items.
+- Documented items without CC0 models (push-tap water cooler, sheet-metal gas heater, charpai, rehal); README explanations added in folders. No fake models made.
+
+## 2026-11-13 Package Q task 7 — phone UI (Qoder)
+- Shared dp helper: mobile_controls.gd now exposes `static dp_scale(view, emulate)` (real dpi on phones,
+  411 dp-window emulation for qa_touch, 1.0 on desktop); `_dp_scale` delegates to it. Pause and settings consume it.
+- pause_menu.gd: rows 48 dp (were 44 px), autowrap so Urdu rows wrap instead of clipping, base text BONE with
+  unselected modulate 0.8 (was 0.62) for contrast, veil 0.78 on phones (was 0.55), touch hint
+  "Tap an action to continue" replaces "Esc Resume" on touch, symmetric 72 px side margins and the heavy veil
+  edge flips to the right in RTL. The panel is built once at startup, so `_apply_language()` re-translates
+  title/place/buttons/hint on show — previously an Urdu player still got English pause buttons.
+- settings_menu.gd: rows and tabs 48 dp on phones, tab min width 88 dp so six tabs reflow to two rows,
+  rebuild on viewport resize, and the objective HUD (higher CanvasLayer) is hidden while the panel is open
+  (it ghosted through the 0.97 dim); restored on close unless the pause menu still owns it.
+- mobile_controls.gd: Interact now stays visible while the player is SEATED (standing is a story E handler with
+  no world prompt, so a touch player previously could never leave the chair); verb "STAND" (Urdu "اٹھیں"),
+  and tap-to-interact arms from the same contextual rule.
+- i18n: added "Tap an action to continue" and "STAND" to tools/build_i18n.py AND rebuilt data/i18n_ur.json.
+  The first rebuild exposed six keys another agent had added to the JSON only (switch prompts, microwave,
+  Stand Up); they are now in the generator too. Rebuild diff: 0 lost, 0 changed (evidence/shots/phone_i18n_*).
+- Verified: `phoneui_green4` exit=0, failures=0, runtime_errors=[], passed=true at 1280x720 and 2400x1080,
+  English and Urdu: every settings tab and pause action >= 48 dp, panel inside viewport, touch Interact stands
+  the seated player. Screenshots evidence/shots/phone_settings_*.png, phone_pause_*.png, phone_touch_dinner_*.png.
+- Known remaining Urdu gaps (Text P1, not task 7): settings row descriptions such as
+  "Low-resolution 3D, dither, grain and wobble." still fall back to English.
+
+## Phone pass 2026-11-13 (after the first POCO C75 test) — nothing committed
+User report: crash after start, no touch controls seen, no auto graphics, no logo/loading screen, road start visible
+behind the car, hand floating right, Chacha sunk in the chair back / shoulders pinched / palms forward, robotic voices,
+road texture swimming, hints too fast, no navigation. Crash cause NOT confirmed: needs `adb logcat` from the phone.
+Done (full route + ANGLE/GLES3 route pass, runner passed, no script errors):
+- `scripts/ui/loading_screen.gd`: every menu/house switch loads on a background thread behind logo + bar + tip, holds 3.2 s
+  after the house loads (start-up passes run behind it). All change_scene_to_file calls routed through it (not intro).
+- `graphics_settings.gd`: first start on a phone picks Low/Medium/High from GPU/RAM/cores (Mali-G52 -> Low); phone shadow
+  atlas capped at 2048. `quit_on_go_back=false`; Back opens pause; leaving the app pauses (phones only).
+- Phone main menu = still `assets/ui/menu/menu_bg_mobile.png` (rendered by `c1_harness -- menubg`) with drift + flicker.
+- Captive house prebuilt during the sleep fade (`_ensure_captive`), not at the cellar door (was a 44 s frame under ANGLE).
+- Intro road extends 160 m behind the start (`jungle_road.gd LEAD_M`); the forest road skips the PS1 warp (psx_disable);
+  global psx_affine 0.3 -> 0.12. Phone intro hint: "The car drives itself. Tap the screen to skip."
+- Characters: actor_acting hand twist 80 -> 0 (palms were forward) and collarbone reset off (pinched shoulders); seated
+  pose now built from the upright "stand" clip (guest_idle frame 0 twisted the torso into the chair back), seat +5 cm.
+  Harness `-- posetest` prints seated bones (shoulders 0.33 m apart, square).
+- Viewmodel arms follow the screen aspect (`_fit_viewmodel_to_aspect`), `-- handwide` = 20:9 shot.
+- Navigation: `scripts/ui/objective_marker.gd` (points at the newest enabled story interactable); objective shows 9 s.
+- Voices: `tools/build/voice_pacing.py` lengthened pauses at punctuation in voice_final/en+ur, Chacha 0.93 tempo; originals
+  in TheUncle_Assets/voice_backup_en|ur (the tool always starts from them).
+- Logo/icons: `tools/build/make_logo.py` (face_monster render) -> assets/ui/logo/the_uncle_logo.png, boot_splash.png,
+  assets/icons/*, assets/store_assets/icon_512.png. Boot splash on. Perf overlay: three-finger tap (debug builds).
+- Checklist: docs/ANDROID_READINESS.md. Phone steps: docs/PHONE_TEST.md. New APK: build/the-uncle-review.apk.
+- User asked about converting to Unity: advised against (84k lines GDScript = full rewrite). Waiting for their decision.
+- Later 2026-11-13: objective marker ignores hiding spots and targets >80 m away, picks the nearest of a batch (captive
+  items); interactables created enabled get `enabled_at`. Voice pass also builds the 12 `_v3/_n2` re-records from raw
+  takes (level -19 dB, paced) and is idempotent. New scare: blackout hall figure (`_tick_hall_figure`, harness
+  `-- hallfig`): Chacha at the far hall door, torch cut 0.45 s via `player.torch_scale`, gone, "...Chacha?".
+  Full route passes. User: do NOT build an APK until they say the game is finished.
+
+## 2026-11-13 Text Package P1 + P2 + generator reconciliation (Qoder) — nothing committed
+Scope: `docs/TEXT_CONSISTENCY.md` (the authoritative audit). Rule throughout: keep English prompt-matching strings in
+code, translate at display only; NEVER rename internal ids; do not change story text/endings or delete lore without asking.
+
+### P1 — make the Urdu promise true (applied in prior session, tasks #20–23; runtime pass still pending)
+- §3 captive objective shortened to <=90 chars (English + Urdu together); §4.4 two missing objective/subtitle keys added.
+- §4.1 display-side prompt wrapper in `game_manager.gd` `set_prompt()` (localises the verb, keeps the `[E]` glyph and the
+  English source for `player_controller._try_interact` / `mobile_controls._verb_for`); ~60 prompt keys added.
+- §4.2 HUD rows, §4.3 Act-3 whispers/ambient (16), §4.7 `PRESS A KEY...`, settings row descriptions: keys added.
+- §5.1 captive subtitle leak fixed (P0): `_pickup`/`_use_gate` use `_show_subtitle_raw` + branch on `sub_lang()`.
+- §4.6 ending: the LIVE ending is `story_quest_director.gd` `_build_alpha_ending_screen` / `_play_epilogue` (already
+  localised) + `main_menu.gd` credits overlay (bilingual). `ending_card.gd` (7-frame) and `game_manager.show_ending`
+  are DEAD (gated off by `is_authored_story_active()`); their raw strings were left untranslated on purpose.
+
+### P2 — stale player-visible names (§2.1, the 8-item list) — DONE, verified by grep
+- `watch.gd:68` `title.text = I18N.t("ARHAM'S WATCH")` (+ key `ارحم کی گھڑی`); doc comments updated.
+- `scare_scheduler.gd` whisper `"aarav."` -> `"arham."` (+ key `ارحم۔`).
+- `house_builder.gd:1481` photo caption `"ravi & p. — 1992"` -> `"amma & abbu — 1992"`; `:4191` `"R & M\n1986"` -> `"1986"`;
+  `:4458` initials removed (no canon name for Nadeem's late wife yet). Text only — no geometry touched.
+- `story_details.gd` dead `PHOTO_CAPTIONS` aarav -> arham (x3); `ending_sequences.gd` dead comments "Young Ravi" -> "Young Arham".
+- `ending_card.gd` `cast_pool` ("Young Ravi", "Auntie Vasanthi", "Inspector Daniel", "Dr. Patel") was already REMOVED in
+  Package Q, so §2.1 items 1 & 8 are moot — confirmed gone.
+- ALL-INDIA orphan key deleted from generator AND JSON (zero `.gd` references; code uses `RADIO: KHABARNAMA`).
+
+### CRITICAL FIX — generator/JSON drift reconciled (this was a live data-loss landmine)
+- The live JSON had **648** strings but `tools/build_i18n.py` produced only **571**: **78 legitimate, code-referenced keys
+  lived only in the JSON** (concurrent agents added inventory items, UI labels, prompts and story lines directly to the
+  artifact). A routine rebuild silently deleted them. (Package Q had patched 6 of these; 78 remained.)
+- Fix: merged all **78** drift keys into the generator `STRINGS` (exact Urdu values read programmatically from the
+  snapshot, never hand-typed), and added **stable key-order serialization** to `main()` so a rebuild preserves the
+  existing JSON order (minimal, reviewable diff). Values still come 100% from the generator.
+- `Bolt cutters` value conflict resolved to **`بولٹ کٹر`** (committed canon: git HEAD has it in BOTH files, and
+  `c1_harness.gd:426` hard-codes it). The live `زنجیر کٹر` was an uncommitted stray edit that would FAIL the C1 harness.
+- PROVEN lossless + idempotent: rebuild vs `evidence/shots/p2_i18n_before.json` = exactly **-1** (ALL-INDIA), **+2**
+  (`ARHAM'S WATCH`, `arham.`), **~1** (Bolt cutters -> canon); speakers/dialogue identical; **649** strings; second
+  rebuild byte-identical (sha256 `8814cfca…`). Evidence: `evidence/shots/p2_i18n_rebuild_diff.json`.
+- Sign-off §7 item "generator and JSON agree" is now satisfied. Future rebuilds are safe.
+
+### DECISION NEEDED — the lore layer still carries pre-v3 canon (§4.5 / §6 step 8). NOT touched.
+`grep Ravi|Aarav|aarav scripts/` = **287 hits / 23 files**. Classified:
+- **Internal ids (§2.2) — left as-is:** `aarav_*.wav` voice stems, `for_aarav` tape id, `lore_aarav_*`/`beat_aarav_*`
+  entry ids, `RaviBed`/`LoreRaviJournal`/`DetailRaviDiaryFloorboard` node names, `voice_aarav` audio keys, `aarav/` asset
+  paths, `plate_aarav` var, `ravi_bed` group, `"ravi"` room key. Renaming these breaks audio lookup / saves.
+- **Comments — left:** guest_ai / audio_manager / house_builder lore-layer comments (Ravi's journal/room/diary/postcard).
+- **Lore-layer player-facing prose — DECISION REQUIRED:** principally `dialogue_database.gd` (**166 hits**: tape
+  transcripts, note bodies, ending prose), plus `photo_album.gd`, `book.gd:17`, `dinner_chair.gd`, `house_door.gd:206`,
+  `landline.gd:167`, `server_puzzle.gd:51` hint, `achievement_manager.gd:877-878` ("Ravi's Confession" / "Found Ravi's
+  journal"), and `game_manager.gd` ending prose (mostly the DEAD `show_ending` path).
+  **In this layer "Ravi" is the UNCLE, not the protagonist** — e.g. `dialogue_database.gd:1433` "Owner 3: Ravi …(uncle)",
+  `:3215` Ravi names the baby "Arham", `dinner_chair.gd:160` tape "— Ravi, 1998" addressed to Arham. So it maps to v3's
+  **Chacha Nadeem**, NOT to Arham. The layer is also internally inconsistent: a few entries already say Nadeem / 1992
+  (`lore_ravi_journal` character "Nadeem", "April 3, 1992. Arham was born."), while most say Ravi / 1998 with Tamil
+  novel / "Guest" mythology. §4.5 lists **11 placed legacy notes** that are reachable. Some other hits are in disabled
+  legacy nodes (Landline/KnockingDoor/CarEscape are inert) or the removed tape system, so liveness varies.
+  **ASK (per "don't change story text / ask before deleting lore"):** cut the legacy lore layer, rewrite it to v3
+  (Ravi->Nadeem, 1998->1992, drop Tamil/Guest mythology), or keep as-is? Translating it to Urdu BEFORE this decision
+  locks the old canon in and doubles the rework. This is the only thing blocking §7's "grep returns only internal ids".
+
+### Other flags (not changed — out of P2's stale-name scope)
+- `watch.gd:149` comment "Ravi was born on a Wednesday" + `:151` `"WED — the watch stopped once, at 2:13"`: the WED label
+  is doc-approved (§2.1 note — the guest ledger's Thursday entry is the thing to change, not the watch). Comment is lore-adjacent.
+- §5.3 compass points at non-existent objectives (`"bedroom"` group registers nothing) — signpost leads nowhere; delete or re-point.
+- §5.7 `brainrot_stingers` ("skill issue", "the math is mathing") — tonal outliers; gate/cut rather than translate.
+- §5.5 keyboard-only labels on Android: `intro_director.gd` "ESC to skip" / wheel hint are live keyboard-only on touch;
+  the LIVE ending button "PLAY AGAIN / MAIN MENU" is touch-friendly. Need `OS.has_feature("mobile")` touch wording.
+- `scare_scheduler.gd` dynamic clock line and the §4.5 note overlay titles remain English in Urdu mode (part of the lore decision).
+
+### Runtime verification status (#25) — honest split
+- DONE (data proofs, no engine): rebuild lossless + idempotent (sha256 `8814cfca…`); §2.1 edits verified by grep; drift classified.
+- ATTEMPTED, BLOCKED (engine): ran the focused `c1_harness -- p0language` (the TEXT PACKAGE's own P0 language check, which
+  hard-codes Urdu `بولٹ کٹر` and so directly validates the Bolt cutters restoration). It aborted:
+  `SCRIPT ERROR: Nonexistent function '_pickup' in captive_chapter.gd`. ROOT CAUSE = concurrent-agent drift, NOT this work:
+  a parallel agent's UNCOMMITTED refactor removed `captive_chapter.gd _pickup` (present at HEAD:433; pickup is now via
+  interactable callbacks / `items[id].have`), while their UNCOMMITTED `c1_harness.gd` (+910 lines) still calls
+  `chapter.call("_pickup", …)` at :424. Both files are another agent's in-progress work — left UNTOUCHED per the shared-tree
+  rule. Evidence: `evidence/shots/p2_language_verified.result.json` (exit 125, aborted_on_error). The Bolt cutters fix is
+  instead proven by data: git HEAD has `بولٹ کٹر` in both files, the harness expects `بولٹ کٹر`, rebuild is idempotent/lossless.
+- PENDING: the full-night English-subtitle + Urdu UI/subtitle walk + screenshots of prompts/HUD/notes/ending. Blocked by the
+  harness/captive drift above, the standing "no test runs / no `-- full`" rule, and the outdated `-- full` route (expects the
+  old cellar). Run per §6's verification pass (UI=Urdu, subtitles=Urdu, voice=English, Act 1->5; then subtitles=English to
+  catch §5.1 inversions) once the harness owner reconciles `_pickup` and the editor is free.
+- No APK built (user: do not build until they say the game is finished). Nothing committed.

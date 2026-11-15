@@ -1,5 +1,7 @@
 extends Node
 
+const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
+
 ## Ending Sequences (cinematic choreography for endings A/B/C/D).
 ## Attached as a child of Game (autoload) so it inherits PROCESS_MODE_ALWAYS
 ## (Game sets its own process_mode = PROCESS_MODE_ALWAYS).
@@ -343,7 +345,7 @@ func play_ending_f() -> void:
 
 ## Ending G — "47" (the secret true ending).
 ## House goes BRIGHT (1998). The dinner table with 4 chairs, 4 plates.
-## Young Ravi is already there. "You came back. Sit down. Eat." The player
+## Young Arham is already there. "You came back. Sit down. Eat." The player
 ## sits. The screen fades to WHITE (not black) and reads:
 ##   "47 missed calls. None of them unanswered. — THE HOUSE IS YOURS NOW."
 func play_ending_g() -> void:
@@ -396,7 +398,7 @@ func play_ending_g() -> void:
 		t.tween_property(flash, "color", Color(1, 1, 1, 1.0), 1.6)
 	# ---- 5 Ending Enhancements ----
 	# (1) Per-Act camera dolly — pan over the four-place table (now 4 chairs,
-	# 4 plates — Young Ravi is across from you).
+	# 4 plates — Young Arham is across from you).
 	_dolly_camera_to(Vector3(0.0, deg_to_rad(-6.0), 0.0), Vector3(1.0, 0.0, 0.5), 3.0)
 	# (2) Background music — reuse Ending D bittersweet but brighter.
 	if Audio.has_method("play_music"):
@@ -404,7 +406,7 @@ func play_ending_g() -> void:
 	# (3) Voice over — whispered narration ("You came back. Sit down. Eat.").
 	if Audio.has_method("play_voice"):
 		Audio.play_voice("voice_love", -6.0)
-	# (4) Screen zoom — slow zoom toward Young Ravi at the opposite chair.
+	# (4) Screen zoom — slow zoom toward Young Arham at the opposite chair.
 	_zoom_camera(2.4, 4.0)
 	# (5) Color shift — bright golden-white final tint (before WHITE fade).
 	_apply_color_tint(Color(1.0, 0.96, 0.82, 0.16), 2.0)
@@ -1005,6 +1007,8 @@ func _apply_color_tint(tint: Color, fade_in: float) -> void:
 func _ensure_chord() -> AudioStream:
 	if ResourceLoader.exists(CHORD_PATH):
 		return load(CHORD_PATH)
+	if not (OS.has_feature("editor") and Engine.is_editor_hint()):
+		return null
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(VOICE_DIR))
 	var sr := 22050
 	var dur := 1.5
@@ -1037,6 +1041,8 @@ func _ensure_chord() -> AudioStream:
 func _ensure_whisper() -> AudioStream:
 	if ResourceLoader.exists(WHISPER_PATH):
 		return load(WHISPER_PATH)
+	if not (OS.has_feature("editor") and Engine.is_editor_hint()):
+		return null
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(VOICE_DIR))
 	var sr := 22050
 	var dur := 2.0
@@ -1065,62 +1071,10 @@ func _ensure_whisper() -> AudioStream:
 
 
 func _ensure_phone_ring() -> AudioStream:
-	if ResourceLoader.exists(PHONE_RING_PATH):
-		return load(PHONE_RING_PATH)
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(VOICE_DIR))
-	var sr := 22050
-	var dur := 3.0  # 3 cycles of 1Hz on/off = 3 seconds
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	for i in range(n):
-		var t := float(i) / sr
-		# On/off at 1Hz: ON 0..0.4, OFF 0.4..1.0
-		var phase := fmod(t, 1.0)
-		var s := 0.0
-		if phase < 0.4:
-			# Attack/decay envelope inside the ON window
-			var env := 0.0
-			if phase < 0.02:
-				env = phase / 0.02
-			elif phase > 0.36:
-				env = max(0.0, (0.4 - phase) / 0.04)
-			else:
-				env = 1.0
-			# 440Hz fundamental + 880Hz overtone
-			s = (sin(t * 440.0 * TAU) * 0.5 + sin(t * 880.0 * TAU) * 0.25) * env * 0.65
-		s = clampf(s, -1.0, 1.0)
-		var v := int(s * 32767.0)
-		data[i * 2] = v & 0xFF
-		data[i * 2 + 1] = (v >> 8) & 0xFF
-	var a := AudioStreamWAV.new()
-	a.format = AudioStreamWAV.FORMAT_16_BITS
-	a.mix_rate = sr
-	a.data = data
-	ResourceSaver.save(a, PHONE_RING_PATH)
-	return a
+	return RecordedSFX.stream("phone_ring")
 
 
 func _ensure_typewriter_click() -> AudioStream:
-	if ResourceLoader.exists(TYPEWRITER_CLICK_PATH):
-		return load(TYPEWRITER_CLICK_PATH)
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(VOICE_DIR))
-	var sr := 22050
-	var dur := 0.04
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	for i in range(n):
-		var t := float(i) / sr
-		var env := exp(-t * 90.0)
-		# Quick click: filtered high-frequency noise
-		var s := (randf() * 2.0 - 1.0) * 0.6 * env
-		var v := int(clampf(s, -1.0, 1.0) * 32767.0)
-		data[i * 2] = v & 0xFF
-		data[i * 2 + 1] = (v >> 8) & 0xFF
-	var a := AudioStreamWAV.new()
-	a.format = AudioStreamWAV.FORMAT_16_BITS
-	a.mix_rate = sr
-	a.data = data
-	ResourceSaver.save(a, TYPEWRITER_CLICK_PATH)
-	return a
+	return RecordedSFX.stream("type_click")
+
+

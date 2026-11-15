@@ -1,4 +1,6 @@
 extends Node
+
+const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
 ## LandlineCinematic — adds atmosphere to the moment the player answers
 ## the upstairs landline (one of 3 rings).
 ##
@@ -83,16 +85,7 @@ func play(phone_node: Node3D, voice_id: String) -> void:
 		_restore_ambient(ambient_idx, _ambient_restored_to)
 	)
 
-	# 3. Line crackle: short burst of white noise through play_sfx using a
-	#    procedurally-generated AudioStreamWAV saved to a known path. We
-	#    reuse one of the existing stingers (stinger_b — violin screech) but
-	#    tuned down; we want a hiss/crackle, so we instead drive Audio's
-	#    existing set_ambient briefly with a quick toggle of the TV static
-	#    as a stand-in. Cleanest: play a one-shot synthesized white-noise
-	#    bus via AudioManager — but we don't have a public API for that,
-	#    so use Audio.play_sfx with the creak stream at low pitch as a
-	#    "line crackle" stand-in. It's an off-white noise burst that reads
-	#    well on a phone receiver.
+	# 3. A brief recorded radio/CRT crackle precedes the voice.
 	_play_crackle()
 
 	# 4. Voice line — after the crackle. play_voice is fire-and-forget.
@@ -114,32 +107,7 @@ func play(phone_node: Node3D, voice_id: String) -> void:
 # --- Helpers ----------------------------------------------------------------
 
 func _play_crackle() -> void:
-	# Build a one-shot white-noise burst via AudioStreamWAV and play it
-	# through Audio.play_sfx. We do this once and cache the stream in a
-	# static class-var equivalent (a Node-level cache).
-	# Cheap procedural noise: 0.35s mono white noise, low-passed.
-	var sr := 22050
-	var dur := 0.35
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var prev: float = 0.0
-	for i in range(n):
-		var t: float = float(i) / sr
-		# Quick envelope: fast attack, exp decay.
-		var env: float = clampf(t / 0.01, 0.0, 1.0) * exp(-t * 9.0)
-		var wn: float = (randf() * 2.0 - 1.0) * env
-		# 1-pole low-pass for a "telephone" feel.
-		prev = prev + 0.15 * (wn - prev)
-		var s: float = clampf(prev * 1.2, -1.0, 1.0)
-		var v: int = int(s * 32767.0)
-		data[i * 2] = v & 0xFF
-		data[i * 2 + 1] = (v >> 8) & 0xFF
-	var stream := AudioStreamWAV.new()
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.mix_rate = sr
-	stream.data = data
-	Audio.play_sfx(stream, -3.0)
+	Audio.play_sfx(RecordedSFX.stream("tv_static_burst"), -15.0)
 
 
 func _restore_ambient(bus_idx: int, original_db: float) -> void:

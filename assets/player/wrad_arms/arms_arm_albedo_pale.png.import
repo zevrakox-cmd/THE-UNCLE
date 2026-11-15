@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://10rthudhmr4f"
-path="res://.godot/imported/arms_arm_albedo_pale.png-5e4572443548f9df68bd5af33e5bb1c3.ctex"
+path.s3tc="res://.godot/imported/arms_arm_albedo_pale.png-5e4572443548f9df68bd5af33e5bb1c3.s3tc.ctex"
+path.etc2="res://.godot/imported/arms_arm_albedo_pale.png-5e4572443548f9df68bd5af33e5bb1c3.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "cdf67bacc8ac64b195b48a658514723b"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/player/wrad_arms/arms_arm_albedo_pale.png"
-dest_files=["res://.godot/imported/arms_arm_albedo_pale.png-5e4572443548f9df68bd5af33e5bb1c3.ctex"]
+dest_files=["res://.godot/imported/arms_arm_albedo_pale.png-5e4572443548f9df68bd5af33e5bb1c3.s3tc.ctex", "res://.godot/imported/arms_arm_albedo_pale.png-5e4572443548f9df68bd5af33e5bb1c3.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

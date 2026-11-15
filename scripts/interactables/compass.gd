@@ -1,4 +1,5 @@
 extends Interactable
+const I18N := preload("res://scripts/systems/i18n.gd")
 
 ## A compass on the side table in the entry hall. When interacted, opens a
 ## small compass overlay that "points" toward the current story objective.
@@ -136,7 +137,8 @@ func _build_overlay() -> void:
 	_needle.add_child(needle_vis)
 	# Title above the disc
 	var title := Label.new()
-	title.text = "COMPASS"
+	title.text = I18N.t("COMPASS")
+	I18N.style_text(title, I18N.ui_lang(), title.get_theme_font_size("font_size"))
 	title.add_theme_font_size_override("font_size", 14)
 	title.add_theme_color_override("font_color", Color(0.85, 0.78, 0.55))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

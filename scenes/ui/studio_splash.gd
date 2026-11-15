@@ -129,4 +129,4 @@ func _go() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var a11y := get_node_or_null("/root/A11y")
 	var seen: bool = a11y != null and bool(a11y.get("first_run_done"))
-	get_tree().change_scene_to_file(MENU if seen else FIRST_RUN)
+	preload("res://scripts/ui/loading_screen.gd").go(get_tree(), MENU if seen else FIRST_RUN)

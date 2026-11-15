@@ -1,4 +1,7 @@
 extends Node
+const I18N := preload("res://scripts/systems/i18n.gd")
+
+const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
 ## Cutscenes — eight short in-game cinematic beats the player experiences
 ## only once per run (or once per Act, where it makes sense).
 ##
@@ -87,7 +90,8 @@ func _run_first_window_glance(window_node: Node) -> void:
 	Game._ui.add_child(rect)
 	# Faint memory line — a single Label centered high on screen.
 	var lbl := Label.new()
-	lbl.text = "The street was quieter, then."
+	lbl.text = I18N.t("The street was quieter, then.")
+	I18N.style_text(lbl, I18N.ui_lang(), lbl.get_theme_font_size("font_size"))
 	lbl.add_theme_font_size_override("font_size", 22)
 	lbl.add_theme_color_override("font_color", Color(0.95, 0.85, 0.7, 0.0))
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -260,30 +264,7 @@ func _run_first_flashlight_off() -> void:
 		AudioServer.set_bus_volume_db(ambient_idx, -45.0)
 	# 2. Breath SFX: a short procedural whisper — generated once, played via
 	#    Audio.play_sfx so it sits on the SFX bus (not Ambient).
-	var sr := 22050
-	var dur := 1.0
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var prev_lp: float = 0.0
-	for i in range(n):
-		var t: float = float(i) / sr
-		# Two breaths: inhale/exhale cycles with a slow attack.
-		var env: float = 0.5 + 0.5 * sin(t * (TAU / 0.5))
-		var wn: float = (randf() * 2.0 - 1.0) * 0.5 * env
-		var lp: float = prev_lp + 0.06 * (wn - prev_lp)
-		prev_lp = lp
-		var sub: float = sin(t * 80.0 * TAU) * 0.25 * env
-		var s: float = clampf(lp + sub, -1.0, 1.0)
-		var v: int = int(s * 32767.0)
-		data[i * 2] = v & 0xFF
-		data[i * 2 + 1] = (v >> 8) & 0xFF
-	var stream := AudioStreamWAV.new()
-	stream.data = data
-	stream.mix_rate = sr
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.stereo = false
-	Audio.play_sfx(stream, -3.0)
+	Audio.play_sfx(RecordedSFX.stream("breath_guest"), -3.0)
 	# 3. Vignette pulse on the PSX overlay — boost vignette so the screen reads
 	#    as "the room went dark". Find psx_effects like player_controller does.
 	var psx := _find_psx()
@@ -331,28 +312,7 @@ func _run_first_hide() -> void:
 	if psx:
 		psx.set_shader_parameter("vignette_strength", prev_vig + 0.55)
 	# Procedural breath — shorter + softer than the flashlight-off one.
-	var sr := 22050
-	var dur := 0.9
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var prev_lp: float = 0.0
-	for i in range(n):
-		var t: float = float(i) / sr
-		var env: float = 0.5 + 0.5 * sin(t * (TAU / 0.45))
-		var wn: float = (randf() * 2.0 - 1.0) * 0.4 * env
-		var lp: float = prev_lp + 0.07 * (wn - prev_lp)
-		prev_lp = lp
-		var s: float = clampf(lp, -1.0, 1.0)
-		var v: int = int(s * 32767.0)
-		data[i * 2] = v & 0xFF
-		data[i * 2 + 1] = (v >> 8) & 0xFF
-	var stream := AudioStreamWAV.new()
-	stream.data = data
-	stream.mix_rate = sr
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.stereo = false
-	Audio.play_sfx(stream, -6.0)
+	Audio.play_sfx(RecordedSFX.stream("breath_player"), -6.0)
 	# Vignette pulse: pulse twice over the next 0.8s, then restore.
 	var t := create_tween()
 	_tween = t
@@ -466,23 +426,7 @@ var _last30_phase: float = 0.0
 
 func _play_clock_tick() -> void:
 	# Cheap tick: short 0.05s burst of high-Q sine @ 1800Hz with fast exp decay.
-	var sr := 22050
-	var dur := 0.05
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	for i in range(n):
-		var t: float = float(i) / sr
-		var env: float = exp(-t * 80.0)
-		var s: float = sin(t * 1800.0 * TAU) * 0.55 * env
-		var v: int = int(s * 32767.0)
-		data[i * 2] = v & 0xFF
-		data[i * 2 + 1] = (v >> 8) & 0xFF
-	var stream := AudioStreamWAV.new()
-	stream.data = data
-	stream.mix_rate = sr
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.stereo = false
+	var stream: AudioStream = RecordedSFX.stream("clock_tick")
 	# Slightly louder as the night winds down — boost over the last 10s.
 	var boost_db: float = -6.0
 	if Night.elapsed / maxf(Night.night_length_real, 1.0) > 0.97:
@@ -537,7 +481,8 @@ func _run_first_outside_glance() -> void:
 		rect.add_child(star)
 	# Caption.
 	var lbl := Label.new()
-	lbl.text = "The street is empty."
+	lbl.text = I18N.t("The street is empty.")
+	I18N.style_text(lbl, I18N.ui_lang(), lbl.get_theme_font_size("font_size"))
 	lbl.add_theme_font_size_override("font_size", 20)
 	lbl.add_theme_color_override("font_color", Color(0.85, 0.85, 0.95, 0.0))
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -547,28 +492,7 @@ func _run_first_outside_glance() -> void:
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	rect.add_child(lbl)
 	# Wind SFX — short procedural low-noise whoosh.
-	var sr := 22050
-	var dur := 1.2
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var prev_lp: float = 0.0
-	for i in range(n):
-		var t: float = float(i) / sr
-		var env: float = sin(t * (PI / dur))
-		var wn: float = (randf() * 2.0 - 1.0) * 0.4 * env
-		var lp: float = prev_lp + 0.04 * (wn - prev_lp)
-		prev_lp = lp
-		var s: float = clampf(lp, -1.0, 1.0)
-		var v: int = int(s * 32767.0)
-		data[i * 2] = v & 0xFF
-		data[i * 2 + 1] = (v >> 8) & 0xFF
-	var stream := AudioStreamWAV.new()
-	stream.data = data
-	stream.mix_rate = sr
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.stereo = false
-	Audio.play_sfx(stream, -10.0)
+	Audio.play_sfx(RecordedSFX.stream("wind_gust"), -10.0)
 	# Tween: fade in 0.5s, hold 0.4s, fade out 0.5s.
 	var t := create_tween()
 	_tween = t

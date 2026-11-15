@@ -1,4 +1,6 @@
 extends Node
+
+const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
 ## GunSystem: Uncle's sawed-off double-barrel (PSX Shotgun Asset-Pack). Two shells, no reloading, no kills:
 ## a hit staggers the Guest for several seconds (blood, flinch) and buys the player time to run, hide or reach
 ## the gate. Created by StoryQuestDirector when the shotgun is picked up in the cellar.
@@ -9,7 +11,7 @@ const I18N := preload("res://scripts/systems/i18n.gd")
 const GUN_SCENE := "res://assets/models/weapons/SawedOffDoubleBarrelShotgun.fbx"
 const GUN_TEX := "res://assets/models/weapons/DBShotgunText.png"
 const RANGE := 20.0
-const STAGGER_SECONDS := 7.5
+const STAGGER_SECONDS := 15.0   # a hit puts him down long enough to run (Granny-style), never kills
 const COOLDOWN := 0.55
 const REST_POSITION := Vector3(.18,-.26,-.50)
 
@@ -25,8 +27,8 @@ var _hud_label: Label
 var _hud_anchor: Control
 var _kick: float = 0.0
 var _equip_amount := 0.0
-var _shot_stream: AudioStreamWAV
-var _dry_stream: AudioStreamWAV
+var _shot_stream: AudioStream
+var _dry_stream: AudioStream
 var _audio: AudioStreamPlayer
 signal fired(hit_guest: bool)
 
@@ -280,30 +282,8 @@ func _play(stream: AudioStream) -> void:
 
 
 ## Procedural gunshot: noise burst + low thump + long decaying tail. No external audio needed.
-static func _make_shot(length: float, loud: bool) -> AudioStreamWAV:
-	var rate := 22050
-	var n := int(length * rate)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1337 if loud else 7
-	var lp := 0.0
-	for i in n:
-		var t := float(i) / float(rate)
-		var noise := rng.randf_range(-1.0, 1.0)
-		lp = lp + (noise - lp) * 0.18           # low-passed rumble
-		var env_hi := exp(-t * (11.0 if loud else 60.0))
-		var env_lo := exp(-t * (4.5 if loud else 40.0))
-		var thump := sin(TAU * 52.0 * t) * exp(-t * 14.0)
-		var v: float = noise * env_hi * 0.55 + lp * env_lo * 0.9 + thump * 0.8
-		v = clampf(v * (1.0 if loud else 0.4), -1.0, 1.0)
-		data.encode_s16(i * 2, int(v * 32000.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = rate
-	w.stereo = false
-	w.data = data
-	return w
+static func _make_shot(_length: float, loud: bool) -> AudioStream:
+	return RecordedSFX.stream("shotgun" if loud else "dry_fire")
 
 
 ## World-pickup version of the shotgun model, fitted to `length` metres and centred (used for the cellar pickup).

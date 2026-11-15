@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://86nibffa65cx"
-path="res://.godot/imported/toilet_albedo.png-deebbd934adabd81058dd47f81c2aaa7.ctex"
+path.s3tc="res://.godot/imported/toilet_albedo.png-deebbd934adabd81058dd47f81c2aaa7.s3tc.ctex"
+path.etc2="res://.godot/imported/toilet_albedo.png-deebbd934adabd81058dd47f81c2aaa7.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ed95e73fbfc134fbd32b279da88f2b1d"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/interior/props/toilet_albedo.png"
-dest_files=["res://.godot/imported/toilet_albedo.png-deebbd934adabd81058dd47f81c2aaa7.ctex"]
+dest_files=["res://.godot/imported/toilet_albedo.png-deebbd934adabd81058dd47f81c2aaa7.s3tc.ctex", "res://.godot/imported/toilet_albedo.png-deebbd934adabd81058dd47f81c2aaa7.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

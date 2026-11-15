@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b78o7b623rbvq"
-path="res://.godot/imported/Abandoned_House_Pasto2.jpg-b8cbfa7d1fe2295dcf6bafc1d46df7b4.ctex"
+path.s3tc="res://.godot/imported/Abandoned_House_Pasto2.jpg-b8cbfa7d1fe2295dcf6bafc1d46df7b4.s3tc.ctex"
+path.etc2="res://.godot/imported/Abandoned_House_Pasto2.jpg-b8cbfa7d1fe2295dcf6bafc1d46df7b4.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "b14cf725bf9afee00ad207277b62a72d"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environment/abandoned/Abandoned_House_Pasto2.jpg"
-dest_files=["res://.godot/imported/Abandoned_House_Pasto2.jpg-b8cbfa7d1fe2295dcf6bafc1d46df7b4.ctex"]
+dest_files=["res://.godot/imported/Abandoned_House_Pasto2.jpg-b8cbfa7d1fe2295dcf6bafc1d46df7b4.s3tc.ctex", "res://.godot/imported/Abandoned_House_Pasto2.jpg-b8cbfa7d1fe2295dcf6bafc1d46df7b4.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

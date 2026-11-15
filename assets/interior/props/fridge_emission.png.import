@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://df0252md8gauq"
-path="res://.godot/imported/fridge_emission.png-ddbbb02447fc247c6533749cdba0373c.ctex"
+path.s3tc="res://.godot/imported/fridge_emission.png-ddbbb02447fc247c6533749cdba0373c.s3tc.ctex"
+path.etc2="res://.godot/imported/fridge_emission.png-ddbbb02447fc247c6533749cdba0373c.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4e629d581f8ca5002e89f8c15ad1720a"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/interior/props/fridge_emission.png"
-dest_files=["res://.godot/imported/fridge_emission.png-ddbbb02447fc247c6533749cdba0373c.ctex"]
+dest_files=["res://.godot/imported/fridge_emission.png-ddbbb02447fc247c6533749cdba0373c.s3tc.ctex", "res://.godot/imported/fridge_emission.png-ddbbb02447fc247c6533749cdba0373c.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

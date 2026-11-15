@@ -42,11 +42,12 @@ const SLOTS := {
 	"throw": [Vector2(210, 247), 48.0, 64.0],
 	"jump": [Vector2(330, 66), 48.0, 64.0],
 	"drop": [Vector2(330, 156), 48.0, 64.0],
+	"inventory": [Vector2(330, 247), 48.0, 64.0],
 }
 const PAUSE_SLOT := [Vector2(40, 34), 44.0, 56.0]   # from the top-left corner in both layouts (system corner)
 const LABELS := {
 	"interact": "USE", "flashlight": "TORCH", "weapon_fire": "FIRE", "weapon_toggle": "GUN", "crouch": "CROUCH",
-	"sprint": "RUN", "throw": "THROW", "jump": "JUMP", "drop": "DROP", "pause": "II",
+	"sprint": "RUN", "throw": "THROW", "jump": "JUMP", "drop": "DROP", "inventory": "BAG", "pause": "II",
 }
 ## English prompt keyword -> label of the primary button (first match wins).
 const VERBS := [
@@ -95,6 +96,7 @@ var _left_handed := false
 var _was_blocked := false
 var _dp := 1.0                        # viewport units per dp
 var _interact_verb := ""
+var _show_interact := false
 var _last_prompt_seen := "\u0001"
 var _interact_pulse_tween: Tween = null
 
@@ -108,6 +110,7 @@ func _ready() -> void:
 	_read_prefs()
 	_build_ui()
 	add_to_group("touch_controls")
+	get_tree().call_group.call_deferred("story_director", "_layout_hud")   # HUD moves clear of the pause button
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_layout_touch_controls()
 	get_viewport().size_changed.connect(_layout_touch_controls)
@@ -216,11 +219,19 @@ func _set_label(action: String, key: String) -> void:
 # Layout
 # ---------------------------------------------------------------------------------------------------------------
 func _dp_scale(view: Vector2) -> float:
+	return dp_scale(view, true)
+
+
+## Viewport units per dp. Real phones use the display dpi; desktop returns 1.0 unless
+## `emulate` (the qa_touch harness treats the window as a 411 dp-tall phone).
+static func dp_scale(view: Vector2, emulate: bool = false) -> float:
 	if view.x <= 0.001 or view.y <= 0.001:
 		return 1.0
+	if not OS.has_feature("mobile"):
+		return view.y / REFERENCE_HEIGHT_DP if emulate else 1.0
 	var win := Vector2(DisplayServer.window_get_size())
-	if not OS.has_feature("mobile") or win.x <= 0.0 or win.y <= 0.0:
-		return view.y / REFERENCE_HEIGHT_DP
+	if win.x <= 0.0 or win.y <= 0.0:
+		return 1.0
 	var dpi := float(DisplayServer.screen_get_dpi())
 	if dpi <= 0.0:
 		dpi = BASE_DPI
@@ -334,10 +345,15 @@ func _update_contextual(p: Node) -> void:
 	var raised := gun != null and bool(p.get("weapon_raised"))
 	var holding := p.has_method("has_held_item") and bool(p.call("has_held_item"))
 	var hidden := bool(p.get("hidden_in_spot"))
-	var show_interact := _prompt_visible() or hidden
+	# Seated players have no world prompt (standing is a story E handler), so the
+	# Interact button must stay up or a touch player can never leave the chair.
+	var seated := bool(p.get("seated"))
+	var show_interact := _prompt_visible() or hidden or seated
+	_show_interact = show_interact
 	var want := {
-		"interact": show_interact, "flashlight": not raised, "weapon_fire": raised, "weapon_toggle": gun != null,
+		"interact": show_interact, "flashlight": not raised and bool(p.get("owns_flashlight")), "weapon_fire": raised, "weapon_toggle": gun != null,
 		"throw": holding, "drop": holding, "crouch": true, "sprint": true, "jump": true, "pause": true,
+		"inventory": _bag_available(),
 	}
 	for action: String in _buttons:
 		var b: Panel = _buttons[action]
@@ -346,9 +362,14 @@ func _update_contextual(p: Node) -> void:
 			b.visible = on
 			if not on:
 				_drop_fingers_on(action)
-	_update_interact(p, show_interact, hidden)
+	_update_interact(p, show_interact, hidden, seated)
 	_tint_latch(_btn_crouch, _crouch_latched)
 	_tint_latch(_buttons["sprint"], _run_latched or _stick_sprint)
+
+
+func _bag_available() -> bool:
+	var m := get_tree().get_first_node_in_group("inventory_menu")
+	return m != null and bool(m.get("available"))
 
 
 func _drop_fingers_on(action: String) -> void:
@@ -360,7 +381,7 @@ func _drop_fingers_on(action: String) -> void:
 		_send_action(action, false)
 
 
-func _update_interact(p: Node, shown: bool, hidden: bool) -> void:
+func _update_interact(p: Node, shown: bool, hidden: bool, seated: bool) -> void:
 	if not shown:
 		if _interact_pulse_tween != null and _interact_pulse_tween.is_valid():
 			_interact_pulse_tween.kill()
@@ -368,10 +389,10 @@ func _update_interact(p: Node, shown: bool, hidden: bool) -> void:
 		_last_prompt_seen = "\u0001"
 		return
 	var lbl := _prompt_label()
-	var seen := ("hidden:" if hidden else "") + (lbl.text if lbl != null else "")
+	var seen := ("hidden:" if hidden else "") + ("seated:" if seated else "") + (lbl.text if lbl != null else "")
 	if seen != _last_prompt_seen:
 		_last_prompt_seen = seen
-		_interact_verb = _verb_for(p, hidden)
+		_interact_verb = _verb_for(p, hidden, seated)
 		_set_label("interact", _interact_verb)
 	if _interact_pulse_tween == null or not _interact_pulse_tween.is_valid():
 		_interact_pulse_tween = create_tween().set_loops()
@@ -379,7 +400,7 @@ func _update_interact(p: Node, shown: bool, hidden: bool) -> void:
 		_interact_pulse_tween.tween_property(_btn_interact, "modulate:a", 0.65, 0.5)
 
 
-func _verb_for(p: Node, hidden: bool) -> String:
+func _verb_for(p: Node, hidden: bool, seated: bool) -> String:
 	if hidden:
 		return "LEAVE"
 	# The player's prompt is the untranslated English source; story prompts (seated, choices) only exist on the label.
@@ -387,6 +408,8 @@ func _verb_for(p: Node, hidden: bool) -> String:
 	if text == "":
 		var lbl := _prompt_label()
 		text = lbl.text if lbl != null else ""
+	if text == "" and seated:
+		return "STAND"
 	text = text.to_lower()
 	for pair: Array in VERBS:
 		if text.contains(String(pair[0])):
@@ -459,7 +482,7 @@ func _handle_touch(event: InputEventScreenTouch) -> void:
 			_look_id = event.index
 			_touch_start_pos = event.position
 			_touch_start_time = Time.get_ticks_msec() / 1000.0
-			_is_potential_tap = _prompt_visible()   # tap-to-interact is armed only while a prompt is shown
+			_is_potential_tap = _show_interact   # tap-to-interact follows the same contextual rule as the button
 		return
 	if _touch_actions.has(event.index):
 		var action := String(_touch_actions[event.index])

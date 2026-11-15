@@ -14,6 +14,7 @@ const HEAD_SPOT := Vector3(4.02, 0.0, -1.5)      # x/z of the head on the pillow
 const EDGE_SIT := Vector3(4.45, 0.0, -2.34)     # sitting on the south edge
 const STAND_SPOT := Vector3(4.55, 0.0, -2.80)   # on the floor beside the bed
 const MODEL := "res://assets/characters/aarav/Character_12.fbx"
+const LIE_PITCH := 1.42                         # lying on the back: the view straight up at the ceiling (a touch short of 90)
 
 var _cam: Camera3D
 var _figure: Node3D
@@ -73,6 +74,13 @@ func _build_figure() -> void:
 			face.call("setup", model, skel[0] as Skeleton3D, "res://assets/characters/aarav/Character_12_aarav_baked.png")
 			face.set("eyes_closed", true)
 			face.set("expression", "rest")
+			# slow, deep sleeping breaths in the chest (not the whole body bobbing), head turned a little on the pillow
+			var br: SkeletonModifier3D = (load("res://scripts/ai/hunter_breath.gd") as GDScript).new()
+			br.set("hunch_on", false)
+			br.set("amp_scale", 1.6)
+			br.set("head_turn_deg", 16.0)
+			br.set("arms_down_deg", 48.0)
+			(skel[0] as Skeleton3D).add_child(br)
 	_scene_root().add_child(_figure)
 
 
@@ -90,8 +98,7 @@ func _sfx(path: String, db: float) -> void:
 
 func _process(delta: float) -> void:
 	if _breathing and _figure != null and is_instance_valid(_figure):
-		_breath_t += delta
-		_figure.position.y = sin(_breath_t * 1.25) * 0.006
+		_breath_t += delta   # (the chest breathes through the HunterBreath modifier on the sleeper's rig)
 
 
 # ---- helpers on the player (CharacterBody3D with Head child) ----------------------------------------------------------------------
@@ -160,11 +167,25 @@ func play(player: Node3D, fade: ColorRect, tv_on: Callable = Callable(), beat: C
 		dz.tween_property(fade, "color:a", float(lid[0]), float(lid[1])).set_trans(Tween.TRANS_SINE)
 		dz.parallel().tween_property(head, "rotation:x", 0.14, float(lid[1]))
 		await dz.finished
-	# 3) swing round and lie back: yaw turns to face the feet end (+X), the eye sinks to pillow height and the view tips up to the ceiling
-	_eye(player, 0.86)
-	var t3 := _move(player, Vector3(HEAD_SPOT.x, fy, HEAD_SPOT.z), 1.5 * PI, 1.12, 2.6)
+	# 3) lie down in two real movements:
+	#    a) swing the legs up onto the bed: the body turns toward the feet end (+X), the eyes glance down at the legs
 	_sfx("res://assets/audio/sfx/fabric_blanket.tres", -7.0)
-	await t3.finished
+	_eye(player, 1.18)
+	var t3a := _move(player, Vector3(lerpf(EDGE_SIT.x, HEAD_SPOT.x, 0.45), fy, lerpf(EDGE_SIT.z, HEAD_SPOT.z, 0.45)), 1.5 * PI, 0.32, 1.5)
+	await t3a.finished
+	await get_tree().create_timer(0.25).timeout
+	#    b) fall back onto the pillow: quick at first, soft at the end (the head sinks in), the view tips up to the ceiling
+	_eye(player, 0.86)
+	var t3b := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	t3b.tween_property(player, "global_position", Vector3(HEAD_SPOT.x, fy, HEAD_SPOT.z), 1.25)
+	t3b.tween_property(player.get("head") as Node3D, "rotation:x", LIE_PITCH + 0.06, 1.25)
+	await t3b.finished
+	_sfx("res://assets/audio/sfx/fabric_cloth.tres", -12.0)
+	#    c) settle: the pillow gives a little, a long breath out
+	var t3c := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	t3c.tween_property(player.get("head") as Node3D, "rotation:x", LIE_PITCH, 0.9)
+	_sfx("res://assets/audio/amb_breath_own.tres", -14.0)
+	await t3c.finished
 	# 4) a moment on the ceiling, then the lids close
 	await get_tree().create_timer(1.1).timeout
 	var t4 := create_tween()
@@ -214,7 +235,7 @@ func play(player: Node3D, fade: ColorRect, tv_on: Callable = Callable(), beat: C
 	# back into the sleeper's eyes: lying on the pillow, looking at the ceiling (still black)
 	player.global_position = Vector3(HEAD_SPOT.x, fy, HEAD_SPOT.z)
 	player.rotation.y = 1.5 * PI
-	(player.get("head") as Node3D).rotation.x = 1.12
+	(player.get("head") as Node3D).rotation.x = LIE_PITCH
 	var pc := player.get_node_or_null("Head/Camera3D") as Camera3D
 	if pc != null:
 		pc.make_current()
@@ -228,7 +249,7 @@ func wake_up(player: Node3D, fade: ColorRect, on_rise: Callable, tv_static: Call
 	_lock(player, true)
 	player.global_position = Vector3(HEAD_SPOT.x, fy, HEAD_SPOT.z)
 	player.rotation.y = 1.5 * PI
-	head.rotation.x = 1.12
+	head.rotation.x = LIE_PITCH
 	_eye(player, 0.86)
 	# the TV loses its signal: a burst of static noise wakes him (heard before anything is seen)
 	if tv_static.is_valid():
@@ -246,8 +267,19 @@ func wake_up(player: Node3D, fade: ColorRect, on_rise: Callable, tv_static: Call
 	# dialogue starts as he pushes up: eye rises, view comes down from the ceiling, a little forward
 	if on_rise.is_valid():
 		on_rise.call()
+	# a beat of listening, eyes on the ceiling, the head rolling toward the dark doorway
+	var look := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	look.tween_property(head, "rotation:x", LIE_PITCH - 0.25, 1.1)
+	await look.finished
+	# up on the elbows (fast, frightened), then upright
+	_eye(player, 1.05)
+	var t0 := create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	t0.tween_property(head, "rotation:x", 0.55, 0.8)
+	t0.tween_property(player, "global_position", Vector3(HEAD_SPOT.x + 0.15, fy, HEAD_SPOT.z - 0.05), 0.8)
+	await t0.finished
+	_sfx("res://assets/audio/sfx/fabric_blanket.tres", -8.0)
 	_eye(player, 1.30)
-	var t1 := _move(player, Vector3(HEAD_SPOT.x + 0.3, fy, HEAD_SPOT.z - 0.1), 1.5 * PI, 0.28, 2.0)
+	var t1 := _move(player, Vector3(HEAD_SPOT.x + 0.3, fy, HEAD_SPOT.z - 0.1), 1.5 * PI, 0.2, 1.4)
 	await t1.finished
 	# turn and sit on the edge, facing the room
 	var t2 := _move(player, Vector3(EDGE_SIT.x, fy, EDGE_SIT.z), 2.0 * PI, 0.05, 2.0)

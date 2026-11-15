@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://nsjcmyj3ul81"
-path="res://.godot/imported/bucket_roughness.png-c4d1a18cc3b3acb4c0a29d1848bed7ce.ctex"
+path.s3tc="res://.godot/imported/bucket_roughness.png-c4d1a18cc3b3acb4c0a29d1848bed7ce.s3tc.ctex"
+path.etc2="res://.godot/imported/bucket_roughness.png-c4d1a18cc3b3acb4c0a29d1848bed7ce.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8b63bac6f9329ef32975bf88ef2ab0fa"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/interior/props/bucket_roughness.png"
-dest_files=["res://.godot/imported/bucket_roughness.png-c4d1a18cc3b3acb4c0a29d1848bed7ce.ctex"]
+dest_files=["res://.godot/imported/bucket_roughness.png-c4d1a18cc3b3acb4c0a29d1848bed7ce.s3tc.ctex", "res://.godot/imported/bucket_roughness.png-c4d1a18cc3b3acb4c0a29d1848bed7ce.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

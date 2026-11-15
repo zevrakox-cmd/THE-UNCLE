@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d0nou83hn4n3q"
-path="res://.godot/imported/Abandoned_House_Tela4.jpg-c6bfe385a33ec0e6707abcafd4e50325.ctex"
+path.s3tc="res://.godot/imported/Abandoned_House_Tela4.jpg-c6bfe385a33ec0e6707abcafd4e50325.s3tc.ctex"
+path.etc2="res://.godot/imported/Abandoned_House_Tela4.jpg-c6bfe385a33ec0e6707abcafd4e50325.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "322e5c46bca1bce8a39b9082b5159b42"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environment/abandoned/Abandoned_House_Tela4.jpg"
-dest_files=["res://.godot/imported/Abandoned_House_Tela4.jpg-c6bfe385a33ec0e6707abcafd4e50325.ctex"]
+dest_files=["res://.godot/imported/Abandoned_House_Tela4.jpg-c6bfe385a33ec0e6707abcafd4e50325.s3tc.ctex", "res://.godot/imported/Abandoned_House_Tela4.jpg-c6bfe385a33ec0e6707abcafd4e50325.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

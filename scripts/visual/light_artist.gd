@@ -632,9 +632,10 @@ func _build_godray_for(omni: OmniLight3D) -> void:
 		pass
 	omni.tree_exited.connect(_on_light_freed.bind(spot))
 
-func _on_light_freed(spot: SpotLight3D) -> void:
+func _on_light_freed(spot: Variant) -> void:
+	# Untyped: at shutdown the bound spot can already be freed, and a typed parameter then fails to convert.
 	if is_instance_valid(spot):
-		spot.queue_free()
+		(spot as Node).queue_free()
 
 # --- Feature 6: Chandelier flicker tick -------------------------------------
 # Each arm gets its own per-arm offset so the fixture reads as 3 flames

@@ -1,12 +1,14 @@
 extends Interactable
 
-## Ravi's old watch, left on the side table in the entry hall. When interacted
+const I18N := preload("res://scripts/systems/i18n.gd")
+
+## Arham's old watch, left on the side table in the entry hall. When interacted
 ## it opens a small floating overlay showing the in-game time (Night.time_string)
 ## AND shows the same time as a "night time" overlay panel in the top-left
 ## (where the regular clock HUD also shows). The overlay reads the time at every
 ## frame, so the player can stand still and watch the digits tick.
 ##
-## Story beat: this watch belonged to Ravi when he was a kid. The glass is
+## Story beat: this watch belonged to Arham when he was a kid. The glass is
 ## cracked. The second hand skips. The minute hand sometimes drifts back a
 ## minute before resuming forward — a tiny horror "the watch is wrong".
 
@@ -63,8 +65,9 @@ func _build_overlay() -> void:
 		_overlay.add_child(crack)
 	# Title
 	var title := Label.new()
-	title.text = "RAVI'S WATCH"
+	title.text = I18N.t("ARHAM'S WATCH")
 	title.add_theme_font_size_override("font_size", 16)
+	I18N.style_text(title, I18N.ui_lang(), 16)
 	title.add_theme_color_override("font_color", Color(0.85, 0.78, 0.55))
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -87,7 +90,8 @@ func _build_overlay() -> void:
 	# Phase
 	_phase_label = Label.new()
 	_phase_label.name = "Phase"
-	_phase_label.text = "ACT 1 — ARRIVAL"
+	_phase_label.text = I18N.t("ACT 1 — ARRIVAL")
+	I18N.style_text(_phase_label, I18N.ui_lang(), _phase_label.get_theme_font_size("font_size"))
 	_phase_label.add_theme_font_size_override("font_size", 12)
 	_phase_label.add_theme_color_override("font_color", Color(0.65, 0.6, 0.5))
 	_phase_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -99,7 +103,8 @@ func _build_overlay() -> void:
 	# Date
 	_date_label = Label.new()
 	_date_label.name = "Date"
-	_date_label.text = "WED"
+	_date_label.text = I18N.t("WED")
+	I18N.style_text(_date_label, I18N.ui_lang(), _date_label.get_theme_font_size("font_size"))
 	_date_label.add_theme_font_size_override("font_size", 11)
 	_date_label.add_theme_color_override("font_color", Color(0.55, 0.5, 0.42))
 	_date_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -145,7 +150,8 @@ func _update_time() -> void:
 		_phase_label.text = Night.phase_name()
 	# Story: the date is "Wednesday" because Ravi was born on a Wednesday.
 	if _date_label != null:
-		_date_label.text = "WED — the watch stopped once, at 2:13"
+		_date_label.text = I18N.t("WED — the watch stopped once, at 2:13")
+		I18N.style_text(_date_label, I18N.ui_lang(), _date_label.get_theme_font_size("font_size"))
 
 func _install_close_poller() -> void:
 	# Use a small Timer on Game so it survives across frames without us

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://btsjwpdb6cbrv"
-path="res://.godot/imported/doormat_roughness.png-028ee257112266b8e69c6099b3d8b026.ctex"
+path.s3tc="res://.godot/imported/doormat_roughness.png-028ee257112266b8e69c6099b3d8b026.s3tc.ctex"
+path.etc2="res://.godot/imported/doormat_roughness.png-028ee257112266b8e69c6099b3d8b026.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a789960439531b72edb472fd3d441f0f"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/interior/props/doormat_roughness.png"
-dest_files=["res://.godot/imported/doormat_roughness.png-028ee257112266b8e69c6099b3d8b026.ctex"]
+dest_files=["res://.godot/imported/doormat_roughness.png-028ee257112266b8e69c6099b3d8b026.s3tc.ctex", "res://.godot/imported/doormat_roughness.png-028ee257112266b8e69c6099b3d8b026.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

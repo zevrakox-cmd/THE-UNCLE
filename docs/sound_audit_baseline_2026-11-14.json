@@ -1,0 +1,2772 @@
+{
+  "date": "2026-11-14",
+  "phase": "baseline, before production changes",
+  "authority": "data/story.md v3; live scripts",
+  "legacy_sfx": [
+    {
+      "path": "res://assets/audio/amb_breath_own.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/fx/sleep_sequence.gd:187",
+        "scripts/fx/sleep_sequence.gd:215",
+        "scripts/systems/audio_manager.gd:107"
+      ],
+      "bytes": 47771
+    },
+    {
+      "path": "res://assets/audio/amb_car_pass.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:116"
+      ],
+      "bytes": 35824
+    },
+    {
+      "path": "res://assets/audio/amb_car_street.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:90"
+      ],
+      "bytes": 41800
+    },
+    {
+      "path": "res://assets/audio/amb_clock_grandma.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:113"
+      ],
+      "bytes": 86512
+    },
+    {
+      "path": "res://assets/audio/amb_clock_hall.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:85"
+      ],
+      "bytes": 95144
+    },
+    {
+      "path": "res://assets/audio/amb_clock_kitchen.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:86"
+      ],
+      "bytes": 121032
+    },
+    {
+      "path": "res://assets/audio/amb_clock_parlor.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:84"
+      ],
+      "bytes": 107216
+    },
+    {
+      "path": "res://assets/audio/amb_dog_bark.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:89"
+      ],
+      "bytes": 29488
+    },
+    {
+      "path": "res://assets/audio/amb_dog_bark_far.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:115"
+      ],
+      "bytes": 29488
+    },
+    {
+      "path": "res://assets/audio/amb_electric_hum.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/cinematics/station_opening.gd:170",
+        "scripts/cinematics/station_opening.gd:531",
+        "scripts/fx/tube_light_fx.gd:13",
+        "scripts/systems/audio_manager.gd:101"
+      ],
+      "bytes": 310972
+    },
+    {
+      "path": "res://assets/audio/amb_fan_hum.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:111"
+      ],
+      "bytes": 276424
+    },
+    {
+      "path": "res://assets/audio/amb_footstep_own.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:109"
+      ],
+      "bytes": 2280
+    },
+    {
+      "path": "res://assets/audio/amb_fridge_drone.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/cinematics/station_opening.gd:171",
+        "scripts/systems/audio_manager.gd:112"
+      ],
+      "bytes": 310972
+    },
+    {
+      "path": "res://assets/audio/amb_furniture_settle.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:92"
+      ],
+      "bytes": 9660
+    },
+    {
+      "path": "res://assets/audio/amb_gear_turn.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:100"
+      ],
+      "bytes": 4892
+    },
+    {
+      "path": "res://assets/audio/amb_heartbeat_own.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:108"
+      ],
+      "bytes": 12079
+    },
+    {
+      "path": "res://assets/audio/amb_pipes_drip.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/ambient/captive_ambience.gd:11",
+        "scripts/systems/audio_manager.gd:91"
+      ],
+      "bytes": 26320
+    },
+    {
+      "path": "res://assets/audio/amb_pipes_rattle.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:99"
+      ],
+      "bytes": 345488
+    },
+    {
+      "path": "res://assets/audio/amb_rain_roof.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:82"
+      ],
+      "bytes": 518172
+    },
+    {
+      "path": "res://assets/audio/amb_rain_window.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:103"
+      ],
+      "bytes": 414556
+    },
+    {
+      "path": "res://assets/audio/amb_rat_scratch.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:87"
+      ],
+      "bytes": 35824
+    },
+    {
+      "path": "res://assets/audio/amb_voices_distant.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:117"
+      ],
+      "bytes": 142940
+    },
+    {
+      "path": "res://assets/audio/amb_water_stream.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/cinematics/station_opening.gd:532",
+        "scripts/systems/audio_manager.gd:105"
+      ],
+      "bytes": 345488
+    },
+    {
+      "path": "res://assets/audio/amb_wind_chimes.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:93"
+      ],
+      "bytes": 207356
+    },
+    {
+      "path": "res://assets/audio/amb_wind_chimney.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:83"
+      ],
+      "bytes": 518172
+    },
+    {
+      "path": "res://assets/audio/amb_wind_trees.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:104"
+      ],
+      "bytes": 380040
+    },
+    {
+      "path": "res://assets/audio/amb_wood_creak.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:88"
+      ],
+      "bytes": 14428
+    },
+    {
+      "path": "res://assets/audio/ambient.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:22"
+      ],
+      "bytes": 238140
+    },
+    {
+      "path": "res://assets/audio/bird_thud.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/ambient/random_events.gd:60"
+      ],
+      "bytes": 0
+    },
+    {
+      "path": "res://assets/audio/book_fall.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/ambient/random_events.gd:69"
+      ],
+      "bytes": 0
+    },
+    {
+      "path": "res://assets/audio/cat_meow.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/ambient/random_events.gd:57"
+      ],
+      "bytes": 0
+    },
+    {
+      "path": "res://assets/audio/cat_meow2.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/ambient/random_events.gd:64"
+      ],
+      "bytes": 0
+    },
+    {
+      "path": "res://assets/audio/cat_meow_upstairs.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/ambient/random_events.gd:74"
+      ],
+      "bytes": 0
+    },
+    {
+      "path": "res://assets/audio/chandelier_ring.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/ambient/random_events.gd:78"
+      ],
+      "bytes": 0
+    },
+    {
+      "path": "res://assets/audio/chandelier_sway.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/ambient/random_events.gd:68"
+      ],
+      "bytes": 0
+    },
+    {
+      "path": "res://assets/audio/child_laugh.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/ambient/random_events.gd:63"
+      ],
+      "bytes": 0
+    },
+    {
+      "path": "res://assets/audio/click.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/fx/tube_light_fx.gd:12",
+        "scripts/systems/kitchen_appliances.gd:255",
+        "scripts/systems/story_details.gd:107"
+      ],
+      "bytes": 752
+    },
+    {
+      "path": "res://assets/audio/clock_chime.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/ambient/random_events.gd:72"
+      ],
+      "bytes": 0
+    },
+    {
+      "path": "res://assets/audio/clock_tick_louder.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/ambient/random_events.gd:79"
+      ],
+      "bytes": 0
+    },
+    {
+      "path": "res://assets/audio/creak.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:26",
+        "scripts/systems/captive_traps.gd:16"
+      ],
+      "bytes": 7280
+    },
+    {
+      "path": "res://assets/audio/door_creak_open.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/ambient/random_events.gd:75"
+      ],
+      "bytes": 0
+    },
+    {
+      "path": "res://assets/audio/door_draft.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/ambient/random_events.gd:67"
+      ],
+      "bytes": 0
+    },
+    {
+      "path": "res://assets/audio/door_slam.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/ambient/random_events.gd:62"
+      ],
+      "bytes": 0
+    },
+    {
+      "path": "res://assets/audio/drip.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/ambient/water_drip.gd:12"
+      ],
+      "bytes": 752
+    },
+    {
+      "path": "res://assets/audio/ending/ring.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/systems/audio_manager.gd:553"
+      ],
+      "bytes": 0
+    },
+    {
+      "path": "res://assets/audio/ending/type_click.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/systems/audio_manager.gd:554"
+      ],
+      "bytes": 0
+    },
+    {
+      "path": "res://assets/audio/footstep.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:16"
+      ],
+      "bytes": 5308
+    },
+    {
+      "path": "res://assets/audio/footstep_b.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:17"
+      ],
+      "bytes": 5308
+    },
+    {
+      "path": "res://assets/audio/footstep_carpet.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:7066"
+      ],
+      "bytes": 5308
+    },
+    {
+      "path": "res://assets/audio/footstep_thud.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/systems/scare_scheduler.gd:1159"
+      ],
+      "bytes": 0
+    },
+    {
+      "path": "res://assets/audio/footstep_tile.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:7067"
+      ],
+      "bytes": 5308
+    },
+    {
+      "path": "res://assets/audio/footstep_wood.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:7065",
+        "scripts/systems/story_quest_director.gd:4378"
+      ],
+      "bytes": 5308
+    },
+    {
+      "path": "res://assets/audio/frame_fall.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/ambient/random_events.gd:58"
+      ],
+      "bytes": 0
+    },
+    {
+      "path": "res://assets/audio/fridge_hum.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/ambient/random_events.gd:76"
+      ],
+      "bytes": 0
+    },
+    {
+      "path": "res://assets/audio/guest_breath.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/ai/guest_vocalizer.gd:25"
+      ],
+      "bytes": 2512
+    },
+    {
+      "path": "res://assets/audio/guest_door_jiggle.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/ai/guest_vocalizer.gd:28"
+      ],
+      "bytes": 6108
+    },
+    {
+      "path": "res://assets/audio/guest_recognize.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/ai/guest_vocalizer.gd:29"
+      ],
+      "bytes": 4892
+    },
+    {
+      "path": "res://assets/audio/guest_thump.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/ai/guest_vocalizer.gd:26",
+        "scripts/systems/story_quest_director.gd:3520",
+        "scripts/systems/story_quest_director.gd:3521"
+      ],
+      "bytes": 2280
+    },
+    {
+      "path": "res://assets/audio/guest_weep.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/ai/guest_vocalizer.gd:27"
+      ],
+      "bytes": 12048
+    },
+    {
+      "path": "res://assets/audio/heart_anxious.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:7105"
+      ],
+      "bytes": 6928
+    },
+    {
+      "path": "res://assets/audio/heart_frantic.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:7106"
+      ],
+      "bytes": 6460
+    },
+    {
+      "path": "res://assets/audio/heart_rest.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:7104"
+      ],
+      "bytes": 7632
+    },
+    {
+      "path": "res://assets/audio/heartbeat.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:25"
+      ],
+      "bytes": 4304
+    },
+    {
+      "path": "res://assets/audio/house_settle.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/ambient/random_events.gd:73"
+      ],
+      "bytes": 0
+    },
+    {
+      "path": "res://assets/audio/leaf_tickle.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/ambient/random_events.gd:65"
+      ],
+      "bytes": 0
+    },
+    {
+      "path": "res://assets/audio/lullaby.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:15"
+      ],
+      "bytes": 285724
+    },
+    {
+      "path": "res://assets/audio/pipe_rattle.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/ambient/random_events.gd:77"
+      ],
+      "bytes": 0
+    },
+    {
+      "path": "res://assets/audio/radiator_hiss.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/ambient/random_events.gd:59"
+      ],
+      "bytes": 0
+    },
+    {
+      "path": "res://assets/audio/radio_static.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/ambient/random_events.gd:61"
+      ],
+      "bytes": 0
+    },
+    {
+      "path": "res://assets/audio/sfx/fabric_blanket.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/fx/sleep_sequence.gd:140",
+        "scripts/fx/sleep_sequence.gd:172",
+        "scripts/fx/sleep_sequence.gd:280",
+        "scripts/systems/audio_manager.gd:38"
+      ],
+      "bytes": 6108
+    },
+    {
+      "path": "res://assets/audio/sfx/fabric_cloth.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/fx/sleep_sequence.gd:157",
+        "scripts/fx/sleep_sequence.gd:183",
+        "scripts/systems/audio_manager.gd:36"
+      ],
+      "bytes": 4892
+    },
+    {
+      "path": "res://assets/audio/sfx/fabric_paper.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:37"
+      ],
+      "bytes": 4304
+    },
+    {
+      "path": "res://assets/audio/sfx/glass_break.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/fx/tube_light_fx.gd:10",
+        "scripts/systems/audio_manager.gd:34",
+        "scripts/systems/captive_traps.gd:12"
+      ],
+      "bytes": 6108
+    },
+    {
+      "path": "res://assets/audio/sfx/glass_clink.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/fx/tube_light_fx.gd:407",
+        "scripts/systems/audio_manager.gd:33",
+        "scripts/systems/captive_traps.gd:13",
+        "scripts/systems/kitchen_appliances.gd:273",
+        "scripts/systems/story_quest_director.gd:3626",
+        "scripts/systems/story_quest_director.gd:3627"
+      ],
+      "bytes": 3132
+    },
+    {
+      "path": "res://assets/audio/sfx/glass_ring.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:35"
+      ],
+      "bytes": 14428
+    },
+    {
+      "path": "res://assets/audio/sfx/metal_clank.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:39",
+        "scripts/systems/story_quest_director.gd:3630",
+        "scripts/systems/story_quest_director.gd:3631"
+      ],
+      "bytes": 15676
+    },
+    {
+      "path": "res://assets/audio/sfx/metal_ring.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:40"
+      ],
+      "bytes": 12048
+    },
+    {
+      "path": "res://assets/audio/sfx/metal_scrape.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:41"
+      ],
+      "bytes": 7280
+    },
+    {
+      "path": "res://assets/audio/sfx/water_drip.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:42"
+      ],
+      "bytes": 3132
+    },
+    {
+      "path": "res://assets/audio/sfx/water_pour.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:44"
+      ],
+      "bytes": 10844
+    },
+    {
+      "path": "res://assets/audio/sfx/water_splash.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:43"
+      ],
+      "bytes": 6108
+    },
+    {
+      "path": "res://assets/audio/sfx/wood_door.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:31",
+        "scripts/systems/story_quest_director.gd:3612",
+        "scripts/systems/story_quest_director.gd:3613"
+      ],
+      "bytes": 6108
+    },
+    {
+      "path": "res://assets/audio/sfx/wood_floor.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:30"
+      ],
+      "bytes": 8488
+    },
+    {
+      "path": "res://assets/audio/sfx/wood_furniture.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:32",
+        "scripts/systems/story_quest_director.gd:3619",
+        "scripts/systems/story_quest_director.gd:3620"
+      ],
+      "bytes": 7280
+    },
+    {
+      "path": "res://assets/audio/spider_web.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/ambient/random_events.gd:71"
+      ],
+      "bytes": 0
+    },
+    {
+      "path": "res://assets/audio/stinger.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [],
+      "bytes": 7280
+    },
+    {
+      "path": "res://assets/audio/stinger_a.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:18",
+        "scripts/systems/audio_manager.gd:19",
+        "scripts/systems/jumpscare_variants.gd:44"
+      ],
+      "bytes": 7280
+    },
+    {
+      "path": "res://assets/audio/stinger_b.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:20",
+        "scripts/systems/jumpscare_variants.gd:45"
+      ],
+      "bytes": 9660
+    },
+    {
+      "path": "res://assets/audio/stinger_bone_crack.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:186"
+      ],
+      "bytes": 4892
+    },
+    {
+      "path": "res://assets/audio/stinger_c.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:21",
+        "scripts/systems/jumpscare_variants.gd:46"
+      ],
+      "bytes": 8488
+    },
+    {
+      "path": "res://assets/audio/stinger_child_scream.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:193"
+      ],
+      "bytes": 8488
+    },
+    {
+      "path": "res://assets/audio/stinger_clock_chime.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:188"
+      ],
+      "bytes": 38120
+    },
+    {
+      "path": "res://assets/audio/stinger_deep_groan.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:194"
+      ],
+      "bytes": 14428
+    },
+    {
+      "path": "res://assets/audio/stinger_doll_laugh.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:182"
+      ],
+      "bytes": 14428
+    },
+    {
+      "path": "res://assets/audio/stinger_drip_2.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:184"
+      ],
+      "bytes": 6192
+    },
+    {
+      "path": "res://assets/audio/stinger_ghost_breath.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:180"
+      ],
+      "bytes": 9660
+    },
+    {
+      "path": "res://assets/audio/stinger_glass_shatter.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/fx/tube_light_fx.gd:9",
+        "scripts/systems/audio_manager.gd:192"
+      ],
+      "bytes": 6108
+    },
+    {
+      "path": "res://assets/audio/stinger_heart_stop.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:189"
+      ],
+      "bytes": 8784
+    },
+    {
+      "path": "res://assets/audio/stinger_metal_scrape.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:181"
+      ],
+      "bytes": 6108
+    },
+    {
+      "path": "res://assets/audio/stinger_phone_ring_loud.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:191"
+      ],
+      "bytes": 15676
+    },
+    {
+      "path": "res://assets/audio/stinger_rooster_crow.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/systems/audio_manager.gd:198"
+      ],
+      "bytes": 0
+    },
+    {
+      "path": "res://assets/audio/stinger_static_burst.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/fx/tube_light_fx.gd:11",
+        "scripts/systems/audio_manager.gd:185"
+      ],
+      "bytes": 2512
+    },
+    {
+      "path": "res://assets/audio/stinger_tape_rewind.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:190"
+      ],
+      "bytes": 12048
+    },
+    {
+      "path": "res://assets/audio/stinger_wind_gust_strong.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:187"
+      ],
+      "bytes": 12048
+    },
+    {
+      "path": "res://assets/audio/stinger_wolf_howl.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:183"
+      ],
+      "bytes": 17992
+    },
+    {
+      "path": "res://assets/audio/tv_flicker.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/ambient/random_events.gd:70"
+      ],
+      "bytes": 0
+    },
+    {
+      "path": "res://assets/audio/tv_static.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:24"
+      ],
+      "bytes": 47771
+    },
+    {
+      "path": "res://assets/audio/vocal/breathing.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:562"
+      ],
+      "bytes": 41800
+    },
+    {
+      "path": "res://assets/audio/vocal/cough.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:590"
+      ],
+      "bytes": 12048
+    },
+    {
+      "path": "res://assets/audio/vocal/different_song.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:568"
+      ],
+      "bytes": 47740
+    },
+    {
+      "path": "res://assets/audio/vocal/gasp.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:589"
+      ],
+      "bytes": 6108
+    },
+    {
+      "path": "res://assets/audio/vocal/growl.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/systems/audio_manager.gd:588"
+      ],
+      "bytes": 0
+    },
+    {
+      "path": "res://assets/audio/vocal/hum.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/systems/audio_manager.gd:584"
+      ],
+      "bytes": 0
+    },
+    {
+      "path": "res://assets/audio/vocal/hum_walk.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:564"
+      ],
+      "bytes": 47740
+    },
+    {
+      "path": "res://assets/audio/vocal/laugh.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/systems/audio_manager.gd:592"
+      ],
+      "bytes": 0
+    },
+    {
+      "path": "res://assets/audio/vocal/long_low_hum.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:559"
+      ],
+      "bytes": 59632
+    },
+    {
+      "path": "res://assets/audio/vocal/sigh.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:565"
+      ],
+      "bytes": 12048
+    },
+    {
+      "path": "res://assets/audio/vocal/sigh_long.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:591"
+      ],
+      "bytes": 23932
+    },
+    {
+      "path": "res://assets/audio/vocal/sing.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/systems/audio_manager.gd:585"
+      ],
+      "bytes": 0
+    },
+    {
+      "path": "res://assets/audio/vocal/stutter_hum.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:560"
+      ],
+      "bytes": 19164
+    },
+    {
+      "path": "res://assets/audio/vocal/tap.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:593"
+      ],
+      "bytes": 35824
+    },
+    {
+      "path": "res://assets/audio/vocal/tapping.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:563"
+      ],
+      "bytes": 41800
+    },
+    {
+      "path": "res://assets/audio/vocal/weep.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/systems/audio_manager.gd:586"
+      ],
+      "bytes": 0
+    },
+    {
+      "path": "res://assets/audio/vocal/whispered_shh.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:561"
+      ],
+      "bytes": 29884
+    },
+    {
+      "path": "res://assets/audio/voice/ending_c_ring.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/systems/ending_sequences.gd:25"
+      ],
+      "bytes": 0
+    },
+    {
+      "path": "res://assets/audio/voice/ending_c_typeclick.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/systems/ending_sequences.gd:26"
+      ],
+      "bytes": 0
+    },
+    {
+      "path": "res://assets/audio/weather_fog.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/ambient/weather.gd:32"
+      ],
+      "bytes": 138288
+    },
+    {
+      "path": "res://assets/audio/weather_leaves.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/ambient/weather.gd:34"
+      ],
+      "bytes": 51963
+    },
+    {
+      "path": "res://assets/audio/weather_rain_heavy.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/ambient/weather.gd:29"
+      ],
+      "bytes": 69224
+    },
+    {
+      "path": "res://assets/audio/weather_rain_light.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/ambient/weather.gd:28"
+      ],
+      "bytes": 69224
+    },
+    {
+      "path": "res://assets/audio/weather_snow.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/ambient/weather.gd:31"
+      ],
+      "bytes": 103772
+    },
+    {
+      "path": "res://assets/audio/weather_thunder.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/ambient/weather.gd:33"
+      ],
+      "bytes": 45040
+    },
+    {
+      "path": "res://assets/audio/weather_wind_storm.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/ambient/weather.gd:30"
+      ],
+      "bytes": 103772
+    },
+    {
+      "path": "res://assets/audio/wind.tres",
+      "exists": true,
+      "dynamic": false,
+      "status": "synthesized resource present; recorded replacement missing",
+      "uses": [
+        "scripts/systems/audio_manager.gd:23"
+      ],
+      "bytes": 518172
+    },
+    {
+      "path": "res://assets/audio/wind_voice.tres",
+      "exists": false,
+      "dynamic": false,
+      "status": "file absent; generated lazily / missing packaged asset",
+      "uses": [
+        "scripts/ambient/random_events.gd:66"
+      ],
+      "bytes": 0
+    }
+  ],
+  "runtime_producers": [
+    {
+      "script": "scripts/ai/guest_navigation.gd",
+      "function": "_gen_break_door_stream",
+      "line": 603,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/ai/guest_vocalizer.gd",
+      "function": "_save_wav",
+      "line": 269,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/ambient/random_events.gd",
+      "function": "_ensure_cat_meow",
+      "line": 368,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/ambient/random_events.gd",
+      "function": "_ensure_frame_fall",
+      "line": 436,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/ambient/random_events.gd",
+      "function": "_ensure_radiator_hiss",
+      "line": 544,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/ambient/random_events.gd",
+      "function": "_ensure_bird_thud",
+      "line": 629,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/ambient/random_events.gd",
+      "function": "_ensure_radio_static",
+      "line": 701,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/ambient/random_events.gd",
+      "function": "_ensure_door_slam",
+      "line": 770,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/ambient/random_events.gd",
+      "function": "_ensure_child_laugh",
+      "line": 824,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/ambient/random_events.gd",
+      "function": "_ensure_cat_meow2",
+      "line": 964,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/ambient/random_events.gd",
+      "function": "_ensure_leaf_tickle",
+      "line": 1016,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/ambient/random_events.gd",
+      "function": "_ensure_wind_voice",
+      "line": 1088,
+      "protected": false,
+      "category": "music / vocal review (scope must be distinguished)",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/ambient/random_events.gd",
+      "function": "_ensure_door_draft",
+      "line": 1151,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/ambient/random_events.gd",
+      "function": "_ensure_chandelier_sway",
+      "line": 1225,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/ambient/random_events.gd",
+      "function": "_ensure_book_fall",
+      "line": 1304,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/ambient/random_events.gd",
+      "function": "_ensure_tv_flicker",
+      "line": 1357,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/ambient/random_events.gd",
+      "function": "_ensure_spider_web",
+      "line": 1436,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/ambient/random_events.gd",
+      "function": "_ensure_clock_chime",
+      "line": 1501,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/ambient/random_events.gd",
+      "function": "_ensure_house_settle",
+      "line": 1554,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/ambient/random_events.gd",
+      "function": "_ensure_cat_meow_upstairs",
+      "line": 1614,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/ambient/random_events.gd",
+      "function": "_ensure_door_creak_open",
+      "line": 1688,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/ambient/random_events.gd",
+      "function": "_ensure_fridge_hum",
+      "line": 1750,
+      "protected": false,
+      "category": "music / vocal review (scope must be distinguished)",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/ambient/random_events.gd",
+      "function": "_ensure_pipe_rattle",
+      "line": 1815,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/ambient/random_events.gd",
+      "function": "_ensure_chandelier_ring",
+      "line": 1869,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/ambient/random_events.gd",
+      "function": "_ensure_clock_tick_louder",
+      "line": 1926,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/ambient/water_drip.gd",
+      "function": "_ensure_drip_wav",
+      "line": 44,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/ambient/weather.gd",
+      "function": "_build_loop_wav",
+      "line": 568,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/fx/jumpscare_fx.gd",
+      "function": "_make_sting",
+      "line": 26,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/interactables/bathtub.gd",
+      "function": "_play_drip",
+      "line": 29,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": true
+    },
+    {
+      "script": "scripts/interactables/dining_table.gd",
+      "function": "_play_clink",
+      "line": 54,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": true
+    },
+    {
+      "script": "scripts/interactables/doorbell.gd",
+      "function": "_play_ding_dong",
+      "line": 29,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": true
+    },
+    {
+      "script": "scripts/interactables/faucet.gd",
+      "function": "interact",
+      "line": 15,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": true
+    },
+    {
+      "script": "scripts/interactables/light_switch.gd",
+      "function": "_make_click_stream",
+      "line": 41,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": true
+    },
+    {
+      "script": "scripts/interactables/radio.gd",
+      "function": "interact",
+      "line": 43,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": true
+    },
+    {
+      "script": "scripts/interactables/sink.gd",
+      "function": "_stop_water",
+      "line": 30,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": true
+    },
+    {
+      "script": "scripts/interactables/sink.gd",
+      "function": "_play_water_loop",
+      "line": 42,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": true
+    },
+    {
+      "script": "scripts/interactables/stove.gd",
+      "function": "_play_cooking",
+      "line": 83,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": true
+    },
+    {
+      "script": "scripts/interactables/toilet.gd",
+      "function": "_play_flush",
+      "line": 24,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": true
+    },
+    {
+      "script": "scripts/player/gun_system.gd",
+      "function": "_make_shot",
+      "line": 283,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/player/player_controller.gd",
+      "function": "_play_flashlight_click_sfx",
+      "line": 900,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/player/player_controller.gd",
+      "function": "_play_heavy_breath",
+      "line": 1652,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/systems/audio_manager.gd",
+      "function": "_get_voice_stream",
+      "line": 1430,
+      "protected": false,
+      "category": "music / vocal review (scope must be distinguished)",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/systems/audio_manager.gd",
+      "function": "_save_wav",
+      "line": 2380,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/systems/audio_manager.gd",
+      "function": "_build_dread_drone_stream",
+      "line": 4780,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/systems/audio_manager.gd",
+      "function": "_generate_voice_clip",
+      "line": 7638,
+      "protected": false,
+      "category": "music / vocal review (scope must be distinguished)",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/systems/ending_sequences.gd",
+      "function": "_ensure_chord",
+      "line": 1005,
+      "protected": false,
+      "category": "music / vocal review (scope must be distinguished)",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/systems/ending_sequences.gd",
+      "function": "_ensure_whisper",
+      "line": 1037,
+      "protected": false,
+      "category": "music / vocal review (scope must be distinguished)",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/systems/ending_sequences.gd",
+      "function": "_ensure_phone_ring",
+      "line": 1067,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/systems/ending_sequences.gd",
+      "function": "_ensure_typewriter_click",
+      "line": 1104,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/systems/jumpscare_variants.gd",
+      "function": "_play_procedural_stinger",
+      "line": 293,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": true
+    },
+    {
+      "script": "scripts/systems/scare_scheduler.gd",
+      "function": "_ensure_footstep_thud",
+      "line": 1195,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/systems/scare_scheduler.gd",
+      "function": "_ensure_whisper_behind_stream",
+      "line": 1448,
+      "protected": false,
+      "category": "music / vocal review (scope must be distinguished)",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/systems/story_details.gd",
+      "function": "_ensure_click_wav",
+      "line": 430,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/systems/story_quest_director.gd",
+      "function": "_play_audio_tone",
+      "line": 3636,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/ui/chilla_ui.gd",
+      "function": "_ui_stream",
+      "line": 22,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/ui/phone_ui.gd",
+      "function": "_make_buzz",
+      "line": 1440,
+      "protected": true,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/ui/tutorial_overlay.gd",
+      "function": "_build_audio",
+      "line": 328,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": true
+    },
+    {
+      "script": "scripts/visual/cutscenes.gd",
+      "function": "_run_first_flashlight_off",
+      "line": 254,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/visual/cutscenes.gd",
+      "function": "_run_first_hide",
+      "line": 325,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/visual/cutscenes.gd",
+      "function": "_run_first_ending_card",
+      "line": 388,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/visual/cutscenes.gd",
+      "function": "_play_clock_tick",
+      "line": 467,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/visual/cutscenes.gd",
+      "function": "_run_first_outside_glance",
+      "line": 512,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/visual/dream_sequences.gd",
+      "function": "_ensure_dream_voice",
+      "line": 506,
+      "protected": false,
+      "category": "music / vocal review (scope must be distinguished)",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/visual/dream_sequences.gd",
+      "function": "_ensure_dream_bed",
+      "line": 545,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    },
+    {
+      "script": "scripts/visual/landline_cinematic.gd",
+      "function": "_play_crackle",
+      "line": 116,
+      "protected": false,
+      "category": "SFX/runtime producer",
+      "empty_generator": false
+    }
+  ],
+  "existing_audio": [
+    {
+      "path": "assets/audio/ambience/crickets_night.ogg",
+      "bytes": 294369,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": [
+        "scripts/ambient/captive_ambience.gd:8",
+        "scripts/audio/ambience_beds.gd:10",
+        "scripts/cinematics/station_opening.gd:172"
+      ]
+    },
+    {
+      "path": "assets/audio/ambience/fs_alt_clock_tick_short.ogg",
+      "bytes": 88912,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/ambience/fs_alt_engine_idle_outside.ogg",
+      "bytes": 131709,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": [
+        "scripts/cinematics/intro_director.gd:1310",
+        "scripts/systems/escape_house.gd:791"
+      ]
+    },
+    {
+      "path": "assets/audio/ambience/fs_alt_tv_static_loop.ogg",
+      "bytes": 62755,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": [
+        "scripts/audio/audio_director.gd:6"
+      ]
+    },
+    {
+      "path": "assets/audio/ambience/fs_car_idle_interior.ogg",
+      "bytes": 318474,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": [
+        "scripts/cinematics/intro_director.gd:1305"
+      ]
+    },
+    {
+      "path": "assets/audio/ambience/fs_clock_tick_loop.ogg",
+      "bytes": 100882,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": [
+        "scripts/ambient/captive_ambience.gd:10",
+        "scripts/systems/story_quest_director.gd:3580"
+      ]
+    },
+    {
+      "path": "assets/audio/ambience/fs_dogs_distant.ogg",
+      "bytes": 187428,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": [
+        "scripts/systems/horror_ambience.gd:9"
+      ]
+    },
+    {
+      "path": "assets/audio/ambience/fs_fridge_hum.ogg",
+      "bytes": 506366,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": [
+        "scripts/ambient/captive_ambience.gd:12",
+        "scripts/systems/kitchen_appliances.gd:161",
+        "scripts/systems/kitchen_appliances.gd:164"
+      ]
+    },
+    {
+      "path": "assets/audio/ambience/fs_old_man_breathing.ogg",
+      "bytes": 216926,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/ambience/fs_rain_window_interior.ogg",
+      "bytes": 3092415,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": [
+        "scripts/audio/ambience_beds.gd:13"
+      ]
+    },
+    {
+      "path": "assets/audio/ambience/fs_tv_static.ogg",
+      "bytes": 181937,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": [
+        "scripts/systems/story_quest_director.gd:1394"
+      ]
+    },
+    {
+      "path": "assets/audio/ambience/rain_night.ogg",
+      "bytes": 2752869,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": [
+        "scripts/audio/ambience_beds.gd:12"
+      ]
+    },
+    {
+      "path": "assets/audio/ambience/wind_outside_a.mp3",
+      "bytes": 881893,
+      "assessment": "AI-generated pack: reject as a real recording",
+      "direct_uses": [
+        "scripts/ambient/captive_ambience.gd:9",
+        "scripts/audio/ambience_beds.gd:11"
+      ]
+    },
+    {
+      "path": "assets/audio/ambience/wind_outside_b.mp3",
+      "bytes": 881893,
+      "assessment": "AI-generated pack: reject as a real recording",
+      "direct_uses": [
+        "scripts/ambient/captive_ambience.gd:9"
+      ]
+    },
+    {
+      "path": "assets/audio/foley/fs_alt_body_hits.ogg",
+      "bytes": 165498,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/foley/fs_alt_fridge_door.ogg",
+      "bytes": 120683,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/foley/fs_alt_light_switch_modern.ogg",
+      "bytes": 12702,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/foley/fs_alt_padlock_chain_sequence.ogg",
+      "bytes": 507985,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/foley/fs_alt_padlock_clang.ogg",
+      "bytes": 10153,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/foley/fs_alt_stick_swing.ogg",
+      "bytes": 18133,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/foley/fs_alt_wood_creak_single.ogg",
+      "bytes": 24362,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/foley/fs_body_hit.ogg",
+      "bytes": 12933,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": [
+        "scripts/systems/captive_chapter.gd:113"
+      ]
+    },
+    {
+      "path": "assets/audio/foley/fs_car_door.ogg",
+      "bytes": 121075,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/foley/fs_fridge_door.ogg",
+      "bytes": 48171,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": [
+        "scripts/systems/kitchen_appliances.gd:103"
+      ]
+    },
+    {
+      "path": "assets/audio/foley/fs_light_switch.ogg",
+      "bytes": 20007,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": [
+        "scripts/systems/kitchen_appliances.gd:299",
+        "scripts/systems/story_quest_director.gd:3560"
+      ]
+    },
+    {
+      "path": "assets/audio/foley/fs_microwave_door.ogg",
+      "bytes": 154990,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/foley/fs_microwave_ping.ogg",
+      "bytes": 7764,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": [
+        "scripts/systems/kitchen_appliances.gd:322"
+      ]
+    },
+    {
+      "path": "assets/audio/foley/fs_microwave_run.ogg",
+      "bytes": 222232,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": [
+        "scripts/systems/kitchen_appliances.gd:151",
+        "scripts/systems/kitchen_appliances.gd:152"
+      ]
+    },
+    {
+      "path": "assets/audio/foley/fs_padlock_drop.ogg",
+      "bytes": 19955,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": [
+        "scripts/world/cellar_world.gd:180"
+      ]
+    },
+    {
+      "path": "assets/audio/foley/fs_padlock_unlock.ogg",
+      "bytes": 102685,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": [
+        "scripts/world/cellar_world.gd:177"
+      ]
+    },
+    {
+      "path": "assets/audio/foley/fs_stairs_creak_climb.ogg",
+      "bytes": 481955,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/foley/fs_stick_swing.ogg",
+      "bytes": 14832,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": [
+        "scripts/systems/captive_chapter.gd:106"
+      ]
+    },
+    {
+      "path": "assets/audio/sfx/doors/door_creak_01.ogg",
+      "bytes": 43541,
+      "assessment": "AI-generated pack: reject as a real recording",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/doors/door_creak_02.ogg",
+      "bytes": 60246,
+      "assessment": "AI-generated pack: reject as a real recording",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/doors/door_creak_03.ogg",
+      "bytes": 99280,
+      "assessment": "AI-generated pack: reject as a real recording",
+      "direct_uses": [
+        "scripts/systems/horror_ambience.gd:13"
+      ]
+    },
+    {
+      "path": "assets/audio/sfx/doors/door_creak_04.ogg",
+      "bytes": 47860,
+      "assessment": "AI-generated pack: reject as a real recording",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/doors/door_creak_05.ogg",
+      "bytes": 28107,
+      "assessment": "AI-generated pack: reject as a real recording",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/doors/door_creak_06.ogg",
+      "bytes": 23117,
+      "assessment": "AI-generated pack: reject as a real recording",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/doors/door_creak_07.ogg",
+      "bytes": 27845,
+      "assessment": "AI-generated pack: reject as a real recording",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/doors/door_creak_08.ogg",
+      "bytes": 98866,
+      "assessment": "AI-generated pack: reject as a real recording",
+      "direct_uses": [
+        "scripts/systems/horror_ambience.gd:13"
+      ]
+    },
+    {
+      "path": "assets/audio/sfx/doors/door_creak_09.ogg",
+      "bytes": 138608,
+      "assessment": "AI-generated pack: reject as a real recording",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/doors/door_creak_10.ogg",
+      "bytes": 116803,
+      "assessment": "AI-generated pack: reject as a real recording",
+      "direct_uses": [
+        "scripts/systems/horror_ambience.gd:13"
+      ]
+    },
+    {
+      "path": "assets/audio/sfx/doors/door_creak_11.ogg",
+      "bytes": 23963,
+      "assessment": "AI-generated pack: reject as a real recording",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/doors/door_creak_12.ogg",
+      "bytes": 23771,
+      "assessment": "AI-generated pack: reject as a real recording",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/footsteps/footstep_carpet_000.ogg",
+      "bytes": 6353,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/footsteps/footstep_carpet_001.ogg",
+      "bytes": 6411,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/footsteps/footstep_carpet_002.ogg",
+      "bytes": 6411,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/footsteps/footstep_carpet_003.ogg",
+      "bytes": 6301,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/footsteps/footstep_carpet_004.ogg",
+      "bytes": 6301,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/footsteps/footstep_concrete_000.ogg",
+      "bytes": 5808,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/footsteps/footstep_concrete_001.ogg",
+      "bytes": 6308,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/footsteps/footstep_concrete_002.ogg",
+      "bytes": 6255,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/footsteps/footstep_concrete_003.ogg",
+      "bytes": 5805,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/footsteps/footstep_concrete_004.ogg",
+      "bytes": 5912,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/footsteps/footstep_grass_000.ogg",
+      "bytes": 8290,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/footsteps/footstep_grass_001.ogg",
+      "bytes": 8313,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/footsteps/footstep_grass_002.ogg",
+      "bytes": 8278,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/footsteps/footstep_grass_003.ogg",
+      "bytes": 8129,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/footsteps/footstep_grass_004.ogg",
+      "bytes": 7800,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/footsteps/footstep_wood_000.ogg",
+      "bytes": 5949,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": [
+        "scripts/systems/horror_ambience.gd:12"
+      ]
+    },
+    {
+      "path": "assets/audio/sfx/footsteps/footstep_wood_001.ogg",
+      "bytes": 5929,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/footsteps/footstep_wood_002.ogg",
+      "bytes": 5895,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": [
+        "scripts/systems/horror_ambience.gd:12"
+      ]
+    },
+    {
+      "path": "assets/audio/sfx/footsteps/footstep_wood_003.ogg",
+      "bytes": 6207,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/footsteps/footstep_wood_004.ogg",
+      "bytes": 5799,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": [
+        "scripts/systems/horror_ambience.gd:12"
+      ]
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactGeneric_light_000.ogg",
+      "bytes": 5827,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactGeneric_light_001.ogg",
+      "bytes": 5636,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactGeneric_light_002.ogg",
+      "bytes": 5795,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactGeneric_light_003.ogg",
+      "bytes": 5792,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactGeneric_light_004.ogg",
+      "bytes": 5747,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactGlass_heavy_000.ogg",
+      "bytes": 7403,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactGlass_heavy_001.ogg",
+      "bytes": 8946,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactGlass_heavy_002.ogg",
+      "bytes": 7661,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactGlass_heavy_003.ogg",
+      "bytes": 6956,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactGlass_heavy_004.ogg",
+      "bytes": 8300,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactMetal_heavy_000.ogg",
+      "bytes": 6110,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": [
+        "scripts/systems/horror_ambience.gd:11"
+      ]
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactMetal_heavy_001.ogg",
+      "bytes": 7279,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactMetal_heavy_002.ogg",
+      "bytes": 5634,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": [
+        "scripts/systems/captive_traps.gd:14",
+        "scripts/systems/horror_ambience.gd:11"
+      ]
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactMetal_heavy_003.ogg",
+      "bytes": 6209,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactMetal_heavy_004.ogg",
+      "bytes": 5788,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactMetal_medium_000.ogg",
+      "bytes": 7117,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactMetal_medium_001.ogg",
+      "bytes": 6151,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": [
+        "scripts/systems/captive_traps.gd:15",
+        "scripts/systems/horror_ambience.gd:11"
+      ]
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactMetal_medium_002.ogg",
+      "bytes": 5857,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactMetal_medium_003.ogg",
+      "bytes": 6964,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactMetal_medium_004.ogg",
+      "bytes": 5744,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactPlank_medium_000.ogg",
+      "bytes": 12016,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactPlank_medium_001.ogg",
+      "bytes": 12082,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactPlank_medium_002.ogg",
+      "bytes": 12313,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactPlank_medium_003.ogg",
+      "bytes": 12138,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactPlank_medium_004.ogg",
+      "bytes": 12084,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactPunch_heavy_000.ogg",
+      "bytes": 11617,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactPunch_heavy_001.ogg",
+      "bytes": 10861,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactPunch_heavy_002.ogg",
+      "bytes": 9025,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactPunch_heavy_003.ogg",
+      "bytes": 10029,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactPunch_heavy_004.ogg",
+      "bytes": 10452,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactSoft_heavy_000.ogg",
+      "bytes": 6570,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactSoft_heavy_001.ogg",
+      "bytes": 6689,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactSoft_heavy_002.ogg",
+      "bytes": 6749,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactSoft_heavy_003.ogg",
+      "bytes": 6665,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactSoft_heavy_004.ogg",
+      "bytes": 6478,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactWood_heavy_000.ogg",
+      "bytes": 6233,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactWood_heavy_001.ogg",
+      "bytes": 6239,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": [
+        "scripts/systems/horror_ambience.gd:14"
+      ]
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactWood_heavy_002.ogg",
+      "bytes": 6146,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactWood_heavy_003.ogg",
+      "bytes": 6181,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": [
+        "scripts/systems/horror_ambience.gd:14"
+      ]
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactWood_heavy_004.ogg",
+      "bytes": 6253,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactWood_light_000.ogg",
+      "bytes": 6343,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactWood_light_001.ogg",
+      "bytes": 6373,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactWood_light_002.ogg",
+      "bytes": 6366,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactWood_light_003.ogg",
+      "bytes": 6381,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactWood_light_004.ogg",
+      "bytes": 6395,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactWood_medium_000.ogg",
+      "bytes": 6575,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactWood_medium_001.ogg",
+      "bytes": 6555,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactWood_medium_002.ogg",
+      "bytes": 6607,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactWood_medium_003.ogg",
+      "bytes": 6598,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/sfx/impacts/impactWood_medium_004.ogg",
+      "bytes": 6481,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/ui/back_001.wav",
+      "bytes": 6094,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/ui/back_002.wav",
+      "bytes": 8142,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/ui/click_001.wav",
+      "bytes": 10190,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/ui/click_002.wav",
+      "bytes": 1102,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/ui/click_003.wav",
+      "bytes": 1742,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/ui/close_001.wav",
+      "bytes": 13134,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/ui/confirmation_001.wav",
+      "bytes": 26062,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/ui/confirmation_002.wav",
+      "bytes": 49614,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/ui/glitch_001.wav",
+      "bytes": 4430,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/ui/open_001.wav",
+      "bytes": 13134,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/ui/scratch_001.wav",
+      "bytes": 14286,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": [
+        "scripts/cinematics/intro_director.gd:1315",
+        "scripts/cinematics/intro_director.gd:1316"
+      ]
+    },
+    {
+      "path": "assets/audio/ui/switch_001.wav",
+      "bytes": 109390,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": [
+        "scripts/systems/story_quest_director.gd:3596",
+        "scripts/systems/story_quest_director.gd:3597"
+      ]
+    },
+    {
+      "path": "assets/audio/ui/switch_002.wav",
+      "bytes": 109390,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": [
+        "scripts/ui/phone_ui.gd:27"
+      ]
+    },
+    {
+      "path": "assets/audio/ui/tick_001.wav",
+      "bytes": 4046,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    },
+    {
+      "path": "assets/audio/ui/tick_002.wav",
+      "bytes": 2126,
+      "assessment": "existing licensed library / recording: retain or reuse after edit/measurement",
+      "direct_uses": []
+    }
+  ]
+}

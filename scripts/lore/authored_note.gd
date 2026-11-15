@@ -10,7 +10,7 @@ func _ready() -> void:
 	set_available(false)
 
 func get_prompt() -> String:
-	return I18N.t("Read") + ": " + I18N.t(String(entry.title_en))
+	return "Read: " + String(entry.title_en)
 
 func set_available(value: bool) -> void:
 	enabled = value

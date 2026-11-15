@@ -1,5 +1,7 @@
 extends Node
 
+const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
+
 ## ScareScheduler — pacing & event orchestration for THE UNCLE.
 ##
 ## Responsibilities:
@@ -30,7 +32,7 @@ extends Node
 # Whisper / line content (unchanged text, just consumed by scenes now)
 # ---------------------------------------------------------------------------
 @export var whispers: Array[String] = [
-	"aarav.",
+	"arham.",
 	"you left the door open.",
 	"shh.",
 	"it's cold in here.",
@@ -1193,39 +1195,9 @@ func _footstep_echo_phantom() -> void:
 # Cached at res://assets/audio/footstep_thud.tres on first use.
 var _footstep_thud_cached: AudioStream = null
 func _ensure_footstep_thud() -> AudioStream:
-	if _footstep_thud_cached != null:
-		return _footstep_thud_cached
-	if ResourceLoader.exists(_FOOTSTEP_ECHO_PATH):
-		_footstep_thud_cached = load(_FOOTSTEP_ECHO_PATH)
-		return _footstep_thud_cached
-	var dir_path: String = _FOOTSTEP_ECHO_PATH.get_base_dir()
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_path))
-	var sr := 22050
-	var dur := 0.18
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var prev: float = 0.0
-	for i in range(n):
-		var tt := float(i) / sr
-		var env: float = exp(-tt * 14.0)
-		var wn := (randf() * 2.0 - 1.0)
-		prev = prev + 0.5 * (wn - prev)
-		var s: float = 0.0
-		s += sin(tt * 80.0 * TAU) * 0.55 * env
-		s += sin(tt * 160.0 * TAU) * 0.20 * env
-		s += prev * 0.45 * env
-		s = clampf(s, -1.0, 1.0)
-		var vi: int = int(s * 32767.0)
-		data[i * 2] = vi & 0xFF
-		data[i * 2 + 1] = (vi >> 8) & 0xFF
-	var a := AudioStreamWAV.new()
-	a.format = AudioStreamWAV.FORMAT_16_BITS
-	a.mix_rate = sr
-	a.data = data
-	ResourceSaver.save(a, _FOOTSTEP_ECHO_PATH)
-	_footstep_thud_cached = a
-	return a
+	_footstep_thud_cached = RecordedSFX.footstep("wood")
+	return _footstep_thud_cached
+
 
 # --- 5) Shadow duplicate: spawn a dark humanoid silhouette near the player
 #     for ~1.5s. It copies the player's facing but stands a few metres
@@ -1446,36 +1418,9 @@ func _whisper_behind() -> void:
 # persisted to disk (cheap to regenerate every run).
 var _whisper_behind_cached: AudioStream = null
 func _ensure_whisper_behind_stream() -> AudioStream:
-	if _whisper_behind_cached != null:
-		return _whisper_behind_cached
-	var sr := 22050
-	var dur := 0.5
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var prev_lp: float = 0.0
-	for i in range(n):
-		var tt := float(i) / sr
-		# Breath envelope: slow rise, hold, slow fall.
-		var env: float = clampf(tt * 4.0, 0.0, 1.0) * clampf((dur - tt) * 4.0, 0.0, 1.0)
-		# Carrier: a slow ~120Hz wobble that reads as a vocal formant.
-		var carrier: float = sin(tt * 120.0 * TAU) * 0.35
-		# Modulator: a quieter 1.2kHz sine to give it a "shh" edge.
-		var mod: float = sin(tt * 1200.0 * TAU) * 0.18
-		# Filtered noise for breath texture.
-		var wn: float = randf() * 2.0 - 1.0
-		prev_lp = prev_lp + 0.05 * (wn - prev_lp)
-		var s: float = (carrier + mod + prev_lp * 0.35) * env
-		s = clampf(s, -1.0, 1.0)
-		var vi: int = int(s * 32767.0)
-		data[i * 2] = vi & 0xFF
-		data[i * 2 + 1] = (vi >> 8) & 0xFF
-	var a := AudioStreamWAV.new()
-	a.format = AudioStreamWAV.FORMAT_16_BITS
-	a.mix_rate = sr
-	a.data = data
-	_whisper_behind_cached = a
-	return a
+	_whisper_behind_cached = RecordedSFX.stream("breath_guest")
+	return _whisper_behind_cached
+
 
 # --- 5) Footstep above — a series of soft thumps from "upstairs", played
 #     as 3D-positioned audio at a fixed upstairs world point + a quiet

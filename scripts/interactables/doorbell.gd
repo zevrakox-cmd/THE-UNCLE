@@ -1,9 +1,11 @@
 extends Interactable
 
-## Doorbell at the front door. Rings when pressed, but no one answers.
-## Procedural "ding-dong" via AudioStreamGenerator tones (cheap).
+const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
 
-## Two-tone "ding-dong" note definitions: frequency (Hz) and duration (seconds).
+## Doorbell at the front door. Rings when pressed, but no one answers.
+## Plays a recorded doorbell through the positional SFX player.
+
+## Legacy note definitions retained for compatibility; playback uses a recording.
 const NOTES := [
 	{"freq": 880.0, "dur": 0.18},
 	{"freq": 660.0, "dur": 0.32},
@@ -27,18 +29,6 @@ func interact() -> void:
 	)
 
 func _play_ding_dong() -> void:
-	var audio := get_node_or_null("/root/Audio")
-	if audio == null or not audio.has_method("play_sfx"):
-		return
-	var i := 0
-	for note in NOTES:
-		var stream := AudioStreamGenerator.new()
-		stream.mix_rate = 22050.0
-		stream.buffer_length = float(note["dur"]) + 0.02
-		# Defer each note so they play in order.
-		var idx := i
-		var t := get_tree().create_timer(0.18 * float(idx))
-		t.timeout.connect(func() -> void:
-			audio.call("play_sfx", stream, -6.0)
-		)
-		i += 1
+	RecordedSFX.play_at(self, "doorbell", -12.0)
+
+

@@ -169,4 +169,4 @@ func _finish() -> void:
 	_put("first_run_done", true)
 	if _a11y != null:
 		_a11y.flush()
-	get_tree().change_scene_to_file(MENU)
+	preload("res://scripts/ui/loading_screen.gd").go(get_tree(), MENU)

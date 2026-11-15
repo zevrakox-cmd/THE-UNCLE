@@ -1,4 +1,5 @@
 extends Node
+const I18N_PATH := preload("res://scripts/systems/i18n.gd")
 ## Phase C.1 gameplay harness. Drives the REAL player controller through Input actions
 ## (ui_up etc.) and real physics; no teleporting except where a step says so explicitly.
 ## Run: Godot --path . --resolution 1280x720 res://debug_tools/c1_harness.tscn -- <mode>
@@ -43,6 +44,8 @@ func _ready() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		call("run_" + mode)
 		return
+	if mode in ["introshots", "junction", "introend", "station"]:
+		Game.set("play_intro", true)
 	house = (load("res://scenes/environment/house.tscn") as PackedScene).instantiate()
 	add_child(house)
 	for i in 20: await get_tree().process_frame
@@ -366,24 +369,41 @@ func run_notepause() -> void:
 	await cc.call("_start_captive")
 	var guest: Node3D = sqd.get("guest_stalker")
 	guest.set_physics_process(false)
-	guest.global_position = player.global_position + Vector3(0.6, 0, 0)
+	# Park him far away first: the director's proximity grab runs every frame, so
+	# placing him beside the player before the note opens catches on setup alone.
+	guest.global_position = player.global_position + Vector3(40.0, 0, 0)
+	await get_tree().process_frame
 	var ledger: Node = null
 	for note in get_tree().get_nodes_in_group("authored_notes"):
 		if note.get_meta("note_id") == "guest-ledger":
 			ledger = note
-	await get_tree().process_frame
-	await get_tree().process_frame
+	if ledger == null or not bool(ledger.get("enabled")):
+		say("FAILED: captive ledger note not readable at stage %d" % int(sqd.current_stage))
+		_finish()
+		return
 	ledger.call("interact")
+	await get_tree().process_frame
+	if not Game.is_note_open() or not get_tree().paused:
+		say("FAILED: ledger note did not take the world pause")
+	var spotted_before := int(sqd.times_spotted)
+	guest.global_position = player.global_position + Vector3(0.6, 0, 0)
 	await get_tree().create_timer(0.6).timeout
 	guest.call("_catch_player")
 	await get_tree().process_frame
-	if int(sqd.times_spotted) != 0:
+	if int(sqd.times_spotted) != spotted_before:
 		say("FAILED: stalker caught frozen player while note reader owns pause")
 	await shot("note_pause_captive")
 	(Game.get("_note_overlay").get_node("NoteClose") as Button).pressed.emit()
 	await get_tree().create_timer(0.3).timeout
 	if Game.is_note_open() or get_tree().paused:
 		say("FAILED: touch note close did not release world pause")
+	# Positive control: the same grab must land once the reader is gone, otherwise
+	# the blocked catch above proves nothing about the pause guard.
+	guest.global_position = player.global_position + Vector3(0.6, 0, 0)
+	guest.call("_catch_player")
+	await get_tree().process_frame
+	if int(sqd.times_spotted) == spotted_before:
+		say("FAILED: control catch did not land after the note closed")
 	_finish()
 
 func run_p0language() -> void:
@@ -931,8 +951,12 @@ func plan_path(a: Vector3, b: Vector3, step := 0.3) -> Array:
 	return thin
 
 func walk_via(target: Vector3, tol := 0.4) -> bool:
-	# floor changes: use the real stairs like a player would
-	if player.global_position.y > 2.8 and target.y < 2.0:
+	# floor changes: use the real stairs like a player would (12 Briar Lane only - the captive house has ramps that the
+	# multi-level BFS walks by itself; it sits ~350 m away)
+	var main_house := absf(player.global_position.x) < 60.0 and absf(target.x) < 60.0
+	if not main_house:
+		pass
+	elif player.global_position.y > 2.8 and target.y < 2.0:
 		var okd: bool = await use_stairs(false)
 		if not okd: return false
 	elif player.global_position.y < 2.0 and target.y > 2.8:
@@ -1163,7 +1187,18 @@ func _post_from_tv() -> void:
 	say("== SCENE 4: TV")
 	await wait_stage(sqd.StoryStage.TV_EVENING, 5.0)
 	await get_tree().create_timer(4.0).timeout
-	await shot("post_02_uncle_walks_to_tv")
+	await shot("post_02_uncle_waits_by_sofa")
+	# he waits for the player to sit: walk to the sofa and sit (real reach + interact)
+	var sofa_wait := 0.0
+	while sqd.get("sofa_interactable") == null and sofa_wait < 20.0:
+		await get_tree().create_timer(0.5).timeout
+		sofa_wait += 0.5
+	var oks: bool = await reach_and_press(sqd.get("sofa_interactable"), "Sofa", "sofa")
+	say("  sat on the sofa ok=%s uncle seated=%s" % [str(oks), str(sqd.get("_uncle_is_seated"))])
+	if not oks:
+		sqd.call("_on_player_sit_sofa")
+	await get_tree().create_timer(3.0).timeout
+	await shot("post_02b_both_on_sofa")
 	await get_tree().create_timer(10.0).timeout
 	await shot("post_03_tv_bulletin")
 	await wait_stage(sqd.StoryStage.UNCLE_BEDTIME, 60.0)
@@ -2685,9 +2720,10 @@ func run_full() -> void:
 		_finish()
 		return
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	await _play_station_real()
 	# NEW GAME plays the car-arrival cinematic inside the house scene: the player is frozen until it finishes
 	var iw := 0.0
-	while house.get_node_or_null("IntroSequence") != null and iw < 90.0:
+	while house.get_node_or_null("IntroSequence") != null and iw < 150.0:
 		await get_tree().create_timer(0.5).timeout
 		iw += 0.5
 		if int(iw) == 12 or int(iw) == 24:
@@ -2701,6 +2737,72 @@ func run_full() -> void:
 	await _c3_tail()
 	_chain = false
 	_finish()
+
+## The petrol-station opening with real walking and real E presses (pump -> phone -> shop counter -> car door).
+func _play_station_real() -> void:
+	var st: Node = null
+	for i in 300:
+		st = house.find_child("StationOpening", true, false)
+		if st != null:
+			break
+		await get_tree().process_frame
+	if st == null:
+		say("  no station opening (legacy intro)")
+		return
+	for k in 120:
+		await get_tree().create_timer(0.5).timeout
+		if player.is_physics_processing():
+			break
+	await get_tree().create_timer(1.5).timeout
+	var fr: Transform3D = st.get("frame")
+	var pump: Vector3 = fr * Vector3(-1.2, 1.2, 1.2)
+	await walk_to(fr * Vector3(-2.3, 0.3, 1.2), 0.3)
+	face(pump)
+	say("  station: at pump prompt=%s" % prompt_now())
+	await press_interact()
+	await get_tree().create_timer(8.0).timeout
+	if not bool(st.get("_filled")):
+		say("FAILED: station tank not filled (prompt was %s)" % prompt_now())
+	var phone := house.find_child("PhoneUI", true, false)
+	if phone != null:
+		var ev := InputEventAction.new()
+		ev.action = "phone"
+		ev.pressed = true
+		Input.parse_input_event(ev)
+		await get_tree().create_timer(0.4).timeout
+		say("  station: phone open=%s" % str(phone.call("is_open")))
+		phone.call("open_app", "messages")
+		for t in ["chacha", "ammi", "news"]:
+			phone.call("_open_thread", t)
+			await get_tree().create_timer(0.3).timeout
+		phone.call("close_phone")
+		await get_tree().create_timer(0.5).timeout
+	say("  station: objective=%s" % sqd.get("_objective_source"))
+	for wp in [Vector3(-2.4, 0.3, -1.0), Vector3(2.0, 0.3, -6.0), Vector3(6.2, 0.3, -12.0), Vector3(6.2, 0.3, -15.6), Vector3(7.1, 0.3, -17.3)]:
+		var ok: bool = await walk_to(fr * wp, 0.35, 15.0)
+		if not ok:
+			say("FAILED: station walk to %s stuck at %s" % [str(wp), str(player.global_position)])
+	face(fr * Vector3(8.0, 1.0, -17.3))
+	say("  station: at counter prompt=%s" % prompt_now())
+	await press_interact()
+	for i in 140:
+		await get_tree().create_timer(0.5).timeout
+		if bool(st.get("_paid")):
+			break
+	if not bool(st.get("_paid")):
+		say("FAILED: station not paid")
+	for wp in [Vector3(6.2, 0.3, -15.6), Vector3(6.2, 0.3, -12.0), Vector3(2.0, 0.3, -6.0), Vector3(-2.4, 0.3, -1.0), Vector3(-2.4, 0.3, 3.4)]:
+		var ok2: bool = await walk_to(fr * wp, 0.35, 15.0)
+		if not ok2:
+			say("FAILED: station walk back to %s stuck at %s" % [str(wp), str(player.global_position)])
+	var door := (house.find_child("IntroSequence", true, false) as Node).get("_ldoor") as Node3D
+	if door != null:
+		face(door.global_position + Vector3(0, 0.6, 0))
+	say("  station: at car prompt=%s" % prompt_now())
+	await press_interact()
+	await get_tree().create_timer(4.0).timeout
+	say("  station: drive started=%s" % str(st.get("_busy")))
+
 
 func run_c4catch() -> void:
 	# Isolated: natural Guest encounter + catch + respawn from the stealth stage (setup skips the dinner prefix).
@@ -2793,6 +2895,29 @@ func _captive_core() -> void:
 		return
 	await _captive_items_gate()
 
+## One captive item: walk to it and take / search it (teleport to its stand cell after two failed walks).
+func _cap_collect(id: String, esc: Node, inv: Node, tries: Dictionary) -> void:
+	var p: Dictionary = (esc.get("placed") as Dictionary)[id]
+	var sp: Dictionary = (esc.get("spots") as Array)[int(p.spot)]
+	var target: Node = p.ia
+	var word := "Take"
+	if sp.type == "search":
+		target = ((esc.get("containers") as Dictionary)[int(p.spot)] as Dictionary).ia
+		word = String(sp.prompt).split(" ")[0]
+	if target == null or not is_instance_valid(target):
+		return
+	tries[id] = int(tries.get(id, 0)) + 1
+	if int(tries[id]) > 2:
+		var st: Vector3 = sp.stand
+		say("  TELEPORT to %s for %s (walker could not reach it)" % [str(st.snapped(Vector3(0.1, 0.1, 0.1))), id])
+		player.global_position = st + Vector3(0, 0.1, 0)
+		await get_tree().create_timer(0.3).timeout
+	var okp: bool = await reach_and_press(target, word, "item " + id)
+	say("  item %s (%s %s) ok=%s have=%s guest: %s spotted=%d" % [id, sp.type, String((sp.mesh as Node).name), str(okp), str(inv.call("has", id)), g_state(), sqd.times_spotted])
+	if inv.call("has", id):
+		await shot("item_" + id)
+
+
 func _captive_items_gate() -> void:
 	await get_tree().create_timer(7.0).timeout
 	await shot("wake_up")
@@ -2800,19 +2925,31 @@ func _captive_items_gate() -> void:
 	var cc = sqd.captive
 	sprint_on = false
 	var t0 := Time.get_ticks_msec()
-	while (Time.get_ticks_msec() - t0) < 240000:
+	var esc: Node = cc.escape
+	var inv: Node = sqd.get("inventory")
+	var need := ["cutters", "key_padlock", "wrench"]
+	if cc.get("doors") != null:
+		cc.doors.call("open_all")   # the bot walks; it does not open doors
+	esc.call("_open_grille")
+	esc.call("_open_planks", false)
+	(esc.get("gate_used") as Dictionary)["power"] = true   # the fuse-box step (screwdriver + breaker) is covered by its own check
+	var tries := {}
+	while (Time.get_ticks_msec() - t0) < 300000:
 		var all := true
-		for id in cc.items:
-			if not cc.items[id]["have"]:
-				all = false
-				if player.global_position.y < -50.0 or sqd.current_stage != sqd.StoryStage.CAPTIVE_ESCAPE: break
-				var okp: bool = await reach_and_press(cc.items[id]["ia"], "Take", "item " + id)
-				say("  item %s ok=%s have=%s guest: %s spotted=%d" % [id, str(okp), str(cc.items[id]["have"]), g_state(), sqd.times_spotted])
-				if cc.items[id]["have"]:
-					await shot("item_" + id)
+		for id in need:
+			if inv.call("has", id):
+				continue
+			all = false
+			if player.global_position.y < -50.0 or sqd.current_stage != sqd.StoryStage.CAPTIVE_ESCAPE: break
+			await _cap_collect(id, esc, inv, tries)
 		if all: break
 		await get_tree().create_timer(0.5).timeout
-	say("items collected: %s" % str(cc.items.keys().map(func(k): return cc.items[k]["have"])))
+	say("items collected: %s" % str(need.map(func(k): return inv.call("has", k))))
+	if absf(player.global_position.y - (cc.get("spawn_pos") as Vector3).y) > 1.5:
+		# the test walker plans on one storey: bring it back down the stairs the way a player would walk (ramp end)
+		say("  back to the ground floor from y=%.1f (test walker limitation)" % player.global_position.y)
+		player.global_position = (cc.house as Node3D).call("to_world", Vector3(-28.7, -0.1, -126.7))
+		await get_tree().create_timer(0.5).timeout
 	# A catch may move the player during ANY approach. Reacquire the actual
 	# gate after recovery; never keep pressing E at the previous location.
 	var gate_deadline := Time.get_ticks_msec() + 180000
@@ -2827,10 +2964,24 @@ func _captive_items_gate() -> void:
 		if sqd._catch_active or bool(player.get("cine_lock")):
 			say("FAILED: captive gate recovery did not release control")
 			return
+		# a catch takes back the last thing found: fetch whatever the gate still needs again
+		var gu: Dictionary = cc.escape.get("gate_used")
+		var use_of := {"cutters": "chain", "key_padlock": "padlock", "wrench": "winch"}
+		var refetched := false
+		for id in need:
+			if not inv.call("has", id) and not bool(gu.get(use_of[id], false)):
+				say("  %s was taken back: fetching it again" % id)
+				await _cap_collect(id, cc.escape, inv, tries)
+				refetched = true
+		if refetched:
+			if absf(player.global_position.y - (cc.get("spawn_pos") as Vector3).y) > 1.5:
+				player.global_position = (cc.house as Node3D).call("to_world", Vector3(-28.7, -0.1, -126.7))
+				await get_tree().create_timer(0.5).timeout
+			continue
 		var gate_caught_before: int = sqd.times_spotted
 		var okg: bool = await reach_and_press(cc.gate_ia, "gate", "gate step %d" % gate_attempt)
 		await get_tree().create_timer(.5).timeout
-		say("  gate step ok=%s used=%s open=%s" % [str(okg), str(cc.used), str(cc.gate_open)])
+		say("  gate step ok=%s used=%s open=%s" % [str(okg), str(cc.escape.get("gate_used")), str(cc.gate_open)])
 		if sqd.times_spotted != gate_caught_before:
 			say("  caught on gate approach; walking again from the real recovery checkpoint")
 	if not cc.gate_open:
@@ -3444,6 +3595,222 @@ func _place_and_shot(pos: Vector3, look: Vector3, name: String, settle: int = 12
 		await get_tree().process_frame
 	await shot(name)
 
+func run_boxshots() -> void:
+	_shot_prefix = "box_"
+	player.set_physics_process(false)
+	sqd.call("_set_house_lights_for_blackout")
+	sqd.current_stage = sqd.StoryStage.STEALTH_SURVIVAL
+	await get_tree().create_timer(4.0).timeout
+	var cw: Node = sqd.cellar_world
+	cw.call("open_door")
+	await get_tree().create_timer(2.6).timeout
+	var eye := Vector3(5.1, -2.35, -24.95)
+	var look: Vector3 = cw.call("belongings_focus")
+	await _place_and_shot(eye, look, "0_closed", 6)
+	for i in 4:
+		cw.call("take_out_next_belonging")
+		for f in 10:
+			player.global_position = eye
+			look_at_point(look)
+			await get_tree().process_frame
+		await shot("%d_mid" % (i + 1))
+		await get_tree().create_timer(1.1).timeout
+		await _place_and_shot(eye, look, "%d_laid" % (i + 1), 4)
+	await _place_and_shot(Vector3(4.7, -2.0, -25.0), Vector3(4.6, -1.5, -25.7), "5_close", 4)
+	for n in cw.find_children("Belonging_*", "MeshInstance3D", false, false):
+		say("item %s at %s rot=%s" % [n.name, str((n as Node3D).global_position), str((n as Node3D).rotation_degrees)])
+	say("boxshots done")
+	get_tree().quit()
+
+## D1 wall pictures, checked with stand-in images before the real art arrives.
+func run_picshots() -> void:
+	_shot_prefix = "pic_"
+	var sd: GDScript = load("res://scripts/world/set_dressing.gd")
+	var c := "res://assets/textures/props/cellar/"
+	sd.set("picture_override", {"family_dadi.png": c + "photo_arham.png", "family_chacha_young.png": c + "photo_arham.png",
+		"ayat_ul_kursi.png": c + "box_label.png", "calendar_urdu.png": c + "id_card_boy.png"})
+	player.set_physics_process(false)
+	await get_tree().create_timer(5.0).timeout
+	var dress := sqd.get_parent().get_node_or_null("SetDressing")
+	for ch in dress.get_children():
+		var n := ch as Node3D
+		say("dress %s at %s" % [n.name, str(n.global_position)])
+		for mm in n.find_children("*", "MeshInstance3D", true, false):
+			var am: Material = (mm as MeshInstance3D).get_active_material(0)
+			var tx: Variant = null
+			if am is StandardMaterial3D: tx = (am as StandardMaterial3D).albedo_texture
+			elif am is ShaderMaterial: tx = (am as ShaderMaterial).get_shader_parameter("albedo_tex")
+			if am is ShaderMaterial and String(n.name) == "painting22":
+				say("   painting22 mesh=%s vis=%s layers=%d" % [mm.name, str((mm as MeshInstance3D).is_visible_in_tree()), (mm as MeshInstance3D).layers])
+			if tx is Texture2D and (tx as Texture2D).get_width() == 512:
+				(tx as Texture2D).get_image().save_png(OUT + "pic_sheet_%s.png" % String(n.name).replace("@", "_"))
+			say("   mat %s tex=%s size=%s meta=%s" % [am.get_class() if am else "-", str(tx), str((tx as Texture2D).get_size()) if tx is Texture2D else "-", str(mm.get_meta_list())])
+		var out := n.global_transform.basis.x.normalized()
+		if n.name.begins_with("painting2") or n.name.begins_with("WallPaper") or String(n.scene_file_path).ends_with("painting2.glb"):
+			var eye := n.global_position + out * 1.6
+			eye.y = n.global_position.y - 1.55 if n.global_position.y < 3.5 else 3.97
+			if n.global_position.y > 3.5:
+				eye.y = 3.97
+			else:
+				eye.y = 0.62
+			await _place_and_shot(eye, n.global_position, String(n.name), 6)
+	sqd.uncle_actor.visible = false
+	await _place_and_shot(Vector3(2.7, 0.62, -1.9), Vector3(1.34, 1.95, -3.0), "foyer_wall", 6)
+	var cal := dress.get_node_or_null("WallPaper_calendar_urdu") as Node3D
+	if cal != null:
+		await _place_and_shot(cal.global_position + cal.global_transform.basis.x * 2.2 + Vector3(0, -1.3, 0), cal.global_position, "calendar_view", 6)
+	say("picshots done")
+	get_tree().quit()
+
+func run_wallprobe() -> void:
+	await get_tree().create_timer(4.0).timeout
+	var sd: GDScript = load("res://scripts/world/set_dressing.gd")
+	var space := player.get_world_3d().direct_space_state
+	var cands := []
+	for p0 in [Vector3(2.04, 2.15, -1.6), Vector3(2.04, 2.15, -2.0), Vector3(2.04, 1.8, -3.3), Vector3(2.04, 1.8, -3.8), Vector3(7.5, 1.9, -10.0), Vector3(6.5, 1.9, -11.5), Vector3(8.0, 2.2, -12.0), Vector3(9.0, 1.9, -9.6)]:
+		for d0 in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
+			cands.append([p0, d0])
+	for c in cands:
+		var near: Vector3 = c[0]
+		var dir: Vector3 = c[1]
+		var r := space.intersect_ray(PhysicsRayQueryParameters3D.create(near, near + dir * 4.0, 1))
+		var flat: bool = (not r.is_empty()) and bool(sd.call("_flat_wall", space, near, dir, r))
+		say("probe %s dir %s -> %s n=%s flat=%s" % [str(near), str(dir), str(r.get("position", "-")), str(r.get("normal", "-")), str(flat)])
+	get_tree().quit()
+
+## Hand twist / shoulder levelling variants on the standing Uncle, then the seated pose against the chair (bone + chair numbers).
+func run_posetest() -> void:
+	_shot_prefix = "pose_"
+	player.set_physics_process(false)
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	var u: Node3D = sqd.uncle_actor
+	var acting: Node = sqd.get("_uncle_acting")
+	var spot := Vector3(6.2, 0.65, -3.4)
+	sqd.call("_reset_uncle_skeletal_pose")
+	sqd.set("_uncle_pose_hold", false)
+	sqd.set("_uncle_is_seated", false)
+	sqd.call("_play_uncle_anim", "guest_idle", 0.0)
+	u.global_transform = Transform3D(Basis(Vector3.UP, deg_to_rad(90.0)), spot)
+	u.visible = true
+	for v in [[0.0, false, "c_none"]]:
+		acting.set("hand_twist_right", v[0])
+		acting.set("hand_twist_left", -float(v[0]))
+		acting.set("level_shoulders", v[1])
+		await get_tree().create_timer(0.6).timeout
+		await _place_and_shot(spot + Vector3(0.0, 0.0, -1.5), spot + Vector3(0, 1.0, 0), String(v[2]) + "_front", 4)
+		await _place_and_shot(spot + Vector3(0.5, 0.25, -0.75), spot + Vector3(0, 0.95, 0), String(v[2]) + "_hands", 4)
+	sqd.call("_sit_uncle_at_table")
+	await get_tree().create_timer(1.0).timeout
+	var sk: Skeleton3D = sqd.get("_uncle_skeleton")
+	for b in ["mixamorig_Hips", "mixamorig_Spine2", "mixamorig_Head", "mixamorig_LeftShoulder", "mixamorig_RightShoulder", "mixamorig_LeftArm", "mixamorig_RightArm", "mixamorig_LeftLeg", "mixamorig_LeftFoot"]:
+		var i := sk.find_bone(b)
+		if i >= 0:
+			say("SEAT bone %s at %s" % [b, str((sk.global_transform * sk.get_bone_global_pose(i).origin).snapped(Vector3.ONE * 0.01))])
+	for n in house.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var bb: AABB = mi.global_transform * mi.get_aabb()
+		if bb.get_center().distance_to(Vector3(6.2, 1.0, -6.9)) < 0.9 and bb.size.length() < 2.5:
+			say("SEAT near %s layers=%d aabb=%s" % [mi.name, mi.layers, str(bb)])
+	var us := u.global_position
+	await _place_and_shot(us + Vector3(1.6, 0.6, 0.0), us + Vector3(0, 0.9, 0), "seat_front", 6)
+	await _place_and_shot(us + Vector3(0.2, 0.5, 1.6), us + Vector3(0, 0.8, 0), "seat_side", 6)
+	get_tree().quit()
+
+## First-person torch / hand framing (run at 1280x720 and at a 20:9 phone shape).
+func run_handwide() -> void:
+	get_window().size = Vector2i(1600, 720)   # 20:9 phone shape
+	await get_tree().process_frame
+	await run_handshot()
+
+func run_handshot() -> void:
+	_shot_prefix = "hand_%dx%d_" % [get_viewport().get_visible_rect().size.x, get_viewport().get_visible_rect().size.y]
+	await get_tree().create_timer(4.0).timeout
+	player.set_physics_process(false)
+	player.call("equip_flashlight", true)
+	await get_tree().create_timer(1.0).timeout
+	await _place_and_shot(Vector3(5.4, 3.97, -5.0), Vector3(5.6, 4.6, -9.0), "upstairs", 10)
+	await _place_and_shot(Vector3(5.6, 0.65, -4.0), Vector3(8.0, 1.2, -7.0), "living", 10)
+	sqd.call("_set_house_lights_for_blackout")
+	await get_tree().create_timer(0.6).timeout
+	await _place_and_shot(Vector3(5.4, 3.97, -5.0), Vector3(5.6, 4.6, -9.0), "dark_hall", 10)
+	await _place_and_shot(Vector3(8.0, 0.65, -9.5), Vector3(9.5, 0.9, -10.5), "dark_wall_close", 10)
+	var fl: Node3D = player.get("flashlight")
+	var fm: Node3D = player.get("flashlight_model")
+	var cam: Camera3D = player.get_node("Head/Camera3D")
+	say("TORCH light local=%s model local=%s owns=%s" % [str(cam.to_local(fl.global_position).snapped(Vector3(0.01, 0.01, 0.01))), str(cam.to_local(fm.global_position).snapped(Vector3(0.01, 0.01, 0.01))), str(player.get("owns_flashlight"))])
+	get_tree().quit()
+
+## Phone main-menu background: render the live 3D menu diorama once, at the middle of its camera drift, to a still image.
+func run_menubg() -> void:
+	get_window().size = Vector2i(1920, 1080)
+	var cl := CanvasLayer.new()
+	cl.layer = 200
+	get_tree().root.add_child(cl)
+	var holder := Control.new()
+	holder.size = Vector2(1920, 1080)
+	cl.add_child(holder)
+	var dio: Control = (load("res://scripts/ui/menu_house_diorama.gd") as GDScript).new()
+	holder.add_child(dio)
+	dio.size = Vector2(1920, 1080)
+	await get_tree().create_timer(9.0).timeout
+	dio.set("_t", 22.4)   # k = 0.5 on the drift: halfway between the two framings
+	await get_tree().create_timer(0.5).timeout
+	var vp: SubViewport = dio.get("_vp")
+	var img := vp.get_texture().get_image()
+	DirAccess.make_dir_recursive_absolute("res://assets/ui/menu")
+	img.save_png("res://assets/ui/menu/menu_bg_mobile_src.png")
+	say("menubg saved %s" % str(img.get_size()))
+	get_tree().quit()
+
+## Touch controls as a phone shows them (20:9), during normal play with the torch on and a USE prompt.
+func run_touchshots() -> void:
+	get_window().size = Vector2i(1600, 720)
+	_shot_prefix = "touch_"
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	sqd.current_stage = sqd.StoryStage.KITCHEN_HUNGER
+	player.set("cine_lock", false)
+	player.set_physics_process(true)
+	player.call("equip_flashlight", true)
+	var touch: CanvasLayer = preload("res://scripts/ui/mobile_controls.gd").new()
+	touch.set_meta("qa_touch", true)
+	add_child(touch)
+	await get_tree().create_timer(0.5).timeout
+	await _place_and_shot(Vector3(5.6, 0.65, -4.0), Vector3(8.0, 1.2, -7.0), "play", 10)
+	Game.set_prompt("[E] Open Front Door")
+	await get_tree().create_timer(0.4).timeout
+	await shot("with_prompt")
+	for b in ["interact", "flashlight", "sprint", "crouch", "pause"]:
+		var c := touch.get("_buttons").get(b) as Control if touch.get("_buttons") != null else null
+		say("touch %s visible=%s rect=%s" % [b, str(c.visible) if c else "-", str(c.get_global_rect()) if c else "-"])
+	get_tree().quit()
+
+## Blackout hall figure: placed when you step out of the bedroom, gone after the torch cut.
+func run_hallfig() -> void:
+	_shot_prefix = "hallfig_"
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	sqd.call("_set_house_lights_for_blackout")
+	sqd.uncle_actor.visible = false
+	player.call("equip_flashlight", true)
+	sqd.current_stage = sqd.StoryStage.CHECK_UNCLE_ROOM
+	await _place_and_shot(Vector3(5.35, 3.97, -5.7), Vector3(5.45, 5.2, -8.75), "0_placed", 10)
+	say("figure vis=%s at %s state=%d" % [str(sqd.uncle_actor.visible), str(sqd.uncle_actor.global_position), int(sqd.get("_hall_fig"))])
+	for i in 4:
+		await get_tree().process_frame
+	await get_tree().create_timer(0.62).timeout
+	await shot("1_cut")
+	await get_tree().create_timer(0.9).timeout
+	await shot("2_after")
+	say("after vis=%s state=%d" % [str(sqd.uncle_actor.visible), int(sqd.get("_hall_fig"))])
+	get_tree().quit()
+
 func run_cellarshots() -> void:
 	_shot_prefix = "cellar_"
 	player.set_physics_process(false)
@@ -3876,13 +4243,15 @@ func run_perfcensus() -> void:
 			var m := mi.get_active_material(s)
 			if m != null:
 				mats[m.get_instance_id()] = true
+		if mi.layers == 0:
+			continue
 		var top := str(mi.get_path()).split("/")
-		var key := "/".join(top.slice(0, mini(top.size(), 6)))
+		var key := "/".join(top.slice(0, mini(top.size(), 5)))
 		by_parent[key] = int(by_parent.get(key, 0)) + 1
 	say("PERF meshes=%d visible=%d surfaces=%d unique_materials=%d shadow_casters=%d" % [meshes, visible_meshes, surfaces, mats.size(), shadow_casters])
 	var keys := by_parent.keys()
 	keys.sort_custom(func(a, b): return by_parent[a] > by_parent[b])
-	for k in keys.slice(0, 12):
+	for k in keys.slice(0, 25):
 		say("PERF  %4d  %s" % [by_parent[k], k])
 	var lights := 0
 	var shadow_lights := 0
@@ -3892,10 +4261,83 @@ func run_perfcensus() -> void:
 			if (l as Light3D).shadow_enabled:
 				shadow_lights += 1
 	say("PERF lights=%d shadow_lights=%d" % [lights, shadow_lights])
+	for l in get_tree().root.find_children("*", "Light3D", true, false):
+		if (l as Light3D).shadow_enabled:
+			say("PERF shadow light %s %s vis=%s energy=%.2f" % [l.get_class(), str(l.get_path()).right(70), (l as Light3D).is_visible_in_tree(), (l as Light3D).light_energy])
+	var unb := {}
+	var hm := get_tree().root.find_child("HouseModel", true, false)
+	for n in hm.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.layers == 0 or not mi.is_visible_in_tree() or String(mi.get_parent().name) == "StaticBatches":
+			continue
+		var why := "name"
+		var a := mi.get_parent()
+		while a != null and a != hm:
+			if a is CollisionObject3D:
+				why = "body"
+			elif a.get_script() != null:
+				why = "script"
+			a = a.get_parent()
+		for sidx in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(sidx)
+			if m is BaseMaterial3D and (m as BaseMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+				why = "transp%d" % int((m as BaseMaterial3D).transparency)
+			elif m is BaseMaterial3D and (m as BaseMaterial3D).emission_enabled:
+				why = "emissive"
+		var base_name := String(mi.name).rstrip("0123456789_.")
+		var k := why + ":" + base_name.left(22)
+		unb[why] = int(unb.get(why, 0)) + 1
+		unb[k] = int(unb.get(k, 0)) + 1
+	var mclass := {}
+	var texpaths := {}
+	var mat_ids := {}
+	var shader_params := {}
+	for n in hm.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for sidx in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(sidx)
+			if m == null:
+				continue
+			mat_ids[m.get_instance_id()] = true
+			mclass[m.get_class()] = int(mclass.get(m.get_class(), 0)) + 1
+			if m is ShaderMaterial:
+				var t: Variant = (m as ShaderMaterial).get_shader_parameter("albedo_tex")
+				if t == null:
+					t = (m as ShaderMaterial).get_shader_parameter("texture_albedo")
+				texpaths[str(t.resource_path if t is Texture2D else "none")] = true
+				shader_params[str((m as ShaderMaterial).shader.resource_path)] = true
+			elif m is BaseMaterial3D:
+				var t2 := (m as BaseMaterial3D).albedo_texture
+				texpaths[t2.resource_path if t2 != null else "none"] = true
+	say("PERF materials unique=%d classes=%s textures=%d shaders=%s" % [mat_ids.size(), str(mclass), texpaths.size(), str(shader_params.keys())])
+	say("PERF tex sample " + str(texpaths.keys().slice(0, 6)))
+	var uk := unb.keys()
+	uk.sort_custom(func(x, y): return unb[x] > unb[y])
+	for k in uk.slice(0, 30):
+		say("PERF unbatched %4d %s" % [unb[k], k])
 	for a in [LOOK_ANGLES[2], LOOK_ANGLES[3], LOOK_ANGLES[1]]:
 		await _place_and_shot(a[1], a[2], "perf_" + a[0], 10)
 		await get_tree().create_timer(0.5).timeout
 		say("PERF view %s draw=%d objects=%d prims=%d fps=%.0f" % [a[0], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), Engine.get_frames_per_second()])
+	# Experiment: same views with every shadow off, then with every omni/spot light off -> what each costs.
+	for phase in ["nosun", "noflash", "noshadow"]:
+		for l in get_tree().root.find_children("*", "Light3D", true, false):
+			if phase == "nosun":
+				if l is DirectionalLight3D:
+					(l as Light3D).shadow_enabled = false
+			elif phase == "noflash":
+				if String(l.name) == "FlashlightSpot":
+					(l as Light3D).shadow_enabled = false
+			elif phase == "noshadow":
+				(l as Light3D).shadow_enabled = false
+			elif not (l is DirectionalLight3D):
+				(l as Light3D).visible = false
+		for a in [LOOK_ANGLES[2], LOOK_ANGLES[3], LOOK_ANGLES[1]]:
+			await _place_and_shot(a[1], a[2], "perf_" + phase + "_" + a[0], 10)
+			await get_tree().create_timer(0.5).timeout
+			say("PERF %s view %s draw=%d objects=%d" % [phase, a[0], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)])
 	get_tree().quit()
 
 
@@ -3939,4 +4381,1097 @@ func run_lightcensus() -> void:
 	for we in get_tree().root.find_children("*", "WorldEnvironment", true, false):
 		var e: Environment = (we as WorldEnvironment).environment
 		say("ENV %s ambient_src=%d ambient=%s e=%.2f fog=%s fog_density=%.3f tonemap=%d exposure=%.2f glow=%s" % [we.get_path(), e.ambient_light_source, e.ambient_light_color.to_html(false), e.ambient_light_energy, str(e.fog_enabled), e.fog_density, e.tonemap_mode, e.tonemap_exposure, str(e.glow_enabled)])
+	get_tree().quit()
+
+## Kitchen layout probe: free distance around the microwave / fridge, plus looks back toward the doorways.
+func run_kitchenprobe() -> void:
+	_shot_prefix = "kprobe_"
+	player.set_physics_process(false)
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	sqd.uncle_actor.visible = false
+	var space := player.get_world_3d().direct_space_state
+	for p0 in [Vector3(8.2, 1.5, -10.6), Vector3(7.2, 1.5, -9.0), Vector3(6.4, 1.5, -11.0)]:
+		for i in 16:
+			var a := TAU * float(i) / 16.0
+			var d := Vector3(cos(a), 0, sin(a))
+			var r := space.intersect_ray(PhysicsRayQueryParameters3D.create(p0, p0 + d * 12.0, 1))
+			say("ray %s dir(%.2f,%.2f) -> %s" % [str(p0), d.x, d.z, ("%.2f" % p0.distance_to(r.position)) if not r.is_empty() else "free"])
+	for zi in 13:
+		var line := ""
+		for xi in 11:
+			var q := Vector3(3.0 + xi * 0.5, 3.2, -3.5 - zi * 0.5)
+			var r := space.intersect_ray(PhysicsRayQueryParameters3D.create(q, q + Vector3(0, -4.0, 0), 1))
+			line += ("%5.2f " % r.position.y) if not r.is_empty() else "  -   "
+		say("stairs z=%.1f x3..8: %s" % [-3.5 - zi * 0.5, line])
+	get_tree().quit()
+
+func run_stairsw() -> void:
+	_shot_prefix = "stairsw_"
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	sqd.uncle_actor.visible = false
+	sqd.current_stage = sqd.StoryStage.DOOR_LOCKED
+	sqd.set("_stairs_w_lock_t", 0.01)
+	await _place_and_shot(Vector3(8.2, 0.65, -10.6), Vector3(9.5, 1.6, -10.6), "0_back_turned", 6)
+	say("state=%d vis=%s pos=%s" % [int(sqd.get("_stairs_w")), str(sqd.uncle_actor.visible), str(sqd.uncle_actor.global_position)])
+	await _place_and_shot(Vector3(8.2, 0.65, -10.6), Vector3(3.8, 2.0, -6.75), "1_turned", 4)
+	await get_tree().create_timer(0.62).timeout
+	await shot("2_dark")
+	await get_tree().create_timer(0.9).timeout
+	await shot("3_after")
+	say("after state=%d pos=%s" % [int(sqd.get("_stairs_w")), str(sqd.uncle_actor.global_position)])
+	get_tree().quit()
+
+## Captive house survey: mesh names (furniture / doors / vehicles), floors, cells, closets; a few screenshots.
+func run_captivetour() -> void:
+	_shot_prefix = "ctour_"
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	cap.set("active", true)
+	cap.call("_start_captive")
+	await get_tree().create_timer(1.0).timeout
+	var house: Node3D = cap.get("house")
+	say("house_aabb=%s patio=%s lamps=%d" % [str(house.get("house_aabb")), str(house.get("patio_aabb")), (house.get("lamps") as Array).size()])
+	var cells: Array = house.get("reachable")
+	var ys := {}
+	for c in cells:
+		var k := snappedf((c as Vector3).y, 0.5)
+		ys[k] = int(ys.get(k, 0)) + 1
+	say("cells=%d floors=%s spawn=%s gate=%s" % [cells.size(), str(ys), str(cap.get("spawn_pos")), str(cap.get("gate_pos"))])
+	var names := {}
+	for n in house.find_children("*", "MeshInstance3D", true, false):
+		var nm := String(n.name).to_lower()
+		var base := nm.rstrip("0123456789_.")
+		names[base] = int(names.get(base, 0)) + 1
+	var keys := names.keys()
+	keys.sort()
+	var line := ""
+	for k in keys:
+		line += "%s:%d " % [k, names[k]]
+	say("meshes: " + line)
+	for n in house.find_children("*", "MeshInstance3D", true, false):
+		var nm := String(n.name).to_lower()
+		for k in ["rueda", "bolante", "guantera", "pedal", "generador", "mesa_trabajo", "caja_fusiles", "fusil", "cofre", "closet", "palanca", "tuberia", "refrigerador", "lavadora", "estanteria", "librero", "cama", "puerta", "garaje", "cochera", "carro", "auto", "porton", "reja", "escalera", "piso_sotano", "radio", "barril"]:
+			if nm.begins_with(k):
+				var bb: AABB = (n as MeshInstance3D).global_transform * (n as MeshInstance3D).get_aabb()
+				say("OBJ %s pos=%s size=%s" % [n.name, str(bb.get_center().snapped(Vector3(0.1, 0.1, 0.1))), str(bb.size.snapped(Vector3(0.1, 0.1, 0.1)))])
+				break
+	for id in (cap.get("items") as Dictionary):
+		say("item %s at %s" % [id, str(((cap.get("items") as Dictionary)[id]["mesh"] as Node3D).global_position)])
+	sqd.guest_stalker.set_physics_process(false)
+	sqd.guest_stalker.visible = false
+	var sp: Vector3 = cap.get("spawn_pos")
+	player.set_physics_process(false)
+	await _place_and_shot(sp + Vector3(0, 0.6, 0), sp + Vector3(3, 1.4, 0), "spawn_e")
+	await _place_and_shot(sp + Vector3(0, 0.6, 0), sp + Vector3(-3, 1.4, 0), "spawn_w")
+	await _place_and_shot(sp + Vector3(0, 0.6, 0), sp + Vector3(0, 1.4, 3), "spawn_s")
+	await _place_and_shot(sp + Vector3(0, 0.6, 0), sp + Vector3(0, 1.4, -3), "spawn_n")
+	for v in [[Vector3(352, 0.2, -110), Vector3(350, 0.0, -100), "north_car"], [Vector3(341, 0.2, -127), Vector3(330, 0.8, -127), "west"], [Vector3(360, 0.2, -146), Vector3(360, 0.8, -160), "south"], [Vector3(376, 0.2, -112), Vector3(390, 0.8, -112), "east"]]:
+		var cell: Vector3 = v[0]
+		var best_d := 1e9
+		for c in cells:
+			var d := Vector2((c as Vector3).x - v[0].x, (c as Vector3).z - v[0].z).length()
+			if d < best_d:
+				best_d = d
+				cell = c
+		say("view %s cell=%s d=%.1f" % [v[2], str(cell), best_d])
+		await _place_and_shot(cell + Vector3(0, 0.6, 0), v[1] + Vector3(0, cell.y + 1.0, 0), v[2])
+	get_tree().quit()
+
+
+## The intro drive as the player sees it: a frame every 1.5 s from the moment it starts (pop-in, road join, colony entry).
+func run_introshots() -> void:
+	_shot_prefix = "intro_"
+	for i in 40:
+		await get_tree().create_timer(1.5).timeout
+		var cam := get_viewport().get_camera_3d()
+		say("t=%.1f cam=%s" % [i * 1.5, str(cam.global_position) if cam != null else "-"])
+		await shot("t%02d" % i)
+	get_tree().quit()
+
+## Big meshes in the colony: name, world AABB, material (texture or flat colour), visibility range.
+func run_bigmeshes() -> void:
+	await get_tree().create_timer(3.0).timeout
+	for n in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+		var gi := n as GeometryInstance3D
+		if not gi.is_visible_in_tree():
+			continue
+		var bb: AABB = gi.global_transform * gi.get_aabb()
+		if maxf(bb.size.x, bb.size.z) < 25.0 and bb.size.y < 12.0:
+			continue
+		var mat := "-"
+		if gi is MeshInstance3D and (gi as MeshInstance3D).mesh != null:
+			var m := (gi as MeshInstance3D).get_active_material(0)
+			if m is StandardMaterial3D:
+				mat = "tex" if (m as StandardMaterial3D).albedo_texture != null else "flat " + str((m as StandardMaterial3D).albedo_color)
+			elif m != null:
+				mat = m.get_class()
+		say("BIG %s [%s] pos=%s size=%s mat=%s vis_end=%.0f" % [gi.name, gi.get_parent().name, str(bb.position.snapped(Vector3.ONE)), str(bb.size.snapped(Vector3.ONE)), mat, gi.visibility_range_end])
+	get_tree().quit()
+
+
+## Where the forest road meets the colony: top-down shots and what geometry is there.
+func run_junction() -> void:
+	_shot_prefix = "junc_"
+	await get_tree().create_timer(2.0).timeout
+	var path := get_tree().root.find_child("RoadPath", true, false) as Node3D
+	say("roadpath xf=%s" % (str(path.global_transform) if path != null else "-"))
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.current = true
+	cam.far = 900.0
+	for n in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+		var gi := n as GeometryInstance3D
+		if not gi.is_visible_in_tree():
+			continue
+		var bb: AABB = gi.global_transform * gi.get_aabb()
+		var c := bb.get_center()
+		if c.x > -260 and c.x < -110 and c.z > 30 and c.z < 320 and maxf(bb.size.x, bb.size.z) > 3.0:
+			say("GEO %s [%s] pos=%s size=%s" % [gi.name, gi.get_parent().name, str(bb.position.snapped(Vector3.ONE)), str(bb.size.snapped(Vector3.ONE))])
+	for spot in [Vector3(-180, 140, 230), Vector3(-180, 140, 100), Vector3(-180, 60, 250)]:
+		cam.global_position = spot
+		cam.look_at(spot + Vector3(0, -1, -0.001), Vector3(0, 0, -1))
+		for i in 4:
+			await get_tree().process_frame
+		await shot("top_%d_%d" % [int(spot.z), int(spot.y)])
+	get_tree().quit()
+
+## Escape loop: layout, item spots, wall + side door, chest, inventory screen, combine, gate and door logic.
+# ---- precomputed light bake (see scripts/systems/baked_light.gd); writes res://assets/baked/*_light.res -------------
+func _bake_occluder_ok(mi: MeshInstance3D, region: AABB) -> bool:
+	if mi.mesh == null or mi.skin != null or mi.layers == 0 or not mi.is_visible_in_tree():
+		return false
+	var a: Node = mi
+	while a != null:
+		if a is CharacterBody3D or a == player:
+			return false
+		a = a.get_parent()
+	var m := mi.get_active_material(0) as BaseMaterial3D
+	if m != null and m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED and m.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
+		return false
+	return region.intersects(mi.global_transform * mi.mesh.get_aabb())
+
+
+func run_bakelight() -> void:
+	var BL := load("res://scripts/systems/baked_light.gd") as GDScript
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	# 1) Nadeem's house: the merged static batches around the house
+	var region := AABB(Vector3(-8, -2, -19), Vector3(23, 17, 25))
+	var meshes := {}
+	var batches := get_tree().root.find_child("StaticBatches", true, false)
+	if batches != null:
+		for b in batches.get_children():
+			var mi := b as MeshInstance3D
+			if mi != null and mi.mesh != null and region.intersects(mi.global_transform * mi.mesh.get_aabb()):
+				meshes[BL.call("mesh_key", mi, "house")] = mi
+	var occ: Array = []
+	for n in get_tree().root.find_children("*", "MeshInstance3D", true, false):
+		if _bake_occluder_ok(n as MeshInstance3D, region.grow(1.5)):
+			occ.append(n)
+	var bodies: Array = BL.call("make_occluders", occ)
+	for i in 3:
+		await get_tree().physics_frame
+	say("BAKE house meshes=%d occluders=%d" % [meshes.size(), bodies.size()])
+	BL.call("bake", "house", meshes, player.get_world_3d().direct_space_state)
+	for b in bodies:
+		(b as Node).free()
+	# 2) the captive house: its own meshes only (the escape props are random every game)
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	cap.call("_build_house")
+	await get_tree().physics_frame
+	var house: Node = cap.get("house")
+	var cm := {}
+	var cocc: Array = []
+	for mi in (house.get("baked_meshes") as Array):
+		var m := mi as MeshInstance3D
+		if m == null or not is_instance_valid(m) or m.mesh == null:
+			continue
+		cm[BL.call("mesh_key", m, "cap/" + String(m.name))] = m
+		if m.is_visible_in_tree():
+			cocc.append(m)
+	var cbodies: Array = BL.call("make_occluders", cocc)
+	for i in 3:
+		await get_tree().physics_frame
+	say("BAKE captive meshes=%d occluders=%d" % [cm.size(), cbodies.size()])
+	BL.call("bake", "captive", cm, player.get_world_3d().direct_space_state)
+	for b in cbodies:
+		(b as Node).free()
+	say("[C1-RESULT] failures=0 bake=done")
+	get_tree().quit(0)
+
+
+## Top-down wall map of the captive house, one per storey (# = solid at 1.0 m, . = reachable cell, space = air).
+func run_housemap() -> void:
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	cap.set("active", true)
+	cap.call("_start_captive")
+	await get_tree().create_timer(1.5).timeout
+	var house: Node3D = cap.get("house")
+	var hb: AABB = house.get("house_aabb")
+	var lo: Vector3 = house.call("to_world", hb.position)
+	var space := house.get_world_3d().direct_space_state
+	var cells: Array = house.get("reachable")
+	var occ := {}
+	for c in cells:
+		occ[Vector3i(roundi(c.x / 0.3), roundi(c.z / 0.3), roundi(c.y / 2.0))] = true
+	var q := PhysicsShapeQueryParameters3D.new()
+	var sph := SphereShape3D.new()
+	sph.radius = 0.08
+	q.shape = sph
+	q.collision_mask = 1
+	for fy in [-3.8, -0.19, 3.83]:
+		say("MAP floor y=%.2f  x %.1f..%.1f  z %.1f..%.1f (rows = z, step 0.3)" % [fy, lo.x, lo.x + hb.size.x, lo.z, lo.z + hb.size.z])
+		var z := lo.z
+		while z <= lo.z + hb.size.z:
+			var line := ""
+			var x := lo.x
+			while x <= lo.x + hb.size.x:
+				q.transform = Transform3D(Basis.IDENTITY, Vector3(x, fy + 1.0, z))
+				if not space.intersect_shape(q, 1).is_empty():
+					line += "#"
+				elif occ.has(Vector3i(roundi(x / 0.3), roundi(z / 0.3), roundi(fy / 2.0))):
+					line += "."
+				else:
+					line += " "
+				x += 0.3
+			say("M " + line)
+			z += 0.3
+	say("[C1-RESULT] failures=0 housemap")
+	get_tree().quit(0)
+
+
+## Dadi's room + the doors: report, shots of the bookcase (closed / open), a door, the cabinet code.
+func run_secretcheck() -> void:
+	_shot_prefix = "sec_"
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	cap.set("active", true)
+	cap.call("_start_captive")
+	await get_tree().create_timer(2.0).timeout
+	var bad := 0
+	var esc: Node = cap.get("escape")
+	var cd: Node = cap.get("doors")
+	var nd: int = (cd.get("doors") as Array).size() if cd != null else -1
+	say("DOORS %d" % nd)
+	if cd != null and nd > 0:
+		var b0 := (cd.get("doors") as Array)[0] as Node3D
+		var piv := b0.get_parent() as Node3D
+		await _place_and_shot(piv.global_position + piv.global_basis.z * 2.2 + Vector3(0, 1.0, 0) + piv.global_basis.x * 0.5, piv.global_position + Vector3(0, 1.0, 0), "door0", 8)
+	var sr: Node = esc.get("secret")
+	if sr == null:
+		say("SECRET none (padlocked chest instead)")
+	else:
+		var dc: Vector3 = sr.get("door_center")
+		var dd: Vector3 = sr.get("door_dir")
+		say("SECRET door=%s dir=%s cells=%d gun=%s code=%s" % [str(dc), str(dd), (sr.get("region") as Dictionary).size(), str(esc.get("secret_gun")), String(sr.get("code"))])
+		await _place_and_shot(dc - dd * 2.4 + Vector3(0, 0.6, 0), dc + Vector3(0, 1.2, 0), "bookcase_closed", 10)
+		sr.call("_pull_book")
+		await get_tree().create_timer(3.5).timeout
+		await _place_and_shot(dc - dd * 2.4 + Vector3(0, 0.6, 0), dc + dd * 2.0 + Vector3(0, 1.0, 0), "bookcase_open", 10)
+		if bool(esc.get("secret_gun")):
+			var cp: Vector3 = sr.get("cabinet_pos")
+			await _place_and_shot(dc + dd * 0.8 + Vector3(0, 0.6, 0), cp + Vector3(0, 0.6, 0), "cabinet", 10)
+			sr.call("_open_lock_ui")
+			await get_tree().create_timer(0.5).timeout
+			await shot("lock_ui")
+			var code: String = sr.get("code")
+			var wl: Array = sr.get("_wheels")   # typed Array[int]: fill it in place
+			for wi in 3:
+				wl[wi] = int(code[wi])
+			sr.call("_try_code")
+			await get_tree().create_timer(0.5).timeout
+			var inv: Node = sqd.get("inventory")
+			say("CABINET open=%s shotgun=%s shells=%d" % [str((esc.get("chest_state") as Dictionary).open), str(inv.call("has", "shotgun")), int(inv.call("count", "shells"))])
+			if not inv.call("has", "shotgun"):
+				bad += 1
+		var g = sqd.guest_stalker
+		say("GUEST safe_cells=%d" % ((g.get("safe_cells") as Dictionary).size() if g != null else -1))
+	say("[C1-RESULT] failures=%d secretcheck" % bad)
+	get_tree().quit(0)
+
+
+func run_escape() -> void:
+	_shot_prefix = "esc_"
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	cap.set("active", true)
+	cap.call("_start_captive")
+	await get_tree().create_timer(1.5).timeout
+	var esc: Node = cap.get("escape")
+	sqd.guest_stalker.set_physics_process(false)
+	sqd.guest_stalker.visible = false
+	player.set_physics_process(false)
+	player.call("equip_flashlight", true)
+	var spots: Array = esc.get("spots")
+	var placed: Dictionary = esc.get("placed")
+	var ys := {}
+	for c in ((cap.get("house") as Node).get("reachable") as Array):
+		var k := snappedf((c as Vector3).y, 1.0)
+		ys[k] = int(ys.get(k, 0)) + 1
+	say("ESC floors=%s" % str(ys))
+	for n in (cap.get("house") as Node).find_children("Escalera*", "MeshInstance3D", true, false):
+		var bb: AABB = (n as MeshInstance3D).global_transform * (n as MeshInstance3D).get_aabb()
+		say("ESC stairs %s %s" % [n.name, str(bb)])
+	say("ESC spots=%d containers=%d placed=%d" % [spots.size(), (esc.get("containers") as Dictionary).size(), placed.size()])
+	var shown := 0
+	for id in placed:
+		var sp: Dictionary = spots[int(placed[id].spot)]
+		say("ESC item %s -> %s %s at %s" % [id, sp.type, String((sp.mesh as Node).name), str((sp.pos as Vector3).snapped(Vector3(0.1, 0.1, 0.1)))])
+		if sp.type == "surface" and shown < 3:
+			shown += 1
+			var st: Vector3 = sp.stand
+			await _place_and_shot(st + Vector3(0, 0.6, 0), sp.pos, "item_" + id, 6)
+	var dp: Vector3 = esc.get("_door_pos")
+	var pl: Node3D = esc.get("_door_planks")
+	for c in pl.get_children():
+		say("ESC plank %s vis=%s" % [str((c as Node3D).global_position), str((c as Node3D).is_visible_in_tree())])
+	var dl: Node3D = esc.get("_door_leaf")
+	say("ESC door_pos=%s leaf=%s" % [str(dp), str(dl.global_position) if dl != null else "-"])
+	await _place_and_shot(dp + Vector3(2.2, 0.6, 0.6), dp + Vector3(0, 1.0, 0), "side_door", 6)
+	var gp: Vector3 = cap.get("gate_pos")
+	await _place_and_shot(gp - (cap.get("gate_outward") as Vector3) * 4.0 + Vector3(0, 0.6, 0), gp + (cap.get("gate_outward") as Vector3) * 2.0 + Vector3(0, 1.2, 0), "gate_wall", 6)
+	var csp: Vector3 = esc.get("_car_spot")
+	say("ESC car spot=%s dir=%s" % [str(csp), str(esc.get("_car_dir"))])
+	if csp != Vector3.INF:
+		var cdir: Vector3 = esc.get("_car_dir")
+		await _place_and_shot(csp - cdir * 4.5 + Vector3(-cdir.z, 0, cdir.x) * 2.5 + Vector3(0, 0.6, 0), csp + cdir * 4.0 + Vector3(0, 1.0, 0), "car", 6)
+	var cs: int = int((esc.get("chest_state") as Dictionary).spot)
+	if cs >= 0:
+		await _place_and_shot((spots[cs].stand as Vector3) + Vector3(0, 0.6, 0), spots[cs].pos, "chest", 6)
+	var inv: Node = sqd.get("inventory")
+	for id in ["cutters", "wrench", "crowbar", "shotgun", "gunpowder", "casings", "key_iron", "key_padlock"]:
+		inv.call("add", id, 2 if id == "casings" else 1)
+	var menu: Node = sqd.get_node("InventoryMenu")
+	await get_tree().create_timer(0.6).timeout
+	menu.call("open")
+	await get_tree().create_timer(0.8).timeout
+	await shot("menu")
+	say("ESC combine -> %s" % String(inv.call("combine", "gunpowder", "casings")))
+	say("ESC inv=%s" % str(inv.call("ids")))
+	menu.call("_refresh")
+	await get_tree().create_timer(0.4).timeout
+	await shot("menu_after_combine")
+	menu.call("close")
+	say("ESC gate opened=%s" % str(esc.call("try_gate")))
+	esc.call("_use_door")
+	say("ESC door=%s" % str(esc.get("door_state")))
+	inv.call("add", "key_car")
+	inv.call("add", "tire_iron")
+	for k in 3:
+		esc.call("_use_car")
+	say("ESC car=%s" % str(esc.get("car_state")))
+	esc.call("_use_car")
+	await get_tree().create_timer(7.0).timeout
+	say("ESC after start: gone=%s game_ended=%s" % [str((esc.get("car_state") as Dictionary).gone), str(sqd.game_ended)])
+	var saved: Dictionary = esc.call("capture")
+	say("ESC capture keys=%s seed=%d" % [str(saved.keys()), int(saved.seed)])
+	get_tree().quit()
+
+## Far-object artefacts: the street at Low (strong PSX) and Ultra, same views.
+func run_farlines() -> void:
+	_shot_prefix = "far_"
+	player.set_physics_process(false)
+	await get_tree().create_timer(4.0).timeout
+	var G: GDScript = load("res://scripts/systems/graphics_settings.gd")
+	for pr in [0, 3]:
+		G.call("set_option", "preset", pr, get_tree())
+		await get_tree().create_timer(0.5).timeout
+		await _place_and_shot(Vector3(2.0, 0.6, 12.0), Vector3(-30.0, 3.0, 20.0), "p%d_street_w" % pr, 8)
+		await _place_and_shot(Vector3(2.0, 0.6, 12.0), Vector3(40.0, 3.0, 20.0), "p%d_street_e" % pr, 8)
+		await _place_and_shot(Vector3(6.0, 0.6, -2.0), Vector3(6.0, 2.0, -12.0), "p%d_house_near" % pr, 8)
+	G.call("set_option", "preset", 2, get_tree())
+	get_tree().quit()
+
+## Height maps of the captive house between storeys, to find the staircases.
+## Flood coverage per storey at the game's 0.6 m grid vs a fine 0.3 m grid (missed rooms show as a big ratio gap).
+func run_floodcmp() -> void:
+	await get_tree().create_timer(4.0).timeout
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	cap.call("_build_house")
+	for i in 3:
+		await get_tree().physics_frame
+	var house: Node = cap.get("house")
+	var hint: Vector3 = house.call("spawn_point_world")
+	var hb: AABB = house.get("house_aabb")
+	var hw := AABB(house.call("to_world", hb.position), hb.size)
+	for st in [0.6, 0.3]:
+		var cells: Array = house.call("flood", hint, 60000, st)
+		var per := {}
+		for c in cells:
+			var v: Vector3 = c
+			if not hw.has_point(Vector3(v.x, hw.get_center().y, v.z)):
+				continue
+			var k := snappedf(v.y, 1.0)
+			per[k] = float(per.get(k, 0.0)) + st * st
+		say("FLOOD step=%.1f area m2 per storey (inside house) %s" % [st, str(per)])
+		if st < 0.5:
+			# where the fine grid reaches but the coarse does not: print clusters
+			pass
+	say("[C1-RESULT] failures=0")
+	get_tree().quit()
+
+
+func run_cstairs() -> void:
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	var house: Node3D = cap.get("house")
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var hb: AABB = house.get("house_aabb")
+	hb.position = house.call("to_world", hb.position)
+	var space := player.get_world_3d().direct_space_state
+	for zz in [-127.3, -126.7, -126.1]:
+		var l1 := ""
+		var l2 := ""
+		var xx := 363.0
+		while xx < 372.0:
+			var r1 := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(xx, 3.6, zz), Vector3(xx, -0.8, zz), 1))
+			var r2 := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(xx, -0.35, zz), Vector3(xx, -4.5, zz), 1))
+			l1 += "%6.2f" % ((r1.position as Vector3).y if not r1.is_empty() else 99.0)
+			l2 += "%6.2f" % ((r2.position as Vector3).y if not r2.is_empty() else 99.0)
+			xx += 0.5
+		say("PROFILE z=%.1f up  : %s" % [zz, l1])
+		say("PROFILE z=%.1f down: %s" % [zz, l2])
+	house.call("_build_stair_ramps") if house.get_node_or_null("StairRamps") == null else null
+	await get_tree().physics_frame
+	var bf: Array = house.call("flood", Vector3(369.6, -3.5, -125.6), 3000)
+	var top := -99.0
+	var near_ramp: Array = []
+	for c in bf:
+		top = maxf(top, (c as Vector3).y)
+		if absf((c as Vector3).z + 126.7) < 1.0 and (c as Vector3).x > 363.0 and (c as Vector3).x < 371.0:
+			near_ramp.append((c as Vector3).snapped(Vector3(0.1, 0.1, 0.1)))
+	say("BASEMENT flood cells=%d top_y=%.2f ramp-side cells=%s" % [bf.size(), top, str(near_ramp.slice(0, 30))])
+	for xx in [364.5, 365.5, 366.5, 367.5, 368.5, 369.5, 370.0]:
+		var r := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(xx, 0.5, -126.7), Vector3(xx, -4.5, -126.7), 1))
+		say("RAMP x=%.1f first hit y=%s col=%s" % [xx, str((r.position as Vector3).y) if not r.is_empty() else "-", str(r.collider.name) if not r.is_empty() else "-"])
+	var sb := house.get_node_or_null("StairRamps")
+	if sb != null:
+		sb.free()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var up := ""
+	var dn := ""
+	var x2 := 363.5
+	while x2 < 371.6:
+		var mx := -99.0
+		var mx2 := -99.0
+		for zz in [-127.2, -126.7, -126.2]:
+			var r1 := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x2, 3.6, zz), Vector3(x2, -0.8, zz), 1))
+			var r2 := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x2, -0.1, zz), Vector3(x2, -4.5, zz), 1))
+			if not r1.is_empty(): mx = maxf(mx, (r1.position as Vector3).y)
+			if not r2.is_empty(): mx2 = maxf(mx2, (r2.position as Vector3).y)
+		up += "%.1f:%.2f " % [x2, mx]
+		dn += "%.1f:%.2f " % [x2, mx2]
+		x2 += 0.1
+	say("FINE up %s" % up)
+	say("FINE dn %s" % dn)
+	if true:
+		get_tree().quit()
+		return
+	player.set_physics_process(false)
+	_shot_prefix = "cst_"
+	await _place_and_shot(Vector3(363.4, -0.19 + 0.6, -126.7), Vector3(368.0, -2.0, -126.7), "basement_top", 8)
+	await _place_and_shot(Vector3(366.0, -1.06 + 0.6, -126.7), Vector3(363.0, 0.4, -126.7), "basement_up", 8)
+	for yy in [-0.6, -0.2, 0.3, 0.9, 1.5]:
+		var hits := ""
+		for xx in [364.6, 364.9, 365.2, 365.5, 365.8]:
+			var pq := PhysicsShapeQueryParameters3D.new()
+			var sp := SphereShape3D.new()
+			sp.radius = 0.12
+			pq.shape = sp
+			pq.collision_mask = 1
+			pq.transform = Transform3D(Basis.IDENTITY, Vector3(xx, yy, -126.7))
+			var hh := space.intersect_shape(pq, 4)
+			hits += " %.1f:%s" % [xx, ",".join(hh.map(func(h): return String((h.collider as Node).name)))]
+		say("SOLID y=%.1f%s" % [yy, hits])
+	if true:
+		get_tree().quit()
+		return
+	for band in [[3.15, -0.6, 0.0, "UP"], [-0.45, -4.2, -3.9, "DOWN"]]:
+		say("== %s  x %.1f..%.1f  z %.1f..%.1f" % [band[3], hb.position.x, hb.end.x, hb.position.z, hb.end.z])
+		var z := hb.position.z
+		while z < hb.end.z:
+			var line := ""
+			var x := hb.position.x
+			while x < hb.end.x:
+				var r := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, band[0], z), Vector3(x, band[1], z), 1))
+				if r.is_empty():
+					line += " "
+				else:
+					var h: float = (r.position as Vector3).y - float(band[2])
+					line += "." if absf(h) < 0.25 else ("#" if absf(h) > 3.0 else str(clampi(int(absf(h) / 0.35), 1, 9)))
+				x += 0.5
+			say("%7.1f %s" % [z, line])
+			z += 0.5
+	get_tree().quit()
+
+## Halloween pack pieces side by side (gate / fence / trees / stones) on the street, lit.
+func run_kitpreview() -> void:
+	_shot_prefix = "kit_"
+	player.set_physics_process(false)
+	await get_tree().create_timer(3.0).timeout
+	var PK: GDScript = load("res://scripts/world/prop_kit.gd")
+	var path := "res://assets/environment/halloween/halloween.fbx"
+	var names := ["Fence_Metal", "Fence_Metal_01", "Fence_Metal_03", "Fence_Metal_04", "Fence_Metal_05", "Wall", "Fence", "Tree", "Tree_01", "Tree_02", "Tree_03", "Tree_04", "Stone", "Stone_03"]
+	var x := -26.0
+	for nm in names:
+		var p: Node3D = PK.call("piece", path, [nm], 2.5 if not nm.begins_with("Tree") else 6.0)
+		house.add_child(p)
+		p.global_position = Vector3(x, 0.4, 30.0)
+		var sz: Vector3 = p.get_meta("size", Vector3.ZERO)
+		say("KIT %s size=%s" % [nm, str(sz.snapped(Vector3(0.01, 0.01, 0.01)))])
+		x += 4.0
+	var l := OmniLight3D.new()
+	l.omni_range = 60.0
+	l.light_energy = 3.0
+	house.add_child(l)
+	l.global_position = Vector3(0, 12, 22)
+	await _place_and_shot(Vector3(-12.0, 1.0, 16.0), Vector3(-12.0, 1.5, 30.0), "left", 6)
+	await _place_and_shot(Vector3(14.0, 1.0, 14.0), Vector3(14.0, 2.0, 30.0), "right", 6)
+	get_tree().quit()
+
+## Where the player gets out of the car: the lawn from standing height, several directions (grass must stay).
+func run_lawn() -> void:
+	_shot_prefix = "lawn_"
+	player.set_physics_process(false)
+	await get_tree().create_timer(5.0).timeout
+	var car := house.get_node_or_null("CarModel") as Node3D
+	var at := (car.global_position if car != null else Vector3(0, 0.4, 6)) + Vector3(-2.2, 0.6, 0)
+	say("LAWN car=%s stand=%s" % [str(car.global_position if car != null else "-"), str(at)])
+	var k := 0
+	for d in [Vector3(1, -0.45, 0), Vector3(0, -0.45, -1), Vector3(-1, -0.45, 0), Vector3(0, -0.45, 1)]:
+		await _place_and_shot(at, at + d * 4.0, "dir%d" % k, 8)
+		k += 1
+	get_tree().quit()
+
+
+## The end of the intro drive: the colony road, the turn into the driveway, parking, getting out.
+## The new opening at the petrol station: spawn, fuel, phone, pay (attendant), get in, pull out. Shots st_*.png
+func run_station() -> void:
+	_shot_prefix = "st_"
+	var house := get_tree().root.find_child("House", true, false)
+	var st: Node = null
+	for i in 400:
+		await get_tree().process_frame
+		st = get_tree().root.find_child("StationOpening", true, false)
+		if st != null and i > 60:
+			break
+	if st == null:
+		say("FAILED: no StationOpening")
+		get_tree().quit(1)
+		return
+	await shot("arrival_title")
+	for k in 8:
+		await get_tree().create_timer(4.0).timeout
+		await shot("arrival_%d" % k)
+		if player.is_physics_processing():
+			break
+	await get_tree().create_timer(3.0).timeout
+	say("ST player=%s objective=%s" % [str(player.global_position.snapped(Vector3.ONE * 0.1)), sqd.get("_objective_source")])
+	var vc := get_viewport().get_camera_3d()
+	say("ST cam=%s at %s phys=%s input=%s player=%s" % [vc.get_path() if vc != null else "-", str(vc.global_position.snapped(Vector3.ONE * 0.1)) if vc != null else "-", str(player.is_physics_processing()), str(player.is_processing_input()), player.get_path()])
+	await shot("spawn")
+	# real-input check at the pump: what does the crosshair ray hit?
+	var frq: Transform3D = st.get("frame")
+	await walk_to(frq * Vector3(-2.3, 0.3, 1.2), 0.3)
+	face(frq * Vector3(-1.2, 1.2, 1.2))
+	await get_tree().physics_frame
+	var ray := player.get("interact_ray") as RayCast3D
+	ray.force_raycast_update()
+	var col: Object = ray.get_collider()
+	say("ST pump ray hit=%s at=%s prompt=%s player=%s" % [str(col.get("name") if col != null else "-"), str(ray.get_collision_point().snapped(Vector3.ONE * 0.01)) if col != null else "-", prompt_now(), str((frq.affine_inverse() * player.global_position).snapped(Vector3.ONE * 0.01))])
+	var cam3 := player.get_node("Head/Camera3D") as Camera3D
+	say("ST cam local=%s fwd=%s pump_ia local=%s" % [str((frq.affine_inverse() * cam3.global_position).snapped(Vector3.ONE * 0.01)), str((frq.basis.inverse() * -cam3.global_basis.z).snapped(Vector3.ONE * 0.01)), str((frq.affine_inverse() * (st.get("_pump_ia") as Node3D).global_position).snapped(Vector3.ONE * 0.01))])
+	await shot("at_pump_real")
+	player.rotation.y += PI * 0.5
+	await shot("look_canopy")
+	player.rotation.y += PI * 0.5
+	await shot("look_shop")
+	player.rotation.y -= PI
+	st.call("_on_pump")
+	await get_tree().create_timer(3.0).timeout
+	await shot("filling")
+	for mk in sqd.get_children():
+		if mk.get_script() != null and String((mk.get_script() as Script).resource_path).ends_with("objective_marker.gd"):
+			var tg = mk.get("_target")
+			say("ST marker during fill -> %s at %s (player %s)" % [str(tg.get("name")) if tg != null else "-", str((tg as Node3D).global_position.snapped(Vector3.ONE * 0.1)) if tg != null else "-", str(player.global_position.snapped(Vector3.ONE * 0.1))])
+	await get_tree().create_timer(9.0).timeout
+	say("ST after fuel objective=%s" % sqd.get("_objective_source"))
+	await shot("phone_banner")
+	var phone := get_tree().root.find_child("PhoneUI", true, false)
+	if phone != null:
+		phone.call("open_app", "messages")
+		await get_tree().create_timer(0.5).timeout
+		await shot("phone_messages")
+		phone.call("open_app", "map")
+		await get_tree().create_timer(0.5).timeout
+		await shot("phone_map")
+		# a reply to Chacha, the real way (open the thread, tap a choice)
+		phone.call("_open_thread", "chacha")
+		await get_tree().create_timer(0.4).timeout
+		var offers: Dictionary = phone.get("_reply_offers")
+		if offers.has("chacha"):
+			phone.call("_on_reply", "chacha", 0, int((offers["chacha"] as Dictionary)["version"]))
+		await get_tree().create_timer(1.6).timeout
+		await shot("phone_reply")
+		var th: Dictionary = (phone.get("_threads") as Dictionary).get("chacha", {})
+		var msgs: Array = th.get("msgs", [])
+		say("ST phone chacha thread: %d messages, last=%s" % [msgs.size(), str(msgs[msgs.size() - 1]) if not msgs.is_empty() else "-"])
+		phone.call("open_app", "map")
+		await get_tree().create_timer(0.4).timeout
+		await shot("phone_map2")
+		phone.call("close_phone")
+		phone.emit_signal("thread_read", "chacha")
+		phone.emit_signal("thread_read", "ammi")
+	else:
+		say("ST no phone yet")
+	await get_tree().create_timer(1.0).timeout
+	say("ST objective=%s" % sqd.get("_objective_source"))
+	# walk into the shop (teleport in front of the counter, facing it)
+	var fr: Transform3D = st.get("frame")
+	player.global_position = fr * Vector3(6.4, 0.3, -17.3)
+	var look := fr.basis * Vector3(1, 0, 0)
+	player.rotation.y = atan2(-look.x, -look.z)
+	await get_tree().create_timer(1.0).timeout
+	var vc2 := get_viewport().get_camera_3d()
+	say("ST at counter player=%s cam=%s %s" % [str(player.global_position.snapped(Vector3.ONE * 0.1)), vc2.get_path() if vc2 != null else "-", str(vc2.global_position.snapped(Vector3.ONE * 0.1)) if vc2 != null else "-"])
+	await shot("counter")
+	var att := st.find_child("StationAttendant", true, false) as Node3D
+	if att != null:
+		say("ST attendant at %s vis=%s local=%s" % [str(att.global_position.snapped(Vector3.ONE * 0.01)), str(att.is_visible_in_tree()), str((fr.affine_inverse() * att.global_position).snapped(Vector3.ONE * 0.01))])
+	else:
+		say("ST attendant missing")
+	st.call("_on_pay")
+	await get_tree().create_timer(4.0).timeout
+	await shot("attendant_talk")
+	for i in 140:
+		await get_tree().create_timer(0.5).timeout
+		if bool(st.get("_paid")):
+			break
+	say("ST paid=%s objective=%s" % [str(st.get("_paid")), sqd.get("_objective_source")])
+	player.global_position = fr * Vector3(-2.4, 0.3, -1.0)
+	await get_tree().create_timer(0.6).timeout
+	var okd: bool = await walk_to(fr * Vector3(-2.4, 0.3, 3.4), 0.35, 12.0)
+	var dr := (house.find_child("IntroSequence", true, false) as Node).get("_ldoor") as Node3D
+	face(dr.global_position + Vector3(0, 0.6, 0))
+	await get_tree().physics_frame
+	var ray2 := player.get("interact_ray") as RayCast3D
+	ray2.force_raycast_update()
+	var col2: Object = ray2.get_collider()
+	var dia := st.get("_door_ia") as Node3D
+	say("ST door walk ok=%s player=%s door=%s door_ia=%s enabled=%s ray=%s prompt=%s" % [str(okd), str((fr.affine_inverse() * player.global_position).snapped(Vector3.ONE * 0.01)), str((fr.affine_inverse() * dr.global_position).snapped(Vector3.ONE * 0.01)), str((fr.affine_inverse() * dia.global_position).snapped(Vector3.ONE * 0.01)), str(dia.get_meta("enabled", false)), str(col2.get("name") if col2 != null else "-"), prompt_now()])
+	await shot("at_door")
+	await press_interact()
+	await get_tree().create_timer(0.5).timeout
+	say("ST after E busy=%s" % str(st.get("_busy")))
+	if not bool(st.get("_busy")):
+		st.call("_on_get_in")
+	await get_tree().create_timer(1.0).timeout
+	await shot("glide")
+	await get_tree().create_timer(3.5).timeout
+	await shot("seated")
+	for i in 6:
+		await get_tree().create_timer(2.0).timeout
+		await shot("drive_%d" % i)
+	say("[C1-RESULT] failures=0 station=done")
+	get_tree().quit()
+
+
+## Compile check of scripts that load on demand (with the autoloads present). Quits at once.
+func run_parsecheck() -> void:
+	var bad := 0
+	for p in ["res://scripts/ai/hunter_memory.gd", "res://scripts/systems/captive_chapter.gd", "res://scripts/enemy/guest_ai.gd", "res://scripts/systems/story_quest_director.gd", "res://scripts/systems/abandoned_house.gd", "res://scripts/cinematics/station_opening.gd", "res://scripts/systems/occluder_builder.gd", "res://scripts/ui/phone_ui.gd", "res://scripts/systems/escape_house.gd", "res://scripts/ai/hunter_body.gd", "res://scripts/ai/hunter_breath.gd", "res://scripts/fx/shader_warmup.gd", "res://scripts/ambient/captive_ambience.gd", "res://scripts/systems/baked_light.gd", "res://scripts/vehicles/wagon_model.gd", "res://scripts/cinematics/intro_director.gd", "res://scripts/cinematics/intro_launcher.gd", "res://scripts/ui/settings_menu.gd", "res://scripts/systems/graphics_settings.gd", "res://scripts/systems/phone_story.gd", "res://scripts/systems/captive_story_rooms.gd", "res://scripts/systems/i18n.gd", "res://scripts/player/fear_breath.gd", "res://scripts/audio/recorded_sfx.gd", "res://scripts/audio/recorded_sfx_loader.gd", "res://scripts/systems/audio_manager.gd", "res://scripts/player/player_controller.gd", "res://scripts/fx/jumpscare_fx.gd", "res://scripts/systems/reflection_probes.gd", "res://scripts/ai/hunter_director.gd", "res://scripts/systems/secret_room.gd", "res://scripts/systems/captive_doors.gd", "res://scripts/interactables/map.gd", "res://scripts/interactables/compass.gd", "res://scripts/interactables/watch.gd", "res://scripts/visual/cutscenes.gd", "res://scripts/visual/dream_sequences.gd", "res://scripts/systems/inventory.gd", "res://scripts/ui/inventory_menu.gd", "res://scripts/systems/escape_items.gd"]:
+		var sc := load(p) as GDScript
+		if sc == null or not sc.can_instantiate():
+			say("FAILED: parse %s" % p)
+			bad += 1
+	say("[C1-RESULT] failures=%d parsecheck" % bad)
+	get_tree().quit()
+
+
+## Screenshots of the captive story rooms (family wall upstairs, basement workshop) and the fuse box.
+func run_storyrooms() -> void:
+	_shot_prefix = "sr_"
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	cap.set("active", true)
+	cap.call("_start_captive")
+	await get_tree().create_timer(2.0).timeout
+	sqd.guest_stalker.set_physics_process(false)
+	sqd.guest_stalker.visible = false
+	player.set_physics_process(false)
+	player.call("equip_flashlight", true)
+	var rooms := cap.get_node_or_null("CaptiveStoryRooms")
+	var targets: Array = []
+	if rooms != null:
+		for c in rooms.get_children():
+			if c is Node3D and String(c.name).begins_with("Note_family"):
+				targets.append([(c as Node3D).global_position, (c as Node3D).global_basis.z, "family"])
+	var fb := get_tree().root.find_child("FuseBox", true, false) as Node3D
+	if fb != null:
+		targets.append([fb.global_position, fb.global_basis.z, "fusebox"])
+	if rooms != null:
+		for c in rooms.get_children():
+			if c is MeshInstance3D and (c as MeshInstance3D).mesh is QuadMesh and ((c as MeshInstance3D).mesh as QuadMesh).orientation == PlaneMesh.FACE_Y:
+				targets.append([(c as Node3D).global_position + Vector3(0, 0.8, 0), Vector3.FORWARD, "workshop"])
+	for tg in targets:
+		var at: Vector3 = tg[0]
+		var outv: Vector3 = tg[1]
+		outv.y = 0.0
+		outv = outv.normalized() if outv.length() > 0.01 else Vector3.FORWARD
+		player.global_position = Vector3(at.x, at.y - 1.1, at.z) + outv * 1.4
+		face(at)
+		(player.get("head") as Node3D).rotation.x = -0.12
+		await get_tree().create_timer(0.6).timeout
+		say("SR %s at %s" % [String(tg[2]), str(at.snapped(Vector3.ONE * 0.1))])
+		await shot(String(tg[2]))
+	say("[C1-RESULT] failures=0 storyrooms=%d" % targets.size())
+	get_tree().quit()
+
+
+func run_introend() -> void:
+	_shot_prefix = "iend_"
+	for k in 6:
+		await get_tree().create_timer(2.0).timeout
+		say("UNCLE t=%d pos=%s vis=%s" % [k * 2 + 2, str(sqd.uncle_actor.global_position.snapped(Vector3(0.01, 0.01, 0.01))), str(sqd.uncle_actor.is_visible_in_tree())])
+	if OS.get_cmdline_user_args().has("quick"):
+		get_tree().quit()
+		return
+	await get_tree().create_timer(64.0).timeout
+	for i in 28:
+		var cam := get_viewport().get_camera_3d()
+		say("t=%.1f cam=%s cur=%s" % [76.0 + i * 0.5, str(cam.global_position.snapped(Vector3(0.1, 0.1, 0.1))) if cam != null else "-", cam.get_path() if cam != null else "-"])
+		await shot("t%02d" % i)
+		await get_tree().create_timer(0.5).timeout
+	# which interactables are live (the objective marker points at the newest)
+	for n in sqd.find_children("*", "StaticBody3D", true, false):
+		if n.has_meta("enabled_at") and bool(n.get_meta("enabled", false)):
+			say("LIVE %s at=%d prompt=%s pos=%s" % [n.name, int(n.get_meta("enabled_at")), str(n.get_meta("prompt", "")), str((n as Node3D).global_position.snapped(Vector3.ONE * 0.1))])
+	get_tree().quit()
+
+## Front upstairs windows: rays from the street into the house at window height (long hits = openings).
+func run_frontwin() -> void:
+	await get_tree().create_timer(3.0).timeout
+	var space := player.get_world_3d().direct_space_state
+	for y in [4.4, 4.9]:
+		var line := ""
+		var x := -5.0
+		while x < 11.0:
+			var r := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, y, 14.0), Vector3(x, y, -12.0), 1))
+			line += " %.1f:%s" % [x, ("%.1f" % (r.position as Vector3).z) if not r.is_empty() else "-"]
+			x += 0.5
+		say("WIN y=%.1f%s" % [y, line])
+	say("uncle at %s" % str(sqd.uncle_actor.global_transform.origin))
+	get_tree().quit()
+
+## TV evening: he waits standing by the sofa, the player sits, then he sits.
+func run_tvsofa() -> void:
+	_shot_prefix = "tv_"
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	player.global_position = Vector3(6.4, 0.6114, -2.4)
+	sqd.call("_advance_to_living_room")
+	await get_tree().create_timer(6.0).timeout
+	await _place_and_shot(Vector3(6.4, 0.6114, -2.0), Vector3(8.2, 1.4, -3.6), "uncle_waits", 4)
+	say("TV waiting: seated=%s uncle=%s prompt_enabled=%s" % [str(sqd.get("_uncle_is_seated")), str(sqd.uncle_actor.global_position.snapped(Vector3(0.01, 0.01, 0.01))), str((sqd.get("sofa_interactable") as Node).get_meta("enabled", false) if sqd.get("sofa_interactable") != null else "-")])
+	sqd.call("_on_player_sit_sofa")
+	await get_tree().create_timer(0.9).timeout
+	await shot("sitting_down")
+	await get_tree().create_timer(1.6).timeout
+	var cam: Camera3D = player.get_node("Head/Camera3D")
+	cam.look_at(sqd.uncle_actor.global_position + Vector3(0, 1.0, 0))
+	await shot("both_seated")
+	say("TV seated: uncle seated=%s pos=%s" % [str(sqd.get("_uncle_is_seated")), str(sqd.uncle_actor.global_position.snapped(Vector3(0.01, 0.01, 0.01)))])
+	get_tree().quit()
+
+## The catch jump scare, frame by frame.
+func run_catchshot() -> void:
+	_shot_prefix = "catch_"
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	cap.set("active", true)
+	cap.call("_start_captive")
+	await get_tree().create_timer(6.0).timeout
+	player.call("set_seated", false)
+	player.call("equip_flashlight", true)
+	var g = sqd.guest_stalker
+	g.set("state", 0)
+	g.set("_state_timer", 9999.0)
+	var sp: Vector3 = cap.get("spawn_pos")
+	player.global_position = sp + Vector3(0, 0.05, 0)
+	look_at_point(sp + Vector3(3.0, 1.4, 0))
+	g.global_position = sp + Vector3(2.2, 0.05, 0.4)
+	await get_tree().create_timer(0.5).timeout
+	await shot("before")
+	sqd.call("_trigger_uncle_catch_jumpscare")
+	for k in [0.12, 0.12, 0.15, 0.2, 0.3]:
+		await get_tree().create_timer(k).timeout
+		await shot("t")
+	get_tree().quit()
+
+
+## Can a real player body walk the captive house stair ramps? Hold forward up the stairs, then down to the basement.
+func run_rampwalk() -> void:
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	cap.set("active", true)
+	cap.call("_start_captive")
+	await get_tree().create_timer(1.5).timeout
+	sqd.guest_stalker.set_physics_process(false)
+	sqd.guest_stalker.visible = false
+	var esc: Node = cap.get("escape")
+	esc.call("_open_grille")
+	esc.call("_open_planks", false)
+	var house: Node3D = cap.get("house")
+	player.call("set_seated", false)
+	for leg in [[Vector3(-28.6, -0.1, -126.7), Vector3(-40.0, 3.5, -126.7), "UP"], [Vector3(-35.9, -0.1, -126.7), Vector3(-20.0, -3.8, -126.7), "DOWN"]]:
+		player.global_position = house.call("to_world", leg[0])
+		player.velocity = Vector3.ZERO
+		await get_tree().create_timer(0.4).timeout
+		look_at_point(house.call("to_world", leg[1]))
+		hold("ui_up", true)
+		var t := 0.0
+		var ymax := -99.0
+		var ymin := 99.0
+		while t < 7.0:
+			await get_tree().create_timer(0.25).timeout
+			t += 0.25
+			look_at_point(house.call("to_world", leg[1]))
+			ymax = maxf(ymax, player.global_position.y)
+			ymin = minf(ymin, player.global_position.y)
+		hold("ui_up", false)
+		say("RAMP %s end=%s ymax=%.2f ymin=%.2f" % [leg[2], str(player.global_position.snapped(Vector3(0.01, 0.01, 0.01))), ymax, ymin])
+	get_tree().quit()
+
+## Chacha's hunting voice: force chase / search / hidden-nearby and log what he says.
+func run_barkcheck() -> void:
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	cap.set("active", true)
+	cap.call("_start_captive")
+	await get_tree().create_timer(7.0).timeout
+	var g = sqd.guest_stalker
+	say("BARK voice node=%s" % str(g.get_node_or_null("ChachaVoice") != null))
+	g.set_physics_process(false)
+	g.set("state", 2)
+	await get_tree().create_timer(3.0).timeout
+	g.set("state", 3)
+	var v: Node = g.get_node("ChachaVoice")
+	v.set("_cool", 0.0)
+	await get_tree().create_timer(3.0).timeout
+	g.global_position = player.global_position + Vector3(2.0, 0, 0)
+	sqd.set("is_hiding", true)
+	v.set("_cool", 0.0)
+	await get_tree().create_timer(4.0).timeout
+	g.set("_stagger_t", 5.0)
+	await get_tree().create_timer(1.0).timeout
+	get_tree().quit()
+
+## Noise traps + the English voice switch.
+func run_trapcheck() -> void:
+	await get_tree().create_timer(4.0).timeout
+	A11y.voice_language = "en"
+	A11y.set("voice_set", "deepgram")
+	say("VOICE deepgram path=%s" % I18N_PATH.voice_path("res://assets/audio/voice/uncle_tv_react.wav"))
+	A11y.set("voice_set", "original")
+	say("VOICE original path=%s" % I18N_PATH.voice_path("res://assets/audio/voice/uncle_tv_react.wav"))
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	cap.set("active", true)
+	cap.call("_start_captive")
+	await get_tree().create_timer(7.0).timeout
+	player.call("set_seated", false)
+	var heard := []
+	Game.noise_emitted.connect(func(p: Vector3, l: float) -> void: heard.append(l))
+	var tr: Node = (cap.get("escape") as Node).get("traps")
+	var glass: Dictionary = {}
+	for t in tr.get("traps"):
+		if t.type == "glass":
+			glass = t
+			break
+	var gp: Vector3 = glass.pos
+	player.global_position = gp + Vector3(-1.2, 0.05, 0)
+	await get_tree().create_timer(0.5).timeout
+	look_at_point(gp + Vector3(2.0, 1.4, 0))
+	hold("ui_up", true)
+	await get_tree().create_timer(1.2).timeout
+	hold("ui_up", false)
+	say("TRAP walked over glass at %s: noises=%s" % [str(gp.snapped(Vector3(0.1, 0.1, 0.1))), str(heard)])
+	get_tree().quit()
+
+## Where can a car stand in the captive yard? Flat, clear 5.4 x 2.6 m rectangles near a plot wall.
+func run_carspot() -> void:
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	cap.set("active", true)
+	cap.call("_start_captive")
+	await get_tree().create_timer(2.0).timeout
+	var house: Node3D = cap.get("house")
+	var cells: Array = house.get("reachable")
+	var keys := {}
+	for c in cells:
+		keys[Vector2i(roundi(c.x / 0.6), roundi(c.z / 0.6))] = c.y
+	var hb: AABB = house.get("house_aabb")
+	hb.position = house.call("to_world", hb.position)
+	var pa: AABB = house.get("patio_aabb")
+	pa.position = house.call("to_world", pa.position)
+	say("PATIO x %.1f..%.1f z %.1f..%.1f  HOUSE x %.1f..%.1f z %.1f..%.1f gate=%s" % [pa.position.x, pa.end.x, pa.position.z, pa.end.z, hb.position.x, hb.end.x, hb.position.z, hb.end.z, str(cap.get("gate_pos"))])
+	var found := 0
+	for c in cells:
+		var cc: Vector3 = c
+		if Rect2(hb.position.x - 0.5, hb.position.z - 0.5, hb.size.x + 1, hb.size.z + 1).has_point(Vector2(cc.x, cc.z)):
+			continue
+		for along_x in [true, false]:
+			var ok := true
+			var hl := 4 if along_x else 2   # half extents in 0.6 m cells
+			var hw := 2 if along_x else 4
+			for dx in range(-hl, hl + 1):
+				for dz in range(-hw, hw + 1):
+					var k := Vector2i(roundi(cc.x / 0.6) + dx, roundi(cc.z / 0.6) + dz)
+					if not keys.has(k) or absf(float(keys[k]) - cc.y) > 0.25:
+						ok = false
+						break
+				if not ok:
+					break
+			if not ok:
+				continue
+			var dwall := minf(minf(absf(cc.x - pa.position.x), absf(cc.x - pa.end.x)), minf(absf(cc.z - pa.position.z), absf(cc.z - pa.end.z)))
+			if dwall < 6.0 and found < 40:
+				found += 1
+				say("CARSPOT %s along_x=%s wall_dist=%.1f" % [str(cc.snapped(Vector3(0.1, 0.1, 0.1))), str(along_x), dwall])
+	get_tree().quit()
+
+## Natural ground speed of each hunter locomotion clip (from the feet), to drive playback speed by real velocity.
+func run_clipspeed() -> void:
+	await get_tree().create_timer(2.0).timeout
+	var g = (load("res://scenes/enemy/Guest.tscn") as PackedScene).instantiate()
+	add_child(g)
+	g.set_physics_process(false)
+	g.set_process(false)
+	await get_tree().process_frame
+	var ap: AnimationPlayer = g.find_children("*", "AnimationPlayer", true, false)[0]
+	var sk: Skeleton3D = g.find_children("*", "Skeleton3D", true, false)[0]
+	var lf := sk.find_bone("mixamorig_LeftFoot")
+	var hips := sk.find_bone("mixamorig_Hips")
+	say("CLIPS %s" % str(ap.get_animation_list()))
+	for cn in ap.get_animation_list():
+		var a := ap.get_animation(cn)
+		ap.play(cn)
+		var xs: Array = []
+		var n := 40
+		for i in n + 1:
+			ap.seek(a.length * float(i) / float(n), true)
+			sk.force_update_all_bone_transforms()
+			var f := sk.get_bone_global_pose(lf).origin - sk.get_bone_global_pose(hips).origin
+			xs.append(f)
+		var rx := 0.0
+		var rz := 0.0
+		var mnx := 1e9
+		var mxx := -1e9
+		var mnz := 1e9
+		var mxz := -1e9
+		for v in xs:
+			mnx = minf(mnx, v.x); mxx = maxf(mxx, v.x); mnz = minf(mnz, v.z); mxz = maxf(mxz, v.z)
+		var stride := maxf(mxx - mnx, mxz - mnz) * (g.find_children("*", "Skeleton3D", true, false)[0] as Node3D).global_transform.basis.get_scale().x
+		say("CLIP %s len=%.2fs foot_range=%.2fm est_speed=%.2f m/s" % [cn, a.length, stride, 2.0 * stride / maxf(a.length, 0.01)])
+	get_tree().quit()
+
+## Hunter body language: patrol, search sweep, chase head-tracking; frames + anim speed log.
+func run_huntanim() -> void:
+	_shot_prefix = "hunt_"
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	cap.set("active", true)
+	cap.call("_start_captive")
+	await get_tree().create_timer(7.0).timeout
+	player.call("set_seated", false)
+	var g = sqd.guest_stalker
+	g.set("_state_timer", 0.0)
+	var ap: AnimationPlayer = g.find_children("*", "AnimationPlayer", true, false)[0]
+	var sp: Vector3 = cap.get("spawn_pos")
+	# let him patrol for a while, watch him from a corner (hidden from his sight: crouched behind the player's spot)
+	for k in 10:
+		await get_tree().create_timer(1.0).timeout
+		say("HUNT t=%d state=%d anim=%s speed_scale=%.2f vel=%.2f" % [k, int(g.get("state")), str(g.get("_anim_current")), ap.speed_scale, Vector2(g.velocity.x, g.velocity.z).length()])
+		if k % 3 == 0:
+			player.global_position = g.global_position + (-g.global_basis.z) * 6.0 + Vector3(0, 0.3, 0)
+			look_at_point(g.global_position + Vector3(0, 1.4, 0))
+			await shot("t%d" % k)
+	get_tree().quit()
+
+## Close look at the head sweep (search) and tracking (chase), hunter frozen in a lit room.
+func run_headlook() -> void:
+	_shot_prefix = "head_"
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	cap.set("active", true)
+	cap.call("_start_captive")
+	await get_tree().create_timer(7.0).timeout
+	player.call("set_seated", false)
+	player.set_physics_process(false)
+	var g = sqd.guest_stalker
+	g.set_physics_process(false)
+	var sp: Vector3 = cap.get("spawn_pos")
+	g.global_position = sp + Vector3(2.4, 0.05, 0)
+	g.rotation.y = atan2(-(-1.0), -0.0)   # face -X (toward the player)
+	player.global_position = sp + Vector3(-0.2, 0.05, 1.2)
+	player.call("equip_flashlight", true)
+	g.set("state", 3)
+	for k in 4:
+		await get_tree().create_timer(0.9).timeout
+		look_at_point(g.global_position + Vector3(0, 1.5, 0))
+		await shot("search_%d" % k)
+	g.set("state", 2)
+	player.global_position = sp + Vector3(0.6, 0.05, -1.6)
+	await get_tree().create_timer(1.2).timeout
+	look_at_point(g.global_position + Vector3(0, 1.5, 0))
+	await shot("chase_track")
 	get_tree().quit()

@@ -6,6 +6,8 @@ extends Node3D
 ##   var ah := AbandonedHouse.new(); parent.add_child(ah); ah.position = OFFSET; ah.build()
 
 const MODEL := "res://assets/environment/abandoned/Abandoned_House.glb"
+const BakedLight := preload("res://scripts/systems/baked_light.gd")
+var baked_meshes: Array[MeshInstance3D] = []   # the house's own meshes (what the light bake works on)
 const REGION_MIN := Vector3(-62.0, -8.0, -152.0)   # model space
 const REGION_MAX := Vector3(-14.0, 16.0, -94.0)
 const SPAWN_HINT := Vector3(-39.4, 0.15, -127.2)   # inside the ground floor of "Casa"
@@ -13,6 +15,8 @@ const SPAWN_HINT := Vector3(-39.4, 0.15, -127.2)   # inside the ground floor of 
 const NO_COLLISION := ["telara", "cortina", "cable", "foco", "lampara", "papel", "grass", "cuadro", "alfombra", "planta", "plane",
 	"bolante", "luz", "flor", "pasto", "poste", "marco_p", "marco_v", "ventana", "vidrio", "espejo", "tapa", "conector", "antena", "reseptor"]
 const LAMP_PREFIXES := ["foco", "lampara"]
+## low pieces that still get a (box) collider: furniture, not rubbish
+const LOW_SOLID := ["silla", "tele", "cesta", "caja", "radio", "monitor"]
 const FLOORLIKE := ["piso", "patio", "casa", "escal", "pisina", "muro", "carretera", "acera", "banqueta", "rampa"]
 
 var ready_ok: bool = false
@@ -75,6 +79,18 @@ func build() -> bool:
 		var low_clutter: bool = cb.size.y < 0.5 and not _starts(nm, FLOORLIKE)
 		if not _starts(nm, NO_COLLISION) and not low_clutter:
 			mi.create_trimesh_collision()
+		elif low_clutter and _starts(nm, LOW_SOLID) and cb.size.y >= 0.2:
+			# low furniture you must not walk through (a fallen chair, the TV on the floor, baskets, boxes): one smooth
+			# box, never a trimesh (the jagged rubbish trimesh is what used to snag the player)
+			var sb := StaticBody3D.new()
+			var cs := CollisionShape3D.new()
+			var bs := BoxShape3D.new()
+			var la: AABB = mi.mesh.get_aabb()
+			bs.size = Vector3(maxf(la.size.x, 0.05), maxf(la.size.y, 0.05), maxf(la.size.z, 0.05))
+			cs.shape = bs
+			cs.position = la.get_center()
+			sb.add_child(cs)
+			mi.add_child(sb)
 			for c in mi.get_children():
 				if c is StaticBody3D:
 					for s in c.get_children():
@@ -91,12 +107,57 @@ func build() -> bool:
 			l.position = wb2.get_center() + Vector3(0, -0.2, 0)
 			lamps.append(l)
 	kept_meshes = keep.size()
+	baked_meshes = keep
+	# precomputed light (corners, under furniture, doorways): swaps in the baked meshes, see baked_light.gd
+	var bl := {}
+	for mi in keep:
+		var k := BakedLight.mesh_key(mi, "cap/" + String(mi.name))
+		if k != "":
+			bl[k] = mi
+	BakedLight.apply("captive", bl)
 	_build_patio_walls()
+	_build_stair_ramps()
 	ready_ok = true
 	return true
 
 
 ## Invisible walls around the patio so the player can never walk off the plot.
+## The pack's staircases are real steps (35-40 cm risers): too tall for a capsule body to climb, so the upper floor and
+## the basement were cut off. One invisible ramp over each flight (measured with the c1 harness "cstairs" profile, in this
+## node's local = model space; the house sits at HOUSE_OFFSET), like the main house's StairRamp colliders.
+const STAIR_RAMPS := [
+	# [low end, high end]; each line sits 6 cm above every tread edge (25.5 cm risers, 35 cm treads; 10 cm samples)
+	[Vector3(-29.51, -0.19, -126.7), Vector3(-34.28, 3.38, -126.7)],   # ground -> upper floor
+	[Vector3(-30.25, -3.8, -126.7), Vector3(-35.07, -0.19, -126.7)],   # basement -> ground
+]
+const STAIR_WIDTH := 1.25
+
+
+func _build_stair_ramps() -> void:
+	var sb := StaticBody3D.new()
+	sb.name = "StairRamps"
+	add_child(sb)
+	for r in STAIR_RAMPS:
+		var a: Vector3 = r[0]
+		var b: Vector3 = r[1]
+		var d := b - a
+		var run := Vector2(d.x, d.z).length()
+		var length := sqrt(run * run + d.y * d.y)
+		var cs := CollisionShape3D.new()
+		var bx := BoxShape3D.new()
+		var thick := 0.2
+		bx.size = Vector3(length + 0.2, thick, STAIR_WIDTH)   # runs 0.2 m on past the LOW end only (buried); flush at the top
+		cs.shape = bx
+		var dir := d.normalized()
+		var side := Vector3(-d.z, 0, d.x).normalized() if run > 0.01 else Vector3(0, 0, 1)
+		var up := side.cross(dir).normalized()
+		if up.y < 0.0:
+			up = -up
+			side = -side
+		cs.transform = Transform3D(Basis(dir, up, side), (a + b) * 0.5 - dir * 0.1 - up * (thick * 0.5))
+		sb.add_child(cs)
+
+
 func _build_patio_walls() -> void:
 	var a := patio_aabb
 	if a.size.x < 5.0:
@@ -130,8 +191,7 @@ func spawn_point_world() -> Vector3:
 
 ## Flood-fill the walkable floor from `start` (world space) on a 0.6 m grid using the same capsule/floor tests as the
 ## Guest's grid agent. Returns floor points. Must be called once the collision exists (after physics has processed it).
-func flood(start: Vector3, max_cells: int = 5000) -> Array[Vector3]:
-	var step := 0.6
+func flood(start: Vector3, max_cells: int = 12000, step: float = 0.6, min_y: float = -INF) -> Array[Vector3]:
 	var space := get_world_3d().direct_space_state
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.3
@@ -170,7 +230,8 @@ func flood(start: Vector3, max_cells: int = 5000) -> Array[Vector3]:
 	var seen := {}
 	var out: Array[Vector3] = []
 	var queue: Array[Vector3] = [Vector3(start.x, s0, start.z)]
-	seen[Vector2i(roundi(start.x / step), roundi(start.z / step)).x * 100000 + Vector2i(roundi(start.x / step), roundi(start.z / step)).y] = true
+	# cells are keyed per storey (y in 2 m bands) so the floors above / below the same spot are all found
+	seen[Vector3i(roundi(start.x / step), roundi(start.z / step), roundi(s0 / 2.0))] = true
 	var qi := 0
 	while qi < queue.size() and out.size() < max_cells:
 		var cur: Vector3 = queue[qi]
@@ -179,12 +240,12 @@ func flood(start: Vector3, max_cells: int = 5000) -> Array[Vector3]:
 		for d in [Vector2(step, 0), Vector2(-step, 0), Vector2(0, step), Vector2(0, -step)]:
 			var nx: float = cur.x + d.x
 			var nz: float = cur.z + d.y
-			var key := roundi(nx / step) * 100000 + roundi(nz / step)
-			if seen.has(key):
-				continue
-			seen[key] = true
 			var fy: float = free_cell.call(nx, nz, cur.y)
-			if not is_nan(fy):
+			if not is_nan(fy) and fy >= min_y:
+				var key := Vector3i(roundi(nx / step), roundi(nz / step), roundi(fy / 2.0))
+				if seen.has(key):
+					continue
+				seen[key] = true
 				# a 0.6 m grid can hop over a thin wall between two free cells: also require a clear line at knee,
 				# hip and head height between the cells (measured: the first flood leaked through room walls)
 				var blocked := false
@@ -195,12 +256,30 @@ func flood(start: Vector3, max_cells: int = 5000) -> Array[Vector3]:
 						break
 				if not blocked:
 					queue.append(Vector3(nx, fy, nz))
+	# the 0.6 m grid cannot pass doorways narrower than ~0.8 m unless a cell happens to line up with them (measured: about
+	# 27 m2 of the upper floor was never reached). A 0.3 m pass over the upper storey only adds what the coarse grid missed.
+	if step >= 0.5 and min_y == -INF:
+		var have := {}
+		var upper_start := Vector3.INF
+		for c in out:
+			have[Vector3i(roundi(c.x / step), roundi(c.z / step), roundi(c.y / 2.0))] = true
+			if c.y > 2.0 and upper_start == Vector3.INF:
+				upper_start = c
+		if upper_start != Vector3.INF:
+			var added := 0
+			for c in flood(upper_start, 20000, 0.3, 2.0):
+				var k := Vector3i(roundi(c.x / step), roundi(c.z / step), roundi(c.y / 2.0))
+				if not have.has(k):
+					have[k] = true
+					out.append(c)
+					added += 1
+			print("[AbandonedHouse] upper-floor fine pass added %d cells" % added)
 	reachable = out
 	return out
 
 
 ## Farthest-point sampling of `count` cells, each at least `min_sep` from each other and from `avoid` points.
-func pick_spread(cells: Array[Vector3], count: int, min_sep: float, avoid: Array[Vector3]) -> Array[Vector3]:
+func pick_spread(cells: Array[Vector3], count: int, min_sep: float, avoid: Array[Vector3], seed_v: int = 5150) -> Array[Vector3]:
 	var chosen: Array[Vector3] = []
 	var pool: Array[Vector3] = []
 	for c in cells:
@@ -212,7 +291,7 @@ func pick_spread(cells: Array[Vector3], count: int, min_sep: float, avoid: Array
 		if ok:
 			pool.append(c)
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 5150
+	rng.seed = seed_v
 	for i in count:
 		if pool.is_empty():
 			break
@@ -232,19 +311,56 @@ func pick_spread(cells: Array[Vector3], count: int, min_sep: float, avoid: Array
 	return chosen
 
 
+## flood() from the spawn, plus floods started on the other storeys (upstairs bedrooms, the basement). A storey is merged only
+## if its flood runs into the main one (it walks down the stairs to a cell that is already reachable), so nothing placed
+## there can be out of reach.
+func flood_all(start: Vector3) -> Array[Vector3]:
+	var main: Array[Vector3] = flood(start)
+	var keys := {}
+	for c in main:
+		keys[Vector3i(roundi(c.x / 0.6), roundi(c.z / 0.6), roundi(c.y / 2.0))] = true
+	var hints: Array[Vector3] = []
+	for n in find_children("*", "MeshInstance3D", true, false):
+		var nm := String(n.name).to_lower()
+		if nm.begins_with("cama") or nm.begins_with("piso_sotano") or nm.begins_with("closet") or nm.begins_with("lavadora"):
+			var bb: AABB = (n as MeshInstance3D).global_transform * (n as MeshInstance3D).get_aabb()
+			hints.append(Vector3(bb.get_center().x, bb.position.y + 0.3, bb.get_center().z))
+	var merged: Array[Vector3] = main.duplicate()
+	for h in hints:
+		if keys.has(Vector3i(roundi(h.x / 0.6), roundi(h.z / 0.6), roundi((h.y - 0.3) / 2.0))):
+			continue
+		var extra: Array[Vector3] = flood(h, 6000)
+		var joined := false
+		for c in extra:
+			if keys.has(Vector3i(roundi(c.x / 0.6), roundi(c.z / 0.6), roundi(c.y / 2.0))):
+				joined = true
+				break
+		print("[AbandonedHouse] storey flood from %s: %d cells, joined=%s" % [str(h.snapped(Vector3(0.1, 0.1, 0.1))), extra.size(), str(joined)])
+		if not joined:
+			continue
+		for c in extra:
+			var k := Vector3i(roundi(c.x / 0.6), roundi(c.z / 0.6), roundi(c.y / 2.0))
+			if not keys.has(k):
+				keys[k] = true
+				merged.append(c)
+	reachable = merged
+	return merged
+
+
 ## Cells whose 8 neighbours at 0.6 m are also reachable (open floor, not corridors/corners): safe spots for items and the gate.
 func roomy(cells: Array[Vector3]) -> Array[Vector3]:
 	var set := {}
 	for c in cells:
-		set[roundi(c.x / 0.6) * 100000 + roundi(c.z / 0.6)] = true
+		set[Vector3i(roundi(c.x / 0.6), roundi(c.z / 0.6), roundi(c.y / 2.0))] = true
 	var out: Array[Vector3] = []
 	for c in cells:
 		var kx := roundi(c.x / 0.6)
 		var kz := roundi(c.z / 0.6)
+		var ky := roundi(c.y / 2.0)
 		var ok := true
 		for dx in [-1, 0, 1]:
 			for dz in [-1, 0, 1]:
-				if not set.has((kx + dx) * 100000 + (kz + dz)):
+				if not set.has(Vector3i(kx + dx, kz + dz, ky)):
 					ok = false
 		if ok:
 			out.append(c)

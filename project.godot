@@ -15,14 +15,18 @@ config/version="1.0.0"
 run/main_scene="res://scenes/ui/studio_splash.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/bg_color=Color(0.01, 0.01, 0.015, 1)
-boot_splash/show_image=false
+boot_splash/show_image=true
+boot_splash/image="res://assets/ui/logo/boot_splash.png"
+boot_splash/fullsize=true
+boot_splash/use_filter=true
 config/icon="res://icon.svg"
+config/quit_on_go_back=false
 run/low_processor_usage_mode=false
 run/low_processor_usage_sleep_usec=0
 
 [audio]
 
-buses/default_bus_layout="uid://bhfkshffh5qdv"
+buses/default_bus_layout="res://default_bus_layout.tres"
 driver/enable_audio=true
 limits/max_voices=32
 
@@ -45,6 +49,11 @@ ScareDiversity="*res://scripts/systems/scare_diversity.gd"
 effort_schema=2
 dock_revealed=true
 effort=4
+
+[debug]
+
+file_logging/enable_file_logging=true
+file_logging/max_log_files=3
 
 [display]
 
@@ -150,12 +159,9 @@ renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
 environment/defaults/default_clear_color=Color(0, 0, 0, 1)
-rendering/vram_compression/enable=true
-rendering/vram_compression/improve_atlas_support=true
-rendering/vram_compression/import_etc2=true
-rendering/vram_compression/import_s3tc_bptc=true
-rendering/occlusion_culling/use_occlusion_culling=true
-rendering/occlusion_culling/occluder_lod_threshold=2
+textures/vram_compression/import_s3tc_bptc=true
+occlusion_culling/use_occlusion_culling=true
+occlusion_culling/use_occlusion_culling.mobile=false
 limits/max_renderable_lights=8
 limits/max_renderable_reflections=2
 driver/depth_buffer/depth_fallback.enable=true
@@ -171,5 +177,5 @@ psx_snap_res={
 }
 psx_affine={
 "type": "float",
-"value": 0.3
+"value": 0.12
 }

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bejg53qyujdid"
-path="res://.godot/imported/painting_albedo.png-dba43ef60893e31caae1274323143787.ctex"
+path.s3tc="res://.godot/imported/painting_albedo.png-dba43ef60893e31caae1274323143787.s3tc.ctex"
+path.etc2="res://.godot/imported/painting_albedo.png-dba43ef60893e31caae1274323143787.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e2405966c3d1a83b526b6aba59974fee"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/interior/props/painting_albedo.png"
-dest_files=["res://.godot/imported/painting_albedo.png-dba43ef60893e31caae1274323143787.ctex"]
+dest_files=["res://.godot/imported/painting_albedo.png-dba43ef60893e31caae1274323143787.s3tc.ctex", "res://.godot/imported/painting_albedo.png-dba43ef60893e31caae1274323143787.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

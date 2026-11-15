@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b311vspx4gqo6"
-path="res://.godot/imported/chair_albedo.png-702c2b9aff5ecec76a06280e84f058b6.ctex"
+path.s3tc="res://.godot/imported/chair_albedo.png-702c2b9aff5ecec76a06280e84f058b6.s3tc.ctex"
+path.etc2="res://.godot/imported/chair_albedo.png-702c2b9aff5ecec76a06280e84f058b6.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "971882afbbede5b0909c777f0091b5f9"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/interior/props/chair_albedo.png"
-dest_files=["res://.godot/imported/chair_albedo.png-702c2b9aff5ecec76a06280e84f058b6.ctex"]
+dest_files=["res://.godot/imported/chair_albedo.png-702c2b9aff5ecec76a06280e84f058b6.s3tc.ctex", "res://.godot/imported/chair_albedo.png-702c2b9aff5ecec76a06280e84f058b6.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

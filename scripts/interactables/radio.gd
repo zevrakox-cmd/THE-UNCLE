@@ -1,5 +1,7 @@
 extends Interactable
 
+const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
+
 ## Kitchen radio. Cycling through stations: static, 1987 news, lullaby, prayer.
 ## Each click of E advances the station index. Wrap-around at the end.
 
@@ -52,10 +54,4 @@ func interact() -> void:
 			Game.open_note("RADIO — lullaby", STATION_TEXT["lullaby"])
 		"prayer":
 			Game.open_note("RADIO — prayer", STATION_TEXT["prayer"])
-	# Click sound
-	var audio := get_node_or_null("/root/Audio")
-	if audio and audio.has_method("play_sfx"):
-		var click := AudioStreamGenerator.new()
-		click.mix_rate = 22050.0
-		click.buffer_length = 0.04
-		audio.call("play_sfx", click, -12.0)
+	RecordedSFX.play_at(self, "light_click", -16.0)

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://8thm1f2ihj8g"
-path="res://.godot/imported/Abandoned_House_Madera3.jpg-380505e47b5a2a4c8ef20bc9510cb97b.ctex"
+path.s3tc="res://.godot/imported/Abandoned_House_Madera3.jpg-380505e47b5a2a4c8ef20bc9510cb97b.s3tc.ctex"
+path.etc2="res://.godot/imported/Abandoned_House_Madera3.jpg-380505e47b5a2a4c8ef20bc9510cb97b.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4ca4c904b02db2be114f4c6d0f70be1d"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/environment/abandoned/Abandoned_House_Madera3.jpg"
-dest_files=["res://.godot/imported/Abandoned_House_Madera3.jpg-380505e47b5a2a4c8ef20bc9510cb97b.ctex"]
+dest_files=["res://.godot/imported/Abandoned_House_Madera3.jpg-380505e47b5a2a4c8ef20bc9510cb97b.s3tc.ctex", "res://.godot/imported/Abandoned_House_Madera3.jpg-380505e47b5a2a4c8ef20bc9510cb97b.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

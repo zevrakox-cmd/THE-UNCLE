@@ -7,6 +7,10 @@ extends Node3D
 const MODEL := "res://assets/characters/police/Character_17_Police.fbx"
 const ActorActing := preload("res://scripts/characters/actor_acting.gd")
 
+## Other people of the same character pack reuse this rig + clips (the petrol-station attendant): set before add_child.
+var model_path := MODEL
+var texture_path := "res://assets/characters/police/Character_17_farhan_baked.png"
+var actor_name := "SubInspectorFarhanAli"
 var anim: AnimationPlayer
 var skeleton: Skeleton3D
 var acting: Node
@@ -78,11 +82,11 @@ static func stand_clip(prefix: String, guest_rig: bool) -> Animation:
 
 
 func _ready() -> void:
-	name = "SubInspectorFarhanAli"
-	var model := (load(MODEL) as PackedScene).instantiate() as Node3D
+	name = actor_name
+	var model := (load(model_path) as PackedScene).instantiate() as Node3D
 	model.name = "Model"
 	add_child(model)
-	preload("res://scripts/characters/character_appearance.gd").apply(model, "res://assets/characters/police/Character_17_farhan_baked.png")
+	preload("res://scripts/characters/character_appearance.gd").apply(model, texture_path)
 	skeleton = model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	anim = model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 	var lib := anim.get_animation_library("")
@@ -103,7 +107,7 @@ func _ready() -> void:
 	acting.set("authored_posture", true)
 	face = (load("res://scripts/characters/face_rig.gd") as GDScript).new()
 	model.add_child(face)
-	face.call("setup", model, skeleton, "res://assets/characters/police/Character_17_farhan_baked.png")
+	face.call("setup", model, skeleton, texture_path)
 	face.set("expression", "neutral")
 	acting.set("face", face)
 	play("idle", 0.0)

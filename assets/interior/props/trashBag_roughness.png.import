@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bmsmp4i2k4olb"
-path="res://.godot/imported/trashBag_roughness.png-487d24a5cf40f0547c19c72729b15d99.ctex"
+path.s3tc="res://.godot/imported/trashBag_roughness.png-487d24a5cf40f0547c19c72729b15d99.s3tc.ctex"
+path.etc2="res://.godot/imported/trashBag_roughness.png-487d24a5cf40f0547c19c72729b15d99.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "20539effd9b35ecf6966927b3802947d"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/interior/props/trashBag_roughness.png"
-dest_files=["res://.godot/imported/trashBag_roughness.png-487d24a5cf40f0547c19c72729b15d99.ctex"]
+dest_files=["res://.godot/imported/trashBag_roughness.png-487d24a5cf40f0547c19c72729b15d99.s3tc.ctex", "res://.godot/imported/trashBag_roughness.png-487d24a5cf40f0547c19c72729b15d99.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

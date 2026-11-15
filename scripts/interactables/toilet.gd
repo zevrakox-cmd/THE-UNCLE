@@ -1,5 +1,7 @@
 extends Interactable
 
+const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
+
 ## Toilet — "Flush" prompt. Loud, sudden flush burst. Implemented as a
 ## longer procedural noise burst on the SFX bus. Triggers a small noise
 ## pulse so the Guest may notice.
@@ -22,11 +24,6 @@ func interact() -> void:
 		Game.show_message("*FLUSH*", 1.5)
 
 func _play_flush() -> void:
-	var audio := get_node_or_null("/root/Audio")
-	if audio == null or not audio.has_method("play_sfx"):
-		return
-	# A 1.2s white-noise burst with a quick fade-tail — reads as "long flush".
-	var stream := AudioStreamGenerator.new()
-	stream.mix_rate = 22050.0
-	stream.buffer_length = 1.2
-	audio.call("play_sfx", stream, -6.0)
+	RecordedSFX.play_at(self, "flush", -12.0)
+
+

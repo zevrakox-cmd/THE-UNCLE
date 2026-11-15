@@ -1,10 +1,11 @@
 extends Node
 ## CaptiveChapter (Granny-style): after the cellar a new door appears in the wall; behind it the Uncle grabs the player from
 ## behind and hits them with a crowbar. The player wakes up locked in the abandoned house (a different plot, far away) with the
-## Uncle patrolling. Escape: find the three things the gate needs - bolt cutters, padlock key, winch lever - then use the gate.
+## Uncle patrolling. Escape: scripts/systems/escape_house.gd (random hiding places, containers, gate + side door, weapon chest).
 ## Items, gate, Guest start and hiding spots are placed on cells that a flood-fill proved reachable (no softlocks by layout).
 
 const AbandonedHouse := preload("res://scripts/systems/abandoned_house.gd")
+const ShaderWarmupScript := preload("res://scripts/fx/shader_warmup.gd")
 const JumpScareFX := preload("res://scripts/fx/jumpscare_fx.gd")
 const GoreFX := preload("res://scripts/fx/gore_fx.gd")
 const I18N := preload("res://scripts/systems/i18n.gd")
@@ -31,6 +32,7 @@ var _gate_entered_from_inside := false
 var _scare_t: float = 45.0
 var _ending_done: bool = false
 var _restore_data: Dictionary = {}
+var escape: Node = null           # EscapeHouse: random item hiding, searchable containers, side door, weapon chest, inventory
 const ITEM_NAMES := {"cutters": "Bolt cutters", "key": "Padlock key", "lever": "Winch lever"}
 
 
@@ -178,6 +180,12 @@ func begin_door_appears() -> void:
 	get_tree().create_timer(2.5).timeout.connect(_show_door)
 
 func _build_house() -> void:
+	var t0 := Time.get_ticks_msec()
+	_build_house_inner()
+	print("[Timing] captive house build %d ms" % (Time.get_ticks_msec() - t0))
+
+
+func _build_house_inner() -> void:
 	if house != null:
 		return
 	# build the plot now (a one-off hitch while the player reads the cutters line); collision is ready long before the grab
@@ -186,6 +194,7 @@ func _build_house() -> void:
 	sqd.get_parent().add_child(house)
 	house.position = HOUSE_OFFSET
 	house.build()
+	get_tree().create_timer(0.3).timeout.connect(func() -> void: ShaderWarmupScript.run(sqd.get_parent()))
 	(load("res://scripts/systems/perf_tuner.gd") as GDScript).call("apply", house)
 
 
@@ -257,11 +266,25 @@ func _open_door() -> void:
 	_start_captive()
 
 
+## Box reflections for the rooms (High / Ultra only, see reflection_probes.gd): only cells under the house roof.
+func _place_probes(all_cells: Array[Vector3]) -> void:
+	var hb: AABB = house.house_aabb
+	var lo: Vector3 = house.to_world(hb.position)
+	var inside := Rect2(lo.x, lo.z, hb.size.x, hb.size.z)
+	var pts: Array[Vector3] = []
+	for c in all_cells:
+		if inside.has_point(Vector2(c.x, c.z)):
+			pts.append(c)
+	var n: int = (load("res://scripts/systems/reflection_probes.gd") as GDScript).call("place", house, pts)
+	if n > 0:
+		print("[Captive] reflection probes: %d" % n)
+
+
 # ---- 3. the other house --------------------------------------------------------------------------------------------------
 func _start_captive() -> void:
 	var player: CharacterBody3D = sqd.player
 	var spawn_hint: Vector3 = house.spawn_point_world()
-	var all_cells: Array[Vector3] = house.flood(spawn_hint)
+	var all_cells: Array[Vector3] = house.flood(spawn_hint)   # all four levels: the stair ramps join them
 	var cells: Array[Vector3] = house.roomy(all_cells)
 	if cells.size() < 150:
 		cells = all_cells
@@ -270,6 +293,7 @@ func _start_captive() -> void:
 		_fallback_to_gate()
 		return
 	spawn_pos = cells[0]
+	_place_probes(all_cells)
 	# wake-up: lying on the floor, then standing
 	player.global_position = spawn_pos + Vector3(0, 0.05, 0)
 	player.velocity = Vector3.ZERO
@@ -295,14 +319,82 @@ func _start_captive() -> void:
 	for c in cells:
 		if hb_world.has_point(Vector2(c.x, c.z)):
 			interior.append(c)
-	var item_cells: Array[Vector3] = house.pick_spread(interior if interior.size() > 60 else cells, 3, 9.0, avoid)
-	_make_items(item_cells)
-	for c in item_cells:
-		avoid.append(c)
-	var gcell: Array[Vector3] = house.pick_spread(cells, 1, 14.0, avoid)
-	guest_start = gcell[0] if not gcell.is_empty() else cells[cells.size() / 2]
+	# he starts on your floor: never behind a barrier you have not opened (he could not get out)
+	var same_floor: Array[Vector3] = []
+	for c in cells:
+		if absf(c.y - spawn_pos.y) < 1.2:
+			same_floor.append(c)
+	if same_floor.size() < 20:
+		same_floor = cells
+	var gcell: Array[Vector3] = house.pick_spread(same_floor, 1, 14.0, avoid)
+	guest_start = gcell[0] if not gcell.is_empty() else same_floor[same_floor.size() / 2]
 	_make_gate()
 	_make_hide_spots(cells)
+	# real hinged doors in the doorways (scripts/systems/captive_doors.gd): some start closed, he opens them, you hear it
+	if doors == null:
+		doors = (load("res://scripts/systems/captive_doors.gd") as GDScript).new()
+		add_child(doors)
+		var em: Dictionary = (load("res://scripts/systems/escape_house.gd") as GDScript).get_script_constant_map()
+		var keep_d: Array = [spawn_pos, gate_pos, house.to_world(em["GRILLE_AT"]), house.to_world(em["PLANKS_AT"])]
+		var drng := RandomNumberGenerator.new()
+		drng.randomize()
+		var hbw := AABB(house.to_world(hb.position), hb.size)
+		doors.call("build", house, all_cells, {}, keep_d, drng, hbw)   # every cell: a wide doorway's cells count as roomy
+		doors.call("restore", _restore_data.get("doors", []))
+	# the Granny-style escape: items hidden somewhere new every game, containers to search, two exits, the weapon chest
+	escape = (load("res://scripts/systems/escape_house.gd") as GDScript).new()
+	escape.name = "EscapeHouse"
+	add_child(escape)
+	var saved_escape: Dictionary = _restore_data.get("escape", {})
+	escape.call("setup", self, cells, int(saved_escape.get("seed", 0)))
+	# never start him inside Dadi's room (the safe room behind the bookcase): he would be shut in
+	var sr = escape.get("secret")
+	if sr != null and bool(sr.call("contains", guest_start)):
+		var far_d := -1.0
+		for c in cells:
+			if absf(c.y - spawn_pos.y) < 1.2 and not bool(sr.call("contains", c)):
+				var dd := c.distance_to(spawn_pos)
+				if dd > far_d and dd < 30.0:
+					far_d = dd
+					guest_start = c
+	# the family room upstairs and the basement workshop (scripts/systems/captive_story_rooms.gd)
+	if get_node_or_null("CaptiveStoryRooms") == null:
+		var rooms: Node = (load("res://scripts/systems/captive_story_rooms.gd") as GDScript).new()
+		add_child(rooms)
+		var walk: Array[Vector3] = []
+		walk.assign(house.get("reachable"))   # every walkable cell: the "roomy" ones keep away from walls
+		rooms.call("setup", self, walk, int(escape.get("seed_value")))
+	# he learns: which way out you keep trying, where you like to hide (scripts/ai/hunter_memory.gd)
+	if memory == null:
+		memory = (load("res://scripts/ai/hunter_memory.gd") as GDScript).new()
+		add_child(memory)
+		var exits := {"gate": gate_pos}
+		var dp: Vector3 = escape.get("_door_pos")
+		if dp != Vector3.ZERO:
+			exits["door"] = dp
+		var cp: Vector3 = escape.get("_car_spot")
+		if cp != Vector3.INF:
+			exits["car"] = cp
+		memory.call("setup", self, sqd, cells, exits)
+		memory.call("restore", _restore_data.get("memory", {}))
+	# the second brain: always knows roughly where you are, only ever chooses where he wanders (hunter_director.gd)
+	if hunter_director == null:
+		hunter_director = (load("res://scripts/ai/hunter_director.gd") as GDScript).new()
+		add_child(hunter_director)
+		hunter_director.call("setup", self, sqd, cells)
+		hunter_director.call("restore", _restore_data.get("director", {}))
+	# the place sounds alive: crickets in the forest, wind (full outside, low indoors), a clock, a drip in the basement
+	if sqd.get_parent().get_node_or_null("CaptiveAmbience") == null:
+		var amb: Node3D = (load("res://scripts/ambient/captive_ambience.gd") as GDScript).new()
+		sqd.get_parent().add_child(amb)
+		var hbw := AABB(house.to_world(house.house_aabb.position), house.house_aabb.size)
+		var pbw := AABB(house.to_world(house.patio_aabb.position), house.patio_aabb.size)
+		amb.call("setup", sqd.player, hbw, pbw, cells)
+	# compile the new props' / items' shaders off-screen now, not the first time the torch lands on them
+	get_tree().create_timer(0.4).timeout.connect(func() -> void: ShaderWarmupScript.run(sqd.get_parent()))
+	if not saved_escape.is_empty():
+		escape.call("restore", saved_escape)
+	gate_ia.remove_meta("enabled_at")   # no objective marker in here: the exits are found by looking
 	_start_guest(cells)
 	# environmental storytelling: old dried blood on the walls of the rooms (found by raycast, so it always sits on a real wall)
 	var none2: Array[Vector3] = []
@@ -329,11 +421,19 @@ func _start_captive() -> void:
 	await get_tree().create_timer(5.0).timeout
 	if is_instance_valid(player):
 		player.call("set_seated", false)
-	sqd.set_objective("Get out. The gate is out on the patio. It needs bolt cutters, a padlock key and a winch lever. Stay quiet.")
+	sqd.set_objective("Find a way out. Search everything. Stay quiet. (Tab / BAG: items)")
 	set_process(true)
 
 func capture_state() -> Dictionary:
 	var state := {"spawn": _v(spawn_pos), "guest_start": _v(guest_start), "gate_pos": _v(gate_pos), "gate_outward": _v(gate_outward), "gate_open": gate_open, "used": used.duplicate(), "items": {}}
+	if escape != null and is_instance_valid(escape):
+		state["escape"] = escape.call("capture")
+	if memory != null and is_instance_valid(memory):
+		state["memory"] = memory.call("capture")
+	if hunter_director != null and is_instance_valid(hunter_director):
+		state["director"] = hunter_director.call("capture")
+	if doors != null and is_instance_valid(doors):
+		state["doors"] = doors.call("capture")
 	for id: String in items:
 		state.items[id] = {"have": bool(items[id].have), "position": _v((items[id].mesh as Node3D).global_position)}
 	var guest := sqd.get("guest_stalker") as Node3D
@@ -405,54 +505,6 @@ func _fallback_to_gate() -> void:
 		sqd.gate_escape_interactable.call("set_enabled", true)
 
 
-func _make_items(cells: Array[Vector3]) -> void:
-	var ids := ["cutters", "key", "lever"]
-	for i in mini(cells.size(), 3):
-		var id: String = ids[i]
-		var mesh: Node3D
-		if id == "cutters":
-			mesh = sqd._create_bolt_cutters_mesh()
-		elif id == "key":
-			mesh = sqd._create_key_mesh()
-		else:
-			mesh = Node3D.new()
-			sqd._prop_box(mesh, Vector3(0.5, 0.06, 0.06), Vector3(0, 0, 0), Color(0.25, 0.25, 0.27), 0.7)
-			sqd._prop_box(mesh, Vector3(0.06, 0.18, 0.06), Vector3(0.22, 0.1, 0), Color(0.6, 0.1, 0.08))
-		sqd.get_parent().add_child(mesh)
-		mesh.global_position = cells[i] + Vector3(0, 0.04, 0)
-		var glow := OmniLight3D.new()
-		glow.light_color = Color(1.0, 0.25, 0.15)
-		glow.light_energy = 0.55
-		glow.omni_range = 2.6
-		mesh.add_child(glow)
-		var ia: StaticBody3D = sqd._create_interactable("CaptiveItem_" + id, cells[i] + Vector3(0, 0.3, 0), Vector3(0.7, 0.5, 0.7), "Take the " + ITEM_NAMES[id].to_lower(), func() -> void: _pickup(id))
-		items[id] = {"ia": ia, "mesh": mesh, "have": false}
-		used[id] = false
-
-
-func _pickup(id: String) -> void:
-	var it: Dictionary = items[id]
-	if it["have"]:
-		return
-	it["have"] = true
-	it["mesh"].visible = false
-	it["ia"].call("set_enabled", false)
-	sqd._play_latch_click_sfx()
-	var n := 0
-	for k in items:
-		if items[k]["have"]:
-			n += 1
-	if I18N.sub_lang() != "off":
-		sqd._show_subtitle_raw(I18N.speaker("Arham"), I18N.sub_str("%s.") % [I18N.sub_str(ITEM_NAMES[id])], 2.5)
-	# The latch and emitted physical noise carry the pickup; reserve the
-	# full horror sting for authored encounters rather than every item.
-	sqd.set_objective(I18N.t("Bring them to the gate on the patio."))
-	var g := get_node_or_null("/root/Game")
-	if g != null and g.has_method("emit_noise"):
-		if is_instance_valid(sqd) and is_instance_valid(sqd.player):
-			g.call("emit_noise", sqd.player.global_position, 0.55)
-
-
 func _make_gate() -> void:
 	var root: Node = sqd.get_parent()
 	gate_prop = sqd._create_gate_mesh()
@@ -489,32 +541,52 @@ func _make_gate() -> void:
 	if leaf != null:
 		sqd._static_box(leaf, Vector3(2.9, 2.2, 0.12), Vector3(1.45, 1.1, 0), "GateSolid")
 	gate_ia = sqd._create_interactable("CaptiveGateInteractable", gate_pos + outward * 0.7 + Vector3(0, 1.0, 0), Vector3(3.0, 2.0, 0.5) if yaw == 0.0 else Vector3(0.5, 2.0, 3.0), "Use the gate", func() -> void: _use_gate())
-	gate_ia.set_meta("prompt", "The gate is chained. It needs three things.")
+	gate_ia.set_meta("prompt", "The gate is chained and padlocked")
 
 
 func _use_gate() -> void:
 	if gate_open:
 		return
-	# apply the first carried item that has not been used yet
-	for id in ["cutters", "key", "lever"]:
-		if items.has(id) and items[id]["have"] and not used[id]:
-			used[id] = true
-			sqd._play_deadbolt_lock_sfx()
-			if id == "cutters" and sqd.gate_chain_mesh:
-				sqd.gate_chain_mesh.visible = false
-			var left := 0
-			for k in used:
-				if not used[k]:
-					left += 1
-			if left == 0:
-				_open_gate()
-			else:
-				if I18N.sub_lang() != "off":
-					sqd._show_subtitle_raw(I18N.speaker("Arham"), I18N.sub_str("%s done. %d more.") % [I18N.sub_str(ITEM_NAMES[id]), left], 3.0)
-				gate_ia.set_meta("prompt", I18N.tf("Use the gate (%d more needed)", [left]))
-			return
-	sqd._play_deadbolt_lock_sfx()
-	sqd.show_subtitle("Arham", "The gate is chained, padlocked and its winch is missing a lever. I need all three.", 3.5)
+	if escape != null and bool(escape.call("try_gate")):
+		_open_gate()
+
+
+## Caught by him: the escape takes back the last thing found, and he gets worse every night (Granny-style escalation):
+## faster on patrol and in the chase, sharper hearing; on the last night he is relentless.
+const ESCALATE := {"patrol": 0.12, "chase": 0.06, "hearing": 0.15}
+var _base_ai := {}
+var doors: Node = null   # CaptiveDoors: hinged doors in the doorways
+var hunter_director: Node = null   # HunterDirector: menace-driven press / retreat of his wandering
+var memory: Node = null   # HunterMemory: he learns your exits and hiding places between nights
+
+func on_caught() -> void:
+	if escape != null and is_instance_valid(escape):
+		escape.call("on_caught")
+	if hunter_director != null and is_instance_valid(hunter_director):
+		hunter_director.call("reset_after_catch")   # the wake-up head start stays a head start
+	_escalate()
+	if memory != null and is_instance_valid(memory):
+		memory.call("on_night", int(sqd.get("_captive_catches")))
+
+
+## What he noticed, for the night card (HunterMemory).
+func night_hint() -> String:
+	return String(memory.get("last_hint")) if memory != null and is_instance_valid(memory) else ""
+
+
+func _escalate() -> void:
+	var g = sqd.guest_stalker
+	if g == null or not is_instance_valid(g):
+		return
+	if _base_ai.is_empty():
+		_base_ai = {"patrol": float(g.get("patrol_speed")), "chase": float(g.get("chase_speed")), "hearing": float(g.get("hearing_radius"))}
+	var n := int(sqd.get("_captive_catches"))
+	var last := n >= int(sqd.call("captive_nights")) - 1
+	var k := float(n) + (1.5 if last else 0.0)
+	g.set("patrol_speed", _base_ai.patrol * (1.0 + ESCALATE.patrol * k))
+	g.set("chase_speed", minf(_base_ai.chase * (1.0 + ESCALATE.chase * k), 4.6))   # just under a sprinting player (4.76 m/s): outrun him, barely
+	g.set("hearing_radius", _base_ai.hearing * (1.0 + ESCALATE.hearing * k))
+	print("[Captive] night %d: patrol %.2f chase %.2f hearing %.1f" % [n + 1, float(g.get("patrol_speed")), float(g.get("chase_speed")), float(g.get("hearing_radius"))])
 
 
 func _open_gate() -> void:
@@ -582,8 +654,25 @@ func _start_guest(cells: Array[Vector3]) -> void:
 	g.set("state", 0)
 	g.set("_state_timer", 8.0)   # eight seconds of grace after the wake-up
 	var none: Array[Vector3] = []
-	var wps: Array[Vector3] = house.pick_spread(cells, 9, 7.0, none)
+	# his patrol covers every floor (his grid A* climbs the stair ramps); a few more waypoints for the bigger house
+	var wps: Array[Vector3] = house.pick_spread(cells, 14, 6.0, none)
 	g.set("patrol_override", wps)
+	if int(sqd.get("_captive_catches")) > 0:
+		_escalate.call_deferred()   # a continued game keeps the nights he has already "earned"
+		if memory != null:
+			memory.call_deferred("on_night", int(sqd.get("_captive_catches")))
+	# his voice while he hunts (taunts, laughs, the moment he sees you)
+	if g.get_node_or_null("ChachaVoice") == null:
+		var v: Node = (load("res://scripts/ai/chacha_voice.gd") as GDScript).new()
+		g.add_child(v)
+		v.call("setup", g, sqd)
+	# his head is alive: eyes on you in a chase, sweeping while he searches, glances on patrol
+	if g.get_node_or_null("HunterHeadLook") == null:
+		var hl: Node = (load("res://scripts/ai/hunter_head_look.gd") as GDScript).new()
+		g.add_child(hl)
+		hl.call("setup", g, sqd)
+	# breathing / hunch while he stands, panting after a chase, arms for the grab
+	(load("res://scripts/ai/hunter_body.gd") as GDScript).call("ensure", g)
 	sqd.respawn_guest_point = guest_start + Vector3(0, 0.05, 0)
 
 
@@ -610,7 +699,7 @@ func _process(delta: float) -> void:
 	var across := absf(to_gate.dot(Vector3(-gate_outward.z, 0, gate_outward.x)))
 	if gate_open and along < -0.15:
 		_gate_entered_from_inside = true
-	if gate_open and _gate_ready and _gate_entered_from_inside and not _ending_done and along > 0.65 and across < 1.5 and absf(to_gate.y) < 1.5:
+	if gate_open and _gate_ready and _gate_entered_from_inside and not _ending_done and not bool(sqd.get("game_ended")) and not bool(sqd.get("_catch_active")) and along > 0.65 and across < 1.5 and absf(to_gate.y) < 1.5:
 		_ending_done = true
 		sqd._trigger_game_completion_ending()
 		return

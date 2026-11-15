@@ -79,9 +79,9 @@ func interrupt_if_input() -> bool:
 		return false
 	if Input.get_last_mouse_velocity().length() > 8.0:
 		return true
-	if Input.is_action_pressed("move_forward") or Input.is_action_pressed("move_backward"):
+	if Input.is_action_pressed("ui_up") or Input.is_action_pressed("ui_down"):
 		return true
-	if Input.is_action_pressed("move_left") or Input.is_action_pressed("move_right"):
+	if Input.is_action_pressed("ui_left") or Input.is_action_pressed("ui_right"):
 		return true
 	if Input.is_action_pressed("jump") or Input.is_action_pressed("crouch"):
 		return true

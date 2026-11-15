@@ -23,10 +23,18 @@ var lit: bool = false
 var _flipping := false
 
 
-func setup(ceiling_pos: Vector3, switch_pos: Vector3, floor_y: float, wall_normal: Vector3 = Vector3(0, 0, 1)) -> void:
+func setup(ceiling_pos: Vector3, switch_pos: Vector3, floor_y: float, wall_normal: Vector3 = Vector3(0, 0, 1), ceiling_normal: Vector3 = Vector3.DOWN) -> void:
 	_floor_y = floor_y
 	name = "TubeLightFX"
 	global_position = ceiling_pos
+	# Sit flush on the ceiling even where it slopes (the attic bedroom): local +Y points into the ceiling, the tube runs
+	# along the slope's level direction (world X projected onto the ceiling plane).
+	var up := -ceiling_normal.normalized()
+	if up.dot(Vector3.UP) > 0.2:
+		var x := (Vector3.RIGHT - up * Vector3.RIGHT.dot(up)).normalized()
+		if x.length() < 0.5:
+			x = (Vector3.FORWARD - up * Vector3.FORWARD.dot(up)).normalized()
+		global_transform = Transform3D(Basis(x, up, x.cross(up)), ceiling_pos)
 	# housing: dark metal channel with rounded end caps and a diffuser lip
 	var metal := StandardMaterial3D.new()
 	metal.albedo_color = Color(0.32, 0.33, 0.34)
@@ -211,6 +219,68 @@ func _burst() -> void:
 	var tw := create_tween()
 	tw.tween_property(_glow, "light_energy", 0.0, 0.18)
 	tw.tween_callback(func() -> void: _glow.visible = false)
+	# the pop hits the player: a white flash on the screen and a short jolt of the camera (both off with reduced flashing)
+	var JS := load("res://scripts/fx/jumpscare_fx.gd") as GDScript
+	var pl := get_parent().get_node_or_null("Player") if get_parent() != null else null
+	if JS != null:
+		JS.call("flash", get_tree().current_scene if get_tree().current_scene != null else self, Color(1.0, 0.93, 0.8), 0.04)
+		if pl != null:
+			JS.call("shake", pl, 0.06, 0.35)
+	# smoke: a grey puff that drifts down and spreads under the dead housing
+	var smoke := CPUParticles3D.new()
+	smoke.one_shot = true
+	smoke.explosiveness = 0.7
+	smoke.amount = 14
+	smoke.lifetime = 2.6
+	smoke.direction = Vector3.DOWN
+	smoke.spread = 60.0
+	smoke.initial_velocity_min = 0.08
+	smoke.initial_velocity_max = 0.35
+	smoke.gravity = Vector3(0, -0.05, 0)
+	smoke.scale_amount_min = 0.25
+	smoke.scale_amount_max = 0.6
+	var sq := QuadMesh.new()
+	sq.size = Vector2(0.5, 0.5)
+	var smoke_mat := StandardMaterial3D.new()
+	smoke_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	smoke_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	smoke_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	smoke_mat.vertex_color_use_as_albedo = true
+	sq.material = smoke_mat
+	smoke.mesh = sq
+	var grad := Gradient.new()
+	grad.set_color(0, Color(0.35, 0.34, 0.33, 0.35))
+	grad.set_color(1, Color(0.2, 0.2, 0.2, 0.0))
+	smoke.color_ramp = grad
+	add_child(smoke)
+	smoke.position = Vector3(0, -0.08, 0)
+	smoke.emitting = true
+	smoke.finished.connect(smoke.queue_free)
+	# embers: a few slow orange specks that keep falling after the sparks
+	var emb := CPUParticles3D.new()
+	emb.one_shot = true
+	emb.explosiveness = 0.3
+	emb.amount = 10
+	emb.lifetime = 1.8
+	emb.direction = Vector3.DOWN
+	emb.spread = 35.0
+	emb.initial_velocity_min = 0.2
+	emb.initial_velocity_max = 0.7
+	emb.gravity = Vector3(0, -1.6, 0)
+	var em := SphereMesh.new()
+	em.radius = 0.006
+	em.height = 0.012
+	em.radial_segments = 4
+	em.rings = 2
+	var emat := StandardMaterial3D.new()
+	emat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	emat.albedo_color = Color(1.0, 0.45, 0.12)
+	em.material = emat
+	emb.mesh = em
+	add_child(emb)
+	emb.position = Vector3(0, -0.05, 0)
+	emb.emitting = true
+	emb.finished.connect(emb.queue_free)
 	# broken stubs left in the housing
 	for sgn in [-1.0, 1.0]:
 		var stub := MeshInstance3D.new()

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dl1g2q1q101cx"
-path="res://.godot/imported/arrival_sedan_pixelatedredandwhitewindows.png-1dcabd2ec3a26226e382d0c3524d5332.ctex"
+path.s3tc="res://.godot/imported/arrival_sedan_pixelatedredandwhitewindows.png-1dcabd2ec3a26226e382d0c3524d5332.s3tc.ctex"
+path.etc2="res://.godot/imported/arrival_sedan_pixelatedredandwhitewindows.png-1dcabd2ec3a26226e382d0c3524d5332.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5231f2844e8ef8d466ed417deb335fc1"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/vehicles/arrival_sedan/arrival_sedan_pixelatedredandwhitewindows.png"
-dest_files=["res://.godot/imported/arrival_sedan_pixelatedredandwhitewindows.png-1dcabd2ec3a26226e382d0c3524d5332.ctex"]
+dest_files=["res://.godot/imported/arrival_sedan_pixelatedredandwhitewindows.png-1dcabd2ec3a26226e382d0c3524d5332.s3tc.ctex", "res://.godot/imported/arrival_sedan_pixelatedredandwhitewindows.png-1dcabd2ec3a26226e382d0c3524d5332.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

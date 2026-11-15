@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bl0ktvrlec6ah"
-path="res://.godot/imported/bathtub_albedo.png-bda036604703654ccb6a38f82ab86ec9.ctex"
+path.s3tc="res://.godot/imported/bathtub_albedo.png-bda036604703654ccb6a38f82ab86ec9.s3tc.ctex"
+path.etc2="res://.godot/imported/bathtub_albedo.png-bda036604703654ccb6a38f82ab86ec9.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6788c16025a6cc50e23d343d153a4220"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/interior/props/bathtub_albedo.png"
-dest_files=["res://.godot/imported/bathtub_albedo.png-bda036604703654ccb6a38f82ab86ec9.ctex"]
+dest_files=["res://.godot/imported/bathtub_albedo.png-bda036604703654ccb6a38f82ab86ec9.s3tc.ctex", "res://.godot/imported/bathtub_albedo.png-bda036604703654ccb6a38f82ab86ec9.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

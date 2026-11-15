@@ -14,10 +14,11 @@ func _ready() -> void:
 
 
 func get_prompt() -> String:
-	var I18N := preload("res://scripts/systems/i18n.gd")
+	# English source only: the player's pickup detection and the touch verb
+	# matcher key off this string; Game.set_prompt localises it for display.
 	if has_meta("prompt"):
-		return I18N.t(str(get_meta("prompt")))
-	return I18N.t(prompt)
+		return str(get_meta("prompt"))
+	return prompt
 
 
 func can_interact() -> bool:
@@ -27,6 +28,8 @@ func can_interact() -> bool:
 
 
 func set_enabled(value: bool) -> void:
+	if value and not enabled:
+		set_meta("enabled_at", Time.get_ticks_msec())   # the objective marker points at the newest enabled interactable
 	enabled = value
 	set_meta("enabled", value)
 	_sync_collision_to_enabled()

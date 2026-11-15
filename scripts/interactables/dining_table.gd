@@ -1,5 +1,7 @@
 extends Interactable
 
+const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
+
 ## Dining table — tapping E rattles the plates.
 ## Behaviour: a short procedural "clink" sound, and a quick wiggle of the
 ## visible tabletop mesh (so the player feels the plates shift). No state
@@ -52,10 +54,6 @@ func interact() -> void:
 	Game.show_message("The plates rattle. Like someone's about to sit down.", 1.8)
 
 func _play_clink() -> void:
-	var audio := get_node_or_null("/root/Audio")
-	if audio == null or not audio.has_method("play_sfx"):
-		return
-	var stream := AudioStreamGenerator.new()
-	stream.mix_rate = 22050.0
-	stream.buffer_length = 0.25
-	audio.call("play_sfx", stream, -16.0)
+	RecordedSFX.play_at(self, "plate_clink", -19.0)
+
+

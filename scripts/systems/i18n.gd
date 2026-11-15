@@ -29,6 +29,21 @@ static func _load() -> void:
 		var parsed = JSON.parse_string(FileAccess.get_file_as_string(DATA))
 		if typeof(parsed) == TYPE_DICTIONARY:
 			_ur = parsed
+	# the authored notes carry their own Urdu (data/notes.json title_ur / text_ur): make t() find it
+	if FileAccess.file_exists("res://data/notes.json"):
+		var notes = JSON.parse_string(FileAccess.get_file_as_string("res://data/notes.json"))
+		if typeof(notes) == TYPE_ARRAY:
+			if not _ur.has("strings"):
+				_ur["strings"] = {}
+			var st: Dictionary = _ur["strings"]
+			for e in notes:
+				if typeof(e) != TYPE_DICTIONARY:
+					continue
+				for pair in [["title_en", "title_ur"], ["text_en", "text_ur"]]:
+					var en := String(e.get(pair[0], ""))
+					var ur := String(e.get(pair[1], ""))
+					if en != "" and ur != "" and not st.has(en):
+						st[en] = ur
 	if ResourceLoader.exists(FONT_UR):
 		_font_ur = load(FONT_UR) as Font
 	if ResourceLoader.exists(FONT_UR_UI):
@@ -109,6 +124,10 @@ static func sub_str(en: String) -> String:
 
 ## Voice file to play: the Urdu take (assets/audio/voice_ur/<stem>.mp3|.wav) when the voice language is Urdu and the file exists.
 static func voice_path(path: String) -> String:
+	if voice_lang() == "en" and _lang("voice_set", "original") == "deepgram":
+		var dg := "res://assets/audio/voice_final/en_dg/%s.ogg" % stem_of(path)
+		if ResourceLoader.exists(dg):
+			return dg
 	var processed := "res://assets/audio/voice_final/%s/%s.ogg" % [voice_lang(), stem_of(path)]
 	if ResourceLoader.exists(processed):
 		return processed

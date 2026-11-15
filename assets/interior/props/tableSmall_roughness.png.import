@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d4givqi7sa751"
-path="res://.godot/imported/tableSmall_roughness.png-5670fe42d236669959b502176cf82124.ctex"
+path.s3tc="res://.godot/imported/tableSmall_roughness.png-5670fe42d236669959b502176cf82124.s3tc.ctex"
+path.etc2="res://.godot/imported/tableSmall_roughness.png-5670fe42d236669959b502176cf82124.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "3818d2160bf169347ac0d01e43fdbd34"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/interior/props/tableSmall_roughness.png"
-dest_files=["res://.godot/imported/tableSmall_roughness.png-5670fe42d236669959b502176cf82124.ctex"]
+dest_files=["res://.godot/imported/tableSmall_roughness.png-5670fe42d236669959b502176cf82124.s3tc.ctex", "res://.godot/imported/tableSmall_roughness.png-5670fe42d236669959b502176cf82124.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
