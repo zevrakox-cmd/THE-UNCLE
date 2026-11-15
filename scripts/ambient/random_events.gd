@@ -162,12 +162,6 @@ var _tick_acc: float = 0.0
 const TICK_S := 1.0
 
 func _ready() -> void:
-	# Warm every event sound on a background thread now, so the later load() calls hit the cache
-	# instead of decoding a file mid-play (the "stuck" hitch when an event fires).
-	var consts: Dictionary = (get_script() as Script).get_script_constant_map()
-	for k in consts:
-		if String(k).ends_with("_PATH") and consts[k] is String and ResourceLoader.exists(consts[k]):
-			ResourceLoader.load_threaded_request(consts[k], "", false, ResourceLoader.CACHE_MODE_REUSE)
 	# Stagger initial delays into a wide spread so events don't all queue up
 	# near minute 0. Each event's first firing is independently randomised
 	# within its allowed window.

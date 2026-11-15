@@ -14,7 +14,21 @@ ROOT = Path(__file__).resolve().parents[1]
 STAGE = ROOT.parent / "TheUncle_Assets/voice_v2_2026-11-15"
 BACKUP = ROOT.parent / "TheUncle_Assets/voice_backup_v1_2026-11-15"
 REVIEW = ROOT / "evidence/voice_v2"
-FF = Path("C:/Users/error/.gemini/antigravity/scratch/pakistan-property-documentary-render/.venv/Scripts/ffmpeg.exe")
+import shutil as _shutil
+FF = Path(
+    next(
+        (
+            p
+            for p in [
+                r"C:\Users\error\.gemini\antigravity\scratch\tts_gpu_env\Scripts\ffmpeg.exe",
+                r"C:\Users\error\.gemini\antigravity\scratch\pakistan-property-documentary-render\.venv\Scripts\ffmpeg.exe",
+                _shutil.which("ffmpeg") or "",
+            ]
+            if p and Path(p).exists()
+        ),
+        "ffmpeg",
+    )
+)
 CASES = [
     ("calm_noor", "aarav_door_reply", "Noor", "calm, tired, conversational"),
     ("hiding_noor", "aarav_kitchen_window", "Noor", "hiding from the hunter; close frightened whisper, trying not to be heard"),

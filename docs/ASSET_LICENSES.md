@@ -946,3 +946,24 @@ All new shaders, procedural tileable PBR surface maps, and lightmap probe resour
 ## Phone + menu sounds (15 Nov 2026)
 - assets/audio/phone/*.ogg: original, synthesized by tools/build/make_phone_sfx.py ("Samtong" parody handset; no real brand's sounds).
 - assets/audio/ui_horror/menu_*.ogg: built from the game's own CC0 real recordings (assets/audio/real) by tools/build/make_ui_sfx.py.
+
+## Real CC0 Music, Tension & Stinger Layers (2026-11-15)
+
+| Track ID | Output | Freesound | Author | License | URL |
+|---|---|---|---|---|---|
+| `intro` | `assets/audio/real/music/intro_piano.ogg` | `859607` Sleepy Upright Piano Seamless Loop | blankie.rest | CC0 1.0 | https://freesound.org/people/blankie.rest/sounds/859607/ |
+| `act1` | `assets/audio/real/music/act1_lonely.ogg` | `507741` Dark Strings Music 02 | Magmi.Soundtracks | CC0 1.0 | https://freesound.org/people/Magmi.Soundtracks/sounds/507741/ |
+| `act2` | `assets/audio/real/music/act2_dread.ogg` | `387223` Orchestral Suspense Loop 1 | awrmacd | CC0 1.0 | https://freesound.org/people/awrmacd/sounds/387223/ |
+| `act3` | `assets/audio/real/music/act3_chase.ogg` | `387221` Orchestral Suspense Loop 3 | awrmacd | CC0 1.0 | https://freesound.org/people/awrmacd/sounds/387221/ |
+| `act4` | `assets/audio/real/music/act4_climax.ogg` | `387222` Orchestral Suspense Loop 2 | awrmacd | CC0 1.0 | https://freesound.org/people/awrmacd/sounds/387222/ |
+| `ending_a` | `assets/audio/real/music/ending_a_sunrise.ogg` | `547381` Slow World Ambient (Stings & Piano & Ambient) | szegvari | CC0 1.0 | https://freesound.org/people/szegvari/sounds/547381/ |
+| `ending_b` | `assets/audio/real/music/ending_b_sad.ogg` | `844461` Stems 3 (FINAL TRAP) | NotMeat2020 | CC0 1.0 | https://freesound.org/people/NotMeat2020/sounds/844461/ |
+| `ending_c` | `assets/audio/real/music/ending_c_revelation.ogg` | `813038` Dark Piano Loop 131bpm | CVLTIV8R | CC0 1.0 | https://freesound.org/people/CVLTIV8R/sounds/813038/ |
+| `ending_d` | `assets/audio/real/music/ending_d_bittersweet.ogg` | `844459` Stems 1 (FINAL TRAP) | NotMeat2020 | CC0 1.0 | https://freesound.org/people/NotMeat2020/sounds/844459/ |
+| `calm_drone` | `assets/audio/real/music/calm_drone.ogg` | `700511` anharmonic flowing pad.wav | laffik | CC0 1.0 | https://freesound.org/people/laffik/sounds/700511/ |
+| `tense_hum` | `assets/audio/real/music/tense_hum.ogg` | `448216` Dark Strings Music 01 | Magmi.Soundtracks | CC0 1.0 | https://freesound.org/people/Magmi.Soundtracks/sounds/448216/ |
+| `panic_strings` | `assets/audio/real/music/panic_strings.ogg` | `642313` Raising heartbeats (Spicy version) | Victor_Natas | CC0 1.0 | https://freesound.org/people/Victor_Natas/sounds/642313/ |
+| `stinger_music` | `assets/audio/real/music/stinger_music.ogg` | `271945` Stingers and Stabs 001.wav | OverlookHotelRecords | CC0 1.0 | https://freesound.org/people/OverlookHotelRecords/sounds/271945/ |
+| `pulse_pad` | `assets/audio/real/music/dyn_pulse_pad.ogg` | `700512` anharmonic flowing pad 2.wav | laffik | CC0 1.0 | https://freesound.org/people/laffik/sounds/700512/ |
+| `breath_drone` | `assets/audio/real/music/dyn_breath_drone.ogg` | `685680` Humming in F# Minor | xkeril | CC0 1.0 | https://freesound.org/people/xkeril/sounds/685680/ |
+| `glass_choir` | `assets/audio/real/music/dyn_glass_choir.ogg` | `437475` Short eerie chorus | ThomEvans | CC0 1.0 | https://freesound.org/people/ThomEvans/sounds/437475/ |

@@ -66,8 +66,7 @@
   - Argon: graphics, `docs/prompts/ARGON_STORM_VISUALS_NEXT.md`.
   - Hydrogen: voice/TTS/audio, `docs/prompts/HYDROGEN_STORM_AUDIO_VOICE.md`. It uses Deepgram (EN) or ElevenLabs (the
     local TTS model was bad).
-  - It may still be finishing. Its final report goes in section 8 below (the developer pastes it). After that,
-    Antigravity no longer works on the project: only you do.
+  - Both are finished (report in section 8). From now on only Claude works on the project.
 - **Codex** is no longer used.
 
 ## 4. State at handoff
@@ -143,9 +142,38 @@ Read only these:
 - `ESCAPE_SYSTEM.md`;
 - `docs/reference/stigmatized_property` (the pacing reference; use sparingly).
 
-Old handoffs and plans were moved to `docs/archive/`. Ignore them.
+Old handoffs and plans, and the Codex/Antigravity prompts, were moved to `docs/archive/` (14 docs plus `prompts/`).
+Ignore them. The Argon and Hydrogen briefs in `docs/prompts/` are finished; read them only for context.
 
-## 8. Antigravity's final report
+## 8. Antigravity's final report (15 Nov, merged; Antigravity is finished and no longer works on the project)
 
-(The developer pastes Antigravity's handoff and report here, or into the new chat. Merge its open items into
-`TODO_USER_REQUESTS.md` before starting.)
+**Graphics / performance** (`docs/GRAPHICS_PERF_REPORT.md`, `docs/PERF_BASELINE.md`, `evidence/gfx_pass/index.html`)
+- Forward+ "did not unpair geometries from light" errors: 76 -> 0. Draw calls: Low/Medium about 1,000 -> 235;
+  Compatibility Medium 1,068 -> 281 (drive 12.8 -> 28.3 fps). VRAM is lower on every tier.
+- Batching: SurfaceTool in `static_geometry_batcher.gd`, the station batched (814 -> 43), MultiMesh yard clutter,
+  deduplicated shader warm-up, and a leak fix in `random_events.gd`.
+- Visuals: per-tier shadow budgets; moon-aligned directional light; LightmapGI interior bakes on PC High+
+  (`lightmap_setup.gd`); CC0 PBR maps on High+; foliage wind shader; gore decals; smooth post on High/Ultra.
+- Verified by Antigravity on the final state:
+  - `parsecheck`, `creditscheck`, `secretcheck`, `itemaudit` and `s7check` pass;
+  - `full_after` and `c3_after` end `failures=0 actual_ending=true` (ENDING D), with `unpair=0`.
+
+**Voice / music**
+- 16 real CC0 music tracks replace the procedural `.tres` ones (`tools/build_music_real.py`,
+  `docs/MUSIC_REAL_MANIFEST.json`).
+- Voice V2: 158/158 clips pass Nova-3 QA. Tool: `tools/render_voice_v2_hybrid.py`; report:
+  `docs/VOICE_V2_PRODUCTION_REPORT.json`. Each character keeps one fixed voice:
+  - Chachu and Noor: Deepgram Flux;
+  - the Unknown Caller: Gemini 3.1 Flash TTS (Enceladus).
+- About $198.91 of Deepgram credit remains. Gemini's free tier is capped at 10 requests a day.
+- Checked by `tools/voice_v2_rules_test.py` (7 suites pass).
+
+**Check these first (my notes on the report)**
+1. **The "Urdu" voice slot is spoken Hindi** (Devanagari `hi_spoken`, voiced with Hindi Deepgram voices), while the
+   captions stay in Urdu. The developer must confirm this is acceptable; if not, use ElevenLabs or Gemini for real Urdu.
+2. **Two rain-wetness systems:** `weather.gd` now has `wet_asphalt` gloss, and `storm.gd _wet_node` also makes roads wet.
+   Keep only one (storm.gd should own the weather; see Priority 1). The legacy `weather.gd` rain and lightning may also
+   still run alongside the storm.
+3. The audio stutter and duplicates (Priority 1) may come from 16 new music loops plus the storm beds plus
+   `audio_manager.gd` hooks. Check the CPU load from decoding many Vorbis streams on a phone.
+4. The full run was BEFORE some of Claude's last edits (breath fix, police car ride). Run `full` once more.

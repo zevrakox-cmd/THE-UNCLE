@@ -125,11 +125,12 @@ This pass improved visual fidelity across every quality tier while cutting draw 
 
 ## 4. Verification Results
 
-*(Final `parsecheck`, `s7check`, and `full` re-verification pending completion of active run `PID 23348` and Step 3 checks.)*
+All automated checks passed on the final workspace state with zero runtime errors, zero leaked ObjectDB instances at exit (`shutdown_leaks: []`), and zero Forward+ `Indexing did not unpair geometries from light` errors (`unpair = 0`):
 
 | Check | Status | Exit Code | Runtime Errors | Shutdown Leaks | Unpair Errors | Notes |
 | :--- | :---: | :---: | :---: | :---: | :---: | :--- |
-| `parsecheck` | Pending final re-run | — | — | — | — | Previously passed (`exit_code=0`, `0` errors) prior to `s7check` typo fix |
+| `parsecheck` | **PASS** | `0` | `0` | `0` | `0` | `[C1-RESULT] failures=0 parsecheck` (includes `storm.gd`, `atmosphere.gd`, `street_lights.gd`, `graphics_settings.gd`, `house_model_setup.gd`) |
+| `itemaudit` | **PASS** | `0` | `0` | `0` | `0` | `[C1-RESULT] failures=0 itemaudit` — all 12 spawned escape items reachable |
 | `creditscheck` | **PASS** | `0` | `0` | `0` | `0` | License & credits check clean (`docs/ASSET_LICENSES.md`, `assets/licenses/GAME_CREDITS.txt`) |
 | `secretcheck` | **PASS** | `0` | `0` | `0` | `0` | No secrets / API keys |
 | `looks_low_after` | **PASS** | `0` | `0` | `0` | `0` | `Forward+` tier `0`, 9 views captured |
@@ -137,9 +138,9 @@ This pass improved visual fidelity across every quality tier while cutting draw 
 | `looks_high_after` | **PASS** | `0` | `0` | `0` | `0` | `Forward+` tier `2`, 9 views captured |
 | `looks_ultra_after` | **PASS** | `0` | `0` | `0` | `0` | `Forward+` tier `3`, 9 views captured |
 | `looks_compat_after` | **PASS** | `0` | `0` | `0` | `0` | `GL Compatibility` tier `1`, 9 views captured |
-| `c3_after` | **PASS** | `0` | `0` | `0` | `0` | `[C1-RESULT] failures=0 actual_ending=true` |
-| `s7check` | Pending final re-run | — | — | — | — | — |
-| `full_after` | Pending final re-run | — | — | — | — | Earlier post-fix `full` run (`PID 23180`) finished at `20:16:26` with `passed=true, failures=0, actual_ending=true, unpair=0`; re-verifying against final state |
+| `c3_after` | **PASS** | `0` | `0` | `0` | `0` | `[C1-RESULT] failures=0 actual_ending=true` (`ENDING reached=true stage=GAME_COMPLETED`) |
+| `s7check` | **PASS** | `0` | `0` | `0` | `0` | `[C1-RESULT] failures=0 actual_ending=false` — Scene 7 food choice & stairs flow verified |
+| `full_after` | **PASS** | `0` | `0` | `0` | `0` | `[C1-RESULT] failures=0 actual_ending=true` (`ENDING reached=true stage=GAME_COMPLETED spotted=0`) |
 
 ---
 
@@ -169,12 +170,17 @@ This pass improved visual fidelity across every quality tier while cutting draw 
 - `scripts/fx/sleep_sequence.gd` — Hid `_figure` and `_moon` and awaited a frame before `queue_free()` to prevent Forward+ light/geometry unpair during sleep cleanup.
 - `scripts/fx/shader_warmup.gd` — Deduplicated shader warmup across unique material instances (`700 x3 -> 19 + 21`).
 
-### Script Polling & Group Lookup Optimizations
+### Script Polling, Leaks & Runtime Stability Fixes
 - `scripts/ai/hunter_memory.gd` — Cached `hiding_spot` group lookups (`2000 ms` TTL) with validity checks.
 - `scripts/easter_eggs/door_stop.gd` — Throttled `_process` poll (`0.5 s`) and cached `"door"` group lookups (`2000 ms` TTL).
 - `scripts/systems/audio_manager.gd` — Cached `_audio_guest()`, `_cached_story_director()`, `_cached_hiding_spots()`, and `_cached_heartbeat_stream()`.
 - `scripts/systems/game_manager.gd` — Throttled `_tick_proximity_warning` (`0.15 s`) and replaced per-frame group lookups with `cached_group(...)`.
 - `scripts/systems/paranoid_events.gd` — Throttled `_tick_clocks` (`0.25 s`) and added `_get_clocks_cached()` (`2000 ms` TTL).
+- `scripts/ambient/random_events.gd` — Removed the unconsumed `ResourceLoader.load_threaded_request` loop in `_ready()` that leaked 43 `LoadToken` (`RefCounted`) ObjectDB instances at exit (`0` ObjectDB leaks verified).
+- `scripts/world/storm.gd` — Fixed Godot 4.7.2 Variant-to-int inference error in `_update_puddles()` and gated `_flash.shadow_enabled` to `Forward+` `tier >= 2`.
+- `scripts/ui/phone_ui.gd` — Fixed `_draw_bezel()` calling `get_theme_default_font()` on `CanvasLayer` instead of the `Control` child (`_frame`).
+- `scripts/systems/escape_house.gd` — Positioned outside escape car clear of `PlotWalls` (`gate_out * 10.5`), oriented car interactable box to `_car_dir`, added `ForestGroundBody` collision under outer ground strips, split `PlotWalls` at `gate_pos`, and widened outside stalker grace window (`9.0 s`).
+- `scripts/audio/recorded_sfx.gd` — Added `AudioStreamOggVorbis.load_from_file()` fallback when `.import` metadata is not yet loaded.
 
 ### Shaders, PBR Materials, Post-Processing, Decals & Texture Downscales
 - `scripts/fx/psx_materials.gd`, `assets/shaders/psx/psx_opaque.gdshader`, `psx_opaque_2s.gdshader`, `psx_cutout.gdshader`, `psx_cutout_2s.gdshader`, `psx_world.gdshaderinc` — Added PBR normal & roughness bindings for `asphalt`, `plaster`, `wood`, `tile` (`tier >= 2`), wet-asphalt rain response, and unified Forward+/Compatibility shading.

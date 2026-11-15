@@ -797,7 +797,8 @@ func _build_car(root: Node3D, floor_y: float) -> void:
 	body.add_child(cs)
 	_car.add_child(body)
 	var side := Vector3(-_car_dir.z, 0, _car_dir.x)
-	_car_ia = sqd._create_interactable("EscCar", _car_spot + side * 1.35 + Vector3(0, 1.0, 0), Vector3(1.0, 1.4, 2.4), I18N.t("Noor's car"), _use_car)
+	var car_ia_size := Vector3(1.8, 1.4, 0.8) if absf(_car_dir.x) > 0.5 else Vector3(0.8, 1.4, 1.8)
+	_car_ia = sqd._create_interactable("EscCar", _car_spot + side * 1.35 + Vector3(0, 1.0, 0), car_ia_size, I18N.t("Noor's car"), _use_car)
 	_car_ia.remove_meta("enabled_at")
 	car_state.wheel = true      # his own car: nothing wrong with it - only the keys are missing
 	car_state.battery = true
@@ -1127,7 +1128,7 @@ func _build_walls(cells: Array[Vector3]) -> void:
 	# Noor's own car: Chachu drove him here in it and left it on the forest track outside the gate - seen through the
 	# bars from the yard. Getting out of the plot is half of it; the car (and the keys he took) is the way away.
 	var g_side := Vector3(-gate_out.z, 0, gate_out.x)
-	_car_spot = Vector3(gate_pos.x, gate_pos.y, gate_pos.z) + gate_out * 7.5 + g_side * 3.2
+	_car_spot = Vector3(gate_pos.x, gate_pos.y, gate_pos.z) + gate_out * 10.5 + g_side * 2.2
 	_car_dir = g_side
 	var hit_g := (sqd.player as Node3D).get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(_car_spot + Vector3(0, 3.0, 0), _car_spot - Vector3(0, 4.0, 0), 1))
 	if not hit_g.is_empty():
@@ -1217,6 +1218,23 @@ func _build_forest(a: AABB, floor_y: float) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(mi)
 		mi.global_position = strip[0]
+	var ground_body := StaticBody3D.new()
+	ground_body.name = "ForestGroundBody"
+	root.add_child(ground_body)
+	var top_y: float = (cap.get("gate_pos") as Vector3).y
+	var ac := a.get_center()
+	for col in [
+		[Vector3(ac.x, top_y - 0.2, a.position.z - R * 0.5 + 0.75), Vector3(a.size.x + 2.0 * R + 2.0, 0.4, R + 2.5)],
+		[Vector3(ac.x, top_y - 0.2, a.end.z + R * 0.5 - 0.75), Vector3(a.size.x + 2.0 * R + 2.0, 0.4, R + 2.5)],
+		[Vector3(a.position.x - R * 0.5 + 0.75, top_y - 0.2, ac.z), Vector3(R + 2.5, 0.4, a.size.z + 4.0)],
+		[Vector3(a.end.x + R * 0.5 - 0.75, top_y - 0.2, ac.z), Vector3(R + 2.5, 0.4, a.size.z + 4.0)],
+	]:
+		var cs := CollisionShape3D.new()
+		var bx := BoxShape3D.new()
+		bx.size = col[1]
+		cs.shape = bx
+		ground_body.add_child(cs)
+		cs.global_position = col[0]
 	# keep-clear lanes in front of the exits
 	var gate_pos: Vector3 = cap.get("gate_pos")
 	var gate_out: Vector3 = cap.get("gate_outward")
@@ -1310,29 +1328,45 @@ func _wall_piece(root: Node3D, piece: String, centre: float, fixed: float, along
 				mi.set_surface_override_material(s, d)
 
 
-func _build_side_door(root: Node3D, floor_y: float) -> void:
-	# a gap in the invisible plot wall, closed by the door's own collider until it opens
-	var walls := house.get_node_or_null("PlotWalls") as StaticBody3D
-	if walls != null:
-		for cs in walls.get_children():
-			var shape := cs as CollisionShape3D
-			if shape == null or not (shape.shape is BoxShape3D):
+func _cut_plot_wall_gap(walls: StaticBody3D, along_x: bool, wall_coord: float, gap_center: float, half_gap: float) -> void:
+	for cs in walls.get_children():
+		var shape := cs as CollisionShape3D
+		if shape == null or shape.disabled or not (shape.shape is BoxShape3D):
+			continue
+		var gp := shape.global_position
+		var bs := (shape.shape as BoxShape3D).size
+		if (bs.z < 2.0 and absf(gp.z - wall_coord) < 0.8) if along_x else (bs.x < 2.0 and absf(gp.x - wall_coord) < 0.8):
+			var lo := (gp.x - bs.x * 0.5) if along_x else (gp.z - bs.z * 0.5)
+			var hi := (gp.x + bs.x * 0.5) if along_x else (gp.z + bs.z * 0.5)
+			var gap0 := gap_center - half_gap
+			var gap1 := gap_center + half_gap
+			if gap1 <= lo or gap0 >= hi:
 				continue
-			var gp := shape.global_position
-			var bs := (shape.shape as BoxShape3D).size
-			if bs.x < 2.0 and absf(gp.x - (_door_pos.x - 0.5)) < 0.6:
-				var z_lo := gp.z - bs.z * 0.5
-				var z_hi := gp.z + bs.z * 0.5
-				var gap0 := _door_pos.z - 0.8
-				var gap1 := _door_pos.z + 0.8
-				shape.queue_free()
-				for seg in [[z_lo, gap0], [gap1, z_hi]]:
+			shape.disabled = true
+			shape.queue_free()
+			for seg in [[lo, minf(gap0, hi)], [maxf(gap1, lo), hi]]:
+				if seg[1] - seg[0] > 0.1:
 					var c := CollisionShape3D.new()
 					var b := BoxShape3D.new()
-					b.size = Vector3(bs.x, bs.y, seg[1] - seg[0])
+					b.size = Vector3(seg[1] - seg[0], bs.y, bs.z) if along_x else Vector3(bs.x, bs.y, seg[1] - seg[0])
 					c.shape = b
 					walls.add_child(c)
-					c.global_position = Vector3(gp.x, gp.y, (seg[0] + seg[1]) * 0.5)
+					c.global_position = Vector3((seg[0] + seg[1]) * 0.5, gp.y, gp.z) if along_x else Vector3(gp.x, gp.y, (seg[0] + seg[1]) * 0.5)
+
+
+func _build_side_door(root: Node3D, floor_y: float) -> void:
+	# a gap in the invisible plot wall, closed by the door's own collider until it opens (and for the open patio gate)
+	var walls := house.get_node_or_null("PlotWalls") as StaticBody3D
+	if walls != null:
+		_cut_plot_wall_gap(walls, false, _door_pos.x - 0.5, _door_pos.z, 0.8)
+		var pa: AABB = _world_aabb(house.get("patio_aabb"))
+		if pa.size.x >= 5.0:
+			var gate_pos: Vector3 = cap.get("gate_pos")
+			var gate_out: Vector3 = cap.get("gate_outward")
+			if absf(gate_out.z) > 0.5:
+				_cut_plot_wall_gap(walls, true, (pa.position.z - 0.5) if gate_out.z < 0.0 else (pa.end.z + 0.5), gate_pos.x, 2.2)
+			elif absf(gate_out.x) > 0.5:
+				_cut_plot_wall_gap(walls, false, (pa.position.x - 0.5) if gate_out.x < 0.0 else (pa.end.x + 0.5), gate_pos.z, 2.2)
 	# the door itself (kit frame + leaf, hinged), seen from the plot
 	var ps := load(GEO + "doorWood.glb") as PackedScene
 	var door := ps.instantiate() as Node3D if ps != null else Node3D.new()
@@ -1511,7 +1545,7 @@ func player_left(via: String) -> void:
 	var g = sqd.guest_stalker
 	if g != null and is_instance_valid(g):
 		g.call("set_speed_multiplier", 1.75)   # he knows these trees; on foot you will not outrun him
-		get_tree().create_timer(3.5).timeout.connect(func() -> void:
+		get_tree().create_timer(9.0).timeout.connect(func() -> void:
 			if is_instance_valid(g) and outside and not car_state.gone:
 				var pp := (sqd.player as Node3D).global_position
 				if (g as Node3D).global_position.distance_to(pp) > 22.0:
@@ -1527,7 +1561,7 @@ func _tick_outside(delta: float) -> void:
 	_outside_t += delta
 	var p := (sqd.player as Node3D).global_position
 	# running off into the forest instead of the car: he is on you within moments
-	if _car_spot != Vector3.INF and p.distance_to(_car_spot) > 30.0 and _outside_t > 6.0:
+	if _car_spot != Vector3.INF and p.distance_to(_car_spot) > 30.0 and _outside_t > 9.0:
 		var g = sqd.guest_stalker
 		if g != null and is_instance_valid(g) and (g as Node3D).global_position.distance_to(p) > 6.0:
 			(g as Node3D).global_position = p - (-(sqd.player as Node3D).global_basis.z) * 5.0 + Vector3(0, 0.05, 0)

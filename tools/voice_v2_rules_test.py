@@ -22,8 +22,20 @@ import soundfile as sf
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS_STAGE = ROOT.parent / "TheUncle_Assets/voice_v2_2026-11-15"
+import shutil
 FFMPEG = Path(
-    "C:/Users/error/.gemini/antigravity/scratch/pakistan-property-documentary-render/.venv/Scripts/ffmpeg.exe"
+    next(
+        (
+            p
+            for p in [
+                r"C:\Users\error\.gemini\antigravity\scratch\tts_gpu_env\Scripts\ffmpeg.exe",
+                r"C:\Users\error\.gemini\antigravity\scratch\pakistan-property-documentary-render\.venv\Scripts\ffmpeg.exe",
+                shutil.which("ffmpeg") or "",
+            ]
+            if p and Path(p).exists()
+        ),
+        "ffmpeg",
+    )
 )
 FORBIDDEN_STORM_TOKENS = ("rain", "thunder", "lightning", "storm", "weather")
 
@@ -86,6 +98,48 @@ def check_voice_script_v2() -> None:
     assert actions.get("CUT_GHOST_CLICHE", 0) >= 40, f"Ghost cliché cuts too low: {actions}"
     assert actions.get("HUD_SILENT_ONLY", 0) >= 5, f"Silent HUD tags missing: {actions}"
     assert {0, 1, 2, 3}.issubset(tiers), f"Missing stress tiers: {tiers}"
+    missing_hi = [r["stem"] for r in rows if r.get("action") in ("KEEP", "FIX_LORE") and not (r.get("hi_spoken") or "").strip()]
+    assert not missing_hi, f"Missing hi_spoken on active entries: {missing_hi}"
+
+
+def check_real_music_manifest() -> None:
+    manifest_path = ROOT / "docs/MUSIC_REAL_MANIFEST.json"
+    assert manifest_path.exists(), f"Missing {manifest_path}"
+    rows = json.loads(manifest_path.read_text(encoding="utf8"))
+    assert len(rows) == 16, f"Expected 16 CC0 real music tracks, got {len(rows)}"
+    for row in rows:
+        rel = row["rel_out"]
+        stem_lower = Path(rel).stem.lower()
+        assert not any(tok in stem_lower for tok in FORBIDDEN_STORM_TOKENS), f"Claude storm overlap in {rel}"
+        out = ROOT / rel
+        assert out.exists(), f"Missing music track {out}"
+        assert sha256(out) == row["out_sha256"], f"SHA-256 mismatch on {rel}"
+        assert float(row["true_peak_dbtp"]) <= -2.0, f"Hot TP on music {rel}: {row}"
+        assert int(row["clipping_samples"]) == 0, f"Clipping on music {rel}"
+        audio, sr = sf.read(out, dtype="float32", always_2d=False)
+        assert sr == 44100 and audio.ndim == 1, f"Bad music rate/channels on {rel}: sr={sr}"
+        assert "creativecommons.org/publicdomain/zero/1.0" in row["license"], f"Non-CC0 music {rel}"
+
+
+def check_voice_v2_production_report() -> None:
+    report_path = ROOT / "docs/VOICE_V2_PRODUCTION_REPORT.json"
+    assert report_path.exists(), f"Missing {report_path}"
+    rep = json.loads(report_path.read_text(encoding="utf8"))
+    assert int(rep["total_clips"]) == 158, f"Expected 158 clips, got {rep['total_clips']}"
+    assert int(rep["passed"]) == 158, f"Not all clips passed: {rep.get('warned')}"
+    assert rep.get("warned") == [], f"Unexpected warned clips: {rep.get('warned')}"
+    per_char_lang: dict[tuple[str, str], set[str]] = {}
+    for c in rep["clips"]:
+        ogg = ROOT / c["rel_out"]
+        assert ogg.exists(), f"Missing rendered voice {ogg}"
+        assert sha256(ogg) == c["sha256"], f"SHA mismatch on {c['rel_out']}"
+        assert float(c["true_peak_dbtp"]) <= -2.0, f"Hot TP on {c['rel_out']}"
+        assert int(c["clipping_samples"]) == 0, f"Clipping on {c['rel_out']}"
+        audio, sr = sf.read(ogg, dtype="float32", always_2d=False)
+        assert sr == 44100 and audio.ndim == 1, f"Bad voice format on {c['rel_out']}: sr={sr}"
+        per_char_lang.setdefault((c["speaker"], c["lang"]), set()).add(c["voice"])
+    drifted = {k: sorted(v) for k, v in per_char_lang.items() if len(v) != 1}
+    assert not drifted, f"Voice identity drift detected: {drifted}"
 
 
 def check_zonos3_stress_audition() -> None:
@@ -120,15 +174,25 @@ def check_gdscript_wiring() -> None:
     am = (ROOT / "scripts/systems/audio_manager.gd").read_text(encoding="utf8")
     assert 'const MUSIC_MENU := "res://assets/audio/real/music/menu_horror_drone.ogg"' in am
     assert "const VOICE_PITCH_JITTER_RANGE := 0.0" in am
+    for const_name in (
+        "MUSIC_INTRO", "MUSIC_ACT1", "MUSIC_ACT2", "MUSIC_ACT3", "MUSIC_ACT4",
+        "MUSIC_ENDING_A", "MUSIC_ENDING_B", "MUSIC_ENDING_C", "MUSIC_ENDING_D",
+        "MUSIC_CALM_DRONE_PATH", "MUSIC_TENSE_HUM_PATH", "MUSIC_PANIC_STRINGS_PATH", "MUSIC_STINGER_SPIKE_PATH",
+        "DYN_MUSIC_PULSE_PAD_PATH", "DYN_MUSIC_BREATH_DRONE_PATH", "DYN_MUSIC_GLASS_CHOIR_PATH",
+    ):
+        line = next((l for l in am.splitlines() if f"const {const_name} :=" in l), "")
+        assert line and ".tres" not in line and ".ogg" in line, f"{const_name} still procedural .tres: {line}"
 
 
 def main() -> None:
     check_radio_manifest()
     check_nonstorm_real_sfx()
+    check_real_music_manifest()
     check_voice_script_v2()
+    check_voice_v2_production_report()
     check_zonos3_stress_audition()
     check_gdscript_wiring()
-    print("ALL 5 AUDIO & DIALOGUE V2 RULE SUITES PASSED (0 failures, 0 storm overlaps)")
+    print("ALL 7 AUDIO & DIALOGUE V2 RULE SUITES PASSED (0 failures, 0 storm overlaps)")
 
 
 if __name__ == "__main__":

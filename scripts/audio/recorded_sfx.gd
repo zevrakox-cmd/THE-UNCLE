@@ -117,6 +117,22 @@ const PATHS: Dictionary = {
 	"hud_switch_flip": "res://assets/audio/real/ui/hud_switch_flip.ogg",
 	"menu_horror_drone": "res://assets/audio/real/music/menu_horror_drone.ogg",
 	"tension_dark_drone": "res://assets/audio/real/music/tension_dark_drone.ogg",
+	"music_intro": "res://assets/audio/real/music/intro_piano.ogg",
+	"music_act1": "res://assets/audio/real/music/act1_lonely.ogg",
+	"music_act2": "res://assets/audio/real/music/act2_dread.ogg",
+	"music_act3": "res://assets/audio/real/music/act3_chase.ogg",
+	"music_act4": "res://assets/audio/real/music/act4_climax.ogg",
+	"music_ending_a": "res://assets/audio/real/music/ending_a_sunrise.ogg",
+	"music_ending_b": "res://assets/audio/real/music/ending_b_sad.ogg",
+	"music_ending_c": "res://assets/audio/real/music/ending_c_revelation.ogg",
+	"music_ending_d": "res://assets/audio/real/music/ending_d_bittersweet.ogg",
+	"music_calm_drone": "res://assets/audio/real/music/calm_drone.ogg",
+	"music_tense_hum": "res://assets/audio/real/music/tense_hum.ogg",
+	"music_panic_strings": "res://assets/audio/real/music/panic_strings.ogg",
+	"music_stinger": "res://assets/audio/real/music/stinger_music.ogg",
+	"music_dyn_pulse_pad": "res://assets/audio/real/music/dyn_pulse_pad.ogg",
+	"music_dyn_breath_drone": "res://assets/audio/real/music/dyn_breath_drone.ogg",
+	"music_dyn_glass_choir": "res://assets/audio/real/music/dyn_glass_choir.ogg",
 	"gore_knife_stab": "res://assets/audio/real/gore/knife_stab.ogg",
 	"gore_flesh_gush": "res://assets/audio/real/gore/flesh_gush.ogg",
 	"gore_bone_rip": "res://assets/audio/real/gore/bone_rip.ogg",
@@ -152,6 +168,21 @@ const LOOPS: Array[String] = [
 	"human_hum_loop",
 	"menu_horror_drone",
 	"tension_dark_drone",
+	"music_intro",
+	"music_act1",
+	"music_act2",
+	"music_act3",
+	"music_act4",
+	"music_ending_a",
+	"music_ending_b",
+	"music_ending_c",
+	"music_ending_d",
+	"music_calm_drone",
+	"music_tense_hum",
+	"music_panic_strings",
+	"music_dyn_pulse_pad",
+	"music_dyn_breath_drone",
+	"music_dyn_glass_choir",
 	"district_wind_tonal",
 ]
 
@@ -333,6 +364,22 @@ const LEGACY: Dictionary = {
 	"res://assets/audio/vocal/tapping.tres": "finger_tap",
 	"res://assets/audio/sfx/wood_furniture.tres": "chair_scrape",
 	"res://assets/audio/music/menu_theme.tres": "menu_horror_drone",
+	"res://assets/audio/music/intro_theme.tres": "music_intro",
+	"res://assets/audio/music/act1_theme.tres": "music_act1",
+	"res://assets/audio/music/act2_theme.tres": "music_act2",
+	"res://assets/audio/music/act3_theme.tres": "music_act3",
+	"res://assets/audio/music/act4_theme.tres": "music_act4",
+	"res://assets/audio/music/ending_a_theme.tres": "music_ending_a",
+	"res://assets/audio/music/ending_b_theme.tres": "music_ending_b",
+	"res://assets/audio/music/ending_c_theme.tres": "music_ending_c",
+	"res://assets/audio/music/ending_d_theme.tres": "music_ending_d",
+	"res://assets/audio/music/calm_drone.tres": "music_calm_drone",
+	"res://assets/audio/music/tense_hum.tres": "music_tense_hum",
+	"res://assets/audio/music/panic_strings.tres": "music_panic_strings",
+	"res://assets/audio/music/stinger_music.tres": "music_stinger",
+	"res://assets/audio/music/dyn/pulse_pad.tres": "music_dyn_pulse_pad",
+	"res://assets/audio/music/dyn/breath_drone.tres": "music_dyn_breath_drone",
+	"res://assets/audio/music/dyn/glass_choir.tres": "music_dyn_glass_choir",
 	"res://assets/audio/ui/switch_002.wav": "phone_notif_ping",
 	"res://assets/audio/ui/confirmation_001.wav": "hud_mech_click",
 	"res://assets/audio/ui/back_002.wav": "hud_switch_flip",
@@ -358,7 +405,13 @@ static func stream(cue_id: String, force_loop: bool = false) -> AudioStream:
 		return null
 	_cache_lock.lock()
 	if not _cache.has(key):
-		_cache[key] = load(String(PATHS[key])) as AudioStream
+		var res_path := String(PATHS[key])
+		var loaded: AudioStream = null
+		if ResourceLoader.exists(res_path):
+			loaded = load(res_path) as AudioStream
+		elif res_path.ends_with(".ogg") and FileAccess.file_exists(res_path):
+			loaded = AudioStreamOggVorbis.load_from_file(ProjectSettings.globalize_path(res_path))
+		_cache[key] = loaded
 	var source: AudioStream = _cache[key]
 	_cache_lock.unlock()
 	if source == null:

@@ -30,28 +30,37 @@
 
 ---
 
-## 2. Voice Pipeline Benchmark (Updated Live Verification)
+## 2. Production Voice Architecture & Live QA (`158/158 PASS`)
 
-| Track | Engine | Speaker / Mode | Automated QA Status |
+- **Strict single-voice-per-character lock (zero mid-character drift):** Because Google AI Studio free tier (`GEMINI_API_KEY` / `GEMINI_API_KEY_2`) caps `gemini-2.5-flash-preview-tts` / `gemini-3.8-flash-tts` at `10` requests/day per project/model while `DEEPGRAM_API_KEY` holds `$198.91 USD` credit (`$0.50 USD` spent for the full 158-clip run + Nova-3 ASR checks), full multi-line casts live on locked Deepgram Flux identities and the compact Unknown Caller phone haunt lives on Gemini `Enceladus`:
+
+| Character | Lines (EN + UR/HI) | Engine & Locked Voice Pair | Stress & Device Handling |
 |---|---|---|---|
-| **Hindi Spoken (with Urdu-script captions)** | **Local ZONOS3-Mini GPU (`127.0.0.1:1927`)** | `Arjun hi M 1` (`CHACHU_RAW_HI`, `NOOR_RAW_HI`) | **10/10 PASS** (`0.000` WER via Deepgram Nova-3, calibrated Devanagari byte rate `12.2–17.2`, `-22` whisper / `-18` speech LUFS, `<= -2.3 dBTP`) |
-| **English (British Chachu / American Noor)** | **Local ZONOS3-Mini GPU (`127.0.0.1:1927`)** | `Rupert en British M 1` (Chachu), `Wyatt en American M 1` (Noor) | **PASS** (`0.000` WER, `2.35–3.37` WPS, locked raw identities across Tier 0/2/3) |
+| **Uncle Nadeem + Barks** | 84 clips (38 script + 16 hunt barks + 4 memory taunts) | **Deepgram Flux TTS** (`flux-conor-en` / `flux-rajesh-hi`) | Warm/dinner (`speed=0.95, exp=0`) -> cold/heavy/hunt (`speed=0.85, exp=1`); whisper barks at `-22 LUFS` |
+| **Noor (18–19)** | 48 clips (24 lines × 2) | **Deepgram Flux TTS** (`flux-cole-en` / `flux-rahul-hi`) | Stress Tier `0` (`1.0, exp=0`) -> Tier `1` (`0.95, exp=1`) -> Tier `2` (`1.05, exp=2`) -> Tier `3` (`0.85, exp=1, -22 LUFS`) |
+| **Unknown Caller** (`landline_1..3`) | 6 clips | **Gemini 3.1 Flash TTS** (`gemini-3.1-flash-tts-preview` / `Enceladus`) | `[whispers eerily, close telephone voice, slow]` + `320–3400 Hz` telephone bandpass at `-22 LUFS` |
+| **Sub-Inspector Farhan Ali** | 8 clips | **Deepgram Flux TTS** (`flux-cliff-en` / `flux-vikram-hi`) | `speed=0.95, exp=0`, `-18 LUFS` |
+| **Station Attendant** | 8 clips | **Deepgram Flux TTS** (`flux-donovan-en` / `flux-ajay-hi`) | `speed=0.95, exp=0`, `-18 LUFS` |
+| **Radio / TV Broadcast** | 4 clips | **Deepgram Flux TTS** (`flux-miles-en` / `flux-nikhil-hi`) | `car_radio` (`280–4200 Hz`) / `tv_speaker` (`240–4600 Hz`) bandpass |
 
-- Audition review artifacts (awaiting human listening approval before full batch publish):
-  - `evidence/voice_v2/zonos3_stress_compare.html`
-  - `evidence/voice_v2/radio_sfx/index.html`
-  - `evidence/voice_v2/nonstorm_real_sfx_compare.html`
+- **Spoken Devanagari parity (`hi_spoken`):** Native Urdu script (`data/i18n_ur.json` & `ur_caption`) stays untouched for in-game subtitles, while all `ur` `.ogg` audio is synthesized from `hi_spoken` / `chacha_barks.json["hi"]` so neural voices pronounce Pakistani Urdu vocabulary cleanly.
+- **Playable `.m3u` media playlists & production report:**
+  - `evidence/voice_v2/samples/PLAY_MUSIC_REAL_CC0.m3u`
+  - `evidence/voice_v2/samples/prod_v2/PLAY_UR_HI_VOICE_V2_FINAL.m3u`
+  - `evidence/voice_v2/samples/prod_v2/PLAY_EN_VOICE_V2_FINAL.m3u`
+  - `docs/VOICE_V2_PRODUCTION_REPORT.json` (`158/158 PASS`, `44100 Hz` mono, `0` clipping, `<= -2.0 dBTP`)
 
 ---
 
-## 3. Real CC0 Internet Audio Assets Only Policy
+## 3. Real CC0 Internet Audio Assets Only Policy (SFX + All 16 Music Tracks)
 
-1. **Zero code-synthesized audio:** No sine/noise `audio_forge` tonal chimes for new/replaced UI, radio, menu, or gore SFX.
+1. **Zero code-synthesized music or UI/SFX:** Replaced ALL 16 procedural `.tres` music/tension/stinger/dynamic layers (`intro`, `act1`–`act4`, `ending_a`–`ending_d`, `calm_drone`, `tense_hum`, `panic_strings`, `stinger_music`, `dyn_pulse_pad`, `dyn_breath_drone`, `dyn_glass_choir`) plus `menu_horror_drone.ogg`, `scratch_001.wav`, and 15 non-storm SFX/gore cues with real Freesound CC0 1.0 `.ogg` recordings (`AudioStreamOggVorbis.loop` properly configured in `audio_manager.gd` & `recorded_sfx.gd`).
 2. **Verified CC0 1.0 Freesound provenance:** Every source file stays backed up with SHA-256 checksums, author, license URL (`creativecommons.org/publicdomain/zero/1.0/`), and output metrics in:
    - `docs/RADIO_SFX_MANIFEST.json` (`assets/audio/ui/scratch_001.wav`)
-   - `docs/NONSTORM_REAL_SFX_MANIFEST.json` (16 assets in `assets/audio/real/`)
+   - `docs/NONSTORM_REAL_SFX_MANIFEST.json` (16 SFX/drone assets in `assets/audio/real/`)
+   - `docs/MUSIC_REAL_MANIFEST.json` (16 music/tension/stinger/dynamic assets in `assets/audio/real/music/`)
    - `docs/ASSET_LICENSES.md` and `assets/licenses/GAME_CREDITS.txt`
-3. **Natural speed & pitch (`1.0`):** No offline `atempo` stretching or pitch-warp filters; true peaks strictly `<= -2.0 dBTP`, zero clipped samples.
+3. **Natural speed & pitch (`1.0`):** No offline `pitch-warp` filters; true peaks strictly `<= -2.0 dBTP`, zero clipped samples.
 
 ---
 

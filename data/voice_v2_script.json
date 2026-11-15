@@ -37,7 +37,7 @@
       "breath_note": "tremor_pause",
       "device_fx": "none",
       "en": "That's blood. Someone's been dragged through here. Towards the garden.",
-      "hi_spoken": "",
+      "hi_spoken": "ये ख़ून है। किसी को घसीटा गया है यहाँ से। बाग़ की तरफ़।",
       "ur_caption": "یہ خون ہے۔ کسی کو گھسیٹا گیا ہے یہاں سے۔ باغ کی طرف۔",
       "direction": "horrified, barely above a whisper, swallowing"
     },
@@ -63,7 +63,7 @@
       "breath_note": "tremor_pause",
       "device_fx": "none",
       "en": "A woman's bangle. A bus pass. Gulshan Enclave. Every one of them.",
-      "hi_spoken": "",
+      "hi_spoken": "एक औरत की चूड़ी। एक बस पास। गुलशन इन्क्लेव। सब के सब।",
       "ur_caption": "ایک عورت کی چوڑی۔ ایک بس پاس۔ گلشن انکلیو۔ سب کے سب۔",
       "direction": "horrified, barely above a whisper, swallowing"
     },
@@ -76,7 +76,7 @@
       "breath_note": "held_breath",
       "device_fx": "none",
       "en": "And underneath... that's me. A photo from Mum's album.",
-      "hi_spoken": "",
+      "hi_spoken": "और इन के नीचे... मेरी तस्वीर। अम्मी के एलबम से।",
       "ur_caption": "اور ان کے نیچے... میری تصویر۔ امی کے البم سے۔",
       "direction": "horrified, barely above a whisper, swallowing"
     },
@@ -102,7 +102,7 @@
       "breath_note": "cold_shiver",
       "device_fx": "none",
       "en": "It's turning. God, it's cold down here... smells like iron.",
-      "hi_spoken": "",
+      "hi_spoken": "चाबी घूम गई। यहाँ नीचे हवा ठंडी है... और लोहे जैसी बू आ रही है।",
       "ur_caption": "چابی گھوم گئی۔ یہاں نیچے ہوا ٹھنڈی ہے... اور لوہے جیسی بو آ رہی ہے۔",
       "direction": "quiet, natural, understated; a real person in this scene"
     },
@@ -115,7 +115,7 @@
       "breath_note": "none",
       "device_fx": "none",
       "en": "That's comforting.",
-      "hi_spoken": "",
+      "hi_spoken": "बड़ी तसल्ली हुई।",
       "ur_caption": "بڑی تسلی ہوئی۔",
       "direction": "quiet, natural, understated; a real person in this scene"
     },
@@ -128,7 +128,7 @@
       "breath_note": "gasp_tight",
       "device_fx": "none",
       "en": "What was that? Downstairs. Something heavy just broke.",
-      "hi_spoken": "",
+      "hi_spoken": "नीचे कोई चीज़ टूटी है। कोई भारी चीज़।",
       "ur_caption": "نیچے کوئی چیز ٹوٹی ہے۔ کوئی بھاری چیز۔",
       "direction": "quiet, natural, understated; a real person in this scene"
     },
@@ -154,7 +154,7 @@
       "breath_note": "none",
       "device_fx": "none",
       "en": "She's fine, Chachu. Just busy, you know. Sends her love.",
-      "hi_spoken": "",
+      "hi_spoken": "ठीक हैं चाचू, बस काम की वजह से मसरूफ़ हैं। आप को सलाम कहा है।",
       "ur_caption": "ٹھیک ہیں چاچو، بس کام کی وجہ سے مصروف ہیں۔ آپ کو سلام کہا ہے۔",
       "direction": "welcoming and warm on the surface, unhurried"
     },
@@ -180,7 +180,7 @@
       "breath_note": "heavy_exertion",
       "device_fx": "none",
       "en": "It's open. Run. Don't look back. Keep running.",
-      "hi_spoken": "",
+      "hi_spoken": "खुल गया। भागो। पीछे मुड़ कर मत देखना। बस भागो।",
       "ur_caption": "کھل گیا۔ بھاگو۔ پیچھے مڑ کر مت دیکھنا۔ بس بھاگو۔",
       "direction": "running hard, breathless urgent whisper-shout, short breaths"
     },
@@ -206,7 +206,7 @@
       "breath_note": "short_exhale",
       "device_fx": "none",
       "en": "It's chained. From outside. Chachu's locked me in...",
-      "hi_spoken": "",
+      "hi_spoken": "ज़ंजीर लगी है। बाहर से। चाचू ने मुझे बंद कर दिया...",
       "ur_caption": "زنجیر لگی ہے۔ باہر سے۔ چاچو نے مجھے بند کر دیا...",
       "direction": "quiet, natural, understated; a real person in this scene"
     },
@@ -219,7 +219,7 @@
       "breath_note": "sharp_inhale",
       "device_fx": "none",
       "en": "Chachu? You scared me. Weren't you asleep?",
-      "hi_spoken": "",
+      "hi_spoken": "चाचू? आप ने मुझे डरा दिया। मैं समझा आप सो रहे हैं।",
       "ur_caption": "چاچو؟ آپ نے مجھے ڈرا دیا۔ میں سمجھا آپ سو رہے ہیں۔",
       "direction": "startled, a sharp breath first, then nervous laughter in the voice"
     },
@@ -271,7 +271,7 @@
       "breath_note": "none",
       "device_fx": "none",
       "en": "No, officer. Got here tonight. I'm visiting my uncle. Nadeem.",
-      "hi_spoken": "",
+      "hi_spoken": "नहीं ऑफ़िसर। मैं तो आज रात ही आया हूँ। अपने चाचू से मिलने। नदीम साहब से।",
       "ur_caption": "نہیں آفیسر۔ میں تو آج رات ہی آیا ہوں۔ اپنے چاچو سے ملنے۔ ندیم صاحب سے۔",
       "direction": "quiet, natural, understated; a real person in this scene"
     },
@@ -284,7 +284,7 @@
       "breath_note": "none",
       "device_fx": "none",
       "en": "Okay. Thank you, officer.",
-      "hi_spoken": "",
+      "hi_spoken": "ठीक है। शुक्रिया ऑफ़िसर।",
       "ur_caption": "ٹھیک ہے۔ شکریہ آفیسر۔",
       "direction": "quiet, natural, understated; a real person in this scene"
     },
@@ -310,7 +310,7 @@
       "breath_note": "none",
       "device_fx": "none",
       "en": "He paid this morning? How'd he know I was stopping here?",
-      "hi_spoken": "",
+      "hi_spoken": "उन्होंने सुबह ही पैसे दे दिए? उन्हें कैसे पता था कि मैं यहाँ रुकूँगा?",
       "ur_caption": "انہوں نے صبح ہی پیسے دے دیے؟ انہیں کیسے پتا تھا کہ میں یہاں رکوں گا؟",
       "direction": "puzzled and uneasy, half to himself"
     },
@@ -336,7 +336,7 @@
       "breath_note": "none",
       "device_fx": "none",
       "en": "Ammi worries too much.",
-      "hi_spoken": "",
+      "hi_spoken": "अम्मी ख़्वाह-मख़्वाह इतनी फ़िक्र करती हैं।",
       "ur_caption": "امی خواہ مخواہ اتنی فکر کرتی ہیں۔",
       "direction": "fond and a little weary, half to himself"
     },
@@ -349,7 +349,7 @@
       "breath_note": "none",
       "device_fx": "none",
       "en": "Gulshan Enclave. My Chachu's place. Nadeem.",
-      "hi_spoken": "",
+      "hi_spoken": "गुलशन एन्क्लेव। चाचू के घर। नदीम।",
       "ur_caption": "گلشن انکلیو۔ چاچو کے گھر۔ ندیم۔",
       "direction": "tired from the long drive, plain and polite"
     },
@@ -362,7 +362,7 @@
       "breath_note": "none",
       "device_fx": "none",
       "en": "Chachu? Empty... the bed's cold. Doesn't look like anyone's slept here in years.",
-      "hi_spoken": "",
+      "hi_spoken": "चाचू? बिस्तर ख़ाली है... और ठंडा भी। जैसे बरसों से कोई सोया ही न हो।",
       "ur_caption": "چاچو؟ بستر خالی ہے... اور ٹھنڈا بھی۔ جیسے برسوں سے کوئی سویا ہی نہ ہو۔",
       "direction": "quiet, natural, understated; a real person in this scene"
     },
@@ -375,7 +375,7 @@
       "breath_note": "groggy_inhale",
       "device_fx": "none",
       "en": "My head... This isn't Chachu's house. Windows boarded up. All this dust. He's taken me somewhere else.",
-      "hi_spoken": "",
+      "hi_spoken": "मेरा सर... ये चाचू का घर नहीं है। खिड़कियों पर तख़्ते। गर्द। वो मुझे कहीं और ले आए हैं।",
       "ur_caption": "میرا سر... یہ چاچو کا گھر نہیں ہے۔ کھڑکیوں پر تختے۔ گرد۔ وہ مجھے کہیں اور لے آئے ہیں۔",
       "direction": "dazed and terrified, voice shaking, quiet so nobody hears"
     },
@@ -388,7 +388,7 @@
       "breath_note": "held_breath",
       "device_fx": "none",
       "en": "Someone's at the gate. In the rain. Just standing there... watching the house.",
-      "hi_spoken": "",
+      "hi_spoken": "गेट पर कोई खड़ा है। बारिश में। हिल भी नहीं रहा। बस घर को देख रहा है।",
       "ur_caption": "گیٹ پر کوئی کھڑا ہے۔ بارش میں۔ ہل بھی نہیں رہا۔ بس گھر کو دیکھ رہا ہے۔",
       "direction": "quiet, natural, understated; a real person in this scene"
     },
@@ -401,7 +401,7 @@
       "breath_note": "none",
       "device_fx": "none",
       "en": "We're checking the houses on Briar Lane. Seen or heard anything unusual tonight? Anything at all?",
-      "hi_spoken": "",
+      "hi_spoken": "हम ब्रायर लेन के हर घर में पूछ रहे हैं। आज रात आपने कुछ अजीब देखा या सुना? कुछ भी?",
       "ur_caption": "ہم برائر لین کے ہر گھر میں پوچھ رہے ہیں۔ آج رات آپ نے کچھ عجیب دیکھا یا سنا؟ کچھ بھی؟",
       "direction": "quiet, natural, understated; a real person in this scene"
     },
@@ -414,7 +414,7 @@
       "breath_note": "none",
       "device_fx": "none",
       "en": "Lock it, son. Now.",
-      "hi_spoken": "",
+      "hi_spoken": "कुंडी लगा लो बेटा। अभी।",
       "ur_caption": "کنڈی لگا لو بیٹا۔ ابھی۔",
       "direction": "quiet, natural, understated; a real person in this scene"
     },
@@ -440,7 +440,7 @@
       "breath_note": "none",
       "device_fx": "none",
       "en": "Nadeem. Right. Is he here with you? ... Leave it. Keep your doors deadbolted. Anything feels wrong, call the precinct. Not your uncle. Call us.",
-      "hi_spoken": "",
+      "hi_spoken": "नदीम। अच्छा। वो इस वक़्त आपके साथ हैं? ... छोड़ें। दरवाज़ों की कुंडी लगा कर रखें। कुछ भी गड़बड़ लगे तो थाने फ़ोन कीजिएगा। अपने चाचू को नहीं। हमें।",
       "ur_caption": "ندیم۔ اچھا۔ وہ اس وقت آپ کے ساتھ ہیں؟ ... چھوڑیں۔ دروازوں کی کنڈی لگا کر رکھیں۔ کچھ بھی گڑبڑ لگے تو تھانے فون کیجیے گا۔ اپنے چاچو کو نہیں۔ ہمیں۔",
       "direction": "quiet, natural, understated; a real person in this scene"
     },
@@ -466,7 +466,7 @@
       "breath_note": "none",
       "device_fx": "none",
       "en": "Forty litres? ...Where you headed at this hour, beta?",
-      "hi_spoken": "",
+      "hi_spoken": "चालीस लीटर? ...इतनी रात को किधर जा रहे हो बेटा?",
       "ur_caption": "چالیس لیٹر؟ ...اتنی رات کو کدھر جا رہے ہو بیٹا؟",
       "direction": "tired and kind, an ordinary night shift, unhurried"
     },
@@ -479,7 +479,7 @@
       "breath_note": "none",
       "device_fx": "none",
       "en": "Nadeem sahib... Ah. You're the nephew. Said you'd be coming tonight.",
-      "hi_spoken": "",
+      "hi_spoken": "नदीम साहब... तो तुम हो उनके भतीजे। कह रहे थे तुम आज रात आओगे।",
       "ur_caption": "ندیم صاحب... تو تم ہو ان کے بھتیجے۔ کہہ رہے تھے تم آج رات آؤ گے۔",
       "direction": "a hesitant pause before the name, then quieter and uneasy"
     },
@@ -492,7 +492,7 @@
       "breath_note": "none",
       "device_fx": "none",
       "en": "Every Thursday, he fills up here. Always two cold drinks. For the family, he says.",
-      "hi_spoken": "",
+      "hi_spoken": "हर जुमेरात यहीं से पेट्रोल डलवाते हैं। दो ठंडी बोतलें, हमेशा। कहते हैं घर वालों के लिए।",
       "ur_caption": "ہر جمعرات یہیں سے پٹرول ڈلواتے ہیں۔ دو ٹھنڈی بوتلیں، ہمیشہ۔ کہتے ہیں گھر والوں کے لیے۔",
       "direction": "tired and kind, an ordinary night shift, unhurried"
     },
@@ -505,7 +505,7 @@
       "breath_note": "none",
       "device_fx": "none",
       "en": "He lives alone, beta. ...No, it's paid. Paid for your petrol this morning. Go straight there. Don't stop in the forest.",
-      "hi_spoken": "",
+      "hi_spoken": "वो तो अकेले रहते हैं बेटा। ...पैसे हो गए हैं। तुम्हारे पेट्रोल के पैसे वो सुबह ही दे गए थे। सीधे वहीं जाना। जंगल में मत रुकना।",
       "ur_caption": "وہ تو اکیلے رہتے ہیں بیٹا۔ ...پیسے ہو گئے ہیں۔ تمہارے پٹرول کے پیسے وہ صبح ہی دے گئے تھے۔ سیدھے وہیں جانا۔ جنگل میں مت رکنا۔",
       "direction": "lower voice, almost confiding, uneasy; a heavy pause before the second sentence, then a plain warning"
     },
@@ -518,7 +518,7 @@
       "breath_note": "none",
       "device_fx": "tv_speaker",
       "en": "City Police are urging Gulshan Enclave residents to lock all doors after dark. Two residents have been missing since Tuesday. A third report came in this evening. Anyone with information is asked to come forward.",
-      "hi_spoken": "",
+      "hi_spoken": "सिटी पुलिस ने गुलशन इन्क्लेव के रिहाइशियों को हिदायत की है कि रात के बाद तमाम दरवाज़े बंद रखें। मंगल से दो अफ़राद लापता हैं, और आज शाम तीसरी रिपोर्ट भी दर्ज करवाई गई है। जिसके पास कोई मालूमात हों वो फ़ौरन पुलिस से राब्ता करे।",
       "ur_caption": "سٹی پولیس نے گلشن انکلیو کے رہائشیوں کو ہدایت کی ہے کہ رات کے بعد تمام دروازے بند رکھیں۔ منگل سے دو افراد لاپتا ہیں، اور آج شام تیسری رپورٹ بھی درج کروائی گئی ہے۔ جس کے پاس کوئی معلومات ہوں وہ فوراً پولیس سے رابطہ کرے۔",
       "direction": "real Pakistani TV anchor, neutral authority, measured urgency, no trailer voice"
     },
@@ -531,7 +531,7 @@
       "breath_note": "none",
       "device_fx": "none",
       "en": "Shh. Sleep now, beta. Family stays.",
-      "hi_spoken": "",
+      "hi_spoken": "शश। अब सो जाओ बेटा। घर वाले घर में ही रहते हैं।",
       "ur_caption": "شش۔ اب سو جاؤ بیٹا۔ گھر والے گھر میں ہی رہتے ہیں۔",
       "direction": "a close, slow, tender whisper that is deeply menacing"
     },
@@ -544,7 +544,7 @@
       "breath_note": "none",
       "device_fx": "none",
       "en": "I'm going up. These knees... Lock the front door before bed, Noor. Whatever you hear tonight... it's an old house. It talks.",
-      "hi_spoken": "",
+      "hi_spoken": "मैं ऊपर जा रहा हूँ। घुटने जवाब दे गए हैं। सोने से पहले सामने वाला दरवाज़ा बंद कर लेना नूर। और रात को जो भी आवाज़ आए... घर पुराना है, बोलता रहता है।",
       "ur_caption": "میں اوپر جا رہا ہوں۔ گھٹنے جواب دے گئے ہیں۔ سونے سے پہلے سامنے والا دروازہ بند کر لینا نور۔ اور رات کو جو بھی آواز آئے... گھر پرانا ہے، بولتا رہتا ہے۔",
       "direction": "matter-of-fact and soft, with a pause before the darkest words"
     },
@@ -570,7 +570,7 @@
       "breath_note": "none",
       "device_fx": "none",
       "en": "No hurry. When you're done, get up. Your room's ready upstairs. You'll sleep well. Everyone sleeps well here.",
-      "hi_spoken": "",
+      "hi_spoken": "आराम से खाओ। जब फ़ारिग हो जाओ तो उठ जाना। तुम्हारा कमरा ऊपर तैयार है। खूब गहरी नींद आएगी। यहाँ सब को आ जाती है।",
       "ur_caption": "آرام سے کھاؤ۔ جب فارغ ہو جاؤ تو اٹھ جانا۔ تمہارا کمرہ اوپر تیار ہے۔ خوب گہری نیند آئے گی۔ یہاں سب کو آ جاتی ہے۔",
       "direction": "welcoming and warm on the surface, unhurried"
     },
@@ -583,7 +583,7 @@
       "breath_note": "none",
       "device_fx": "none",
       "en": "Eat, beta. Eat. Look how thin you are. Your mother rang last Sunday. Sounded tired. She worries too much.",
-      "hi_spoken": "",
+      "hi_spoken": "खाओ, खाओ बेटा। कितने दुबले हो गए हो। पिछले इतवार तुम्हारी अम्मी का फ़ोन आया था, थकी-थकी लग रही थीं। हर वक़्त फ़िक्र करती रहती हैं।",
       "ur_caption": "کھاؤ، کھاؤ بیٹا۔ کتنے دبلے ہو گئے ہو۔ پچھلے اتوار تمہاری امی کا فون آیا تھا، تھکی تھکی لگ رہی تھی۔ ہر وقت فکر کرتی رہتی ہے۔",
       "direction": "welcoming and warm on the surface, unhurried"
     },
@@ -596,7 +596,7 @@
       "breath_note": "none",
       "device_fx": "none",
       "en": "Good. Good. Mutton's from the cold room. Dadi's recipe. We don't waste anything in this house.",
-      "hi_spoken": "",
+      "hi_spoken": "अच्छा, अच्छा। ये गोश्त कोल्ड रूम का है। दादी की तरकीब है। इस घर में कोई चीज़ ज़ाया नहीं होती।",
       "ur_caption": "اچھا، اچھا۔ یہ گوشت کولڈ روم کا ہے۔ دادی کی ترکیب ہے۔ اس گھر میں کوئی چیز ضائع نہیں ہوتی۔",
       "direction": "welcoming and warm on the surface, unhurried"
     },
@@ -609,7 +609,7 @@
       "breath_note": "none",
       "device_fx": "none",
       "en": "Quiet here on Briar Lane. Nobody asks questions. I like that. People ought to stay where they belong.",
-      "hi_spoken": "",
+      "hi_spoken": "ब्रायर लेन में बड़ी ख़ामोशी रहती है। यहाँ कोई सवाल नहीं पूछता। मुझे यही पसंद है। लोगों को अपनी जगह पर ही रहना चाहिए।",
       "ur_caption": "برائر لین میں بڑی خاموشی رہتی ہے۔ یہاں کوئی سوال نہیں پوچھتا۔ مجھے یہی پسند ہے۔ لوگوں کو اپنی جگہ پر ہی رہنا چاہیے۔",
       "direction": "welcoming and warm on the surface, unhurried"
     },
@@ -622,7 +622,7 @@
       "breath_note": "none",
       "device_fx": "none",
       "en": "Shoes by the mat, beta. Table's ready. Cooked for two... I always cook for two.",
-      "hi_spoken": "",
+      "hi_spoken": "जूते चटाई पर उतार दो। खाना लग गया है। मैंने दो लोगों का बनाया है... मैं हमेशा दो का ही बनाता हूँ।",
       "ur_caption": "جوتے چٹائی پر اتار دو۔ کھانا لگ گیا ہے۔ میں نے دو لوگوں کا بنایا ہے... میں ہمیشہ دو کا ہی بناتا ہوں۔",
       "direction": "welcoming and warm on the surface, unhurried"
     },
@@ -648,7 +648,7 @@
       "breath_note": "none",
       "device_fx": "none",
       "en": "Don't sleep much. House makes noises when the weather turns. When it's hungry. Go to bed, Noor. Don't wander in the dark.",
-      "hi_spoken": "",
+      "hi_spoken": "मुझे नींद कम आती है। मौसम बदले तो घर आवाज़ें निकालता है। जब इसे भूख लगती है। जाओ सो जाओ नूर। अंधेरे में घूमना नहीं।",
       "ur_caption": "مجھے نیند کم آتی ہے۔ موسم بدلے تو گھر آوازیں نکالتا ہے۔ جب اسے بھوک لگتی ہے۔ جاؤ سو جاؤ نور۔ اندھیرے میں گھومنا نہیں۔",
       "direction": "quiet, natural, understated; a real person in this scene"
     },
@@ -661,7 +661,7 @@
       "breath_note": "none",
       "device_fx": "through_door",
       "en": "Coming... give me a moment, beta. Don't go away.",
-      "hi_spoken": "",
+      "hi_spoken": "आ रहा हूँ बेटा... एक मिनट रुको। कहीं जाना नहीं।",
       "ur_caption": "آ رہا ہوں بیٹا... ایک منٹ رکو۔ کہیں جانا نہیں۔",
       "direction": "quiet, natural, understated; a real person in this scene"
     },
@@ -674,7 +674,7 @@
       "breath_note": "none",
       "device_fx": "none",
       "en": "Sit. Let's see if the world's ended yet.",
-      "hi_spoken": "",
+      "hi_spoken": "बैठो। देखते हैं दुनिया अभी ख़त्म हुई या नहीं।",
       "ur_caption": "بیٹھو۔ دیکھتے ہیں دنیا ابھی ختم ہوئی یا نہیں۔",
       "direction": "quiet, natural, understated; a real person in this scene"
     },
@@ -687,7 +687,7 @@
       "breath_note": "none",
       "device_fx": "none",
       "en": "Missing. People go missing everywhere. Wander off. They always come back... or they don't.",
-      "hi_spoken": "",
+      "hi_spoken": "लापता। लोग तो हर जगह लापता हो जाते हैं। भटक जाते हैं। फिर लौट आते हैं... या नहीं आते।",
       "ur_caption": "لاپتا۔ لوگ تو ہر جگہ لاپتا ہو جاتے ہیں۔ بھٹک جاتے ہیں۔ پھر لوٹ آتے ہیں... یا نہیں آتے۔",
       "direction": "matter-of-fact and soft, with a pause before the darkest words"
     },
@@ -700,7 +700,7 @@
       "breath_note": "sigh_soft_optional",
       "device_fx": "none",
       "en": "Ten years. Haven't seen Chachu since Abu's funeral.",
-      "hi_spoken": "",
+      "hi_spoken": "दस साल। अबू के जनाज़े के बाद से मैंने चाचू को नहीं देखा।",
       "ur_caption": "دس سال۔ ابو کے جنازے کے بعد سے میں نے چاچو کو نہیں دیکھا۔",
       "direction": "quiet, natural, understated; a real person in this scene"
     },
@@ -713,7 +713,7 @@
       "breath_note": "none",
       "device_fx": "none",
       "en": "Then he calls me himself, last week. 'Come home, beta.'",
-      "hi_spoken": "",
+      "hi_spoken": "फिर पिछले हफ़्ते उसने ख़ुद मुझे फ़ोन किया। 'घर आ जाओ, बेटा।'",
       "ur_caption": "پھر پچھلے ہفتے اس نے خود مجھے فون کیا۔ 'گھر آ جاؤ، بیٹا۔'",
       "direction": "quiet, natural, understated; a real person in this scene"
     },
@@ -973,7 +973,7 @@
       "breath_note": "none",
       "device_fx": "none",
       "en": "There you are. Dinner's getting cold.",
-      "hi_spoken": "",
+      "hi_spoken": "यहाँ हो तुम। खाना ठंडा हो रहा है।",
       "ur_caption": "یہاں ہو تم۔ کھانا ٹھنڈا ہو رہا ہے۔",
       "direction": "warm fatherly voice, softly wrong; patient and intimate"
     },
@@ -986,7 +986,7 @@
       "breath_note": "none",
       "device_fx": "none",
       "en": "Welcome home, Noor.",
-      "hi_spoken": "",
+      "hi_spoken": "घर आने पर ख़ुश आमदीद, नूर।",
       "ur_caption": "گھر آنے پر خوش آمدید، نور۔",
       "direction": "warm fatherly voice, softly wrong; patient and intimate"
     },
@@ -999,7 +999,7 @@
       "breath_note": "none",
       "device_fx": "none",
       "en": "You were never leaving.",
-      "hi_spoken": "",
+      "hi_spoken": "तुम्हें तो कभी जाना ही नहीं था।",
       "ur_caption": "تمہیں تو کبھی جانا ہی نہیں تھا۔",
       "direction": "warm fatherly voice, softly wrong; patient and intimate"
     },
@@ -1012,7 +1012,7 @@
       "breath_note": "none",
       "device_fx": "phone_call",
       "en": "Just come home.",
-      "hi_spoken": "",
+      "hi_spoken": "बस घर आ जाओ।",
       "ur_caption": "بس گھر آ جاؤ۔",
       "direction": "warm fatherly voice, softly wrong; patient and intimate"
     },
@@ -1025,7 +1025,7 @@
       "breath_note": "none",
       "device_fx": "none",
       "en": "There you are. Dinner's getting cold.",
-      "hi_spoken": "",
+      "hi_spoken": "यहाँ हो तुम। खाना ठंडा हो रहा है।",
       "ur_caption": "یہاں ہو تم۔ کھانا ٹھنڈا ہو رہا ہے۔",
       "direction": "warm fatherly voice, softly wrong; patient and intimate"
     },
@@ -1038,7 +1038,7 @@
       "breath_note": "none",
       "device_fx": "phone_call",
       "en": "Shh. He's sleeping.",
-      "hi_spoken": "",
+      "hi_spoken": "शश... वो सो रहा है।",
       "ur_caption": "شش۔ وہ سو رہا ہے۔",
       "direction": "an unrecognized calm voice close to the receiver; almost whispering"
     },
@@ -1051,7 +1051,7 @@
       "breath_note": "none",
       "device_fx": "phone_call",
       "en": "He never locked it. You just never tried the handle.",
-      "hi_spoken": "",
+      "hi_spoken": "उसने कभी ताला लगाया ही नहीं। तुमने कभी हैंडल घुमा कर देखा ही नहीं।",
       "ur_caption": "اس نے کبھی تالا لگایا ہی نہیں۔ تم نے کبھی ہینڈل گھما کر دیکھا ہی نہیں۔",
       "direction": "an unrecognized calm voice close to the receiver; almost whispering"
     },
@@ -1064,7 +1064,7 @@
       "breath_note": "none",
       "device_fx": "phone_call",
       "en": "Go down. He kept your plate warm.",
-      "hi_spoken": "",
+      "hi_spoken": "नीचे जाओ। उसने तुम्हारी प्लेट गरम रखी है।",
       "ur_caption": "نیچے جاؤ۔ اس نے تمہاری پلیٹ گرم رکھی ہے۔",
       "direction": "an unrecognized calm voice close to the receiver; almost whispering"
     },
@@ -1077,7 +1077,7 @@
       "breath_note": "soft_shh",
       "device_fx": "none",
       "en": "Shh. He's sleeping.",
-      "hi_spoken": "",
+      "hi_spoken": "शश... वो सो रहा है।",
       "ur_caption": "شش۔ وہ سو رہا ہے۔",
       "direction": "warm fatherly voice, softly wrong; patient and intimate"
     },

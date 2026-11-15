@@ -26,8 +26,20 @@ GAME_CREDITS = ROOT / "assets/licenses/GAME_CREDITS.txt"
 ASSET_LICENSES = ROOT / "docs/ASSET_LICENSES.md"
 
 FREESOUND_KEY = (ROOT / ".freesound_key").read_text(encoding="utf8").strip()
+import shutil
 FFMPEG = Path(
-    "C:/Users/error/.gemini/antigravity/scratch/pakistan-property-documentary-render/.venv/Scripts/ffmpeg.exe"
+    next(
+        (
+            p
+            for p in [
+                r"C:\Users\error\.gemini\antigravity\scratch\tts_gpu_env\Scripts\ffmpeg.exe",
+                r"C:\Users\error\.gemini\antigravity\scratch\pakistan-property-documentary-render\.venv\Scripts\ffmpeg.exe",
+                shutil.which("ffmpeg") or "",
+            ]
+            if p and Path(p).exists()
+        ),
+        "ffmpeg",
+    )
 )
 SR = 44100
 

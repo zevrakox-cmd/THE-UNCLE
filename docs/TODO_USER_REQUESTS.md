@@ -67,11 +67,12 @@ Status: [x] done (seen in a screenshot/run) · [~] done in code, not yet seen ·
 - Antigravity (Orchestrator Argon): graphics / performance (`docs/prompts/ANTIGRAVITY_GRAPHICS_PERF.md`)
 - Antigravity (Gemini — Audio & Dialogue V2, **STRICT ZERO STORM OVERLAP WITH CLAUDE**):
   - [x] Car radio start SFX replaced (`assets/audio/ui/scratch_001.wav` mechanical switch detent + AM static squelch from 3 CC0 Freesound recordings; manifest `docs/RADIO_SFX_MANIFEST.json`, review `evidence/voice_v2/radio_sfx/index.html`)
-  - [x] Consolidated V2 script built (`data/voice_v2_script.json`: Bilal=17 lore fix, 48 ghost-cliché cuts, 10 silent HUD tags, 4 stress tiers, EN/HI/UR parity)
-  - [x] Stress-phased Noor (18-19) & Heavy Adult Chachu (45-50) 10-clip ZONOS3-Mini EN+HI audition generated (`evidence/voice_v2/zonos3_stress_compare.html`, 10/10 QA pass, `0.000` WER)
+  - [x] Consolidated V2 script built & Devanagari `hi_spoken` / `chacha_barks.json["hi"]` populated across all 75 active lines & 22 barks (`data/voice_v2_script.json`: Bilal=17 lore fix, 48 ghost-cliché cuts, 10 silent HUD tags, 4 stress tiers)
   - [x] 16 non-storm CC0 Freesound SFX & dark drones built & wired (`docs/NONSTORM_REAL_SFX_MANIFEST.json`, `recorded_sfx.gd`, `phone_ui.gd`, `item_sfx.gd`, `audio_manager.gd`, `chacha_voice.gd`, `captive_chapter.gd`, `gun_system.gd`, `story_quest_director.gd`) — **zero rain/thunder/lightning/weather files touched so Claude's storm SFX work never conflicts**
-  - [x] AAA Horror Audio Reference Plan written (`docs/AAA_HORROR_AUDIO_REFERENCE_PLAN.md`) & automated rules test added (`tools/voice_v2_rules_test.py`)
-  - [ ] Human listening approval on `zonos3_stress_compare.html`, `radio_sfx/index.html`, and `nonstorm_real_sfx_compare.html` before full `voice_final/` batch generation
+  - [x] ALL 16 procedural `.tres` music/tension/stinger/dynamic layers replaced with verified CC0 Freesound `.ogg` tracks (`docs/MUSIC_REAL_MANIFEST.json`, `tools/build_music_real.py`, `.ogg` loop flags wired in `audio_manager.gd` & `recorded_sfx.gd`, playlist `evidence/voice_v2/samples/PLAY_MUSIC_REAL_CC0.m3u`)
+  - [x] Full 158-clip locked hybrid Voice V2 batch rendered & QA-verified (`158/158 PASS` in `docs/VOICE_V2_PRODUCTION_REPORT.json` via `tools/render_voice_v2_hybrid.py`: Deepgram Flux locked per-character casts for Uncle Nadeem + Barks/Memory, Noor, Farhan, Attendant, Radio/TV + Gemini 3.1 `Enceladus` for Unknown Caller; `voice_pending` cleared on `cc_memory_*`; playable `.m3u` playlists in `evidence/voice_v2/samples/prod_v2/`)
+  - [x] AAA Horror Audio Reference Plan updated (`docs/AAA_HORROR_AUDIO_REFERENCE_PLAN.md`) & automated 7-suite rules test passing (`tools/voice_v2_rules_test.py`)
+  - [ ] Human listening check on playable `.m3u` playlists (`PLAY_MUSIC_REAL_CC0.m3u`, `PLAY_UR_HI_VOICE_V2_FINAL.m3u`, `PLAY_EN_VOICE_V2_FINAL.m3u`)
   - [ ] Scoped git commit deferred until multi-agent checkout is isolated from Claude's in-flight edits
 
 ## Verification still owed

@@ -316,17 +316,17 @@ var _chase_bass_eq: AudioEffectLowShelfFilter = null
 
 # Procedural music tracks (10 themes for menu / intro / acts / endings).
 # All generated on first use; saved as .tres under assets/audio/music/.
-const MUSIC_DIR := "res://assets/audio/music/"
+const MUSIC_DIR := "res://assets/audio/real/music/"
 const MUSIC_MENU := "res://assets/audio/real/music/menu_horror_drone.ogg"   # real CC0 psychological dread drone
-const MUSIC_INTRO := MUSIC_DIR + "intro_theme.tres"         # 45s sad piano
-const MUSIC_ACT1 := MUSIC_DIR + "act1_theme.tres"           # 60s lonely
-const MUSIC_ACT2 := MUSIC_DIR + "act2_theme.tres"           # 60s increasing dread
-const MUSIC_ACT3 := MUSIC_DIR + "act3_theme.tres"           # 60s chase-like
-const MUSIC_ACT4 := MUSIC_DIR + "act4_theme.tres"           # 60s climactic
-const MUSIC_ENDING_A := MUSIC_DIR + "ending_a_theme.tres"   # 30s sunrise
-const MUSIC_ENDING_B := MUSIC_DIR + "ending_b_theme.tres"   # 30s sad loop
-const MUSIC_ENDING_C := MUSIC_DIR + "ending_c_theme.tres"   # 45s revelation
-const MUSIC_ENDING_D := MUSIC_DIR + "ending_d_theme.tres"   # 45s bittersweet
+const MUSIC_INTRO := MUSIC_DIR + "intro_piano.ogg"          # 42s sad piano (CC0 Freesound #859607)
+const MUSIC_ACT1 := MUSIC_DIR + "act1_lonely.ogg"           # 48s lonely dark strings (CC0 #507741)
+const MUSIC_ACT2 := MUSIC_DIR + "act2_dread.ogg"            # 48s increasing dread (CC0 #387223)
+const MUSIC_ACT3 := MUSIC_DIR + "act3_chase.ogg"            # 48s urgent suspense (CC0 #387221)
+const MUSIC_ACT4 := MUSIC_DIR + "act4_climax.ogg"           # 48s dark climax (CC0 #387222)
+const MUSIC_ENDING_A := MUSIC_DIR + "ending_a_sunrise.ogg"  # 36s sunrise (CC0 #547381)
+const MUSIC_ENDING_B := MUSIC_DIR + "ending_b_sad.ogg"      # 30.5s sad loop (CC0 #844461)
+const MUSIC_ENDING_C := MUSIC_DIR + "ending_c_revelation.ogg" # 32.5s revelation (CC0 #813038)
+const MUSIC_ENDING_D := MUSIC_DIR + "ending_d_bittersweet.ogg" # 32.5s bittersweet (CC0 #844459)
 
 # id -> resource path. Public lookup so callers can play any theme by id.
 const MUSIC_REGISTRY := {
@@ -374,10 +374,10 @@ const MUSIC_DURATIONS := {
 # layer is a one-shot triggered by scare systems; silence_music suppresses
 # all 4 ambient layers via a multiplicative gate.
 # ---------------------------------------------------------------------------
-const MUSIC_CALM_DRONE_PATH := MUSIC_DIR + "calm_drone.tres"        # 30s loop
-const MUSIC_TENSE_HUM_PATH := MUSIC_DIR + "tense_hum.tres"          # 30s loop
-const MUSIC_PANIC_STRINGS_PATH := MUSIC_DIR + "panic_strings.tres"  # 30s loop
-const MUSIC_STINGER_SPIKE_PATH := MUSIC_DIR + "stinger_music.tres"  # ~1.0s one-shot
+const MUSIC_CALM_DRONE_PATH := MUSIC_DIR + "calm_drone.ogg"        # 30s loop (CC0 #700511)
+const MUSIC_TENSE_HUM_PATH := MUSIC_DIR + "tense_hum.ogg"          # 36s loop (CC0 #448216)
+const MUSIC_PANIC_STRINGS_PATH := MUSIC_DIR + "panic_strings.ogg"  # 36s loop (CC0 #642313)
+const MUSIC_STINGER_SPIKE_PATH := MUSIC_DIR + "stinger_music.ogg"  # 1.5s one-shot (CC0 #271945)
 # Silence is not a file; it's a logical layer (fades others to silence).
 
 # id -> resource path. Public lookup so callers can reference any of the
@@ -2066,12 +2066,18 @@ func _ensure_tension_music_streams() -> void:
 		if not ResourceLoader.exists(path):
 			_generate_tension_music_for_id(id, path)
 		if ResourceLoader.exists(path):
-			_tens_loaded[id] = load(path)
+			var stream: AudioStream = load(path) as AudioStream
+			if stream is AudioStreamOggVorbis:
+				(stream as AudioStreamOggVorbis).loop = true
+			_tens_loaded[id] = stream
 	# Stinger one-shot (separate file, not in the looping registry).
 	if not ResourceLoader.exists(MUSIC_STINGER_SPIKE_PATH):
 		_generate_tension_music_stinger(MUSIC_STINGER_SPIKE_PATH)
 	if ResourceLoader.exists(MUSIC_STINGER_SPIKE_PATH):
-		_tens_loaded["stinger_music"] = load(MUSIC_STINGER_SPIKE_PATH)
+		var stinger_stream: AudioStream = load(MUSIC_STINGER_SPIKE_PATH) as AudioStream
+		if stinger_stream is AudioStreamOggVorbis:
+			(stinger_stream as AudioStreamOggVorbis).loop = false
+		_tens_loaded["stinger_music"] = stinger_stream
 	# Assign loaded streams to players. autoplay=false so the players stay
 	# silent until the crossfader lifts them.
 	if _tens_calm_player and _tens_loaded.has("calm_drone"):
@@ -7304,10 +7310,10 @@ func _generate_tension_music_stinger(path: String) -> void:
 # Tension.get_tension() — pulse_pad, breath_drone, glass_choir. Each has its
 # own target volume band so the music texture shifts smoothly as the house
 # closes in. The original 3-layer (calm/tense/panic) stack is unchanged.
-const DYN_MUSIC_DIR := "res://assets/audio/music/dyn/"
-const DYN_MUSIC_PULSE_PAD_PATH := DYN_MUSIC_DIR + "pulse_pad.tres"      # 30s loop
-const DYN_MUSIC_BREATH_DRONE_PATH := DYN_MUSIC_DIR + "breath_drone.tres" # 30s loop
-const DYN_MUSIC_GLASS_CHOIR_PATH := DYN_MUSIC_DIR + "glass_choir.tres"   # 30s loop
+const DYN_MUSIC_DIR := "res://assets/audio/real/music/"
+const DYN_MUSIC_PULSE_PAD_PATH := DYN_MUSIC_DIR + "dyn_pulse_pad.ogg"      # 30s loop (CC0 #700512)
+const DYN_MUSIC_BREATH_DRONE_PATH := DYN_MUSIC_DIR + "dyn_breath_drone.ogg" # 16.1s loop (CC0 #685680)
+const DYN_MUSIC_GLASS_CHOIR_PATH := DYN_MUSIC_DIR + "dyn_glass_choir.ogg"   # 32s loop (CC0 #437475)
 const DYN_MUSIC_REGISTRY := {
 	"pulse_pad": DYN_MUSIC_PULSE_PAD_PATH,
 	"breath_drone": DYN_MUSIC_BREATH_DRONE_PATH,
@@ -7400,7 +7406,10 @@ func _init_sound_enhancements() -> void:
 		if not ResourceLoader.exists(path):
 			_generate_dynamic_music_for_id(id, path)
 		if ResourceLoader.exists(path):
-			_dyn_music_loaded[id] = load(path)
+			var dyn_stream: AudioStream = load(path) as AudioStream
+			if dyn_stream is AudioStreamOggVorbis:
+				(dyn_stream as AudioStreamOggVorbis).loop = true
+			_dyn_music_loaded[id] = dyn_stream
 		var p := AudioStreamPlayer.new()
 		p.bus = "Music"
 		p.volume_db = DYN_MUSIC_SILENCE_DB
