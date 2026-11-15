@@ -117,4 +117,5 @@ Full play-through on every batch; real-phone test; manual play of all four endin
 - [~] UI fonts: Inter is the project theme font (no engine-default font left); ending titles use IM Fell like the menu
 - [x] Item inspection: already in the inventory (3D view, drag to rotate)
 - [~] Collision audit written (docs/COLLISION_AUDIT.md): 7 harness snags, all recover; porch lip and captive stairwell to check by hand
+- [ ] **Playtest 16 Nov: about 80 issues - see docs/PLAYTEST_2026-11-16.md (P0: 0-2 FPS from rain, rain inside the captive house, invisible walls in the colony). Argon prompt: docs/prompts/ARGON_PLAYTEST_ANALYSIS.md**
 - Plan for everyone: docs/AAA_PLAN.md (reference game Resident Evil 7, weak points, workflow, goal)
