@@ -292,9 +292,11 @@ func _is_indoors() -> bool:
 	var c := _player()
 	if c == null:
 		return false
-	var o := c.global_position
-	var h := c.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(o, o + Vector3(0, 6.0, 0), 1))
-	return not h.is_empty()
+	# a roof AND walls (storm.gd): under the station canopy or a porch the moonlight keeps its shadows
+	var ex: Array[RID] = []
+	if c is CollisionObject3D:
+		ex.append((c as CollisionObject3D).get_rid())
+	return (load("res://scripts/world/storm.gd") as GDScript).call("is_enclosed", c.get_world_3d(), c.global_position, ex)
 
 
 # ---- particles and mist ---------------------------------------------------------------------------------------------

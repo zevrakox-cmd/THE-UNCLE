@@ -235,7 +235,7 @@ func _setup_gpu() -> void:
 	_gpu.name = "GpuRain"
 	_gpu.top_level = true
 	_gpu.local_coords = false
-	_gpu.amount = drops * 2
+	_gpu.amount = drops   # thin soft streaks + the far curtain read as a downpour; more particles only cost frames
 	_gpu.lifetime = life
 	_gpu.preprocess = life
 	_gpu.fixed_fps = 0
@@ -266,7 +266,7 @@ func _setup_gpu() -> void:
 	sp.name = "GpuRipples"
 	sp.top_level = true
 	sp.local_coords = false
-	sp.amount = maxi(splashes * 6, 256)
+	sp.amount = maxi(splashes * 2, 96)
 	sp.lifetime = SPLASH_LIFE
 	sp.emitting = false   # driven by the rain's collisions only
 	sp.layers = RAIN_LAYER | 1
@@ -313,8 +313,10 @@ func _setup_gpu() -> void:
 	var gs := load("res://scripts/systems/graphics_settings.gd")
 	if gs != null:
 		tier = int(gs.call("current_tier"))
-	_hf.resolution = GPUParticlesCollisionHeightField3D.RESOLUTION_256 if tier <= 1 else GPUParticlesCollisionHeightField3D.RESOLUTION_512
-	_hf.update_mode = GPUParticlesCollisionHeightField3D.UPDATE_MODE_ALWAYS   # the car roof moves with the camera
+	_hf.resolution = GPUParticlesCollisionHeightField3D.RESOLUTION_256 if tier <= 2 else GPUParticlesCollisionHeightField3D.RESOLUTION_512
+	# re-rendered only when the camera moves to new ground (it re-drew the whole scene every frame: the 0-2 FPS);
+	# the moving car has its own particle collider (wagon_model.gd RainShield)
+	_hf.update_mode = GPUParticlesCollisionHeightField3D.UPDATE_MODE_WHEN_MOVED
 	_hf.follow_camera_enabled = true
 	_hf.heightfield_mask = 0xFFFFF & ~RAIN_LAYER
 	add_child(_hf)
@@ -325,7 +327,11 @@ func _process_gpu() -> void:
 		return
 	var c := player.global_position
 	_gpu.global_position = Vector3(c.x, c.y + TOP_ABOVE, c.z)
-	_gpu.amount_ratio = clampf(density, 0.05, 1.0)
+	# indoors only the rain beyond the windows is seen, in the cellar none: emit less (the far curtain does the rest)
+	var area := String(Engine.get_meta("storm_area", "outside"))
+	var k := 1.0 if area == "outside" else (0.6 if area == "car" else (0.35 if area == "inside" else 0.0))
+	_gpu.amount_ratio = clampf(density * k, 0.0, 1.0)
+	_gpu.emitting = k > 0.0
 	if _hf != null:
 		_hf.global_position = Vector3(c.x, c.y + 4.0, c.z)
 

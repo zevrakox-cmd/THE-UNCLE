@@ -29,6 +29,7 @@ var _wphase := 0.0
 var _wipers_on := false
 var _last_pos := Vector3.INF
 var _self_kmh := 0.0
+var _kmh_at := 0   # when a driver last reported the speed (a parked car is never told 0)
 
 
 func _ready() -> void:
@@ -193,6 +194,7 @@ func _cabin() -> void:
 
 func set_speed_kmh(v: float) -> void:
 	_kmh = v
+	_kmh_at = Time.get_ticks_msec()
 	var on := v > 1.0 and bool(Engine.get_meta("storm_active", false))
 	if on != _wipers_on:
 		print("[Wagon] wipers %s (blades=%d)" % ["on" if on else "off", _wipers.size()])
@@ -340,6 +342,8 @@ func _process(delta: float) -> void:
 		var kmh := p.distance_to(_last_pos) / delta * 3.6
 		_self_kmh = lerpf(_self_kmh, kmh, clampf(delta * 3.0, 0.0, 1.0))
 	_last_pos = p
+	if Time.get_ticks_msec() - _kmh_at > 500:
+		_kmh = 0.0   # nobody is driving it any more: the last reported speed is stale
 	var moving := maxf(_kmh, _self_kmh) > 3.0
 	_wipers_on = moving and bool(Engine.get_meta("storm_active", false))
 	if moving and _kmh < 1.0:

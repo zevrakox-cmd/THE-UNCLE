@@ -68,8 +68,8 @@ func _ready() -> void:
 	add_child(_follow)
 	_rain = RainFx.new()
 	_rain.name = "StormRain"
-	_rain.set("drops", [700, 1100, 1700, 2300][clampi(tier, 0, 3)])
-	_rain.set("splashes", [40, 80, 140, 200][clampi(tier, 0, 3)])
+	_rain.set("drops", [500, 900, 1300, 1800][clampi(tier, 0, 3)])
+	_rain.set("splashes", [30, 60, 90, 120][clampi(tier, 0, 3)])
 	add_child(_rain)
 	_rain.call("setup", _follow)
 	# lightning: a cold key light from a random part of the sky; shadowed, so it only enters through windows and doors
@@ -154,12 +154,31 @@ func _area_of(cam: Camera3D) -> String:
 		return "car"
 	if cam.global_position.y < -1.0:
 		return "cellar"
-	var from := cam.global_position + Vector3(0, 0.3, 0)
-	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3(0, 10.0, 0), 1)
 	var p := get_tree().get_first_node_in_group("player")
+	var ex: Array[RID] = []
 	if p is CollisionObject3D:
-		q.exclude = [(p as CollisionObject3D).get_rid()]
-	return "outside" if get_world_3d().direct_space_state.intersect_ray(q).is_empty() else "inside"
+		ex.append((p as CollisionObject3D).get_rid())
+	return "inside" if is_enclosed(get_world_3d(), cam.global_position, ex) else "outside"
+
+
+## Indoors = a roof overhead AND walls round (3 of 4 directions within 7 m). A petrol-station canopy, a porch or a carport
+## has a roof but no walls: that is still outside (the rain keeps falling past its edge, the moon keeps its shadows).
+static func is_enclosed(world: World3D, pos: Vector3, exclude: Array[RID] = []) -> bool:
+	if world == null:
+		return false
+	var ss := world.direct_space_state
+	var from := pos + Vector3(0, 0.3, 0)
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3(0, 10.0, 0), 1)
+	q.exclude = exclude
+	if ss.intersect_ray(q).is_empty():
+		return false
+	var walls := 0
+	for d in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
+		var hq := PhysicsRayQueryParameters3D.create(from, from + d * 7.0, 1)
+		hq.exclude = exclude
+		if not ss.intersect_ray(hq).is_empty():
+			walls += 1
+	return walls >= 3
 
 
 func _update_area(cam: Camera3D) -> void:

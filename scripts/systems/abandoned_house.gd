@@ -79,6 +79,15 @@ func build() -> bool:
 		if n is Node3D:
 			(n as Node3D).visible = false
 		n.free()
+	# the rain (GPU particles) dies on this house: its roof is open from above in places / single-sided, so the camera
+	# heightfield let drops fall into the rooms. A collider the size of the house body stops them on top and removes any
+	# drop inside it.
+	if house_aabb.size.length() > 1.0:
+		var shield := GPUParticlesCollisionBox3D.new()
+		shield.name = "RainShield"
+		shield.size = house_aabb.size + Vector3(0.2, 0.3, 0.2)
+		shield.position = house_aabb.get_center() + Vector3(0, 0.15, 0)
+		inst.add_child(shield)
 	var foliage_mat_cache := {}
 	for mi in keep:
 		var nm := String(mi.name).to_lower()
