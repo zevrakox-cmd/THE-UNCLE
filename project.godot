@@ -55,6 +55,10 @@ effort=4
 file_logging/enable_file_logging=true
 file_logging/max_log_files=3
 
+[gui]
+
+theme/custom_font="res://assets/ui/fonts/Inter-Variable.ttf"
+
 [display]
 
 window/size/viewport_width=1280

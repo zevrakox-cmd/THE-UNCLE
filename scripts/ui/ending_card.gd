@@ -90,6 +90,10 @@ func _ready() -> void:
 	add_child(_bg)
 
 	_title_label = _make_label(54)
+	# the same title face as the main menu / first run (IM Fell), body text stays Inter (project theme)
+	var tf := load("res://assets/ui/fonts/IMFellEnglishSC-Regular.ttf") as Font
+	if tf != null and not I18N.is_ur_ui():
+		_title_label.add_theme_font_override("font", tf)
 	_title_label.offset_top = 280.0
 	_title_label.offset_bottom = 360.0
 	add_child(_title_label)

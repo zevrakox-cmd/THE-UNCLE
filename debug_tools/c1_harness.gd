@@ -4830,6 +4830,19 @@ func run_looks2() -> void:
 	await get_tree().create_timer(0.07).timeout
 	await shot("bolt")
 	# the colony's edges: looking out along the street both ways and over the back gardens
+	# rig check: Chachu and the attendant, front and side (shoulders, hands)
+	for actor_name in ["uncle", "StationAttendant"]:
+		var a: Node3D = (sqd.get("uncle_actor") as Node3D) if actor_name == "uncle" else (get_tree().root.find_child(actor_name, true, false) as Node3D)
+		if a == null or not is_instance_valid(a):
+			continue
+		var was_vis := a.visible
+		a.visible = true
+		var fwd := a.global_transform.basis.x.normalized()   # the rigs face +X
+		var chest := a.global_position + Vector3(0, 1.35, 0)
+		await _place_and_shot(chest + fwd * 2.0, chest, "rig_%s_front" % actor_name, 8)
+		var side := fwd.cross(Vector3.UP).normalized()
+		await _place_and_shot(chest + side * 2.0, chest, "rig_%s_side" % actor_name, 8)
+		a.visible = was_vis
 	await _place_and_shot(Vector3(5.0, 1.6, 22.0), Vector3(60.0, 1.8, 22.0), "edge_east", 10)
 	await _place_and_shot(Vector3(5.0, 1.6, 22.0), Vector3(-50.0, 1.8, 22.0), "edge_west", 10)
 	await _place_and_shot(Vector3(5.0, 1.6, 22.0), Vector3(5.0, 1.8, 80.0), "edge_south", 10)
