@@ -1,6 +1,6 @@
 extends Node
 ## LightArtist — enhances room lighting: subtle color breathing, pre-burnout
-## drift, dust-in-light particle billboards, a visible flashlight cone,
+## drift, dust-in-light particle billboards, physical flashlight illumination,
 ## five atmospheric effects (strobe, candle flicker, lightning,
 ## color shift, shadow increase as night deepens), and five lighting
 ## variations (flickering chandelier, candle in window, strobe emergency
@@ -10,8 +10,8 @@ extends Node
 ##   * `enhance_room_lights(lights: Array, name: String)`: tag each room's
 ##     lights so the per-room "personality" (breathing range, burnout style)
 ##     is applied. Called by house_builder.gd after place_light().
-##   * `attach_flashlight_cone(spot: SpotLight3D)`: add a faint cone mesh in
-##     front of the player's flashlight so the cone of light is visible.
+##   * `attach_flashlight_cone(spot: SpotLight3D)`: retain the spotlight hook in
+##     the player's flashlight; it no longer creates visible cone geometry.
 ##   * `trigger_strobe(duration := 1.0)`: rapid flashing of all lights.
 ##   * `trigger_lightning()`: sudden bright white flash + dark afterglow.
 ##   * `set_candle_light(light)`: mark a Light3D as a candle (warm flicker).
@@ -38,7 +38,7 @@ const ROOM_BREATH := {
 	"bedroom": Vector2(0.97, 1.03),
 	"grandma": Vector2(1.00, 1.00),  # off; never breathes
 	"basement": Vector2(1.00, 1.00),  # off
-	"ravi": Vector2(0.93, 1.05),
+	"Nadeem": Vector2(0.93, 1.05),
 }
 
 # Room color tints that slowly drift; matches house_builder palette.
@@ -51,7 +51,7 @@ const ROOM_COLOR_BASE := {
 	"bedroom":  Color(1.00, 0.70, 0.50),
 	"grandma":  Color(0.80, 0.70, 0.55),
 	"basement": Color(0.80, 0.70, 0.55),
-	"ravi":     Color(0.60, 0.70, 0.80),
+	"Nadeem":     Color(0.60, 0.70, 0.80),
 }
 
 var _room_lights: Dictionary = {}      # room_name -> Array[Light3D]
@@ -194,44 +194,14 @@ func build_dust_around_light(pos: Vector3, parent: Node) -> void:
 ## Add a visible cone in front of the player's flashlight. Uses a simple cone
 ## mesh with a soft alpha — no new assets.
 func attach_flashlight_cone(spot: SpotLight3D) -> void:
-	if spot == null:
-		return
+	# Compatibility hook: illumination comes from the real spotlight and the
+	# renderer's fog. A translucent cylinder is visible geometry, not light.
 	_attached_flashlight = spot
-	# Cone mesh, ~1.4m long; radius matches the SpotLight full cone angle.
-	var cone := MeshInstance3D.new()
-	cone.name = "FlashlightCone"
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.0
-	cm.bottom_radius = tan(deg_to_rad(spot.spot_angle * 0.5)) * cm.height
-	cm.height = 1.4
-	cone.mesh = cm
-	# The cylinder default points along Y; we want it forward (-Z).
-	cone.rotation.x = deg_to_rad(90.0)
-	cone.position = Vector3(0, 0, -0.75)
-	_flashlight_cone_mat = StandardMaterial3D.new()
-	# Near-invisible: the visible cone mesh read as a bright washing wedge over
-	# the dark scene. The actual SpotLight3D still lights the world; this mesh
-	# is purely cosmetic and is now effectively invisible.
-	_flashlight_cone_mat.albedo_color = Color(1.0, 0.96, 0.86, 0.0)
-	_flashlight_cone_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_flashlight_cone_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_flashlight_cone_mat.no_depth_test = false
-	_flashlight_cone_mat.vertex_color_use_as_albedo = false
-	_flashlight_cone_mat.disable_receive_shadows = true
-	_flashlight_cone_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	cone.material_override = _flashlight_cone_mat
-	# ROUND 4 (live capture): the solid cylinder sits INSIDE its own light's
-	# beam, and meshes cast shadows by default even at alpha 0.0 — its near
-	# rim was biting a dark arc out of the pool centre on the door. It is
-	# purely cosmetic, so it must never cast.
-	cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# Lightweight — exclude from the frustum culling list when off-screen so
-	# we don't pay extra cost; we add to the camera so it follows the player.
-	spot.add_child(cone)
-	_flashlight_cone = cone
+	if is_instance_valid(_flashlight_cone):
+		_flashlight_cone.queue_free()
+	_flashlight_cone = null
+	_flashlight_cone_mat = null
 
-## Mark a light as "pre-burnout" — over the next ~30 seconds its color will
-## drift toward red and energy drop ~5%, hinting at imminent failure.
 func mark_pre_burnout(light: Light3D, base_color: Color) -> void:
 	if light == null:
 		return
@@ -486,21 +456,9 @@ func _tick_pre_burnout(delta: float) -> void:
 		_pre_burnout.erase(d)
 
 func _tick_flashlight_cone(_delta: float) -> void:
-	if _flashlight_cone == null or _flashlight_cone_mat == null:
-		return
-	if _attached_flashlight == null or not is_instance_valid(_attached_flashlight):
-		return
-	# Hide the cone when the flashlight is off.
-	var on := _attached_flashlight.light_energy > 0.05
-	_flashlight_cone.visible = on
-	if not on:
-		return
-	# Slight per-frame shimmer so the cone doesn't look painted-on.
-	var t: float = float(Time.get_ticks_msec()) / 1000.0
-	var a: float = 0.018 + 0.005 * sin(t * 3.0)
-	_flashlight_cone_mat.albedo_color.a = a
+	# Retained for existing callers; never recreate or re-enable the old mesh.
+	pass
 
-# --- Feature 1: Strobe tick -------------------------------------------------
 func _tick_strobe(delta: float) -> void:
 	if A11y.reduce_flashing: return
 	if _strobe_dur <= 0.0:

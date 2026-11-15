@@ -28,7 +28,9 @@ func setup(p: Node3D, house_world: AABB, patio_world: AABB, cells: Array) -> voi
 	var gy := house_world.position.y + 0.5
 	for i in corners.size():
 		var c: Vector3 = corners[i]
-		_loop3d(CRICKETS, Vector3(c.x, gy, c.z), -9.0, 7.0, float(i) * 3.1)
+		# in the monsoon (storm.gd owns the rain) crickets only just carry under it
+		var cdb := -21.0 if Engine.get_meta("storm_active", false) else -9.0
+		_loop3d(CRICKETS, Vector3(c.x, gy, c.z), cdb, 7.0, float(i) * 3.1)
 	# inside: clock on the ground floor, drip in the basement, a hum upstairs (from the walkable cells of each storey)
 	var ground: Array = []
 	var base: Array = []

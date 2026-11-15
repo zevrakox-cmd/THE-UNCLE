@@ -6,6 +6,8 @@ extends Node
 ## Placed on walls the flood fill can reach (the house layout differs per seed of the escape, so nothing is hand-placed).
 ## Models: supplied retro interior props + "Set of 18 PBR Tools" (CC0); posters are paper with printed text.
 
+const I18N := preload("res://scripts/systems/i18n.gd")
+const EscapeItems := preload("res://scripts/systems/escape_items.gd")
 const PropKit := preload("res://scripts/world/prop_kit.gd")
 const RETRO := "res://assets/interior/props/"
 const TOOLS := "res://assets/items/tools/pbr/tools_pack.fbx"
@@ -17,6 +19,14 @@ const ART := "res://assets/story_art/"
 var cap: Node = null
 var sqd: Node = null
 var _rng := RandomNumberGenerator.new()
+var _empty_polaroid: Node3D = null
+var _family_note: Node3D = null
+var _own_photo_pinned: bool = false
+var _portrait_view: SubViewport = null
+const FAMILY_EMPTY: String = "Polaroids pinned in a neat row, a name written under each in Chachu's careful hand: BILAL. SANA. IMRAN. Under every name, the same word: FAMILY. The last pin holds nothing yet. Under it, in fresh ink: NOOR."
+const FAMILY_TAKEN: String = "BILAL. SANA. IMRAN. NOOR. The empty pin has a photograph now. Your face fills the frame. You look dazed, still wearing the clothes you woke up in. Under your name, in Chachu's careful hand: FAMILY. He took this after he caught you."
+const SANA_PHONE_TEXT: String = "A cracked screen. A faded student sticker: SANA RIAZ.\n\nOUTBOX\nDon't eat anything he cooks.\nYou're at his house, aren't you?\n\nThe sender number is the unknown number on your own phone. Sana tried to warn you. The battery icon is empty. The message timestamps are tonight."
+
 
 
 func setup(captive: Node, cells: Array[Vector3], seed_v: int) -> void:
@@ -39,6 +49,8 @@ func setup(captive: Node, cells: Array[Vector3], seed_v: int) -> void:
 			upper.append(c)
 	_family_room(upper)
 	_workshop(base)
+	if int(sqd.get("_captive_catches")) > 0:
+		on_caught()
 
 
 ## [cell, wall_dir (unit, toward the wall), wall hit point] for cells with a wall within 0.8 m, shuffled.
@@ -83,13 +95,16 @@ func _family_room(upper: Array[Vector3]) -> void:
 		p.global_transform = Transform3D(face, Vector3(hit.x, cell.y + 1.75, hit.z) - d * 0.015 + along * (float(i) - 1.0) * 0.55)
 	for i in 4:
 		var key := String(MISSING[i][2]) if i < 3 else "room"
-		var ph := _polaroid(i == 3, ART + "polaroid_%s.png" % key)
+		var ph := _polaroid(i == 3, "" if i == 3 else ART + "polaroid_%s.png" % key)
+		if i == 3:
+			_empty_polaroid = ph
 		add_child(ph)
 		ph.global_transform = Transform3D(face, Vector3(hit.x, cell.y + 1.2, hit.z) - d * 0.012 + along * (float(i) - 1.5) * 0.3)
 	# the readable note: the Polaroid row
 	var N := load("res://scripts/lore/authored_note.gd") as GDScript
 	var note: Node3D = N.new()
-	note.set("entry", {"id": "family-polaroids", "title_en": "A row of Polaroids", "text_en": "Polaroids pinned in a neat row, a name written under each in Chacha's careful hand: BILAL. SANA. IMRAN. Under every name, the same word: FAMILY. The last pin holds nothing yet. Under it, in fresh ink: ARHAM."})
+	note.set("entry", {"id": "family-polaroids", "title_en": "A row of Polaroids", "text_en": FAMILY_EMPTY})
+	_family_note = note
 	note.name = "Note_family_polaroids"
 	var cs := CollisionShape3D.new()
 	var bs := BoxShape3D.new()
@@ -104,6 +119,18 @@ func _family_room(upper: Array[Vector3]) -> void:
 		var bx := _prop(RETRO + ("box.glb" if i == 0 else "box2.glb"), 0.42)
 		if bx != null:
 			bx.global_transform = Transform3D(Basis(Vector3.UP, _rng.randf_range(-0.4, 0.4)), Vector3(hit.x, cell.y, hit.z) - d * 0.3 + along * (1.25 + float(i) * 0.5))
+	var phone_at: Vector3 = Vector3(hit.x, cell.y + 0.44, hit.z) - d * 0.3 + along * 1.25
+	var phone: Node3D = EscapeItems.make_model("phone", sqd)
+	phone.name = "SanasCrackedPhone"
+	add_child(phone)
+	phone.global_position = phone_at
+	phone.rotation_degrees = Vector3(90, 0, 12)
+	# Fine fracture lines catch the torch over the black screen.
+	for fracture: int in 3:
+		sqd.call("_prop_box", phone, Vector3(0.001, 0.075, 0.001), Vector3(float(fracture - 1) * 0.012, 0, 0.009), Color(0.48, 0.49, 0.46))
+	var phone_note: Node3D = _evidence_note("sana-phone", "Sana's phone", SANA_PHONE_TEXT, phone_at)
+	phone_note.name = "ReadSanasPhone"
+
 
 
 func _workshop(base: Array[Vector3]) -> void:
@@ -220,7 +247,8 @@ func _poster(name_line: String, job: String, photo_path: String = "") -> Node3D:
 	photo.position = Vector3(0, 0.05, 0.002)
 	root.add_child(photo)
 	var top := Label3D.new()
-	top.text = "MISSING"
+	top.text = I18N.t("MISSING")
+	top.font = I18N.font_for(I18N.ui_lang())
 	top.font_size = 40
 	top.pixel_size = 0.0022
 	top.modulate = Color(0.45, 0.04, 0.04)
@@ -228,7 +256,8 @@ func _poster(name_line: String, job: String, photo_path: String = "") -> Node3D:
 	top.position = Vector3(0, 0.22, 0.004)
 	root.add_child(top)
 	var bottom := Label3D.new()
-	bottom.text = name_line + "\n" + job
+	bottom.text = I18N.t(name_line) + "\n" + I18N.t(job)
+	bottom.font = I18N.font_for(I18N.ui_lang())
 	bottom.font_size = 22
 	bottom.pixel_size = 0.0018
 	bottom.modulate = Color(0.08, 0.08, 0.08)
@@ -266,7 +295,8 @@ func _polaroid(empty: bool, photo_path: String = "") -> Node3D:
 		img.position = Vector3(0, 0.02, 0.002)
 		root.add_child(img)
 	var lbl := Label3D.new()
-	lbl.text = "ARHAM" if empty else "FAMILY"
+	lbl.text = I18N.t("NOOR" if empty else "FAMILY")
+	lbl.font = I18N.font_for(I18N.ui_lang())
 	lbl.font_size = 18
 	lbl.pixel_size = 0.0016
 	lbl.modulate = Color(0.12, 0.05, 0.05)
@@ -274,3 +304,81 @@ func _polaroid(empty: bool, photo_path: String = "") -> Node3D:
 	lbl.position = Vector3(0, -0.075 if not empty else -0.11, 0.004)
 	root.add_child(lbl)
 	return root
+
+
+func _evidence_note(note_id: String, title_en: String, body_en: String, at: Vector3) -> Node3D:
+	var note: Node3D = (load("res://scripts/lore/authored_note.gd") as GDScript).new()
+	note.set("entry", {"id": note_id, "title_en": title_en, "text_en": body_en})
+	var collision: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(0.38, 0.25, 0.38)
+	collision.shape = box
+	note.add_child(collision)
+	add_child(note)
+	note.global_position = at
+	note.call("set_available", true)
+	note.remove_meta("enabled_at")
+	return note
+
+func on_caught() -> void:
+	if _own_photo_pinned or not is_instance_valid(_empty_polaroid):
+		return
+	_own_photo_pinned = true
+	var pinned_pose: Transform3D = _empty_polaroid.global_transform
+	_empty_polaroid.queue_free()
+	_empty_polaroid = null
+	var photograph: Node3D = _polaroid(false)
+	photograph.name = "NoorsPhotograph"
+	add_child(photograph)
+	photograph.global_transform = pinned_pose
+	var texture: Texture2D = _make_noor_portrait()
+	for child: Node in photograph.get_children():
+		if child is Label3D:
+			(child as Label3D).text = I18N.t("NOOR")
+		elif child is MeshInstance3D and child.position.z > 0.001:
+			var photo_material: StandardMaterial3D = StandardMaterial3D.new()
+			photo_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			photo_material.albedo_texture = texture
+			(child as MeshInstance3D).material_override = photo_material
+	if is_instance_valid(_family_note):
+		var entry: Dictionary = _family_note.get("entry")
+		entry.text_en = FAMILY_TAKEN
+
+func _make_noor_portrait() -> Texture2D:
+	_portrait_view = SubViewport.new()
+	_portrait_view.name = "NoorPortraitCapture"
+	_portrait_view.size = Vector2i(192, 224)
+	_portrait_view.own_world_3d = true
+	_portrait_view.msaa_3d = Viewport.MSAA_DISABLED
+	_portrait_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	add_child(_portrait_view)
+	var figure: Node3D = (load("res://assets/characters/aarav/Character_12.fbx") as PackedScene).instantiate() as Node3D
+	figure.set_meta("psx_disable", true)
+	_portrait_view.add_child(figure)
+	preload("res://scripts/characters/character_appearance.gd").apply(figure, "res://assets/characters/aarav/Character_12_aarav_baked.png")
+	figure.rotation.y = PI * 0.5
+	for animation_node: Node in figure.find_children("*", "AnimationPlayer", true, false):
+		(animation_node as AnimationPlayer).stop()
+	var skeleton: Skeleton3D = figure.find_child("Skeleton3D", true, false) as Skeleton3D
+	var head_at: Vector3 = Vector3(0, 1.65, 0)
+	if skeleton != null:
+		var head_bone: int = skeleton.find_bone("mixamorig_Head")
+		if head_bone >= 0:
+			head_at = skeleton.to_global(skeleton.get_bone_global_pose(head_bone).origin)
+	var camera: Camera3D = Camera3D.new()
+	camera.fov = 30.0
+	_portrait_view.add_child(camera)
+	camera.position = head_at + Vector3(0.85, 0.02, 0.0)
+	camera.look_at(head_at)
+	camera.make_current()
+	var light: DirectionalLight3D = DirectionalLight3D.new()
+	light.light_energy = 1.4
+	light.rotation_degrees = Vector3(-25, 65, 0)
+	light.shadow_enabled = false
+	_portrait_view.add_child(light)
+	var fill: DirectionalLight3D = DirectionalLight3D.new()
+	fill.light_energy = 0.65
+	fill.rotation_degrees = Vector3(10, 135, 0)
+	fill.shadow_enabled = false
+	_portrait_view.add_child(fill)
+	return _portrait_view.get_texture()

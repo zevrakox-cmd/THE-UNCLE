@@ -213,23 +213,40 @@ func remove_near(p: Vector3, r: float) -> void:
 			doors.remove_at(i)
 
 
+# The bookcase removes one generated doorway. A hinge key is stable across that removal.
+func _hinge_key(door: Node) -> String:
+	var hinge: Vector3 = (door.get_parent() as Node3D).global_position
+	return "%d:%d:%d" % [roundi(hinge.x * 100.0), roundi(hinge.y * 100.0), roundi(hinge.z * 100.0)]
+
 func capture() -> Array:
 	var out: Array = []
-	for b in doors:
-		out.append(is_instance_valid(b) and bool(b.get("is_open")))
+	for door: Node in doors:
+		if is_instance_valid(door):
+			out.append({"hinge": _hinge_key(door), "open": bool(door.get("is_open"))})
 	return out
 
-
 func restore(st: Array) -> void:
-	for i in mini(st.size(), doors.size()):
-		var b := doors[i]
-		if not is_instance_valid(b):
+	var by_hinge: Dictionary = {}
+	for entry: Variant in st:
+		if entry is Dictionary and entry.has("hinge"):
+			by_hinge[String(entry.hinge)] = bool(entry.get("open", false))
+	for index: int in doors.size():
+		var door: Node = doors[index]
+		if not is_instance_valid(door):
 			continue
-		if bool(st[i]) and not bool(b.get("is_open")):
-			_open_silently(b)
-		elif not bool(st[i]) and bool(b.get("is_open")):
-			b.set("is_open", false)
-			b.call("_set_open_ratio", 0.0)
-			b.call("set_block_solid", true)
-			b.set("solid", true)
-			b.set("prompt", "Open Door")
+		var key: String = _hinge_key(door)
+		var opened: bool
+		if by_hinge.has(key):
+			opened = bool(by_hinge[key])
+		elif by_hinge.is_empty() and st.size() == doors.size() and st[index] is bool:
+			opened = bool(st[index]) # Legacy saves are safe only when the door count still matches.
+		else:
+			continue
+		if opened and not bool(door.get("is_open")):
+			_open_silently(door)
+		elif not opened and bool(door.get("is_open")):
+			door.set("is_open", false)
+			door.call("_set_open_ratio", 0.0)
+			door.call("set_block_solid", true)
+			door.set("solid", true)
+			door.set("prompt", "Open Door")

@@ -18,7 +18,7 @@ Blood textures by Screaming Brain Studios and 1up Indie; blood sprite by AntumDe
 
 PSX Style Cars by GGBot (ggbot.net) — CC0 1.0.
 
-"Retro Car With Interior" (Arham's car) by Bricchi Games — CC BY 4.0 (https://bricchi-games.itch.io/retro-car-with-interior).
+"Retro Car With Interior" (Noor's car) by Bricchi Games — CC BY 4.0 (https://bricchi-games.itch.io/retro-car-with-interior).
 
 "Gas station" (the petrol station) by Elbolilloduro — CC0 1.0.
 
@@ -31,3 +31,108 @@ This build is a local review version. Third-party voice, Urdu dialogue and selec
 assets remain under review; no commercial-release clearance is claimed.
 
 Police Sirens.wav by chimerical — https://freesound.org/people/chimerical/sounds/385867/ — CC0 1.0 Universal (http://creativecommons.org/publicdomain/zero/1.0/). Edited16s excerpt for the police ending.
+
+
+Directed horror audio pass —15 November2026
+assets/audio/real/horror/actor_boot_0.ogg — Freesound - Work boots on wood floor by Stefan021 — Stefan021 — https://freesound.org/people/Stefan021/sounds/798870/ — CC0 1.0
+assets/audio/real/horror/actor_boot_1.ogg — Freesound - Work boots on wood floor by Stefan021 — Stefan021 — https://freesound.org/people/Stefan021/sounds/798870/ — CC0 1.0
+assets/audio/real/horror/actor_boot_2.ogg — Freesound - Work boots on wood floor by Stefan021 — Stefan021 — https://freesound.org/people/Stefan021/sounds/798870/ — CC0 1.0
+assets/audio/real/horror/actor_boot_3.ogg — Freesound - Work boots on wood floor by Stefan021 — Stefan021 — https://freesound.org/people/Stefan021/sounds/798870/ — CC0 1.0
+assets/audio/real/horror/actor_boot_4.ogg — Freesound - Work boots on wood floor by Stefan021 — Stefan021 — https://freesound.org/people/Stefan021/sounds/798870/ — CC0 1.0
+assets/audio/real/horror/bookcase.ogg — Freesound - Chair or Wood - Dragged on the floor by Vrymaa — Vrymaa — https://freesound.org/people/Vrymaa/sounds/802694/ — CC0 1.0
+assets/audio/real/horror/dial.ogg — Freesound - Combination Lock Sounds by jzielke011 — jzielke011 — https://freesound.org/people/jzielke011/sounds/439641/ — CC0 1.0
+assets/audio/real/horror/slow_door_0.ogg — Heavy Door Creaking_03.wav — rambler52 — https://freesound.org/people/rambler52/sounds/455320/ — CC0 1.0
+assets/audio/real/horror/slow_door_1.ogg — Heavy Door Creaking_02.wav — rambler52 — https://freesound.org/people/rambler52/sounds/455321/ — CC0 1.0
+assets/audio/real/horror/slow_door_2.ogg — Heavy Door Creaking_04.wav — rambler52 — https://freesound.org/people/rambler52/sounds/455319/ — CC0 1.0
+assets/audio/real/horror/slow_door_3.ogg — Heavy Door Creaking_03.wav — rambler52 — https://freesound.org/people/rambler52/sounds/455320/ — CC0 1.0
+assets/audio/real/horror/fear_metal_scrape.ogg — MetalScrape_1.wav — deerlord — https://freesound.org/people/deerlord/sounds/534850/ — CC0 1.0
+assets/audio/real/horror/fear_metal_impact.ogg — impactMetal_heavy_000.ogg — Kenney — https://kenney.nl/assets/impact-sounds — CC0 1.0
+assets/audio/real/horror/fear_wood_creak_a.ogg — fs_alt_wood_creak_single.ogg — Rudmer_Rotteveel — https://freesound.org/people/Rudmer_Rotteveel/sounds/506664/ — CC0 1.0
+assets/audio/real/horror/fear_breath_guest.ogg — fs_old_man_breathing.ogg — harleto — https://freesound.org/people/harleto/sounds/204469/ — CC0 1.0
+assets/audio/real/horror/deep_room_drone.ogg — Fridge hum 1 — FOSSarts — https://freesound.org/people/FOSSarts/sounds/740088/ — CC0 1.0
+assets/audio/real/horror/jungle_silence_loop.ogg — Freesound - night_forest_owl.WAV by thom_cookes — thom_cookes — https://freesound.org/people/thom_cookes/sounds/475376/ — CC0 1.0; recorded wind: Strong Wind Recorded with Soundfield Microphone Manchester 2 — keirofinch — https://freesound.org/people/keirofinch/sounds/376534/ — CC0 1.0
+assets/audio/real/horror/night_event_0.ogg — Freesound - night_forest_owl.WAV by thom_cookes — thom_cookes — https://freesound.org/people/thom_cookes/sounds/475376/ — CC0 1.0
+assets/audio/real/horror/night_event_1.ogg — Freesound - night_forest_owl.WAV by thom_cookes — thom_cookes — https://freesound.org/people/thom_cookes/sounds/475376/ — CC0 1.0
+assets/audio/real/horror/night_event_2.ogg — Freesound - night_forest_owl.WAV by thom_cookes — thom_cookes — https://freesound.org/people/thom_cookes/sounds/475376/ — CC0 1.0
+assets/audio/real/horror/night_event_3.ogg — Strong Wind Recorded with Soundfield Microphone Manchester 2 — keirofinch — https://freesound.org/people/keirofinch/sounds/376534/ — CC0 1.0
+assets/audio/real/horror/night_event_4.ogg — Strong Wind Recorded with Soundfield Microphone Manchester 2 — keirofinch — https://freesound.org/people/keirofinch/sounds/376534/ — CC0 1.0
+assets/audio/real/horror/night_event_5.ogg — fs_alt_wood_creak_single.ogg — Rudmer_Rotteveel — https://freesound.org/people/Rudmer_Rotteveel/sounds/506664/ — CC0 1.0
+assets/audio/real/horror/night_event_6.ogg — Heavy Door Creaking_02.wav — rambler52 — https://freesound.org/people/rambler52/sounds/455321/ — CC0 1.0
+assets/audio/real/horror/night_event_7.ogg — Wooden Chair Dragged Across Floor 3_2 — Joao_Janz — https://freesound.org/people/Joao_Janz/sounds/485141/ — CC0 1.0
+assets/audio/real/horror/car_start.ogg — Freesound - Car Engine Start.wav by tbsounddesigns — tbsounddesigns — https://freesound.org/people/tbsounddesigns/sounds/405322/ — CC0 1.0
+assets/audio/real/horror/car_stop.ogg — Freesound - Car Engine Start.wav by tbsounddesigns — tbsounddesigns — https://freesound.org/people/tbsounddesigns/sounds/405322/ — CC0 1.0
+assets/audio/real/horror/car_idle_loop.ogg — Freesound - Car Engine Start.wav by tbsounddesigns — tbsounddesigns — https://freesound.org/people/tbsounddesigns/sounds/405322/ — CC0 1.0
+assets/audio/real/horror/car_asphalt_loop.ogg — Freesound - Car Interior, Driving on Highway, Wet Pavement, with Slow Acceleration at Beginning and Abrupt Stop at End by bmacphail — bmacphail — https://freesound.org/people/bmacphail/sounds/795866/ — CC0 1.0
+assets/audio/real/horror/car_gear.ogg — Freesound - gear select.wav by greatsoundstube — greatsoundstube — https://freesound.org/people/greatsoundstube/sounds/629324/ — CC0 1.0
+assets/audio/real/horror/item_metal_dry_0.ogg — impactMetal_heavy_001.ogg — Kenney — https://kenney.nl/assets/impact-sounds — CC0 1.0
+assets/audio/real/horror/item_metal_dry_1.ogg — impactMetal_heavy_002.ogg — Kenney — https://kenney.nl/assets/impact-sounds — CC0 1.0
+assets/audio/real/horror/item_metal_dry_2.ogg — impactMetal_heavy_003.ogg — Kenney — https://kenney.nl/assets/impact-sounds — CC0 1.0
+assets/audio/real/horror/metal_sting_0.ogg — MetalScrape_1.wav — deerlord — https://freesound.org/people/deerlord/sounds/534850/ — CC0 1.0
+assets/audio/real/horror/metal_sting_1.ogg — MetalScrape_1.wav — deerlord — https://freesound.org/people/deerlord/sounds/534850/ — CC0 1.0
+assets/audio/real/horror/metal_sting_2.ogg — MetalScrape_1.wav — deerlord — https://freesound.org/people/deerlord/sounds/534850/ — CC0 1.0
+assets/audio/real/horror/metal_sting_3.ogg — MetalScrape_1.wav — deerlord — https://freesound.org/people/deerlord/sounds/534850/ — CC0 1.0
+assets/audio/real/horror/metal_sting_4.ogg — MetalScrape_1.wav — deerlord — https://freesound.org/people/deerlord/sounds/534850/ — CC0 1.0
+assets/audio/real/horror/car_door_open.ogg — Car Door open and close 3.wav — NachtmahrTV — https://freesound.org/people/NachtmahrTV/sounds/556690/ — CC0 1.0
+assets/audio/real/horror/car_door_close.ogg — Car Door open and close 3.wav — NachtmahrTV — https://freesound.org/people/NachtmahrTV/sounds/556690/ — CC0 1.0
+assets/audio/real/horror/car_gentle_rev.ogg — Freesound - Engine Rev by microman502 — microman502 — https://freesound.org/people/microman502/sounds/818293/ — CC0 1.0
+
+
+Directed voice performances —15 November2026
+Google Gemini TTS, named stock voices: Noor — Achird; Chachu Nadeem — Orus; Sub-Inspector Farhan Ali — Charon; attendant — Algenib; FM newsreader — Rasalgethi; TV anchor — Schedar.
+Generated under the Gemini API terms: https://ai.google.dev/gemini-api/terms
+Radio speaker texture uses the already-credited CC0 TV-static recording and jzielke011 combination-lock click (Freesound439641).
+
+Legacy landline / unknown caller: Unknown Caller — Alnilam (Gemini stock voice).
+
+
+Opening visual repairs — 15 November 2026
+Fictional TV presenter atlas, basmati rice and mutton salan textures: generated for THE UNCLE with OpenAI image_gen; applicable output terms https://openai.com/policies/row-terms-of-use/ . Original prompts and provenance: docs/VISUAL_QUALITY_PASS.md.
+assets/story_art/tv_anchor_atlas.png
+assets/story_art/basmati_rice_tile.png
+assets/story_art/mutton_salan_tile.png
+
+
+Graphics quality & optimization pass — 15 November 2026
+Original project-generated procedural PBR normal/roughness maps (asphalt, plaster, wood, tile under assets/textures/pbr/), foliage wind shader (assets/shaders/foliage_wind.gdshader), and interior lightmap resources (assets/lightmaps/*.lmbake) — CC0 1.0 / MIT (Lashary Studio).
+
+
+Recorded UI v2 — natural-rate foley, 15 November 2026
+assets/audio/ui_horror/ui_cursor.ogg — cabled_mess — https://freesound.org/people/cabled_mess/sounds/360602/ — CC0 1.0
+assets/audio/ui_horror/ui_confirm.ogg — Breviceps — https://freesound.org/people/Breviceps/sounds/457037/; Kenney — https://kenney.nl/assets/impact-sounds — CC0 1.0
+assets/audio/ui_horror/ui_back.ogg — cabled_mess — https://freesound.org/people/cabled_mess/sounds/360602/; zazz.sound.design — https://freesound.org/people/zazz.sound.design/sounds/435293/ — CC0 1.0
+assets/audio/ui_horror/ui_item.ogg — Breviceps — https://freesound.org/people/Breviceps/sounds/457037/; waheegle — https://freesound.org/people/waheegle/sounds/738634/ — CC0 1.0
+assets/audio/ui_horror/ui_prompt.ogg — cabled_mess — https://freesound.org/people/cabled_mess/sounds/360602/ — CC0 1.0
+assets/audio/ui_horror/ui_menu_open.ogg — zazz.sound.design — https://freesound.org/people/zazz.sound.design/sounds/435293/; Breviceps — https://freesound.org/people/Breviceps/sounds/457037/; Kenney — https://kenney.nl/assets/impact-sounds — CC0 1.0
+assets/audio/ui_horror/ui_menu_close.ogg — zazz.sound.design — https://freesound.org/people/zazz.sound.design/sounds/435293/; Breviceps — https://freesound.org/people/Breviceps/sounds/457037/ — CC0 1.0
+assets/audio/ui_horror/ui_phone_open.ogg — zazz.sound.design — https://freesound.org/people/zazz.sound.design/sounds/435293/; Breviceps — https://freesound.org/people/Breviceps/sounds/457037/ — CC0 1.0
+assets/audio/ui_horror/ui_phone_close.ogg — Breviceps — https://freesound.org/people/Breviceps/sounds/457037/; zazz.sound.design — https://freesound.org/people/zazz.sound.design/sounds/435293/ — CC0 1.0
+
+Motorcycle by Poly by Google - https://poly.pizza/m/dse64pqMKAR - CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Bilal's motorbike on the forest road.
+
+Keys: "Key With Tag" and "Key" by iPoly3D, "Key" models by Quaternius - poly.pizza - Public Domain (CC0 1.0).
+
+Car radio switch & tuning static (assets/audio/ui/scratch_001.wav) — 15 November 2026
+Dr. Macak — https://freesound.org/people/Dr.%20Macak/sounds/484421/ — CC0 1.0
+miaglen — https://freesound.org/people/miaglen/sounds/512947/ — CC0 1.0
+Assetsmith — https://freesound.org/people/Assetsmith/sounds/875403/ — CC0 1.0
+
+# Real CC0 Non-Storm Foley, Gore, UI & Dark Horror Drones (2026-11-15)
+Freesound #782969 "Good Phone Notification Sound" by qubodup — CC0 1.0 (https://freesound.org/people/qubodup/sounds/782969/)
+Freesound #536748 "Phone.ogg" by egomassive — CC0 1.0 (https://freesound.org/people/egomassive/sounds/536748/)
+Freesound #688629 "Cell Notification Vibrate" by CoryCoolguy — CC0 1.0 (https://freesound.org/people/CoryCoolguy/sounds/688629/)
+Freesound #384485 "cell phone vibrate wood table_loopable.wav" by mobaudio — CC0 1.0 (https://freesound.org/people/mobaudio/sounds/384485/)
+Freesound #615059 "MECHClik_Plastic Button on off remote_SonicAgency.wav" by afectos.de.sonido — CC0 1.0 (https://freesound.org/people/afectos.de.sonido/sounds/615059/)
+Freesound #278204 "Switch Flip #2" by IanStarGem — CC0 1.0 (https://freesound.org/people/IanStarGem/sounds/278204/)
+Freesound #33796 "ambience03.wav" by yewbic — CC0 1.0 (https://freesound.org/people/yewbic/sounds/33796/)
+Freesound #155139 "Action music loop with dark ambient drones" by burning-mir — CC0 1.0 (https://freesound.org/people/burning-mir/sounds/155139/)
+Freesound #179222 "Knife Stab.wav" by Mixedupmoviestuff — CC0 1.0 (https://freesound.org/people/Mixedupmoviestuff/sounds/179222/)
+Freesound #563315 "Gushing Flesh" by magnuswaker — CC0 1.0 (https://freesound.org/people/magnuswaker/sounds/563315/)
+Freesound #385965 "Long Wet Pepper Crunch with Rip.wav" by minituffy — CC0 1.0 (https://freesound.org/people/minituffy/sounds/385965/)
+Freesound #528834 "Meaty Splosh" by magnuswaker — CC0 1.0 (https://freesound.org/people/magnuswaker/sounds/528834/)
+Freesound #380699 "heavy duty canvas bag dragged across dirt.wav" by vckhaze — CC0 1.0 (https://freesound.org/people/vckhaze/sounds/380699/)
+Freesound #453347 "metal piece heavy drag on floor.flac" by kyles — CC0 1.0 (https://freesound.org/people/kyles/sounds/453347/)
+Freesound #828526 "ANMLDog_Distant Dog Bark, Resediential Area, _JW Audio" by JW_Audio — CC0 1.0 (https://freesound.org/people/JW_Audio/sounds/828526/)
+Freesound #581478 "Dogs Barking in Distance_Rural.wav" by rvandemark — CC0 1.0 (https://freesound.org/people/rvandemark/sounds/581478/)
+Freesound #397091 "Soft Tonal Wind_01" by janbezouska — CC0 1.0 (https://freesound.org/people/janbezouska/sounds/397091/)
+
+Storm sounds (CC0, Freesound): BlondPanda, Fission9, HECKFRICKER, Q.K., TRP, Victormaa, Walter_Odington, allrealsound, barkenov, bastipictures, jc144940, jgxxx, loganzsound, nicoproson, xauque.

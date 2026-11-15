@@ -9,6 +9,10 @@ const EscapeItems := preload("res://scripts/systems/escape_items.gd")
 const ItemSfx := preload("res://scripts/systems/item_sfx.gd")
 const I18N := preload("res://scripts/systems/i18n.gd")
 const COLS := 5
+const MC := preload("res://scripts/ui/mobile_controls.gd")
+const GFX := preload("res://scripts/systems/graphics_settings.gd")
+var _dp: float = 1.0
+var _touch_ui: bool = false
 
 var inventory: Node = null
 var use_handler: Callable          # func(id: String) -> String (a message for the status line)
@@ -123,6 +127,8 @@ func close() -> void:
 
 # ---- building ---------------------------------------------------------------------------------------------------------
 func _build() -> void:
+	_touch_ui = GFX.is_mobile() or bool(get_meta("qa_touch", false))
+	_dp = MC.dp_scale(get_viewport().get_visible_rect().size, bool(get_meta("qa_touch", false)))
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_root)
@@ -156,7 +162,7 @@ func _build() -> void:
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		b.expand_icon = true
 		b.clip_text = true
-		b.add_theme_font_size_override("font_size", 13)
+		I18N.style_text(b, I18N.ui_lang(), int(13.0 * _dp))
 		b.add_theme_stylebox_override("normal", UI.flat(Color(0.05, 0.048, 0.05, 0.95), UI.LINE, 1, Vector2(4, 4)))
 		b.add_theme_stylebox_override("hover", UI.flat(Color(0.09, 0.07, 0.07, 0.95), UI.BONE, 1, Vector2(4, 4)))
 		b.add_theme_stylebox_override("focus", UI.flat(Color(0.12, 0.05, 0.05, 0.95), UI.BLOOD_HI, 2, Vector2(4, 4)))
@@ -168,10 +174,10 @@ func _build() -> void:
 		b.mouse_entered.connect(func() -> void: if b.disabled == false: b.grab_focus())
 		_grid.add_child(b)
 		_slot_btns.append(b)
-	_status = UI.label("", 17, UI.BLOOD_HI)
+	_status = UI.label("", int(17.0 * _dp), UI.BLOOD_HI)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	left.add_child(_status)
-	var hint := UI.label(I18N.t("Drag the item to turn it.  Tab / Esc: close"), 13, UI.DIM)
+	var hint := UI.label(I18N.t("Drag the item to turn it." if _touch_ui else "Drag the item to turn it.  Tab / Esc: close"), int(13.0 * _dp), UI.DIM)
 	left.add_child(hint)
 	# right: 3D inspect + text + buttons
 	var right := VBoxContainer.new()
@@ -186,12 +192,12 @@ func _build() -> void:
 	_view = SubViewport.new()
 	_view.own_world_3d = true
 	_view.transparent_bg = true
-	_view.msaa_3d = Viewport.MSAA_2X
+	_view.msaa_3d = Viewport.MSAA_DISABLED if _touch_ui else Viewport.MSAA_2X
 	_view_box.add_child(_view)
 	_pivot = _make_stage(_view)
 	_name = UI.label("", 26, UI.BONE, true)
 	right.add_child(_name)
-	_desc = UI.label("", 16, UI.DIM)
+	_desc = UI.label("", int(16.0 * _dp), UI.DIM)
 	_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_desc.custom_minimum_size = Vector2(430, 64)
 	right.add_child(_desc)
@@ -199,15 +205,15 @@ func _build() -> void:
 	row.add_theme_constant_override("separation", 12)
 	right.add_child(row)
 	_use_btn = UI.button(I18N.t("USE"), 22, false)
-	_use_btn.custom_minimum_size = Vector2(130, 52)
+	_use_btn.custom_minimum_size = Vector2(130, maxf(52.0, 48.0 * _dp))
 	_use_btn.pressed.connect(_on_use)
 	row.add_child(_use_btn)
 	_combine_btn = UI.button(I18N.t("COMBINE"), 22, false)
-	_combine_btn.custom_minimum_size = Vector2(150, 52)
+	_combine_btn.custom_minimum_size = Vector2(150, maxf(52.0, 48.0 * _dp))
 	_combine_btn.pressed.connect(_on_combine)
 	row.add_child(_combine_btn)
 	var close_btn := UI.button(I18N.t("CLOSE"), 22, false)
-	close_btn.custom_minimum_size = Vector2(130, 52)
+	close_btn.custom_minimum_size = Vector2(130, maxf(52.0, 48.0 * _dp))
 	close_btn.pressed.connect(close)
 	row.add_child(close_btn)
 	# a hidden 128 px stage that renders the slot icons once per item
@@ -320,7 +326,7 @@ func _select(i: int, force: bool) -> void:
 	if i == _sel and not force:
 		return
 	if i != _sel:
-		ItemSfx.play(get_tree(), "cursor")
+		ItemSfx.play(get_tree(), "item")
 	_sel = i
 	var id := _sel_id()
 	_use_btn.disabled = id == ""

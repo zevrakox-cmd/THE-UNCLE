@@ -2,24 +2,24 @@
   "_about": "THE UNCLE mix, in dB. Targets: master peaks <= -6 dBFS, overall around -16..-18 LUFS. Calm play has no music: the beds are the soundtrack. Read by scripts/audio/audio_mix.gd.",
   "beds": {
     "outside": {
-      "crickets": -10,
-      "wind": -12,
-      "rain": -4,
+      "crickets": -15,
+      "wind": -17,
+      "rain": -11,
       "rain_in": -80
     },
     "inside": {
-      "crickets": -26,
-      "wind": -22,
-      "rain": -24,
-      "rain_in": -14
+      "crickets": -31,
+      "wind": -27,
+      "rain": -28,
+      "rain_in": -20
     },
     "cellar": {
       "crickets": -80,
-      "wind": -34,
-      "rain": -30,
+      "wind": -36,
+      "rain": -34,
       "rain_in": -80
     },
-    "duck_during_dialogue": -6
+    "duck_during_dialogue": -9
   },
   "footsteps": {
     "walk": -12,
@@ -35,25 +35,31 @@
   },
   "sources": {
     "car": {
-      "interior": -16,
-      "exterior": -20,
-      "cabin_engine": -9
+      "interior": -18,
+      "exterior": -22,
+      "cabin_engine": -12
     },
     "tv": {
       "static": -35
     }
   },
   "house_alive": {
-    "step": -12,
-    "creak": -15,
+    "step": -11,
+    "creak": -14,
     "iron": -14,
-    "bang": -10,
-    "dog": -16
+    "bang": -12,
+    "dog": -18
   },
   "sting": {
-    "punch": 0,
-    "metal": -5,
-    "wood": -3
+    "punch": -5,
+    "metal": -8,
+    "wood": -6
   },
-  "_measured": "2026-11-11 movie capture after chain fix: footsteps loudest100ms -21.5, sting peak -0.3 (limiter), beds raised +13 dB to reach ~-31 RMS outside."
+  "_measured": "2026-11-11 movie capture after chain fix: footsteps loudest100ms -21.5, sting peak -0.3 (limiter), beds raised +13 dB to reach ~-31 RMS outside. 2026-11-15 horror headroom trim: lowered rain/outside beds -5..-7 dB, deepened dialogue duck -9 dB, pulled sting -3..-5 dB off limiter ceiling, trimmed horror drone/forest -2..-3 dB.",
+  "horror": {
+    "forest": -28,
+    "forest_inside": -48,
+    "drone": -31,
+    "event": -24
+  }
 }

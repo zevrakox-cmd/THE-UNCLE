@@ -9,4 +9,4 @@ func _ready() -> void:
 	prompt = "Pick Up Cup"
 
 func interact() -> void:
-	Game.open_note("COFFEE CUP", "Arham's. Cold.")
+	Game.open_note("COFFEE CUP", "Noor's. Cold.")

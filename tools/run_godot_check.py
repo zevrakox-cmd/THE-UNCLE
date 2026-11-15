@@ -28,6 +28,7 @@ def main():
     parser.add_argument('--args', nargs='*', default=[])
     parser.add_argument('--resolution', default='1280x720')
     parser.add_argument('--driver', default='', help='rendering driver, e.g. opengl3_angle (GLES3 like Android)')
+    parser.add_argument('--method', default='', help='rendering method override: gl_compatibility (the phone path) / forward_plus')
     opt = parser.parse_args()
     out = ROOT / opt.evidence_dir
     out.mkdir(exist_ok=True,parents=True)
@@ -44,6 +45,8 @@ def main():
     cmd += ['--log-file', str(log)]
     if opt.driver:
         cmd += ['--rendering-driver', opt.driver]
+    if opt.method:
+        cmd += ['--rendering-method', opt.method]
     cmd += ['--headless'] if opt.headless else ['--windowed', '--position', '-12000,-12000', '--resolution', opt.resolution]
     if opt.disable_vsync:
         cmd += ['--disable-vsync']

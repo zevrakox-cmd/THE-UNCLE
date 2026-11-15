@@ -339,6 +339,7 @@ const FATIGUE_THRESHOLD_60 := 3600.0
 # state so we don't spam every frame — we only fire the beep on the *edge*.
 var _proximity_warning_active: bool = false
 var _proximity_last_beep_time: float = -10.0
+var _proximity_tick_acc: float = 0.0
 # Smoothed difficulty multiplier that ramps from 0.5x at run start to 2.0x by
 # the final minute. Recomputed each frame in _process() from Night.elapsed.
 # Other systems (scary_choreographer, paranoid_events, Guest AI) read it via
@@ -1194,6 +1195,8 @@ func _ensure_ops_ab() -> Node:
 	return _ops_ab
 
 func _ensure_ops_server_puzzle() -> Node:
+	if not OS.is_debug_build():
+		return null
 	if _ops_server_puzzle != null and is_instance_valid(_ops_server_puzzle):
 		return _ops_server_puzzle
 	var script: Script = load("res://scripts/ops/server_puzzle.gd") as Script
@@ -1680,7 +1683,7 @@ Birds, somewhere. The kind of ordinary sound that feels illegal after a night li
 
 The Guest is gone. Even it obeys the morning.
 
-In the dining room, Ravi is asleep in his chair — peaceful, smiling faintly. You shake him. He doesn't wake.
+In the dining room, Nadeem is asleep in his chair — peaceful, smiling faintly. You shake him. He doesn't wake.
 
 The dinner table: two plates. Steam still rising.
 
@@ -1793,10 +1796,14 @@ func _tick_proximity_warning() -> void:
 	if player == null or not is_instance_valid(player):
 		_proximity_warning_active = false
 		return
+	var now: float = _run_time
+	if now >= _proximity_tick_acc and now - _proximity_tick_acc < 0.15:
+		return
+	_proximity_tick_acc = now
 	var tree := get_tree()
 	if tree == null:
 		return
-	var guests := tree.get_nodes_in_group(GUEST_GROUP)
+	var guests := cached_group(GUEST_GROUP)
 	if guests.is_empty():
 		_proximity_warning_active = false
 		return
@@ -1810,7 +1817,6 @@ func _tick_proximity_warning() -> void:
 				nearest_dist = d
 	const PROXIMITY_RADIUS := 10.0
 	const PROXIMITY_BEEP_COOLDOWN := 1.5
-	var now: float = _run_time
 	if _proximity_warning_active:
 		if nearest_dist > PROXIMITY_RADIUS:
 			# Just left the danger zone.
@@ -2296,8 +2302,8 @@ func _process(delta: float) -> void:
 	if not _ever_sat_in_chair:
 		var tree_node := get_tree()
 		if tree_node != null:
-			for chair in tree_node.get_nodes_in_group("dinner_chair"):
-				if chair and "_sat" in chair and bool(chair.get("_sat")):
+			for chair in cached_group("dinner_chair"):
+				if is_instance_valid(chair) and "_sat" in chair and bool(chair.get("_sat")):
 					_ever_sat_in_chair = true
 					break
 	# Cognitive aid: arrow at top of screen pointing to nearest uncollected
@@ -2315,8 +2321,8 @@ func _process(delta: float) -> void:
 	# line. Walk the "hiding_spot" group every frame and credit delta to
 	# whichever spot currently has the player inside. Group lookup is
 	# cheap (typically 2 entries: ClosetHide + BedHide).
-	for spot in get_tree().get_nodes_in_group("hiding_spot"):
-		if spot and spot.has_method("is_player_inside") and bool(spot.call("is_player_inside")):
+	for spot in cached_group("hiding_spot"):
+		if is_instance_valid(spot) and spot.has_method("is_player_inside") and bool(spot.call("is_player_inside")):
 			record_hiding_time(delta)
 			break
 	# Game-flow layer (5 systems). Each runs only while the world is alive
@@ -2363,6 +2369,9 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _story_ending_active:
 		return # the terminal story panel owns input; no hidden pause/save overlay
+	if event.is_action_pressed("ui_cancel") and _cancel_top_overlay():
+		get_viewport().set_input_as_handled()
+		return
 	# Feed the dream-sequence idle tracker. Any meaningful input
 	# (key press, mouse button, mouse motion) is treated as the player
 	# being awake; only true stillness counts toward the idle threshold.
@@ -2391,8 +2400,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 	# Esc with no overlay open: toggle the pause menu
-	if event.is_action_pressed("ui_cancel"):
+	if event.is_action_pressed("ui_cancel") and _in_house_play():
 		_toggle_pause()
+		get_viewport().set_input_as_handled()
 	# Quick save / quick load hotkeys (F5 / F9). Only fire when no overlay
 	# is open so the player can't quicksave inside a note or the keypad.
 	if not _note_open and not _keypad_open and not _ending_card_open:
@@ -2401,7 +2411,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if k == KEY_F5:
 				do_quicksave()
 				get_viewport().set_input_as_handled()
-			elif k == KEY_F9:
+			elif k == KEY_F9 and OS.is_debug_build():
 				do_quickload()
 				get_viewport().set_input_as_handled()
 			# REPLAYABILITY HOTKEYS — Screenshot (F12) + Photo Mode (F10).
@@ -2414,7 +2424,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if player != null:
 					take_screenshot()
 					get_viewport().set_input_as_handled()
-			elif k == KEY_F10:
+			elif k == KEY_F10 and OS.is_debug_build():
 				if player != null and not _is_paused:
 					toggle_photo_mode()
 					get_viewport().set_input_as_handled()
@@ -2427,7 +2437,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			# overlay. Both run from the same F11 press — gallery capture
 			# fires when the gallery node is available, and the debug overlay
 			# flips visibility. This is the round-finish wrap-up hotkey.
-			elif k == KEY_F11:
+			elif k == KEY_F11 and OS.is_debug_build():
 				# Debug overlay (5th final addition) — toggle the
 				# performance metrics panel. Shift+F11 is reserved for
 				# gallery only, so players can keep using the gallery
@@ -2443,7 +2453,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			# FINAL ADDITIONS LEAD — Feature 4: time control hotkeys.
 			# = / + speeds time up (Engine.time_scale step up), - slows it
 			# down, 0 resets. These work any time no overlay is open.
-			elif _handle_time_control_key(k):
+			elif OS.is_debug_build() and _handle_time_control_key(k):
 				get_viewport().set_input_as_handled()
 
 # Dedicated flag for the bathroom mirror overlay. The mirror manages its own
@@ -2601,6 +2611,8 @@ func _build_ui() -> void:
 	_prompt.add_theme_constant_override("shadow_offset_y", 2)
 	_prompt.visible = false
 	_ui.add_child(_prompt)
+	_prompt.self_modulate.a = 0.0   # the label stays the source of truth (touch verbs, edge detection); the pill draws it
+	_build_prompt_pill()
 
 	# Night clock, top-right — soft black backing panel + time (big) + phase (small dim)
 	_clock_panel = ColorRect.new()
@@ -3223,8 +3235,8 @@ func _update_objective_arrow() -> void:
 	# Find the nearest interactable that the player hasn't picked up.
 	var best_pos: Vector3 = Vector3.ZERO
 	var best_dist: float = INF
-	for node in get_tree().get_nodes_in_group("interactable"):
-		if node is Node3D and node.has_method("can_interact") and bool(node.call("can_interact")):
+	for node in cached_group("interactable"):
+		if is_instance_valid(node) and node is Node3D and node.has_method("can_interact") and bool(node.call("can_interact")):
 			var n3d := node as Node3D
 			var d: float = player.global_position.distance_to(n3d.global_position)
 			if d < best_dist:
@@ -3458,8 +3470,8 @@ func _tick_hud_polish(delta: float) -> void:
 	# --- Hiding indicator ------------------------------------------------------
 	var hiding: bool = false
 	if not is_ui_open():
-		for spot in get_tree().get_nodes_in_group("hiding_spot"):
-			if spot and spot.has_method("is_player_inside") and bool(spot.call("is_player_inside")):
+		for spot in cached_group("hiding_spot"):
+			if is_instance_valid(spot) and spot.has_method("is_player_inside") and bool(spot.call("is_player_inside")):
 				hiding = true
 				break
 	if _hiding_indicator:
@@ -3951,8 +3963,10 @@ func set_prompt(text: String) -> void:
 		shown = I18N.t(shown)
 	_prompt.text = shown
 	_prompt.visible = text != ""
+	_show_prompt_pill(shown)
 	if not was_visible and _prompt.visible:
 		A11y.vibrate("light")
+		# no sound: a tick on every prompt made doors, the phone and pickups all sound the same (each has its own sound)
 	# Color blind mode + high contrast both push toward bright cyan/white,
 	# with a strong black outline so it reads against bright walls.
 	_prompt.add_theme_color_override("font_color", A11y.prompt_color())
@@ -3987,6 +4001,94 @@ func set_prompt(text: String) -> void:
 	# Tutorial overlay hook: announce what prompt just appeared so it can
 	# decide which floating hint (door / tape / generic interact) to show.
 	prompt_set.emit(text)
+
+# ---- the interaction prompt: a modern "pill" - a key badge (E on PC, none on touch) + the action, fading in -----------
+var _pill: PanelContainer = null
+var _pill_key: Label = null
+var _pill_key_box: PanelContainer = null
+var _pill_text: Label = null
+var _pill_tw: Tween = null
+
+func _build_prompt_pill() -> void:
+	_pill = PanelContainer.new()
+	_pill.name = "PromptPill"
+	_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color(0.03, 0.03, 0.035, 0.62)
+	bg.border_color = Color(0.85, 0.78, 0.62, 0.35)
+	bg.border_width_bottom = 1
+	bg.set_corner_radius_all(3)
+	bg.content_margin_left = 10
+	bg.content_margin_right = 14
+	bg.content_margin_top = 5
+	bg.content_margin_bottom = 5
+	_pill.add_theme_stylebox_override("panel", bg)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pill.add_child(row)
+	_pill_key_box = PanelContainer.new()
+	var kb := StyleBoxFlat.new()
+	kb.bg_color = Color(0.9, 0.86, 0.76, 0.92)
+	kb.set_corner_radius_all(3)
+	kb.content_margin_left = 7
+	kb.content_margin_right = 7
+	kb.content_margin_top = 1
+	kb.content_margin_bottom = 1
+	_pill_key_box.add_theme_stylebox_override("panel", kb)
+	_pill_key = Label.new()
+	_pill_key.text = "E"
+	_pill_key.add_theme_color_override("font_color", Color(0.06, 0.05, 0.05))
+	_pill_key.add_theme_font_size_override("font_size", 15)
+	_pill_key_box.add_child(_pill_key)
+	row.add_child(_pill_key_box)
+	_pill_text = Label.new()
+	_pill_text.add_theme_color_override("font_color", Color(0.93, 0.9, 0.84))
+	_pill_text.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	_pill_text.add_theme_constant_override("shadow_offset_y", 1)
+	row.add_child(_pill_text)
+	_pill.visible = false
+	_ui.add_child(_pill)
+
+
+func _show_prompt_pill(shown: String) -> void:
+	if _pill == null:
+		return
+	if shown == "":
+		if _pill.visible:
+			if _pill_tw != null and _pill_tw.is_valid():
+				_pill_tw.kill()
+			_pill_tw = create_tween()
+			_pill_tw.tween_property(_pill, "modulate:a", 0.0, 0.1)
+			_pill_tw.tween_callback(func() -> void: _pill.visible = false)
+		return
+	var verb := shown.substr(4) if shown.begins_with("[E] ") else shown
+	var touch := DisplayServer.is_touchscreen_available() and OS.has_feature("mobile")
+	_pill_key_box.visible = not touch
+	_pill_text.text = verb
+	var ur := I18N.ui_lang() == "ur"
+	var pf := I18N.font_for("ur") if ur else null
+	if pf != null:
+		_pill_text.add_theme_font_override("font", pf)
+	else:
+		_pill_text.remove_theme_font_override("font")
+	var fs := int(float(A11y.prompt_size_px()) * (1.12 if ur else 1.0))
+	_pill_text.add_theme_font_size_override("font_size", fs)
+	_pill_text.add_theme_color_override("font_color", A11y.prompt_color())
+	_pill.reset_size()
+	var vp := get_viewport().get_visible_rect().size
+	_pill.position = Vector2((vp.x - _pill.size.x) * 0.5, vp.y * 0.58)
+	if not _pill.visible:
+		_pill.visible = true
+		_pill.modulate.a = 0.0
+		_pill.scale = Vector2(0.94, 0.94)
+		_pill.pivot_offset = _pill.size * 0.5
+		if _pill_tw != null and _pill_tw.is_valid():
+			_pill_tw.kill()
+		_pill_tw = create_tween().set_parallel(true)
+		_pill_tw.tween_property(_pill, "modulate:a", 1.0, 0.12)
+		_pill_tw.tween_property(_pill, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
 
 ## Fullscreen readable text for notes and tapes.
 func open_note(title: String, body: String) -> void:
@@ -4375,7 +4477,7 @@ const ENDING_TEXT := {
 
 Birds, somewhere. The kind of ordinary sound that feels illegal after a night like this.
 
-In the dining room, Ravi is asleep in his chair — peaceful, smiling faintly. You shake him. He doesn't wake.
+In the dining room, Nadeem is asleep in his chair — peaceful, smiling faintly. You shake him. He doesn't wake.
 
 The dinner table: two plates. Steam still rising.
 
@@ -4427,7 +4529,7 @@ Morning light — real light, the only light — spills in from the porch.
 
 Outside, the neighborhood is wrong in the kindest way: it is 1998, and it is sunny. The mailboxes are red. The trees are young.
 
-Ravi stands on the porch, young, wiping his hands on a dish towel. He waves, like you were only ever late for dinner.
+Nadeem stands on the porch, young, wiping his hands on a dish towel. He waves, like you were only ever late for dinner.
 
 "There you are," he says. "Dinner's getting cold."
 
@@ -4488,7 +4590,7 @@ The house is still there. You aren't.""",
 
 The kitchen is not the kitchen you remember. The wallpaper is wrong — red flowers, faded by the sun. The window is open. The radio is on. The year on the newspaper folded by the plate is 1998.
 
-Across the table, Ravi is younger than you. Maybe your age. Maybe younger.
+Across the table, Nadeem is younger than you. Maybe your age. Maybe younger.
 
 He looks up. He smiles.
 
@@ -4517,11 +4619,11 @@ Forty-seven missed calls. None of them unanswered.
 		"title": "ui_ending_h_title",
 		"body": """6:00 AM.
 
-The dining table has four plates again. You know what each one means now — the birthdays, the promise, the funeral, the morning Ravi stopped coming home.
+The dining table has four plates again. You know what each one means now — the birthdays, the promise, the funeral, the morning Nadeem stopped coming home.
 
 You have every photograph. You have every tape. You held the watch in your hand while its hands learned to move again, and you understood what it was counting.
 
-The Guest stands in the doorway. He is not a Guest anymore. He is Ravi, exactly as you remember him from 1998 — younger than your uncle, thinner than your uncle, kinder than your uncle was to himself. He is holding the watch.
+The Guest stands in the doorway. He is not a Guest anymore. He is Nadeem, exactly as you remember him from 1998 — younger than your uncle, thinner than your uncle, kinder than your uncle was to himself. He is holding the watch.
 
 He hands it to you.
 
@@ -4660,13 +4762,13 @@ You keep walking. You don't stop. You won't stop for a while.""",
 		"title": "ui_ending_m_title",
 		"body": """6:00 AM.
 
-You sat down. With every tape Ravi ever recorded playing in the back of your head, in order, like a single sentence.
+You sat down. With every tape Nadeem ever recorded playing in the back of your head, in order, like a single sentence.
 
 Birthday. Dinner 1998. The promise. The funeral. Dinner 2023. The hospital. The watch, 1979. And then the one he left for you, the one with your name on it.
 
 You understood. He was the boy in the chair, once. The plates were always four. The fourth was never you — it was him, waiting for himself to come back.
 
-The Guest stands in the doorway. He is Ravi, exactly as you remember, and he is holding a pocket watch in his open palm. He sets it on the table, between the plates, and steps back.
+The Guest stands in the doorway. He is Nadeem, exactly as you remember, and he is holding a pocket watch in his open palm. He sets it on the table, between the plates, and steps back.
 
 The clock on the wall strikes six. The watch on the table ticks once. It keeps ticking. It will not stop.
 
@@ -4787,7 +4889,7 @@ By the seventh, the house made a sound you had never heard. Not the low hum. Not
 
 You took the chair.
 
-Across the table, the Guest — not the Guest, Ravi, the younger one, the one from the photograph — stood up. He walked around the table. He pulled out the empty chair. He gestured, with the kind of patience that only belongs to someone who has done this exact thing to someone else for a very long time, for you to take it.
+Across the table, the Guest — not the Guest, Nadeem, the younger one, the one from the photograph — stood up. He walked around the table. He pulled out the empty chair. He gestured, with the kind of patience that only belongs to someone who has done this exact thing to someone else for a very long time, for you to take it.
 
 You sat where he had been sitting.
 
@@ -5720,8 +5822,8 @@ func _is_player_in_hiding_spot() -> bool:
 	var tree_node := get_tree()
 	if tree_node == null:
 		return false
-	for spot in tree_node.get_nodes_in_group("hiding_spot"):
-		if spot and spot.has_method("is_player_inside") and bool(spot.call("is_player_inside")):
+	for spot in cached_group("hiding_spot"):
+		if is_instance_valid(spot) and spot.has_method("is_player_inside") and bool(spot.call("is_player_inside")):
 			return true
 	return false
 
@@ -6158,6 +6260,8 @@ func _show_time_scale_banner(scale: float) -> void:
 	_time_scale_banner_tween.tween_property(_time_scale_banner, "modulate:a", 0.0, 0.4)
 
 func _handle_time_control_key(key: int) -> bool:
+	if not OS.is_debug_build():
+		return false
 	if not _time_controls_enabled:
 		return false
 	if key == KEY_PLUS or key == KEY_KP_ADD:
@@ -6592,7 +6696,7 @@ func show_final_goodbye() -> void:
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_final_goodbye_overlay.add_child(bg)
 	var main_lbl := _make_label(42, Control.PRESET_CENTER)
-	main_lbl.text = I18N.t("Until next time, Arham.")
+	main_lbl.text = I18N.t("Until next time, Noor.")
 	_localize_hud(main_lbl)
 	main_lbl.add_theme_color_override("font_color", Color(0.92, 0.85, 0.7))
 	main_lbl.offset_left = -360.0
@@ -6856,17 +6960,52 @@ func show_hint_popup(text: String = "") -> void:
 ## the notification shade) pauses play so nobody comes back to find themselves caught.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if _cancel_top_overlay():
+			return
 		if _in_house_play():
 			toggle_pause_overlay()
 		else:
-			var ev := InputEventAction.new()
-			ev.action = "ui_cancel"
-			ev.pressed = true
-			Input.parse_input_event(ev)
+			var cancel_event: InputEventAction = InputEventAction.new()
+			cancel_event.action = "ui_cancel"
+			cancel_event.pressed = true
+			Input.parse_input_event(cancel_event)
 	elif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
-		# phones only: on PC a window losing focus (alt-tab, a second monitor) must not pause the story
-		if (OS.get_name() == "Android" or OS.get_name() == "iOS") and _in_house_play() and not _is_paused:
+		if what == NOTIFICATION_APPLICATION_PAUSED and is_inside_tree() and "qa-no-autosave" not in OS.get_cmdline_user_args():
+			var director: Node = get_tree().get_first_node_in_group("story_director")
+			if is_instance_valid(director) and preload("res://scripts/systems/story_checkpoint.gd").can_save(director):
+				preload("res://scripts/systems/save_manager.gd").auto_save()
+		if (OS.get_name() == "Android" or OS.get_name() == "iOS") and _in_house_play() and not _is_paused and not get_tree().paused:
 			toggle_pause_overlay()
+
+func _cancel_top_overlay() -> bool:
+	if is_instance_valid(_settings_panel) and _settings_panel.visible:
+		_settings_panel.close_menu()
+		return true
+	if not is_inside_tree():
+		return false
+	for overlay: Node in get_tree().get_nodes_in_group("back_overlay"):
+		if overlay.has_method("_close_lock_ui") and overlay.get("_ui") != null:
+			overlay.call("_close_lock_ui")
+			return true
+	for phone: Node in get_tree().get_nodes_in_group("phone_ui"):
+		if bool(phone.call("is_open")):
+			phone.call("close_phone")
+			return true
+	for bag: Node in get_tree().get_nodes_in_group("inventory_menu"):
+		if bool(bag.call("is_open")):
+			var cancel_event: InputEventAction = InputEventAction.new()
+			cancel_event.action = "ui_cancel"
+			cancel_event.pressed = true
+			bag.call("_unhandled_input", cancel_event)
+			return true
+	if _keypad_open:
+		_close_keypad()
+		return true
+	if _note_open:
+		_close_note()
+		return true
+	return false
+
 
 
 func _in_house_play() -> bool:
@@ -7191,11 +7330,11 @@ func on_player_caught(catch_line: String = "") -> void:
 			ft.tween_property(_flash, "color:a", 1.0, 0.25)
 			ft.tween_callback(func() -> void:
 				_respawning = false
-				show_ending("YOU DID NOT ESCAPE", "Five nights have passed inside the house.\n\nThe front door chain remains locked. Your chair at the dining table is waiting.\n\nUncle Ravi never lets a guest leave after the fifth night.")
+				show_ending("YOU DID NOT ESCAPE", "Five nights have passed inside the house.\n\nThe front door chain remains locked. Your chair at the dining table is waiting.\n\nUncle Nadeem never lets a guest leave after the fifth night.")
 			)
 		else:
 			_respawning = false
-			show_ending("YOU DID NOT ESCAPE", "Five nights have passed inside the house.\n\nThe front door chain remains locked. Your chair at the dining table is waiting.\n\nUncle Ravi never lets a guest leave after the fifth night.")
+			show_ending("YOU DID NOT ESCAPE", "Five nights have passed inside the house.\n\nThe front door chain remains locked. Your chair at the dining table is waiting.\n\nUncle Nadeem never lets a guest leave after the fifth night.")
 		return
 
 	var target_pos := Vector3.INF
@@ -7253,3 +7392,18 @@ func on_player_caught(catch_line: String = "") -> void:
 		if catch_line != "":
 			show_message(catch_line, 2.5)
 		_respawning = false
+
+
+var _group_cache: Dictionary = {}
+var _group_cache_at: Dictionary = {}
+
+func cached_group(group_id: StringName) -> Array[Node]:
+	var now_ms: int = Time.get_ticks_msec()
+	if not _group_cache.has(group_id) or now_ms - int(_group_cache_at.get(group_id, -1000)) >= 500:
+		_group_cache[group_id] = get_tree().get_nodes_in_group(group_id)
+		_group_cache_at[group_id] = now_ms
+	var members: Array[Node] = []
+	for member: Node in _group_cache[group_id]:
+		if is_instance_valid(member):
+			members.append(member)
+	return members

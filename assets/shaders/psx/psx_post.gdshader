@@ -17,6 +17,8 @@ uniform float dread_level : hint_range(0.0, 1.0) = 0.0;
 uniform float flashlight_on : hint_range(0.0, 1.0) = 1.0;
 uniform float static_amount : hint_range(0.0, 1.0) = 0.0;
 uniform float sync_loss : hint_range(0.0, 1.0) = 0.0;
+uniform float chromatic_aberration : hint_range(0.0, 0.02) = 0.0;
+uniform float quantize_mix : hint_range(0.0, 1.0) = 1.0;
 uniform vec3 cam_forward = vec3(0.0, 0.0, -1.0);
 
 const float BAYER4[16] = float[](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
@@ -32,6 +34,11 @@ void fragment() {
 	// sync loss: the picture slips sideways for a moment (jumpscares / UI open)
 	uv.x += (hash21(vec2(floor(time * 24.0), 3.1)) - 0.5) * sync_loss * 0.02;
 	vec3 c = texture(screen_tex, uv).rgb;
+	if (chromatic_aberration > 0.0001) {
+		vec2 ca_off = (uv - vec2(0.5)) * chromatic_aberration * (1.0 + dread_level * 0.8);
+		c.r = texture(screen_tex, clamp(uv + ca_off, vec2(0.001), vec2(0.999))).r;
+		c.b = texture(screen_tex, clamp(uv - ca_off, vec2(0.001), vec2(0.999))).b;
+	}
 
 	// per-act tint, small and correct (0 cold, 1 sick green, 2 red dread, 3 red-mono, 4 morning)
 	float p = phase_int;
@@ -48,8 +55,9 @@ void fragment() {
 	c.r *= 1.0 - max(-color_temperature, 0.0);
 	c.b *= 1.0 + max(color_temperature, 0.0);
 
-	// film grain, a touch coarser and stronger with the torch off and as dread rises
-	vec2 g = floor(uv * vec2(640.0, 360.0) / mix(1.0, 1.5, 1.0 - flashlight_on));
+	// film grain: coarser on PS1 tiers, finer cinema grain on High/Ultra
+	vec2 grain_grid = mix(vec2(640.0, 360.0), vec2(1280.0, 720.0), 1.0 - quantize_mix);
+	vec2 g = floor(uv * grain_grid / mix(1.0, 1.5, 1.0 - flashlight_on));
 	float grain = hash21(g + floor(time * 2.0)) - 0.5;   // changes twice a second: texture, not a crawling screen
 	c += grain * grain_strength * (1.0 + dread_level * 0.5) * (0.35 + 0.65 * (1.0 - lum));
 
@@ -62,10 +70,13 @@ void fragment() {
 	c = mix(c, vec3(hash21(uv * 800.0 + floor(time * 30.0))), static_amount * 0.7);
 	c *= 1.0 - step(0.5, fract(uv.y * 80.0 + time * 6.0)) * sync_loss * 0.15;
 
-	// PS1 colour: 5 bits per channel, ordered dither on the 320x240 grid
-	ivec2 cell = ivec2(floor(uv * vec2(320.0, 240.0))) & ivec2(3);
-	float bayer = BAYER4[cell.x + cell.y * 4] / 16.0;
-	c = floor(clamp(c, 0.0, 1.0) * 31.0 + mix(0.5, bayer, clamp(dither_strength * 8.0, 0.0, 1.0))) / 31.0;
+	// PS1 colour: 5 bits per channel with Bayer ordered dither on Low/Medium; full smooth gradients on High/Ultra
+	if (quantize_mix > 0.01) {
+		ivec2 cell = ivec2(floor(uv * vec2(320.0, 240.0))) & ivec2(3);
+		float bayer = BAYER4[cell.x + cell.y * 4] / 16.0;
+		vec3 q = floor(clamp(c, 0.0, 1.0) * 31.0 + mix(0.5, bayer, clamp(dither_strength * 8.0, 0.0, 1.0))) / 31.0;
+		c = mix(c, q, quantize_mix);
+	}
 
 	COLOR = vec4(clamp(c, 0.0, 1.0), 1.0);
 }

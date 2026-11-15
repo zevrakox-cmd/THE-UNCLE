@@ -120,6 +120,7 @@ func _physics_process(delta: float) -> void:
 				t.cool = 2.5
 			"bucket":
 				t.done = true
+				get_tree().call_group("story_director", "request_story_checkpoint")
 				_sfx(S_METAL, tp, 0.0, 1.0)
 				get_tree().create_timer(0.35).timeout.connect(func() -> void: _sfx(S_METAL2, tp, -4.0, 1.1))
 				_noise(tp, 0.9)
@@ -150,3 +151,24 @@ func _noise(at: Vector3, loud: float) -> void:
 	var g := get_node_or_null("/root/Game")
 	if g != null and g.has_method("emit_noise"):
 		g.call("emit_noise", at, loud)
+
+
+func _trap_key(trap: Dictionary) -> String:
+	var at: Vector3 = trap.pos
+	return "%s:%d:%d:%d" % [String(trap.type), roundi(at.x * 100.0), roundi(at.y * 100.0), roundi(at.z * 100.0)]
+
+func capture() -> Array:
+	var result: Array = []
+	for trap: Dictionary in traps:
+		if bool(trap.done):
+			result.append(_trap_key(trap))
+	return result
+
+func restore(triggered: Array) -> void:
+	for trap: Dictionary in traps:
+		if _trap_key(trap) not in triggered:
+			continue
+		trap.done = true
+		var prop: Node3D = trap.node as Node3D
+		if is_instance_valid(prop):
+			prop.rotation.x = PI * 0.5

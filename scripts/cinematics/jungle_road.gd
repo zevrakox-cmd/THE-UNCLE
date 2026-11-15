@@ -17,7 +17,7 @@ const BUSH_PATH := "res://assets/props/trees/slr/small_tree_rt_1.glb"
 const ROAD_HALF := 4.4
 const SHOULDER := 8.0
 const CHUNK_M := 50.0
-const VIS_END := 230.0
+const VIS_END := 145.0
 const GROUND_Y := 0.10
 const LEAD_M := 160.0   # road that exists behind the car's starting point
 const ROAD_Y := 0.30     # local: ~2 cm under the colony asphalt it runs into
@@ -201,6 +201,8 @@ func _build_ground() -> void:
 
 
 func _load_tree_parts() -> void:
+	var wind_shader := load("res://assets/shaders/foliage_wind.gdshader") as Shader
+	var mat_cache := {}
 	for path in TREE_PATHS + [BUSH_PATH]:
 		if not ResourceLoader.exists(path):
 			continue
@@ -211,7 +213,29 @@ func _load_tree_parts() -> void:
 				continue
 			var xf := _rel_xform(mi, root)
 			var ab := xf * mi.get_aabb()
-			var parts: Array = [{"mesh": mi.mesh, "xform": xf}]
+			var mesh_use: Mesh = mi.mesh
+			if wind_shader != null:
+				var cloned := mi.mesh.duplicate(false) as Mesh
+				if cloned != null:
+					for s in cloned.get_surface_count():
+						var bm := mi.get_active_material(s) as BaseMaterial3D
+						if bm != null and (bm.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or path == BUSH_PATH or s > 0):
+							var mid := bm.get_instance_id()
+							if not mat_cache.has(mid):
+								var sm := ShaderMaterial.new()
+								sm.shader = wind_shader
+								sm.set_shader_parameter("albedo_color", bm.albedo_color)
+								sm.set_shader_parameter("has_albedo_tex", bm.albedo_texture != null)
+								if bm.albedo_texture != null:
+									sm.set_shader_parameter("albedo_tex", bm.albedo_texture)
+								sm.set_shader_parameter("uv_scale", bm.uv1_scale)
+								sm.set_shader_parameter("uv_offset", bm.uv1_offset)
+								sm.set_shader_parameter("alpha_cut", 0.45)
+								sm.set_shader_parameter("wind_strength", 0.04)
+								mat_cache[mid] = sm
+							cloned.surface_set_material(s, mat_cache[mid])
+					mesh_use = cloned
+			var parts: Array = [{"mesh": mesh_use, "xform": xf}]
 			var entry := {"parts": parts, "height": maxf(ab.size.y, 0.1), "bottom": ab.position.y, "bush": path == BUSH_PATH}
 			_tree_parts.append(entry)
 			break

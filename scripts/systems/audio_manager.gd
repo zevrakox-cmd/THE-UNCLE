@@ -317,7 +317,7 @@ var _chase_bass_eq: AudioEffectLowShelfFilter = null
 # Procedural music tracks (10 themes for menu / intro / acts / endings).
 # All generated on first use; saved as .tres under assets/audio/music/.
 const MUSIC_DIR := "res://assets/audio/music/"
-const MUSIC_MENU := MUSIC_DIR + "menu_theme.tres"          # 30s warm synth
+const MUSIC_MENU := "res://assets/audio/real/music/menu_horror_drone.ogg"   # real CC0 psychological dread drone
 const MUSIC_INTRO := MUSIC_DIR + "intro_theme.tres"         # 45s sad piano
 const MUSIC_ACT1 := MUSIC_DIR + "act1_theme.tres"           # 60s lonely
 const MUSIC_ACT2 := MUSIC_DIR + "act2_theme.tres"           # 60s increasing dread
@@ -525,7 +525,7 @@ const VOICE_LINE_PITCH := {
 }
 const VOICE_LINE_WORDS := {
 	"catch": "There you are. Dinner's getting cold.",
-	"ending_a": "Welcome home, Arham.",
+	"ending_a": "Welcome home, Noor.",
 	"ending_b": "You were never leaving.",
 	"ending_c": "Just come home.",
 	"ending_d": "There you are. Dinner's getting cold.",
@@ -538,7 +538,7 @@ const VOICE_LINE_WORDS := {
 	# so generated durations differ — a 2-word line is short, an 8-word
 	# line is long. Word count and pitch together give each moment its own
 	# sonic identity.
-	"voice_welcome": "Welcome home, Arham.",
+	"voice_welcome": "Welcome home, Noor.",
 	"voice_door_open": "The door is open. Walk through.",
 	"voice_hungry": "I'm so hungry.",
 	"voice_wait": "I waited for you.",
@@ -550,10 +550,10 @@ const VOICE_LINE_WORDS := {
 	"voice_never": "I never stopped loving you.",
 	"voice_died": "I died waiting.",
 	"voice_watch": "The watch is yours now.",
-	"voice_grandma": "Grandma is here. She says hello.",
+	"voice_grandma": "Dadi's here. She says hello.",
 	"voice_young": "When you were young, you loved this song.",
 	"voice_song": "Do you remember the song?",
-	"voice_tea": "Tea is ready. Sweet, like you like it.",
+	"voice_tea": "Tea's ready. Sweet, just how you like it.",
 	"voice_food": "The food is getting cold.",
 	"voice_sleep": "You can sleep now. I'll watch.",
 	"voice_dawn": "Dawn is coming. We're safe.",
@@ -574,7 +574,7 @@ const VOICE_LINE_WORDS := {
 	"voice_guest_laugh": "Hehe...",
 	"voice_guest_sigh": "Haaaaaah.",
 	"voice_guest_whisper": "wait...",
-	"voice_guest_call": "Arham...",
+	"voice_guest_call": "Noor...",
 	"voice_guest_warning": "don't open that",
 	# Guest conversation pieces (5) — longer lines that extend the Guest's
 	# vocabulary beyond the short interjections above. Word counts vary from
@@ -582,8 +582,8 @@ const VOICE_LINE_WORDS := {
 	"voice_remember": "Do you remember the song?",
 	"voice_promise": "I promised I would stay.",
 	"voice_table": "The table is set.",
-	"voice_cold": "It is so cold in here.",
-	"voice_wait_long": "I have been waiting. So long.",
+	"voice_cold": "It's so cold in here.",
+	"voice_wait_long": "I've been waiting. So long.",
 }
 
 # Ending special sound paths (also procedural, generated lazily).
@@ -1665,7 +1665,7 @@ func is_tape_audio_playing() -> bool:
 ## While the story director runs, only its scripted scares sting (JumpScareFX, after a silence window). Random
 ## stingers from the old survival systems are dropped: one earned scare per act, never a random loud noise.
 func _story_owns_scares() -> bool:
-	return is_inside_tree() and get_tree().get_first_node_in_group("story_director") != null
+	return _cached_story_director() != null
 
 
 func play_stinger(stream: AudioStream = null, volume_db: float = 3.0) -> void:
@@ -2141,7 +2141,7 @@ func update_tension_music(delta: float) -> void:
 
 
 func _update_tension_music_layers(delta: float) -> void:
-	if get_tree().get_first_node_in_group("story_director") != null:
+	if _cached_story_director() != null:
 		# The story score below owns the three adaptive stems. Avoid playing
 		# the legacy survival game's three extra tension layers on top.
 		for player in [_tens_calm_player, _tens_tense_player, _tens_panic_player]:
@@ -2296,12 +2296,16 @@ func _get_music_stream(id: String) -> AudioStream:
 	var path: String = String(MUSIC_REGISTRY.get(id, ""))
 	if path == "":
 		return null
+	if ResourceLoader.exists(path):
+		var baked: AudioStream = load(path)
+		if baked is AudioStreamOggVorbis:
+			(baked as AudioStreamOggVorbis).loop = true
+		_music_loaded[id] = baked
+		return baked
 	if not _can_generate_audio():
 		return null
-	if _can_generate_audio():
-		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(MUSIC_DIR))
-	if not ResourceLoader.exists(path):
-		_generate_music_for_id(id, path)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(MUSIC_DIR))
+	_generate_music_for_id(id, path)
 	if ResourceLoader.exists(path):
 		var s: AudioStream = load(path)
 		_music_loaded[id] = s
@@ -4836,7 +4840,7 @@ func _generate_stinger_rooster_crow(path: String) -> void:
 func _process(delta: float) -> void:
 	_tick_note_pause_watchdog()
 	if _humming_active and _humming.playing:
-		var guest := get_tree().get_first_node_in_group("guest")
+		var guest := _audio_guest()
 		if guest:
 			_humming.global_position = guest.global_position + Vector3(0, 1.6, 0)
 	# Humming volume: louder when flashlight OFF; also Guest<->Player distance
@@ -4846,7 +4850,7 @@ func _process(delta: float) -> void:
 		if player.has_method("is_flashlight_on") and not player.is_flashlight_on():
 			base_db = -6.0
 		# Distance adjustment using Guest position
-		var guest2 := get_tree().get_first_node_in_group("guest")
+		var guest2 := _audio_guest()
 		if guest2:
 			var dist: float = player.global_position.distance_to(guest2.global_position)
 			if dist < 5.0:
@@ -4858,7 +4862,7 @@ func _process(delta: float) -> void:
 	# Heartbeat when Guest is close. Pitch rises as Guest gets closer so the
 	# player's pulse feels like it belongs to them, not just a metronome.
 	if player:
-		var guest3 := get_tree().get_first_node_in_group("guest")
+		var guest3 := _audio_guest()
 		if guest3:
 			var d: float = player.global_position.distance_to(guest3.global_position)
 			if d < HEARTBEAT_RANGE:
@@ -4868,7 +4872,7 @@ func _process(delta: float) -> void:
 				if _heart_timer >= interval:
 					_heart_timer = 0.0
 					if ResourceLoader.exists(HEARTBEAT_PATH):
-						var hb_stream: AudioStream = load(HEARTBEAT_PATH)
+						var hb_stream: AudioStream = _cached_heartbeat_stream()
 						# Volume: -20 far, -6 near
 						var k: float = clampf(1.0 - (d / HEARTBEAT_RANGE), 0.0, 1.0)
 						var vol: float = lerp(-20.0, -6.0, k)
@@ -5010,7 +5014,7 @@ func _tick_dread_audio(delta: float) -> void:
 	var hidden := _player_is_hidden()
 	var player_var: Node3D = Game.player
 	if player_var != null:
-		var guest := get_tree().get_first_node_in_group("guest")
+		var guest := _audio_guest()
 		if guest is Node3D:
 			var d: float = player_var.global_position.distance_to(guest.global_position)
 			if d < DREAD_RANGE_M:
@@ -5077,8 +5081,8 @@ func _tick_dread_audio(delta: float) -> void:
 func _player_is_hidden() -> bool:
 	## Same probe the game manager uses: any active hide spot volunteers the
 	## player's presence via is_player_inside().
-	for n in get_tree().get_nodes_in_group("hiding_spot"):
-		if n and n.has_method("is_player_inside") and bool(n.call("is_player_inside")):
+	for n in _cached_hiding_spots():
+		if is_instance_valid(n) and n.has_method("is_player_inside") and bool(n.call("is_player_inside")):
 			return true
 	return false
 
@@ -7351,7 +7355,7 @@ const FOOTSTEP_MATERIAL_IDS := ["wood", "carpet", "tile"]
 # derived from the playthrough seed. The offset stays stable for the run so
 # the voice identity is consistent, but each line still sounds slightly
 # different across playbacks.
-const VOICE_PITCH_JITTER_RANGE := 0.03      # +/-3% on top of base pitch
+const VOICE_PITCH_JITTER_RANGE := 0.0       # locked vocal identity (no random per-run pitch warp)
 var _voice_pitch_offsets: Dictionary = {}   # id -> float
 
 
@@ -7477,7 +7481,7 @@ func _tick_dynamic_music_layers(delta: float) -> void:
 		var k4: float = clampf((tension - DYN_CHOIR_RAMP_IN) / (1.0 - DYN_CHOIR_RAMP_IN), 0.0, 1.0)
 		target_choir = lerp(float(DYN_MUSIC_SILENCE_DB), float(DYN_MUSIC_TARGET_DB["glass_choir"]), k4)
 	# Lerp current volumes toward targets at a frame-rate-independent rate.
-	var story := get_tree().get_first_node_in_group("story_director")
+	var story := _cached_story_director()
 	if story != null:
 		var guest := story.get("guest_stalker") as Node3D
 		var player := story.get("player") as Node3D
@@ -8052,3 +8056,41 @@ func _generate_music_ending_d(path: String) -> void:
 	]
 	var data := _build_music_track(sr, dur, voices, 0.8, 1.2)
 	_save_wav(path, sr, data, 0, data.size() / 2, AudioStreamWAV.LOOP_FORWARD)
+
+
+var _audio_guest_cache: Node3D = null
+var _audio_guest_at: int = -1000
+var _story_director_cache: Node = null
+var _story_director_at: int = -1000
+var _hiding_spots_cache: Array[Node] = []
+var _hiding_spots_at: int = -5000
+var _heartbeat_cache: AudioStream = null
+
+func _audio_guest() -> Node3D:
+	if Time.get_ticks_msec() - _audio_guest_at >= 500:
+		_audio_guest_at = Time.get_ticks_msec()
+		_audio_guest_cache = get_tree().get_first_node_in_group("guest") as Node3D
+	return _audio_guest_cache if is_instance_valid(_audio_guest_cache) else null
+
+func _cached_story_director() -> Node:
+	if not is_inside_tree():
+		return null
+	var now_ms := Time.get_ticks_msec()
+	if (_story_director_cache == null or not is_instance_valid(_story_director_cache)) or now_ms - _story_director_at >= 500:
+		_story_director_at = now_ms
+		_story_director_cache = get_tree().get_first_node_in_group("story_director")
+	return _story_director_cache if is_instance_valid(_story_director_cache) else null
+
+func _cached_hiding_spots() -> Array[Node]:
+	if not is_inside_tree():
+		return []
+	var now_ms := Time.get_ticks_msec()
+	if _hiding_spots_cache.is_empty() or now_ms - _hiding_spots_at >= 2000:
+		_hiding_spots_at = now_ms
+		_hiding_spots_cache = get_tree().get_nodes_in_group("hiding_spot")
+	return _hiding_spots_cache
+
+func _cached_heartbeat_stream() -> AudioStream:
+	if _heartbeat_cache == null and ResourceLoader.exists(HEARTBEAT_PATH):
+		_heartbeat_cache = load(HEARTBEAT_PATH) as AudioStream
+	return _heartbeat_cache

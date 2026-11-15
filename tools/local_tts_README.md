@@ -1,5 +1,17 @@
 # THE UNCLE — local voice auditions
 
+**V2 correction, 15 November 2026:** the earlier Urdu auditions and Urdu duration/
+RTF figures below are invalid as a voice-quality comparison. The installed Vocos
+ONNX export returns `mag`, `x`, `y` (spectral magnitude and phase components),
+not waveform PCM. The old tool flattened its first output into a WAV. The tool
+now reconstructs the complex spectrum and runs inverse STFT (Hann1024,
+hop256, centre padding) at22050Hz. Existing English auditions are unaffected.
+Corrected Urdu auditions and both ASR measurements are in
+`evidence/voice_v2/index.html`; production voices have not been changed by this
+audition work. Matcha remains one trained speaker with one style, and cannot
+provide a distinct cast or prompted acting. NumPy's random seed does not seed
+the acoustic ONNX graph's random operator.
+
 15 November 2026. Windows11, Radeon RX560 (4GB, no CUDA), Xeon E3-1271v3 (4cores/8threads),16GB RAM.
 Everything is installed in private environments under `G:/Games For Playstore/tts_local/`; no system Python packages or production game voices are replaced.
 
@@ -64,7 +76,7 @@ All new WAVs are mono24kHz PCM16. Per-take JSON records text, speaker, preset, e
 
 ## Interpretation
 
-The CAST maps Nadeem, Arham, Farhan, the attendant, TV anchor and radio newsreader to voice/rate/pitch presets. The recorded direction strings document intent; these engines do not execute Gemini-style acting instructions. English voices have US/UK voice identities. Urdu has one source voice with small rate/pitch variations, and the sample takes are comparatively long.
+The CAST maps Nadeem, Noor, Farhan, the attendant, TV anchor and radio newsreader to voice/rate/pitch presets. The recorded direction strings document intent; these engines do not execute Gemini-style acting instructions. English voices have US/UK voice identities. Urdu has one source voice with small rate/pitch variations, and the sample takes are comparatively long.
 
 **English:** useful quota-free offline baseline and a genuine A/B candidate; natural dramatic superiority over Deepgram is unverified. **Urdu:** native-script offline rendering works, but a one-speaker baseline cannot replace the six-character Gemini performance cast. Keep production voices until the developer auditions the matched lines. No subjective listening claim is made from throughput or file existence.
 

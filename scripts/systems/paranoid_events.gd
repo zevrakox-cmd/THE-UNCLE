@@ -95,6 +95,9 @@ var _kitchen_door_figure_active: bool = false
 var _drifted_clocks: Dictionary = {}  # Label3D -> String (fake text)
 var _clock_look_away_acc: float = 0.0
 var _last_clock_facing: bool = false
+var _clock_tick_acc: float = 0.0
+var _clocks_cache: Array[Node] = []
+var _clocks_cache_at: int = -5000
 
 # Tape whisper (item 9) — set by the pickup_intercept hook below; consumed by
 # tape_pickup via Game.show_message path. We don't modify tape_pickup.gd;
@@ -780,14 +783,19 @@ func _tick_clocks(_delta: float) -> void:
 		return
 	if Game == null or Game.player == null:
 		return
+	_clock_tick_acc += _delta
+	if _clock_tick_acc < 0.25:
+		return
+	var dt := _clock_tick_acc
+	_clock_tick_acc = 0.0
 	# Find clocks: any node in "story_clocks". Use the camera direction to
 	# decide if the player is facing ANY clock.
-	var clocks := get_tree().get_nodes_in_group("story_clocks")
+	var clocks := _get_clocks_cached()
 	if clocks.is_empty():
 		return
 	var facing_any: bool = false
 	for c in clocks:
-		if not (c is Node3D):
+		if not is_instance_valid(c) or not (c is Node3D):
 			continue
 		var c3: Node3D = c as Node3D
 		if _player_facing_dir(c3.global_position):
@@ -800,15 +808,24 @@ func _tick_clocks(_delta: float) -> void:
 		if not _last_clock_facing:
 			_apply_clock_drift()
 	elif _last_clock_facing:
-		_clock_look_away_acc += _delta
+		_clock_look_away_acc += dt
 		if _clock_look_away_acc >= CLOCK_RESET_SECONDS:
 			_reset_clocks()
 	_last_clock_facing = facing_any
 
+func _get_clocks_cached() -> Array[Node]:
+	var now_ms := Time.get_ticks_msec()
+	if _clocks_cache.is_empty() or now_ms - _clocks_cache_at >= 2000:
+		_clocks_cache_at = now_ms
+		_clocks_cache = get_tree().get_nodes_in_group("story_clocks")
+	return _clocks_cache
+
 func _apply_clock_drift() -> void:
 	# Drift by a random offset in [-CLOCK_DRIFT_MAX_MINUTES, +CLOCK_DRIFT_MAX_MINUTES].
 	var offset_min := randf_range(-CLOCK_DRIFT_MAX_MINUTES, CLOCK_DRIFT_MAX_MINUTES)
-	for c in get_tree().get_nodes_in_group("story_clocks"):
+	for c in _get_clocks_cached():
+		if not is_instance_valid(c):
+			continue
 		var label: Label3D = c.get_node_or_null("Label3D") as Label3D if c is Node3D else null
 		if label == null:
 			# story_details uses Label3D as a direct child (root->mesh->label).

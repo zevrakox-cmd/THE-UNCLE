@@ -32,6 +32,7 @@ extends CanvasLayer
 @export var halation_strength: float = 0.0   # was 0.20: the red bleed drew red outlines around every bright edge in the dark
 ## 0..1 — RGB channel radial offset at the screen edges
 @export var chromatic_aberration: float = 0.0
+var quantize_mix: float = 1.0
 ## 0..1 — per-frame grain opacity breathing (amplitude)
 @export var grain_breathing: float = 0.35
 ## 0..1 — top + bottom black letterbox bar intensity
@@ -194,40 +195,41 @@ func _process(delta: float) -> void:
 			flashlight_on = bool(p.is_flashlight_on())
 
 	# Push to shader
-	_shader.set_shader_parameter("time", _time)
-	_shader.set_shader_parameter("dither_strength", dither_strength)
-	_shader.set_shader_parameter("scanline_strength", scanline_strength * (1.0 + dread_level * 0.45))
-	_shader.set_shader_parameter("vignette_strength", vignette_strength * (1.0 + dread_level * 0.20))
+	_push_shader("time", _time)
+	_push_shader("dither_strength", dither_strength)
+	_push_shader("scanline_strength", scanline_strength * (1.0 + dread_level * 0.45))
+	_push_shader("vignette_strength", vignette_strength * (1.0 + dread_level * 0.20))
 	# Reduced-color accessibility: zero the per-Act color grading offsets so
 	# colorblind players see a stable palette. Temperature tint still applies
 	# because that's a brightness cue, not a hue cue.
 	var a11y := _try_get_autoload("A11y")
 	var reduced_color: bool = (a11y != null and "reduced_color" in a11y and bool(a11y.reduced_color))
 	var ct_eff: float = color_temperature if not reduced_color else 0.0
-	_shader.set_shader_parameter("color_temperature", ct_eff)
-	_shader.set_shader_parameter("wobble_strength", wobble_strength if wobble_enabled else 0.0)
-	_shader.set_shader_parameter("crt_curve", crt_curve)
-	_shader.set_shader_parameter("grain_strength", grain_strength * (1.0 + dread_level * 0.6))
-	_shader.set_shader_parameter("phosphor_strength", phosphor_strength)
-	_shader.set_shader_parameter("depth_fog", depth_fog)
-	_shader.set_shader_parameter("pixel_grid_strength", pixel_grid_strength)
-	_shader.set_shader_parameter("halation_strength", halation_strength)
-	_shader.set_shader_parameter("chromatic_aberration", chromatic_aberration)
-	_shader.set_shader_parameter("grain_breathing", grain_breathing)
-	_shader.set_shader_parameter("letterbox_strength", letterbox_strength)
-	_shader.set_shader_parameter("glitch_pixel_strength", glitch_pixel_strength)
-	_shader.set_shader_parameter("tape_tear_strength", tape_tear_strength)
-	_shader.set_shader_parameter("time_fog_max", time_fog_max)
-	_shader.set_shader_parameter("night_t", _read_night_t())
-	_shader.set_shader_parameter("dread_level", dread_level)
-	_shader.set_shader_parameter("flashlight_on", 1.0 if flashlight_on else 0.0)
+	_push_shader("color_temperature", ct_eff)
+	_push_shader("wobble_strength", wobble_strength if wobble_enabled else 0.0)
+	_push_shader("crt_curve", crt_curve)
+	_push_shader("grain_strength", grain_strength * (1.0 + dread_level * 0.6))
+	_push_shader("phosphor_strength", phosphor_strength)
+	_push_shader("depth_fog", depth_fog)
+	_push_shader("pixel_grid_strength", pixel_grid_strength)
+	_push_shader("halation_strength", halation_strength)
+	_push_shader("chromatic_aberration", chromatic_aberration)
+	_push_shader("quantize_mix", quantize_mix)
+	_push_shader("grain_breathing", grain_breathing)
+	_push_shader("letterbox_strength", letterbox_strength)
+	_push_shader("glitch_pixel_strength", glitch_pixel_strength)
+	_push_shader("tape_tear_strength", tape_tear_strength)
+	_push_shader("time_fog_max", time_fog_max)
+	_push_shader("night_t", _read_night_t())
+	_push_shader("dread_level", dread_level)
+	_push_shader("flashlight_on", 1.0 if flashlight_on else 0.0)
 	# Reduced-color: pass phase_int = 0 (ACT 1 = neutral) so the per-Act grade
 	# block in the shader keeps its blue channel neutral.
 	var phase_for_shader: int = 0 if reduced_color else phase
-	_shader.set_shader_parameter("phase_int", float(phase_for_shader))
-	_shader.set_shader_parameter("static_amount", _static_intensity)
-	_shader.set_shader_parameter("sync_loss", _sync_loss_strength)
-	_shader.set_shader_parameter("cam_forward", Vector3(cam_forward.x, cam_forward.y, cam_forward.z))
+	_push_shader("phase_int", float(phase_for_shader))
+	_push_shader("static_amount", _static_intensity)
+	_push_shader("sync_loss", _sync_loss_strength)
+	_push_shader("cam_forward", Vector3(cam_forward.x, cam_forward.y, cam_forward.z))
 
 func _read_night_phase() -> int:
 	# Night autoload exposes `phase` as an enum. Read it through reflection
@@ -251,7 +253,11 @@ func _try_get_autoload(name: String) -> Node:
 	var root: Node = Engine.get_main_loop().root if Engine.get_main_loop() else null
 	if root == null:
 		return null
-	return root.get_node_or_null("/root/" + name)
+	if _autoload_cache.has(name) and is_instance_valid(_autoload_cache[name]):
+		return _autoload_cache[name] as Node
+	var found: Node = root.get_node_or_null("/root/" + name)
+	_autoload_cache[name] = found
+	return found
 
 func _find_active_camera() -> Camera3D:
 	var vp: Viewport = get_viewport()
@@ -544,3 +550,19 @@ void fragment() {\n\
 	color = floor(clamp(color, 0.0, 1.0) * 31.0 + bayer_val) / 31.0;\n\
 	COLOR = vec4(clamp(color, 0.0, 1.0), base.a);\n\
 }\n"
+
+
+var _shader_values: Dictionary = {}
+var _value_material: ShaderMaterial = null
+var _autoload_cache: Dictionary = {}
+
+func _push_shader(parameter: StringName, value: Variant) -> void:
+	if _shader == null:
+		return
+	if _value_material != _shader:
+		_value_material = _shader
+		_shader_values.clear()
+	if _shader_values.has(parameter) and _shader_values[parameter] == value:
+		return
+	_shader_values[parameter] = value
+	_shader.set_shader_parameter(parameter, value)

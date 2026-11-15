@@ -14,7 +14,7 @@ It did not.'""",
 
 'For the cake: three eggs. A cup of sugar. The vanilla from the jar in the back of the cupboard — not the front jar.
 
-Do not use the front jar. The front jar is from the year Ravi was born. We are not ready for it yet.'""",
+Do not use the front jar. The front jar is from the year Nadeem was born. We are not ready for it yet.'""",
 	"""PAGE 102
 
 A hand-drawn map of the property. The lake is shaded dark. The house has a red X over the kitchen. The basement hatch is circled three times. In the margin, in a different hand:

@@ -164,7 +164,7 @@ func _on_48th_answer() -> void:
 
 The kitchen is not the kitchen you remember. The wallpaper is wrong — red flowers, faded by the sun. The window is open. The radio is on. The year on the newspaper folded by the plate is 1998.
 
-Across the table, Ravi is younger than you. Maybe your age. Maybe younger.
+Across the table, Nadeem is younger than you. Maybe your age. Maybe younger.
 
 He looks up. He smiles.
 

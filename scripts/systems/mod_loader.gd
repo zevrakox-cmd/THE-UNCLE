@@ -132,6 +132,8 @@ func _bind_hot_reload_key() -> void:
 	set_process_unhandled_input(true)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not OS.is_debug_build():
+		return
 	if event is InputEventKey:
 		var ke: InputEventKey = event
 		if ke.pressed and not ke.echo and ke.keycode == HOT_RELOAD_KEY:

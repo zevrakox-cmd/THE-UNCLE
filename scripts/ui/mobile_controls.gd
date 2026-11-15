@@ -43,10 +43,13 @@ const SLOTS := {
 	"jump": [Vector2(330, 66), 48.0, 64.0],
 	"drop": [Vector2(330, 156), 48.0, 64.0],
 	"inventory": [Vector2(330, 247), 48.0, 64.0],
+	"hold_breath": [Vector2(73, 181), 64.0, 80.0],
+	"quick_turn": [Vector2(330, 156), 48.0, 64.0],
 }
 const PAUSE_SLOT := [Vector2(40, 34), 44.0, 56.0]   # from the top-left corner in both layouts (system corner)
 const LABELS := {
 	"interact": "USE", "flashlight": "TORCH", "weapon_fire": "FIRE", "weapon_toggle": "GUN", "crouch": "CROUCH",
+	"hold_breath": "HOLD BREATH", "quick_turn": "TURN",
 	"sprint": "RUN", "throw": "THROW", "jump": "JUMP", "drop": "DROP", "inventory": "BAG", "pause": "II",
 }
 ## English prompt keyword -> label of the primary button (first match wins).
@@ -96,6 +99,11 @@ var _left_handed := false
 var _was_blocked := false
 var _dp := 1.0                        # viewport units per dp
 var _interact_verb := ""
+var _cached_bag: Node = null
+var _cached_prompt: Label = null
+var _cached_gun: Node = null
+var _cache_player: Node = null
+var _cache_next: float = 0.0
 var _show_interact := false
 var _last_prompt_seen := "\u0001"
 var _interact_pulse_tween: Tween = null
@@ -127,6 +135,15 @@ func _a11y() -> Node:
 func _read_prefs() -> void:
 	var a := _a11y()
 	_large_buttons = a != null and bool(a.get("large_buttons"))
+	if a != null:
+		_gyro_enabled = bool(a.get("gyro_look"))
+		if not _gyro_enabled:
+			_gyro_current = Vector2.ZERO
+		if not bool(a.get("crouch_toggle")):
+			_crouch_latched = false
+		if not bool(a.get("sprint_toggle")):
+			_run_latched = false
+		look_sensitivity = 0.0025 * float(a.get("touch_look_sensitivity"))
 	_left_handed = Prefs.get_bool("touch_left_handed")
 
 
@@ -179,6 +196,7 @@ func _build_ui() -> void:
 		var l := Label.new()
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		l.add_theme_color_override("font_color", UI.BONE)
 		l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
@@ -307,6 +325,15 @@ func _process(delta: float) -> void:
 	if _stick_bg == null:
 		return
 	var p: Node = Game.player
+	if is_instance_valid(p):
+		p.set("_mobile_controls_active", true)
+	_cache_next -= delta
+	if _cache_next <= 0.0 or p != _cache_player:
+		_cache_next = 0.5
+		_cache_player = p
+		_cached_bag = get_tree().get_first_node_in_group("inventory_menu")
+		_cached_prompt = Game.get("_prompt") as Label
+		_cached_gun = p.get_node_or_null("GunSystem") if is_instance_valid(p) else null
 	var blocked := get_tree().paused or Game.is_ui_open() or p == null or bool(p.get("cine_lock")) or not p.is_physics_processing()
 	visible = not blocked
 	if blocked:
@@ -318,7 +345,8 @@ func _process(delta: float) -> void:
 	_update_contextual(p)
 	if _stick_id != -1 and p.has_method("_set_mobile_input"):
 		p._set_mobile_input(_stick_dir)
-	_send_action("crouch", _crouch_latched)   # latches survive pause / focus-loss resets
+	if A11y.crouch_toggle:
+		_send_action("crouch", _crouch_latched)
 	_apply_sprint()
 
 	if _last_swipe_impulse.length_squared() > 0.0001:
@@ -331,8 +359,7 @@ func _process(delta: float) -> void:
 
 
 func _prompt_label() -> Label:
-	var lbl: Variant = Game.get("_prompt")
-	return lbl as Label if lbl is Label else null
+	return _cached_prompt if is_instance_valid(_cached_prompt) else null
 
 
 func _prompt_visible() -> bool:
@@ -341,7 +368,7 @@ func _prompt_visible() -> bool:
 
 
 func _update_contextual(p: Node) -> void:
-	var gun := p.get_node_or_null("GunSystem")
+	var gun: Node = _cached_gun if is_instance_valid(_cached_gun) else null
 	var raised := gun != null and bool(p.get("weapon_raised"))
 	var holding := p.has_method("has_held_item") and bool(p.call("has_held_item"))
 	var hidden := bool(p.get("hidden_in_spot"))
@@ -351,25 +378,29 @@ func _update_contextual(p: Node) -> void:
 	var show_interact := _prompt_visible() or hidden or seated
 	_show_interact = show_interact
 	var want := {
-		"interact": show_interact, "flashlight": not raised and bool(p.get("owns_flashlight")), "weapon_fire": raised, "weapon_toggle": gun != null,
-		"throw": holding, "drop": holding, "crouch": true, "sprint": true, "jump": true, "pause": true,
+		"hold_breath": hidden, "quick_turn": not hidden and not seated and not holding,
+		"interact": show_interact, "flashlight": not hidden and not raised and bool(p.get("owns_flashlight")), "weapon_fire": raised and not hidden, "weapon_toggle": gun != null and not hidden,
+		"throw": holding, "drop": holding, "crouch": true, "sprint": true, "jump": not hidden, "pause": true,
 		"inventory": _bag_available(),
 	}
+	var layout_changed: bool = false
 	for action: String in _buttons:
 		var b: Panel = _buttons[action]
 		var on := bool(want[action])
 		if b.visible != on:
+			layout_changed = true
 			b.visible = on
 			if not on:
 				_drop_fingers_on(action)
+	if layout_changed:
+		get_tree().call_group.call_deferred("story_director", "_layout_hud")
 	_update_interact(p, show_interact, hidden, seated)
 	_tint_latch(_btn_crouch, _crouch_latched)
 	_tint_latch(_buttons["sprint"], _run_latched or _stick_sprint)
 
 
 func _bag_available() -> bool:
-	var m := get_tree().get_first_node_in_group("inventory_menu")
-	return m != null and bool(m.get("available"))
+	return is_instance_valid(_cached_bag) and bool(_cached_bag.get("available"))
 
 
 func _drop_fingers_on(action: String) -> void:
@@ -517,11 +548,13 @@ func _press_button(action: String) -> void:
 		"pause":
 			_toggle_pause()
 		"crouch":
-			_crouch_latched = not _crouch_latched
-			_send_action("crouch", _crouch_latched)
+			if A11y.crouch_toggle:
+				_crouch_latched = not _crouch_latched
+			_send_action("crouch", _crouch_latched if A11y.crouch_toggle else true)
 			trigger_haptic(HapticPreset.LIGHT)
 		"sprint":
-			_run_latched = not _run_latched
+			if A11y.sprint_toggle:
+				_run_latched = not _run_latched
 			_apply_sprint()
 			trigger_haptic(HapticPreset.LIGHT)
 		_:
@@ -531,7 +564,7 @@ func _press_button(action: String) -> void:
 
 
 func _release_button(action: String) -> void:
-	if action in ["pause", "crouch", "sprint"]:
+	if action == "pause" or (action == "crouch" and A11y.crouch_toggle) or (action == "sprint" and A11y.sprint_toggle):
 		return
 	(_buttons[action] as Panel).scale = Vector2.ONE
 	if not action in _touch_actions.values():
@@ -576,7 +609,7 @@ func _park_stick() -> void:
 
 
 func _apply_sprint() -> void:
-	_send_action("sprint", _run_latched or _stick_sprint)
+	_send_action("sprint", _run_latched or _stick_sprint or "sprint" in _touch_actions.values())
 
 
 func _toggle_pause() -> void:
@@ -643,16 +676,22 @@ func _init_gyroscope() -> void:
 
 
 func _process_gyro_look(delta: float) -> void:
-	var accel: Vector3 = Input.get_accelerometer()
-	if accel == Vector3.ZERO:
+	var angular_velocity: Vector3 = Input.get_gyroscope()
+	if angular_velocity == Vector3.ZERO:
 		return
-	_gyro_target = Vector2(-accel.x, accel.y) * gyro_sensitivity
-	_gyro_current = _gyro_current.lerp(_gyro_target, gyro_smoothing)
+	var orientation: int = DisplayServer.screen_get_orientation()
+	var rates: Vector2 = Vector2(angular_velocity.y, angular_velocity.x)
+	if orientation in [DisplayServer.SCREEN_LANDSCAPE, DisplayServer.SCREEN_SENSOR_LANDSCAPE]:
+		rates = Vector2(-angular_velocity.x, angular_velocity.y)
+	elif orientation == DisplayServer.SCREEN_REVERSE_LANDSCAPE:
+		rates = Vector2(angular_velocity.x, -angular_velocity.y)
+	_gyro_target = rates * gyro_sensitivity
+	_gyro_current = _gyro_current.lerp(_gyro_target, 1.0 - exp(-delta / maxf(gyro_smoothing, 0.01)))
 	if _gyro_current.length_squared() < 0.000001:
 		return
 	var player: Node3D = Game.player
 	if player != null and player.has_method("apply_look_delta"):
-		player.call("apply_look_delta", -_gyro_current * delta, 1.0)
+		player.call("apply_look_delta", _gyro_current * delta, 1.0)
 
 
 func set_gyroscope_enabled(enabled: bool) -> void:
@@ -778,6 +817,8 @@ func _notification(what: int) -> void:
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(Game.player):
+		Game.player.set("_mobile_controls_active", false)
 	_reset_touch_input()
 	var vp := get_viewport()
 	if vp != null and vp.size_changed.is_connected(_layout_touch_controls):

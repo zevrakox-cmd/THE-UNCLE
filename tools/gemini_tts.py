@@ -42,7 +42,7 @@ RATE = 24000
 # language changes do not silently change the character's identity.
 VOICES = {
     "Uncle Nadeem": ("Orus", "Older Pakistani man; warm, patient and fatherly, unhurried and low, with an unsettlingly calm undertone. Never threatening or cruel."),
-    "Arham": ("Achird", "Young Pakistani man in his twenties; tired, restrained and conversational, with slight wariness. Do not sound theatrical."),
+    "Noor": ("Achird", "Young Pakistani man in his twenties; tired, restrained and conversational, with slight wariness. Do not sound theatrical."),
     "Sub-Inspector Farhan Ali": ("Charon", "Pakistani male police officer; professional, measured and clear, firm without shouting."),
     "TV Anchor": ("Schedar", "Pakistani television news anchor; neutral, crisp broadcast diction and restrained urgency."),
     "Newsreader": ("Rasalgethi", "Pakistani radio newsreader; formal, measured broadcast diction, slightly narrow AM-radio character."),
@@ -51,8 +51,8 @@ VOICES = {
 DEFAULT_VOICE = ("Achird", "Natural, restrained Pakistani English delivery.")
 
 EN_SAMPLE_STEMS = (
-    "uncle_door_greeting_n2",  # Chacha Nadeem
-    "aarav_door_reply",        # Arham
+    "uncle_door_greeting_n2",  # Chachu Nadeem
+    "aarav_door_reply",        # Noor
     "police_farhan_greet",     # Sub-Inspector Farhan Ali
     "tv_news_bulletin_n2",     # TV anchor
     "radio_bulletin",          # Radio newsreader

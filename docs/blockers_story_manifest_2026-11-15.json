@@ -1,0 +1,193 @@
+{
+ "files": [
+  {
+   "path": "scripts/systems/story_quest_director.gd",
+   "sha256": "b3eab8f52fe65a708ed765647f3ab84247e397cd5256ac52fece2272e9dcb3e5",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "scripts/systems/game_manager.gd",
+   "sha256": "3e19764d986d7cf2becedf5a7580baa0c6c5c4f226724edeaec58d85bf7cf83c",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "scripts/systems/captive_doors.gd",
+   "sha256": "f1d02d8d2254eb62ea3277cf09064744a76b14c5b6025233ad7ee9ad0ed2f867",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "scripts/systems/captive_traps.gd",
+   "sha256": "955f302f4de462ba74ee31c4d09d731f6383d72fed854d8588a4a4cead277f98",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "scripts/systems/escape_house.gd",
+   "sha256": "5079c040a698f8fc731f5341d4807c3b9d43e3110364cb7896b4d5f2323e868b",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "scripts/systems/captive_chapter.gd",
+   "sha256": "0d52bbd80d7237e412d8620f97801cb7d09da8bc1f5dd273a7bb211ccf2b4e01",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "scripts/player/player_controller.gd",
+   "sha256": "ecfbed01562f736051f7bbd4d05a220008f020800aa3a92030fc66e78301d034",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "scripts/player/fear_breath.gd",
+   "sha256": "d88297e13a7f8a7d9d57ddf93fe2452a884c8905cac827dcce7eb16d163324e1",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "scripts/ui/accessibility.gd",
+   "sha256": "66cb53b1ef56935149475cecb5a2879ce8f5fde9c04e98f7a4b03c9f1360c26e",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "scripts/ui/settings_menu.gd",
+   "sha256": "ff67c25d995617163ba48624bb5550907abb6e21f81ad73dfc904bde28354564",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "scripts/ui/mobile_controls.gd",
+   "sha256": "20fee69ed0b0e29272b333e4440a48459c61ee8404a52b2ec43d7d542cbbc7bd",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "scripts/ui/phone_ui.gd",
+   "sha256": "6713ebee37a986db6ff47fda57b7d7f5c4a1f5058c1167c0f913f39ee99e7cee",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "scripts/ui/inventory_menu.gd",
+   "sha256": "4e3c05c0082e8f7c29fc535845d225c531fe9b0210e9fd52673493a3c9317fc9",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "scripts/ui/psx_effects.gd",
+   "sha256": "8204c2bf80096cd8783051b9eb43daff6e7843371f33a2f51f5c8d0e5f7705bd",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "scripts/systems/mod_loader.gd",
+   "sha256": "2478d00899c902e25dcc258edd6bd547e81cbc544c671ea58e5d75d5e3bf33a8",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "scripts/systems/horror_ambience.gd",
+   "sha256": "1ac13afd3eeb28f53889644875ae4080a9a8b9c94f22baeaac4fe4fbc7a5b236",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "scripts/audio/night_audio.gd",
+   "sha256": "d7911ed3d328bd1223c68d83ecaf0fd0fcbb8f274a3d8374cbbb8377ae7f08b8",
+   "baseline_snapshot": false
+  },
+  {
+   "path": "scripts/systems/atmosphere.gd",
+   "sha256": "e363d7df1bc925c734337c2b5da4829bb1b8171f65ab11ba4a21e4436529f167",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "scenes/ui/main_menu.gd",
+   "sha256": "7d2b9a3d10077ca7abdd8f98b84b932e9fc84479765f3c0c8d6751a0b365ee8b",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "scenes/ui/first_run.gd",
+   "sha256": "60fb67d595fa9227bfd5524689bea4b67e4d95a9967e74a1029476b133ded282",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "scripts/cinematics/intro_director.gd",
+   "sha256": "d2c1e4009076402bac55e53e4fc2b20edb409d49981419583eeb364423a16641",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "scripts/cinematics/station_opening.gd",
+   "sha256": "d87d061b7ae6c36f2487ceac735b98dae93ebbff4c937f5920652d5118b1365d",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "scripts/systems/secret_room.gd",
+   "sha256": "770eb18b34b50433b9c18fd9caa071c269321646a531b78b66b9c1e480845fa7",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "scripts/systems/captive_story_rooms.gd",
+   "sha256": "285e7277631eb27ac7086d7d9f0d91c4b79ea4145a9df74035a0a650ee8e1291",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "scripts/systems/phone_story.gd",
+   "sha256": "93b5e0241121adc9a6a58d72d9872a9001af11f61186286c10624a3706dcfbc6",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "scripts/ai/hunter_memory.gd",
+   "sha256": "b8a2cf493603c6e45aeaee92b9c9c7d957df6e34691519f9a40f52e61046bd1a",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "scripts/ai/chacha_voice.gd",
+   "sha256": "f88d951a885208d042f2b4917f5dc65fa40a2eaee4acbfc40e5b67da5a9857c7",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "scripts/enemy/guest_ai.gd",
+   "sha256": "341315dd0401f3282e7a4a17e6dec16b5321c3ff2f933ff0ac66ca07a55bc76e",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "scripts/interactables/house_door.gd",
+   "sha256": "d70593b740c676f419368c9d6116c272f63f2ca0bdc463cd0d667a8db9eb55a5",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "scripts/visual/cutscenes.gd",
+   "sha256": "01875372c871f9d03f084d5695dc424bf6070e607081b9fb1eb07ff010bf511f",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "scripts/fx/sleep_sequence.gd",
+   "sha256": "b9612e4821470c8f8ddac71846dc25533887235116d55492e6bef25181b53618",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "scenes/environment/house.tscn",
+   "sha256": "39daf07443b4622e444d5fa8c12a98fc75342a62a4fd209c0c9d52d195b93496",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "data/i18n_ur.json",
+   "sha256": "d48d1735724c03fcf609199531ab04e0b77144988d4f869cc77c74295cc6ce82",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "data/chacha_barks.json",
+   "sha256": "1a6a2bef0806eca54594e5f99f3e9cb4b7141d071b382d8a3dee59545d72a118",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "data/notes.json",
+   "sha256": "ce5d9ea6fa41861922cdf4b9a80a9abf13b8679c670402400679534ebb0e0236",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "data/phone_strings_ur.json",
+   "sha256": "a51f5c0d35b8af66ee1667bd96fb8521e903274687f4cd08e75bb5f9c326f6d9",
+   "baseline_snapshot": true
+  },
+  {
+   "path": "data/station_strings_ur.json",
+   "sha256": "37aad3f50f74747f0e375e5867b5c157ddd0c3cb5168662b545cf68d17dc1488",
+   "baseline_snapshot": true
+  }
+ ],
+ "scene_note_edits_only": true,
+ "atmosphere_dust_edits_only": true,
+ "bus_sha256": "69290cb8ca319416a2b8982e702326a5fe0b67ed7c2489df7304c4ad9b19d527",
+ "snapshot_note": "night_audio.gd has no original task-start snapshot; its small cache change was reviewed against the pre-edit tool read."
+}

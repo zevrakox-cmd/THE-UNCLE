@@ -18,7 +18,7 @@ MODEL = "openai/gpt-audio-mini"
 
 VOICES = {   # speaker -> (voice, delivery direction)
     "Uncle Nadeem": ("onyx", "an older South Asian man, warm and fatherly on the surface with a faint unsettling calm underneath; unhurried, soft, low"),
-    "Arham": ("echo", "a tired young man in his twenties, natural and conversational, slightly wary"),
+    "Noor": ("echo", "a tired young man in his twenties, natural and conversational, slightly wary"),
     "Sub-Inspector Farhan Ali": ("ash", "a calm, professional middle-aged police officer, clear and firm"),
     "TV Anchor": ("sage", "a neutral television news anchor, crisp broadcast delivery"),
     "Newsreader": ("sage", "a Pakistani radio newsreader on an evening bulletin, measured and formal, slightly hurried, AM-radio broadcast tone"),

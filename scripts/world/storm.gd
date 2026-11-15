@@ -1,0 +1,398 @@
+extends Node3D
+## Storm: the monsoon night the whole game plays in - from the forest road to Chachu's house to the house in the trees.
+##   rain streaks that stop on roofs (rain_fx.gd), ripples / splashes where they land, wet reflective roads and puddles,
+##   storm clouds, lightning that really lights the world (through the windows indoors - shadowed, never through a roof),
+##   and thunder that is near or far (flash first, sound after - the delay is the distance), muffled inside, dull in the cellar.
+## Audio: CC0 field recordings from Freesound (assets/audio/storm, credits in docs/ASSET_LICENSES.md).
+##   Flags (Engine meta, readable from any script): "storm_active", "storm_intensity" 0..1 (drizzle .. downpour),
+##   "storm_in_car" while Noor drives. Storm.strike(tree, close) for a story beat.
+
+const RainFx := preload("res://scripts/fx/rain_fx.gd")
+const S := "res://assets/audio/storm/"
+const BEDS := {
+	"out": "rain_ext_heavy", "out2": "rain_ext_night", "forest": "rain_forest_heavy",
+	"in": "rain_window_a", "roof": "rain_inside", "car": "rain_car", "gutter": "gutter_soft",
+}
+## where you are -> bed volumes (dB at full intensity)
+const MIX := {
+	"outside": {"out": -7.0, "out2": -12.0, "forest": -14.0, "gutter": -15.0},
+	"inside": {"in": -9.0, "roof": -13.0, "out": -26.0},
+	"car": {"car": -6.0, "out": -22.0},
+	"cellar": {"roof": -30.0, "out": -38.0},
+}
+const CLOSE := ["thunder_close_a", "thunder_close_b", "thunder_clap_c", "thunder_crack_d"]
+const FAR := ["thunder_far_a", "thunder_far_b", "thunder_roll_c"]
+
+
+var tier := 2
+var _rain: Node3D = null
+var _follow: Node3D = null
+var _beds: Dictionary = {}
+var _tweens: Dictionary = {}
+var _area := ""
+var _check := 0.0
+var _next_strike := 9.0
+var _flash: DirectionalLight3D = null
+var _flash_tw: Tween = null
+var _thunder: Array[AudioStreamPlayer] = []
+var _thunder_cache: Dictionary = {}   # path -> AudioStream, loaded in _ready (no decode stall on a strike)
+var _sky_look := 0.0
+var _last_close := -1
+var _last_far := -1
+var _puddles: Array[Decal] = []
+var _puddle_at := Vector3.INF
+var _wet_done: Dictionary = {}
+var _sky_mat: ShaderMaterial = null
+
+
+static func strike(tree: SceneTree, close: bool = true) -> void:
+	for n in tree.root.find_children("Storm", "Node3D", true, false):
+		n.call("_strike", close)
+		return
+
+
+func _ready() -> void:
+	name = "Storm"
+	Engine.set_meta("storm_active", true)
+	if not Engine.has_meta("storm_intensity"):
+		Engine.set_meta("storm_intensity", 0.75)
+	var gs := load("res://scripts/systems/graphics_settings.gd")
+	if gs != null:
+		tier = int(gs.call("current_tier"))
+	# rain around the camera (follows the drive, the walk, the cutscenes)
+	_follow = Node3D.new()
+	_follow.name = "RainAnchor"
+	_follow.top_level = true
+	add_child(_follow)
+	_rain = RainFx.new()
+	_rain.name = "StormRain"
+	_rain.set("drops", [700, 1100, 1700, 2300][clampi(tier, 0, 3)])
+	_rain.set("splashes", [40, 80, 140, 200][clampi(tier, 0, 3)])
+	add_child(_rain)
+	_rain.call("setup", _follow)
+	# lightning: a cold key light from a random part of the sky; shadowed, so it only enters through windows and doors
+	_flash = DirectionalLight3D.new()
+	_flash.name = "LightningKey"
+	_flash.light_color = Color(0.78, 0.86, 1.0)
+	_flash.light_energy = 0.0
+	_flash.shadow_enabled = tier >= 2 and RenderingServer.get_current_rendering_method() == "forward_plus"
+	_flash.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	_flash.directional_shadow_max_distance = 45.0
+	_flash.light_specular = 0.6
+	_flash.visible = false
+	add_child(_flash)
+	for i in 3:
+		var t := AudioStreamPlayer.new()
+		t.bus = "Ambient" if AudioServer.get_bus_index("Ambient") >= 0 else "Master"
+		add_child(t)
+		_thunder.append(t)
+	for nm in CLOSE + FAR:
+		var tp: String = S + String(nm) + ".ogg"
+		if ResourceLoader.exists(tp):
+			_thunder_cache[tp] = load(tp)
+	for id in BEDS:
+		var path: String = S + String(BEDS[id]) + ".ogg"
+		if not ResourceLoader.exists(path):
+			continue
+		var st := load(path) as AudioStream
+		if st is AudioStreamOggVorbis:
+			(st as AudioStreamOggVorbis).loop = true
+		var ap := AudioStreamPlayer.new()
+		ap.name = "Bed_" + String(id)
+		ap.bus = "Ambient" if AudioServer.get_bus_index("Ambient") >= 0 else "Master"
+		ap.stream = st
+		ap.volume_db = -80.0
+		add_child(ap)
+		ap.play(randf() * 8.0)
+		_beds[id] = ap
+	get_tree().node_added.connect(_on_node_added)
+	_wet_pass.call_deferred(get_tree().root)
+
+
+func _exit_tree() -> void:
+	Engine.set_meta("storm_active", false)
+	if get_tree() != null and get_tree().node_added.is_connected(_on_node_added):
+		get_tree().node_added.disconnect(_on_node_added)
+
+
+func _cam() -> Camera3D:
+	return get_viewport().get_camera_3d() if get_viewport() != null else null
+
+
+func _process(delta: float) -> void:
+	var cam := _cam()
+	if cam == null:
+		return
+	_follow.global_position = cam.global_position
+	_rain.set("density", clampf(0.35 + _intensity() * 0.65, 0.0, 1.0))
+	_check -= delta
+	if _check <= 0.0:
+		_check = 0.35
+		_update_area(cam)
+		_update_puddles(cam)
+	_next_strike -= delta
+	if _next_strike <= 0.0:
+		_next_strike = randf_range(16.0, 42.0) / maxf(_intensity(), 0.35)
+		_strike(randf() < 0.3)
+	_sky_look -= delta
+	if (_sky_mat == null or not is_instance_valid(_sky_mat)) and _sky_look <= 0.0:
+		_sky_look = 2.0   # a whole-tree search: never every frame
+		var we := get_tree().root.find_child("WorldEnvironment", true, false) as WorldEnvironment
+		if we != null and we.environment != null and we.environment.sky != null:
+			_sky_mat = we.environment.sky.sky_material as ShaderMaterial
+
+
+# ---- where the listener is -----------------------------------------------------------------------------------------
+func _area_of(cam: Camera3D) -> String:
+	if bool(Engine.get_meta("storm_in_car", false)):
+		return "car"
+	if cam.global_position.y < -1.0:
+		return "cellar"
+	var from := cam.global_position + Vector3(0, 0.3, 0)
+	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3(0, 10.0, 0), 1)
+	var p := get_tree().get_first_node_in_group("player")
+	if p is CollisionObject3D:
+		q.exclude = [(p as CollisionObject3D).get_rid()]
+	return "outside" if get_world_3d().direct_space_state.intersect_ray(q).is_empty() else "inside"
+
+
+func _update_area(cam: Camera3D) -> void:
+	var a := _area_of(cam)
+	var lvl := linear_to_db(clampf(0.25 + _intensity() * 0.75, 0.05, 1.0))
+	if a == _area and not _beds.is_empty() and _area != "":
+		return
+	_area = a
+	var mix: Dictionary = MIX[a]
+	for id in _beds:
+		var target: float = float(mix.get(id, -80.0))
+		if target > -79.0:
+			target += lvl
+		var ap: AudioStreamPlayer = _beds[id]
+		if _tweens.has(id) and (_tweens[id] as Tween).is_valid():
+			(_tweens[id] as Tween).kill()
+		var tw := create_tween()
+		tw.tween_property(ap, "volume_db", target, 0.9 if a != "car" else 0.3)
+		_tweens[id] = tw
+
+
+## Call after changing intensity so the beds follow at once.
+func refresh_mix() -> void:
+	_area = ""
+
+
+# ---- lightning + thunder --------------------------------------------------------------------------------------------
+func _strike(close: bool) -> void:
+	var cam := _cam()
+	var where := _area if _area != "" else "outside"
+	# the bolt: somewhere in the sky; close ones nearly overhead
+	var az := randf() * TAU
+	var el := deg_to_rad(randf_range(55.0, 75.0) if close else randf_range(25.0, 45.0))
+	var dir := Vector3(cos(az) * cos(el), -sin(el), sin(az) * cos(el))
+	_flash.global_transform = Transform3D(Basis.looking_at(dir, Vector3.UP if absf(dir.y) < 0.98 else Vector3.FORWARD), Vector3.ZERO)
+	var peak := (3.2 if close else 1.1) * (0.55 if where == "inside" else (0.0 if where == "cellar" else 1.0))
+	if _flash_tw != null and _flash_tw.is_valid():
+		_flash_tw.kill()
+	_flash.visible = peak > 0.0
+	_flash_tw = create_tween()
+	# a real strike flickers: return strokes 40-120 ms apart
+	var pattern: Array = [[1.0, 0.05], [0.15, 0.06], [0.8, 0.07], [0.05, 0.09], [0.55, 0.06], [0.0, 0.35]] if close \
+		else [[0.6, 0.12], [0.2, 0.1], [0.45, 0.14], [0.0, 0.5]]
+	for step in pattern:
+		var e: float = float(step[0]) * peak
+		_flash_tw.tween_property(_flash, "light_energy", e, float(step[1]) * 0.5)
+		_flash_tw.tween_interval(float(step[1]) * 0.5)
+		_flash_tw.tween_callback(_set_sky_flash.bind(e / maxf(peak, 0.01) * (1.0 if close else 0.5)))
+	_flash_tw.tween_callback(func() -> void:
+		_flash.visible = false
+		_set_sky_flash(0.0))
+	# then the sound: 340 m/s - close ones crack at once, far ones roll in seconds later
+	var delay := randf_range(0.05, 0.45) if close else randf_range(1.6, 4.5)
+	get_tree().create_timer(delay).timeout.connect(_thunder_sound.bind(close))
+	if cam != null and close and where == "outside":
+		_shake(cam)
+
+
+func _set_sky_flash(v: float) -> void:
+	if _sky_mat != null and is_instance_valid(_sky_mat):
+		_sky_mat.set_shader_parameter("lightning", v)
+
+
+func _thunder_sound(close: bool) -> void:
+	var pool: Array = CLOSE if close else FAR
+	var i := randi() % pool.size()
+	if close:
+		if i == _last_close:
+			i = (i + 1) % pool.size()
+		_last_close = i
+	else:
+		if i == _last_far:
+			i = (i + 1) % pool.size()
+		_last_far = i
+	var path: String = S + String(pool[i]) + ".ogg"
+	var st: AudioStream = _thunder_cache.get(path)
+	if st == null:
+		return
+	var pl: AudioStreamPlayer = _thunder[0]
+	for t in _thunder:
+		if not t.playing:
+			pl = t
+			break
+	pl.stream = st
+	var db := 0.0 if close else -5.0
+	match _area:
+		"inside":
+			db -= 6.0
+			pl.pitch_scale = 0.92   # walls take the top off it
+		"car":
+			db -= 4.0
+			pl.pitch_scale = 0.95
+		"cellar":
+			db -= 18.0
+			pl.pitch_scale = 0.8
+		_:
+			pl.pitch_scale = randf_range(0.96, 1.04)
+	pl.volume_db = db
+	pl.play()
+	# the windows answer a close one
+	if close and _area == "inside":
+		ItemSfxShim.rattle(get_tree())
+
+
+func _shake(cam: Camera3D) -> void:
+	var base := cam.h_offset
+	var tw := create_tween()
+	for k in 6:
+		tw.tween_property(cam, "h_offset", base + randf_range(-0.012, 0.012), 0.03)
+	tw.tween_property(cam, "h_offset", base, 0.05)
+
+
+# ---- wet world -----------------------------------------------------------------------------------------------------
+const WET_KEYS := ["asphalt", "road", "street", "carretera", "paving", "pavement", "sidewalk", "acera", "curb", "concrete",
+	"driveway", "ground", "dirt", "gravel", "soil", "mud", "terrain", "path", "yard", "patio", "tarmac"]
+
+
+func _on_node_added(n: Node) -> void:
+	if n is MeshInstance3D:
+		_wet_node.call_deferred(n)
+
+
+func _wet_pass(root: Node) -> void:
+	for m in root.find_children("*", "MeshInstance3D", true, false):
+		_wet_node(m)
+
+
+func _wet_node(n) -> void:
+	if n == null or not is_instance_valid(n) or not (n is MeshInstance3D):
+		return
+	var mi := n as MeshInstance3D
+	if mi.mesh == null:
+		return
+	for s in mi.mesh.get_surface_count():
+		var mat := mi.get_active_material(s) as StandardMaterial3D
+		if mat == null or _wet_done.has(mat.get_instance_id()):
+			continue
+		var tag := (mat.resource_name + " " + mi.name + " " + (mat.albedo_texture.resource_path.get_file() if mat.albedo_texture != null else "")).to_lower()
+		var hit := false
+		for k in WET_KEYS:
+			if tag.contains(k):
+				hit = true
+				break
+		_wet_done[mat.get_instance_id()] = true
+		if not hit or mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+			continue
+		# soaked: darker, glossy - the street lamps and the lightning streak across it
+		mat.albedo_color = mat.albedo_color.darkened(0.28)
+		mat.roughness = clampf(mat.roughness * 0.35, 0.06, 0.4)
+		mat.metallic_specular = 0.65
+
+
+## Puddles (PC / Forward+ and Mobile renderers; Compatibility has no decals): dark mirror-flat pools on the outdoor
+## ground around the player, re-laid as he moves on.
+func _update_puddles(cam: Camera3D) -> void:
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility" or tier < 1:
+		return
+	if _area == "cellar":
+		return
+	var c := cam.global_position
+	if _puddle_at != Vector3.INF and Vector2(c.x - _puddle_at.x, c.z - _puddle_at.z).length() < 18.0:
+		return
+	_puddle_at = c
+	var count: int = [0, 10, 16, 24][clampi(tier, 0, 3)]
+	if _puddles.is_empty():
+		var tex := _puddle_tex()
+		for i in count:
+			var d := Decal.new()
+			d.name = "Puddle%d" % i
+			d.texture_albedo = tex
+			d.texture_orm = tex
+			d.modulate = Color(0.04, 0.05, 0.06, 0.85)
+			d.albedo_mix = 0.75
+			d.normal_fade = 0.5
+			d.upper_fade = 0.15
+			d.lower_fade = 0.15
+			d.cull_mask = 1
+			d.top_level = true
+			add_child(d)
+			_puddles.append(d)
+	var space := get_world_3d().direct_space_state
+	for d in _puddles:
+		var placed := false
+		for attempt in 6:
+			var a := randf() * TAU
+			var r := randf_range(2.0, 22.0)
+			var x := c.x + cos(a) * r
+			var z := c.z + sin(a) * r
+			var h := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, c.y + 12.0, z), Vector3(x, c.y - 12.0, z), 1))
+			if h.is_empty() or (h["normal"] as Vector3).y < 0.96:
+				continue
+			# only where the rain reaches (open sky above the hit)
+			var up := space.intersect_ray(PhysicsRayQueryParameters3D.create((h["position"] as Vector3) + Vector3(0, 0.3, 0), (h["position"] as Vector3) + Vector3(0, 14.0, 0), 1))
+			if not up.is_empty():
+				continue
+			var sz := randf_range(0.8, 2.6)
+			d.size = Vector3(sz, 0.3, sz * randf_range(0.6, 1.2))
+			d.global_position = h["position"]
+			d.rotation.y = randf() * TAU
+			d.visible = true
+			placed = true
+			break
+		if not placed:
+			d.visible = false
+
+
+func _puddle_tex() -> Texture2D:
+	var n := FastNoiseLite.new()
+	n.seed = 31
+	n.frequency = 0.012
+	n.fractal_octaves = 3
+	var img := Image.create(128, 128, false, Image.FORMAT_RGBA8)
+	for y in 128:
+		for x in 128:
+			var u := (x - 64.0) / 64.0
+			var v := (y - 64.0) / 64.0
+			var edge := clampf(1.0 - sqrt(u * u + v * v), 0.0, 1.0)
+			var m := clampf((n.get_noise_2d(x * 4.0, y * 4.0) * 0.5 + 0.5) * 1.6 * edge - 0.25, 0.0, 1.0)
+			m = smoothstep(0.05, 0.35, m)
+			# RGB = water (ORM: occlusion 1, roughness ~0.03, metal 0), A = the puddle shape
+			img.set_pixel(x, y, Color(1.0, 0.03, 0.0, m))
+	return ImageTexture.create_from_image(img)
+
+
+# small helper so a close strike rattles the panes indoors without a hard dependency
+class ItemSfxShim:
+	static func rattle(tree: SceneTree) -> void:
+		var path := "res://assets/audio/real/doors/handle_rattle.ogg"
+		if not ResourceLoader.exists(path):
+			return
+		var p := AudioStreamPlayer.new()
+		p.stream = load(path)
+		p.volume_db = -20.0
+		p.pitch_scale = 1.6
+		p.bus = "Ambient" if AudioServer.get_bus_index("Ambient") >= 0 else "Master"
+		tree.root.add_child(p)
+		p.finished.connect(p.queue_free)
+		p.play()
+
+
+func _intensity() -> float:
+	return float(Engine.get_meta("storm_intensity", 0.75))

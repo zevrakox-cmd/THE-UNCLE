@@ -419,7 +419,7 @@ const DISTRACT_INVESTIGATE_SEC: float = 12.0
 
 @export_group("Lines")
 @export var line_catch: String = "There you are. Dinner's getting cold."
-@export var line_front_door: String = "You left the door open, Arham."
+@export var line_front_door: String = "You left the door open, Noor."
 @export var line_shh: String = "Shh. He's sleeping."
 
 # Memory-tier lines. The Guest says one of these on the catch flash for tier >=
@@ -1072,7 +1072,7 @@ func _ready() -> void:
 
 	# Start the humming lullaby - it follows the Guest position. Skipped in
 	# PRACTICE mode (Uncle Nadeem is not home — no phantom hum).
-	if not _practice_mode:
+	if not _practice_mode and not Game.is_authored_story_active():
 		Audio.start_humming(global_position, null)  # plug in stream later
 
 	# Seed player position so stillness tracking starts clean
@@ -1254,7 +1254,7 @@ func _physics_process(delta: float) -> void:
 				_target_point = _last_known_player_pos
 				if _nav.is_navigation_ready():
 					_nav.navigate_to(_target_point)
-				Game.show_message("Uncle Nadeem stops at the door... \"I can wait, Arham.\"", 3.5)
+				Game.show_message("Uncle Nadeem stops at the door... \"I can wait, Noor.\"", 3.5)
 				if _vocalizer and _vocalizer.has_method("play_door_jiggle"):
 					_vocalizer.play_door_jiggle(_target_point)
 			else:
@@ -1793,7 +1793,7 @@ func _start_encounter() -> void:
 		_nav.navigate_to(_encounter_target)
 	# Scene opening: one low pinned vocal, then vocal discipline (the
 	# vocalizer holds hums during the standoff â€” see guest_vocalizer.tick).
-	if Audio != null and Audio.has_method("play_guest_vocalization"):
+	if Audio != null and Audio.has_method("play_guest_vocalization") and not Game.is_authored_story_active():
 		Audio.play_guest_vocalization(
 			String(VARIANT_VOCAL_ID.get(_variant, "hum")), global_position, -14.0)
 
@@ -2724,6 +2724,16 @@ func _assign_variant_for_run() -> void:
 ## memory-distortion safe: body horror mechanics (90Â° flop / hidden clone /
 ## visibility flicker) were retired, not re-implemented elsewhere.
 func _apply_variant() -> void:
+	if Game.is_authored_story_active():
+		# Chachu keeps his authored human proportions and skin/costume materials.
+		var story_visual: Node3D = get_node_or_null("Visual") as Node3D
+		if story_visual != null:
+			story_visual.scale = Vector3.ONE
+		if _model != null:
+			_model.rotation.x = 0.0
+		if _vocalizer != null:
+			_vocalizer.call("set_vocal_id", "breath")
+		return
 	var sc: Vector3 = VARIANT_SCALE.get(_variant, Vector3.ONE)
 	var vis := get_node_or_null("Visual") as Node3D
 	if vis != null:

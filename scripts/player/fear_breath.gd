@@ -12,6 +12,7 @@ var _p: AudioStreamPlayer = null
 var _fear := 0.0
 var _held := false
 var _held_t := 0.0
+var _audible_wait: float = 0.0
 
 
 func setup(director: Node) -> void:
@@ -61,21 +62,24 @@ func _process(delta: float) -> void:
 		guest_near = d < 6.0
 	if bool(player.get("is_sprinting")):
 		want = maxf(want, 0.5)
-	var stamina = player.get("stamina")
+	var stamina = player.get("_stamina")
 	var stamina_max = player.get("stamina_max")
 	if stamina != null and stamina_max != null and float(stamina_max) > 0.0 and float(stamina) / float(stamina_max) < 0.3:
 		want = maxf(want, 0.7)
 	_fear = lerpf(_fear, want, 1.0 - exp(-(2.5 if want > _fear else 0.6) * delta))
-	# hiding with him right there: hold the breath; let it go once he has moved off
-	var hiding := bool(sqd.get("is_hiding"))
-	if hiding and guest_near:
-		_held = true
+	# Holding breath is a deliberate, finite action, not automatic immunity.
+	var held_now: bool = bool(player.get("holding_breath"))
+	if held_now:
 		_held_t += delta
-	elif _held and (not guest_near or not hiding):
-		_held = false
-		if _held_t > 2.0:
-			_exhale()
+	elif _held and _held_t > 2.0:
+		_exhale()
 		_held_t = 0.0
+	_held = held_now
+	_audible_wait -= delta
+	if not _held and guest_near and _fear > 0.35 and _audible_wait <= 0.0:
+		_audible_wait = 2.5
+		# A quiet breath reaches only a nearby hunter; holding it suppresses this event.
+		Game.emit_noise(player.global_position, lerpf(0.025, 0.09, _fear))
 	var vol := lerpf(-34.0, -11.0, _fear)
 	if _held:
 		vol = -46.0

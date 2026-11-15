@@ -6,7 +6,7 @@ New takes go to TheUncle_Assets/voice_gemini_<lang>/<stem>.wav (resumable: exist
 
     python tools/gemini_revoice.py --lang en            # every line the game plays (voice_final/en)
     python tools/gemini_revoice.py --lang ur
-    python tools/gemini_revoice.py --barks              # Chacha's hunting voice (data/chacha_barks.json), both languages
+    python tools/gemini_revoice.py --barks              # Chachu's hunting voice (data/chacha_barks.json), both languages
     python tools/gemini_revoice.py --lang en --only uncle_tv_react
     python tools/gemini_revoice.py --lang ur --stems station_attendant_1   # new lines: no voice_final/<lang> file yet
 
@@ -63,10 +63,10 @@ RATE = 24000
 
 # voice + who they are (same voices as tools/gemini_tts.py so characters keep their identity)
 CAST = {
-    "Uncle Nadeem": ("Orus", "Chacha Nadeem, a Pakistani man in his late fifties. Heavy, warm, slow voice; a calm that feels wrong. "
+    "Uncle Nadeem": ("Orus", "Chachu Nadeem, a Pakistani man in his late forties. Heavy, warm, slow voice; a calm that feels wrong. "
                      "Real breaths between phrases, small hesitations, a faint smile in the voice. When he says something sinister "
                      "he drops almost to a whisper instead of getting louder."),
-    "Arham": ("Achird", "Arham, a 24-year-old Pakistani man. Polite and tired, increasingly uneasy. Real breathing, hesitations, "
+    "Noor": ("Achird", "Noor, a 22-year-old Pakistani man. Polite and tired, increasingly uneasy. Real breathing, hesitations, "
               "the voice tightening and going quiet when he is scared. Natural, never theatrical."),
     "Sub-Inspector Farhan Ali": ("Charon", "A Pakistani police sub-inspector on a night shift: tired, polite, careful; he suspects "
                                  "something and chooses his words. Natural breaths, a real person at a door."),
@@ -78,7 +78,7 @@ CAST = {
 DEFAULT = ("Achird", "A natural, restrained Pakistani voice.")
 # one-line personas for the 3.x models (a long note gets read aloud by them)
 SHORT = {"Uncle Nadeem": "an older Pakistani man, slow, warm and quietly unsettling",
-         "Arham": "a tired, uneasy young Pakistani man",
+         "Noor": "a tired, uneasy young Pakistani man",
          "Sub-Inspector Farhan Ali": "a tired, careful Pakistani police officer",
          "Attendant": "an old, tired, kind Pakistani petrol-pump attendant on a night shift"}
 

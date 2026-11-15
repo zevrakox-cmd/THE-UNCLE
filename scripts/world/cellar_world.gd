@@ -179,11 +179,25 @@ func open_door(duration: float = 2.2) -> void:
 		if is_instance_valid(self) and is_inside_tree():
 			_sfx_at("res://assets/audio/foley/fs_padlock_drop.ogg", -10.0, DOOR_HINGE + Vector3(0.9, 0.05, 0.25)))
 	if padlock != null:
-		var pl := padlock
+		var pl: Node3D = padlock
 		padlock = null
-		var t := create_tween()
-		t.tween_property(pl, "position:y", pl.position.y - 1.0, 0.35).set_ease(Tween.EASE_IN)
-		t.tween_callback(pl.queue_free)
+		# Detach from the moving door before dropping: the lock stays on the floor.
+		var dropped: RigidBody3D = RigidBody3D.new()
+		dropped.name = "DroppedPadlock"
+		dropped.mass = 0.3
+		dropped.collision_layer = 0
+		dropped.collision_mask = 1
+		dropped.continuous_cd = true
+		add_child(dropped)
+		dropped.global_transform = pl.global_transform
+		pl.reparent(dropped, true)
+		var collision: CollisionShape3D = CollisionShape3D.new()
+		var lock_shape: BoxShape3D = BoxShape3D.new()
+		lock_shape.size = Vector3(0.25, 0.18, 0.12)
+		collision.shape = lock_shape
+		collision.position = Vector3(0.09, -0.02, 0.03)
+		dropped.add_child(collision)
+		dropped.angular_velocity = Vector3(1.4, 0.4, 0.8)
 	# heavy, sticking door: a short shove, a stop, then the long swing into the room
 	var tw := create_tween().set_trans(Tween.TRANS_SINE)
 	tw.tween_property(door_pivot, "rotation_degrees:y", 9.0, 0.35).set_ease(Tween.EASE_OUT)
@@ -362,6 +376,16 @@ func cut_ground_hole(scene_root: Node) -> void:
 	if shader == null or scene_root == null:
 		return
 	var rect := Rect2(3.9, Z_BOTTOM - 0.2, 2.2, Z_TOP - Z_BOTTOM + 0.3)   # x, z, w, d
+	# grass tufts / plants drawn as MultiMesh instances: drop the ones standing in the opening
+	for n in scene_root.find_children("*", "MultiMeshInstance3D", true, false):
+		var mmi := n as MultiMeshInstance3D
+		if mmi.multimesh == null or is_ancestor_of(mmi):
+			continue
+		var mm := mmi.multimesh
+		for i in mm.instance_count:
+			var wp: Vector3 = mmi.global_transform * mm.get_instance_transform(i).origin
+			if wp.y > -0.8 and wp.y < 1.2 and rect.grow(0.35).has_point(Vector2(wp.x, wp.z)):
+				mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3(0.0001, 0.0001, 0.0001)), mm.get_instance_transform(i).origin))
 	for n in scene_root.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		if mi == null or mi.mesh == null or is_ancestor_of(mi):
@@ -371,6 +395,9 @@ func cut_ground_hole(scene_root: Node) -> void:
 			continue
 		if not Rect2(bb.position.x, bb.position.z, bb.size.x, bb.size.z).intersects(rect):
 			continue
+		mi.set_meta("psx_disable", true)
+		mi.set_meta("static_batch_exclude", true)
+		mi.add_to_group("static_batch_exclude")
 		if mi.material_override != null:
 			mi.material_override = _holed(mi.material_override, shader, rect)
 			continue
@@ -385,9 +412,24 @@ func cut_ground_hole(scene_root: Node) -> void:
 func _holed(src: Material, shader: Shader, rect: Rect2) -> Material:
 	if src is ShaderMaterial and (src as ShaderMaterial).shader == shader:
 		return src
-	var sm := StandardMaterial3D.new() if not (src is StandardMaterial3D) else src as StandardMaterial3D
 	var m := ShaderMaterial.new()
 	m.shader = shader
+	if src is ShaderMaterial:
+		var ps := src as ShaderMaterial
+		var ac_v: Variant = ps.get_shader_parameter("albedo_color")
+		var ac: Color = ac_v if ac_v is Color else Color.WHITE
+		m.set_shader_parameter("albedo_color", ac * Color(0.5, 0.53, 0.56))
+		var tex: Texture2D = ps.get_shader_parameter("albedo_tex") as Texture2D
+		m.set_shader_parameter("has_tex", tex != null)
+		if tex != null:
+			m.set_shader_parameter("albedo_tex", tex)
+		var us_v: Variant = ps.get_shader_parameter("uv_scale")
+		var uo_v: Variant = ps.get_shader_parameter("uv_offset")
+		m.set_shader_parameter("uv_scale", Vector2(us_v.x, us_v.y) if (us_v is Vector3 or us_v is Vector2) else Vector2.ONE)
+		m.set_shader_parameter("uv_offset", Vector2(uo_v.x, uo_v.y) if (uo_v is Vector3 or uo_v is Vector2) else Vector2.ZERO)
+		m.set_shader_parameter("hole_rect", Plane(rect.position.x, rect.position.y, rect.end.x, rect.end.y))
+		return m
+	var sm := StandardMaterial3D.new() if not (src is StandardMaterial3D) else src as StandardMaterial3D
 	m.set_shader_parameter("albedo_color", sm.albedo_color * Color(0.5, 0.53, 0.56))   # the yard at night in rain: dark wet ground, not pale snow
 	m.set_shader_parameter("has_tex", sm.albedo_texture != null)
 	if sm.albedo_texture != null:

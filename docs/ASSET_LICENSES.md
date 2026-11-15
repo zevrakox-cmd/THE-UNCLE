@@ -310,3 +310,639 @@ These models and runtimes are installed only in G:/Games For Playstore/tts_local
 | UrduSpeech (training provenance noted by model author) | Humair Awan | https://huggingface.co/datasets/humairawan/UrduSpeech | CC BY4.0 metadata; dataset not downloaded or redistributed; native voice identity/production suitability still needs review |
 
 Commercial-use candidates were selected from permissive model licences. Meta MMS Urdu is CC BY-NC4.0 and was not installed for this commercial-game pipeline. XTTS-v2 uses the Coqui Public Model License and was not selected. Gated Indic Parler/Indic-Speak checkpoints were not downloaded or accessed through mirrors.
+
+
+## Directed horror pass recordings —15 November2026
+
+| File | Recording / author / source / licence | Processing |
+|---|---|---|
+| assets/audio/real/horror/actor_boot_0.ogg | Freesound - Work boots on wood floor by Stefan021 — Stefan021 — https://freesound.org/people/Stefan021/sounds/798870/ — CC0 1.0 | isolated steel-toe wood step, pitch -1.1st, low-cut; actor pool only |
+| assets/audio/real/horror/actor_boot_1.ogg | Freesound - Work boots on wood floor by Stefan021 — Stefan021 — https://freesound.org/people/Stefan021/sounds/798870/ — CC0 1.0 | isolated steel-toe wood step, pitch -1.1st, low-cut; actor pool only |
+| assets/audio/real/horror/actor_boot_2.ogg | Freesound - Work boots on wood floor by Stefan021 — Stefan021 — https://freesound.org/people/Stefan021/sounds/798870/ — CC0 1.0 | isolated steel-toe wood step, pitch -1.1st, low-cut; actor pool only |
+| assets/audio/real/horror/actor_boot_3.ogg | Freesound - Work boots on wood floor by Stefan021 — Stefan021 — https://freesound.org/people/Stefan021/sounds/798870/ — CC0 1.0 | isolated steel-toe wood step, pitch -1.1st, low-cut; actor pool only |
+| assets/audio/real/horror/actor_boot_4.ogg | Freesound - Work boots on wood floor by Stefan021 — Stefan021 — https://freesound.org/people/Stefan021/sounds/798870/ — CC0 1.0 | isolated steel-toe wood step, pitch -1.1st, low-cut; actor pool only |
+| assets/audio/real/horror/bookcase.ogg | Freesound - Chair or Wood - Dragged on the floor by Vrymaa — Vrymaa — https://freesound.org/people/Vrymaa/sounds/802694/ — CC0 1.0 | strong wood drag, lowered hinge grind,2.4s fades |
+| assets/audio/real/horror/dial.ogg | Freesound - Combination Lock Sounds by jzielke011 — jzielke011 — https://freesound.org/people/jzielke011/sounds/439641/ — CC0 1.0 | one isolated combination-lock tumbler click, ~120ms |
+| assets/audio/real/horror/slow_door_0.ogg | Heavy Door Creaking_03.wav — rambler52 — https://freesound.org/people/rambler52/sounds/455320/ — CC0 1.0 | slowed real heavy-door creak, short room reflection |
+| assets/audio/real/horror/slow_door_1.ogg | Heavy Door Creaking_02.wav — rambler52 — https://freesound.org/people/rambler52/sounds/455321/ — CC0 1.0 | slowed real heavy-door creak, short room reflection |
+| assets/audio/real/horror/slow_door_2.ogg | Heavy Door Creaking_04.wav — rambler52 — https://freesound.org/people/rambler52/sounds/455319/ — CC0 1.0 | slowed real heavy-door creak, short room reflection |
+| assets/audio/real/horror/slow_door_3.ogg | Heavy Door Creaking_03.wav — rambler52 — https://freesound.org/people/rambler52/sounds/455320/ — CC0 1.0 | slowed real heavy-door creak, short room reflection |
+| assets/audio/real/horror/fear_metal_scrape.ogg | MetalScrape_1.wav — deerlord — https://freesound.org/people/deerlord/sounds/534850/ — CC0 1.0 | lowered recording; extended room echoes |
+| assets/audio/real/horror/fear_metal_impact.ogg | impactMetal_heavy_000.ogg — Kenney — https://kenney.nl/assets/impact-sounds — CC0 1.0 | lowered recording; extended room echoes |
+| assets/audio/real/horror/fear_wood_creak_a.ogg | fs_alt_wood_creak_single.ogg — Rudmer_Rotteveel — https://freesound.org/people/Rudmer_Rotteveel/sounds/506664/ — CC0 1.0 | close/darker real foley |
+| assets/audio/real/horror/fear_breath_guest.ogg | fs_old_man_breathing.ogg — harleto — https://freesound.org/people/harleto/sounds/204469/ — CC0 1.0 | close/darker real foley |
+| assets/audio/real/horror/deep_room_drone.ogg | Fridge hum 1 — FOSSarts — https://freesound.org/people/FOSSarts/sounds/740088/ — CC0 1.0 | real fridge resonance lowered one octave;64s overlap loop |
+| assets/audio/real/horror/jungle_silence_loop.ogg | Freesound - night_forest_owl.WAV by thom_cookes — thom_cookes — https://freesound.org/people/thom_cookes/sounds/475376/ — CC0 1.0; recorded wind: Strong Wind Recorded with Soundfield Microphone Manchester 2 — keirofinch — https://freesound.org/people/keirofinch/sounds/376534/ — CC0 1.0 | 64s field forest/wind; two gradual near-silence windows; seamless overlap |
+| assets/audio/real/horror/night_event_0.ogg | Freesound - night_forest_owl.WAV by thom_cookes — thom_cookes — https://freesound.org/people/thom_cookes/sounds/475376/ — CC0 1.0 | distant owl/wind/house event; scheduler applies low level |
+| assets/audio/real/horror/night_event_1.ogg | Freesound - night_forest_owl.WAV by thom_cookes — thom_cookes — https://freesound.org/people/thom_cookes/sounds/475376/ — CC0 1.0 | distant owl/wind/house event; scheduler applies low level |
+| assets/audio/real/horror/night_event_2.ogg | Freesound - night_forest_owl.WAV by thom_cookes — thom_cookes — https://freesound.org/people/thom_cookes/sounds/475376/ — CC0 1.0 | distant owl/wind/house event; scheduler applies low level |
+| assets/audio/real/horror/night_event_3.ogg | Strong Wind Recorded with Soundfield Microphone Manchester 2 — keirofinch — https://freesound.org/people/keirofinch/sounds/376534/ — CC0 1.0 | distant owl/wind/house event; scheduler applies low level |
+| assets/audio/real/horror/night_event_4.ogg | Strong Wind Recorded with Soundfield Microphone Manchester 2 — keirofinch — https://freesound.org/people/keirofinch/sounds/376534/ — CC0 1.0 | distant owl/wind/house event; scheduler applies low level |
+| assets/audio/real/horror/night_event_5.ogg | fs_alt_wood_creak_single.ogg — Rudmer_Rotteveel — https://freesound.org/people/Rudmer_Rotteveel/sounds/506664/ — CC0 1.0 | distant owl/wind/house event; scheduler applies low level |
+| assets/audio/real/horror/night_event_6.ogg | Heavy Door Creaking_02.wav — rambler52 — https://freesound.org/people/rambler52/sounds/455321/ — CC0 1.0 | distant owl/wind/house event; scheduler applies low level |
+| assets/audio/real/horror/night_event_7.ogg | Wooden Chair Dragged Across Floor 3_2 — Joao_Janz — https://freesound.org/people/Joao_Janz/sounds/485141/ — CC0 1.0 | distant owl/wind/house event; scheduler applies low level |
+| assets/audio/real/horror/car_start.ogg | Freesound - Car Engine Start.wav by tbsounddesigns — tbsounddesigns — https://freesound.org/people/tbsounddesigns/sounds/405322/ — CC0 1.0 | recorded petrol start, trim first4.2s |
+| assets/audio/real/horror/car_stop.ogg | Freesound - Car Engine Start.wav by tbsounddesigns — tbsounddesigns — https://freesound.org/people/tbsounddesigns/sounds/405322/ — CC0 1.0 | recorded ignition shutdown |
+| assets/audio/real/horror/car_idle_loop.ogg | Freesound - Car Engine Start.wav by tbsounddesigns — tbsounddesigns — https://freesound.org/people/tbsounddesigns/sounds/405322/ — CC0 1.0 | recorded petrol idle;12s seam overlap |
+| assets/audio/real/horror/car_asphalt_loop.ogg | Freesound - Car Interior, Driving on Highway, Wet Pavement, with Slow Acceleration at Beginning and Abrupt Stop at End by bmacphail — bmacphail — https://freesound.org/people/bmacphail/sounds/795866/ — CC0 1.0 | recorded wet-pavement cabin road noise;20s seamless loop; speed not source-certified |
+| assets/audio/real/horror/car_gear.ogg | Freesound - gear select.wav by greatsoundstube — greatsoundstube — https://freesound.org/people/greatsoundstube/sounds/629324/ — CC0 1.0 | real unloaded gear selector clunk |
+| assets/audio/real/horror/item_metal_dry_0.ogg | impactMetal_heavy_001.ogg — Kenney — https://kenney.nl/assets/impact-sounds — CC0 1.0 | unchanged dry original; protect item cues from scare-tail alias |
+| assets/audio/real/horror/item_metal_dry_1.ogg | impactMetal_heavy_002.ogg — Kenney — https://kenney.nl/assets/impact-sounds — CC0 1.0 | unchanged dry original; protect item cues from scare-tail alias |
+| assets/audio/real/horror/item_metal_dry_2.ogg | impactMetal_heavy_003.ogg — Kenney — https://kenney.nl/assets/impact-sounds — CC0 1.0 | unchanged dry original; protect item cues from scare-tail alias |
+| assets/audio/real/horror/metal_sting_0.ogg | MetalScrape_1.wav — deerlord — https://freesound.org/people/deerlord/sounds/534850/ — CC0 1.0 | real metal scrape/impact, compensated for scare pitch .42, baked echo tail |
+| assets/audio/real/horror/metal_sting_1.ogg | MetalScrape_1.wav — deerlord — https://freesound.org/people/deerlord/sounds/534850/ — CC0 1.0 | real metal scrape/impact, compensated for scare pitch .42, baked echo tail |
+| assets/audio/real/horror/metal_sting_2.ogg | MetalScrape_1.wav — deerlord — https://freesound.org/people/deerlord/sounds/534850/ — CC0 1.0 | real metal scrape/impact, compensated for scare pitch .42, baked echo tail |
+| assets/audio/real/horror/metal_sting_3.ogg | MetalScrape_1.wav — deerlord — https://freesound.org/people/deerlord/sounds/534850/ — CC0 1.0 | real metal scrape/impact, compensated for scare pitch .42, baked echo tail |
+| assets/audio/real/horror/metal_sting_4.ogg | MetalScrape_1.wav — deerlord — https://freesound.org/people/deerlord/sounds/534850/ — CC0 1.0 | real metal scrape/impact, compensated for scare pitch .42, baked echo tail |
+| assets/audio/real/horror/car_door_open.ogg | Car Door open and close 3.wav — NachtmahrTV — https://freesound.org/people/NachtmahrTV/sounds/556690/ — CC0 1.0 | first recorded open action, trimmed |
+| assets/audio/real/horror/car_door_close.ogg | Car Door open and close 3.wav — NachtmahrTV — https://freesound.org/people/NachtmahrTV/sounds/556690/ — CC0 1.0 | second recorded close action, trimmed |
+| assets/audio/real/horror/car_gentle_rev.ogg | Freesound - Engine Rev by microman502 — microman502 — https://freesound.org/people/microman502/sounds/818293/ — CC0 1.0 | real2006 Mazda6 cabin rev;5s cut, no artificial pitch ramp |
+
+## Directed voice performances —15 November2026
+
+Generated speech, not field recordings and not CC0. Google Gemini API output under the applicable [Gemini API terms](https://ai.google.dev/gemini-api/terms). Seven stock voices, no voice cloning. ElevenLabs free-tier output was not generated for this pass. Raw masters, delivery directions and hashes are in the external staging folder and docs/voice_rewrite_manifest_2026-11-15.json.
+
+| File | Engine / stock voice | Source / rights |
+|---|---|---|
+| assets/audio/voice_final/en/aarav_arrive_1.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_arrive_2.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_arrive_3.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_blackout_wake.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_blood_trail.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_box_1_v3.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_box_2_n2.ogg | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_box_3.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_cellar_key_found.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_cellar_key_v3.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_cellar_open.ogg | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_comforting.ogg | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_crash_react.ogg | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_cutters_found.ogg | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_dinner_line1.ogg | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_door_reply.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_escape_success.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_flashlight_found.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_front_door_chained.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_hallway_startle.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_hallway_startle_v3.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_hungry.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_hungry_v3.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_kitchen_window.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_light_switch_dead.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_police_reply.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_police_thanks.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_shotgun_found.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_station_after.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_station_fill.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_station_phone.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_station_reply.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_uncle_room_empty.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_wake_captive.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_wake_captive_v3.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/aarav_window_silhouette.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/barks/bark_breathing.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/barks/bark_comeback.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/barks/bark_dontrun.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/barks/bark_hear.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/barks/bark_hear_2.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/barks/bark_hide.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/barks/bark_house.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/barks/bark_hurt.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/barks/bark_in_here.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/barks/bark_know.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/barks/bark_laugh_1.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/barks/bark_laugh_2.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/barks/bark_lost.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/barks/bark_night.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/barks/bark_see.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/barks/bark_there.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/barks/bark_where_1.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/barks/bark_where_2.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/catch.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/ending_a.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/ending_b.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/ending_c.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/ending_d.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/knock_warning.ogg | gemini-3.8-flash-tts / Alnilam | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/landline_1.ogg | gemini-3.8-flash-tts / Alnilam | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/landline_2.ogg | gemini-3.8-flash-tts / Alnilam | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/landline_3.ogg | gemini-3.8-flash-tts / Alnilam | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/police_farhan_ask.ogg | gemini-2.5-flash-preview-tts / Charon | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/police_farhan_farewell.ogg | gemini-2.5-flash-preview-tts / Charon | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/police_farhan_greet.ogg | gemini-2.5-flash-preview-tts / Charon | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/police_farhan_warn.ogg | gemini-2.5-flash-preview-tts / Charon | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/radio_bulletin.ogg | gemini-2.5-flash-preview-tts / Rasalgethi | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms); radio also contains CC0 fs_tv_static.ogg and combination-wheel tick (credited source rows retained) |
+| assets/audio/voice_final/en/shh.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/station_attendant_1.ogg | gemini-3.1-flash-tts-preview / Algenib | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/station_attendant_2.ogg | gemini-3.1-flash-tts-preview / Algenib | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/station_attendant_3.ogg | gemini-3.1-flash-tts-preview / Algenib | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/station_attendant_4.ogg | gemini-3.1-flash-tts-preview / Algenib | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/tv_news_bulletin.ogg | gemini-2.5-flash-preview-tts / Schedar | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/tv_news_bulletin_n2.ogg | gemini-2.5-flash-preview-tts / Schedar | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/uncle_abduct.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/uncle_bedtime.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/uncle_bedtime_n2.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/uncle_catch_whisper.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/uncle_dinner_finish.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/uncle_dinner_line1.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/uncle_dinner_line2.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/uncle_dinner_line3.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/uncle_dinner_ready.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/uncle_door_greeting.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/uncle_door_greeting_n2.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/uncle_hallway_reply.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/uncle_hallway_reply_n2.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/uncle_knock_response.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/uncle_tv_line1.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/uncle_tv_react.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/vocal_counting.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/vocal_hello_repeat.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/vocal_whisper_angry.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/vocal_whisper_fear.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/vocal_whisper_joy.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/vocal_whisper_miss.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/vocal_whisper_sorry.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_alone.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_cold.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_come.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_dawn.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_died.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_door_open.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_food.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_goodbye.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_grandma.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_guest_call.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_guest_laugh.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_guest_sigh.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_guest_warning.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_guest_whisper.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_help.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_hungry.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_leave.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_love.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_never.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_please.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_promise.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_proud.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_remember.ogg | gemini-3.8-flash-tts / Alnilam | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_sleep.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_song.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_sorry.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_stay.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_table.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_tea.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_thanks.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_thirsty.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_tired.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_wait.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_wait_long.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_watch.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_welcome.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_why.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en/voice_young.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_arrive_1.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_arrive_2.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_arrive_3.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_blackout_wake.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_blood_trail.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_box_1_v3.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_box_2_n2.ogg | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_box_3.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_cellar_key_v3.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_cellar_open.ogg | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_comforting.ogg | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_crash_react.ogg | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_cutters_found.ogg | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_dinner_line1.ogg | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_door_reply.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_escape_success.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_flashlight_found.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_front_door_chained.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_hallway_startle.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_hallway_startle_v3.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_hungry.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_hungry_v3.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_kitchen_window.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_light_switch_dead.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_police_reply.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_police_thanks.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_shotgun_found.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_station_after.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_station_fill.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_station_phone.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_station_reply.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_uncle_room_empty.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_wake_captive.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_wake_captive_v3.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/aarav_window_silhouette.ogg | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/catch.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/ending_a.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/ending_b.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/ending_c.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/ending_d.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/knock_warning.ogg | gemini-3.8-flash-tts / Alnilam | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/landline_1.ogg | gemini-3.8-flash-tts / Alnilam | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/landline_2.ogg | gemini-3.8-flash-tts / Alnilam | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/landline_3.ogg | gemini-3.8-flash-tts / Alnilam | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/police_farhan_ask.ogg | gemini-2.5-flash-preview-tts / Charon | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/police_farhan_farewell.ogg | gemini-2.5-flash-preview-tts / Charon | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/police_farhan_greet.ogg | gemini-2.5-flash-preview-tts / Charon | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/police_farhan_warn.ogg | gemini-2.5-flash-preview-tts / Charon | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/radio_bulletin.ogg | gemini-2.5-flash-preview-tts / Rasalgethi | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms); radio also contains CC0 fs_tv_static.ogg and combination-wheel tick (credited source rows retained) |
+| assets/audio/voice_final/en_dg/shh.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/station_attendant_1.ogg | gemini-3.1-flash-tts-preview / Algenib | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/station_attendant_2.ogg | gemini-3.1-flash-tts-preview / Algenib | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/station_attendant_3.ogg | gemini-3.1-flash-tts-preview / Algenib | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/station_attendant_4.ogg | gemini-3.1-flash-tts-preview / Algenib | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/tv_news_bulletin.ogg | gemini-2.5-flash-preview-tts / Schedar | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/tv_news_bulletin_n2.ogg | gemini-2.5-flash-preview-tts / Schedar | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/uncle_abduct.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/uncle_bedtime.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/uncle_bedtime_n2.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/uncle_catch_whisper.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/uncle_dinner_finish.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/uncle_dinner_line1.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/uncle_dinner_line2.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/uncle_dinner_line3.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/uncle_dinner_ready.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/uncle_door_greeting.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/uncle_door_greeting_n2.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/uncle_hallway_reply.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/uncle_hallway_reply_n2.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/uncle_knock_response.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/uncle_tv_line1.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/uncle_tv_react.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/vocal_counting.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/vocal_hello_repeat.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/vocal_whisper_angry.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/vocal_whisper_fear.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/vocal_whisper_joy.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/vocal_whisper_miss.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/vocal_whisper_sorry.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_alone.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_cold.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_come.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_dawn.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_died.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_door_open.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_food.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_goodbye.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_grandma.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_guest_call.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_guest_laugh.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_guest_sigh.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_guest_warning.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_guest_whisper.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_help.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_hungry.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_leave.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_love.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_never.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_please.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_promise.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_proud.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_remember.ogg | gemini-3.8-flash-tts / Alnilam | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_sleep.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_song.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_sorry.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_stay.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_table.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_tea.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_thanks.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_thirsty.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_tired.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_wait.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_wait_long.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_watch.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_welcome.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_why.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/en_dg/voice_young.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/aarav_arrive_1.ogg | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/aarav_dinner_line1.ogg | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/aarav_door_reply.ogg | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/aarav_front_door_chained.ogg | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/aarav_hallway_startle.ogg | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/aarav_hallway_startle_v3.ogg | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/aarav_police_reply.ogg | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/aarav_station_fill.ogg | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/aarav_station_reply.ogg | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/aarav_uncle_room_empty.ogg | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/aarav_wake_captive.ogg | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/aarav_wake_captive_v3.ogg | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/barks/bark_comeback.ogg | gemini-3.8-flash-lite-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/barks/bark_hear.ogg | gemini-3.8-flash-lite-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/barks/bark_hurt.ogg | gemini-3.8-flash-lite-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/barks/bark_where_1.ogg | gemini-3.8-flash-lite-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/barks/bark_where_2.ogg | gemini-3.8-flash-lite-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/catch.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/ending_a.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/ending_b.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/ending_c.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/ending_d.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/knock_warning.ogg | gemini-3.8-flash-tts / Alnilam | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/landline_1.ogg | gemini-3.8-flash-tts / Alnilam | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/landline_2.ogg | gemini-3.8-flash-tts / Alnilam | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/landline_3.ogg | gemini-3.8-flash-tts / Alnilam | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/police_farhan_warn.ogg | gemini-3.8-flash-lite-tts / Charon | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/radio_bulletin.ogg | gemini-3.8-flash-lite-tts / Rasalgethi | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms); radio also contains CC0 fs_tv_static.ogg and combination-wheel tick (credited source rows retained) |
+| assets/audio/voice_final/ur/shh.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/tv_news_bulletin.ogg | gemini-3.8-flash-tts / Schedar | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/tv_news_bulletin_n2.ogg | gemini-3.8-flash-tts / Schedar | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/uncle_bedtime.ogg | gemini-3.8-flash-lite-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/uncle_bedtime_n2.ogg | gemini-3.8-flash-lite-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/uncle_door_greeting.ogg | gemini-3.8-flash-lite-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/uncle_door_greeting_n2.ogg | gemini-3.8-flash-lite-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/uncle_hallway_reply.ogg | gemini-3.8-flash-lite-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/uncle_hallway_reply_n2.ogg | gemini-3.8-flash-lite-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/vocal_counting.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/vocal_hello_repeat.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/vocal_whisper_angry.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/vocal_whisper_fear.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/vocal_whisper_joy.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/vocal_whisper_miss.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/vocal_whisper_sorry.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_alone.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_cold.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_come.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_dawn.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_died.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_door_open.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_food.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_goodbye.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_grandma.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_guest_call.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_guest_laugh.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_guest_sigh.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_guest_warning.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_guest_whisper.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_help.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_hungry.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_leave.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_love.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_never.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_please.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_promise.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_proud.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_remember.ogg | gemini-3.8-flash-tts / Alnilam | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_sleep.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_song.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_sorry.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_stay.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_table.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_tea.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_thanks.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_thirsty.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_tired.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_wait.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_wait_long.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_watch.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_welcome.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_why.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_final/ur/voice_young.ogg | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_blackout_wake.mp3 | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_blackout_wake.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_cellar_key_found.mp3 | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_cellar_key_found.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_comforting.mp3 | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_comforting.wav | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_crash_react.mp3 | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_crash_react.wav | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_cutters_found.mp3 | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_cutters_found.wav | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_dinner_line1.mp3 | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_dinner_line1.wav | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_door_reply.mp3 | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_door_reply.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_escape_success.mp3 | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_escape_success.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_flashlight_found.mp3 | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_flashlight_found.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_front_door_chained.mp3 | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_front_door_chained.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_hallway_startle.mp3 | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_hallway_startle.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_hungry.mp3 | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_hungry.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_kitchen_window.mp3 | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_kitchen_window.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_light_switch_dead.mp3 | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_light_switch_dead.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_police_reply.mp3 | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_police_reply.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_police_thanks.mp3 | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_police_thanks.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_uncle_room_empty.mp3 | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_uncle_room_empty.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_window_silhouette.mp3 | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/aarav_window_silhouette.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/police_farhan_ask.mp3 | gemini-2.5-flash-preview-tts / Charon | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/police_farhan_ask.wav | gemini-2.5-flash-preview-tts / Charon | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/police_farhan_farewell.mp3 | gemini-2.5-flash-preview-tts / Charon | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/police_farhan_farewell.wav | gemini-2.5-flash-preview-tts / Charon | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/police_farhan_greet.mp3 | gemini-2.5-flash-preview-tts / Charon | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/police_farhan_greet.wav | gemini-2.5-flash-preview-tts / Charon | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/police_farhan_warn.mp3 | gemini-2.5-flash-preview-tts / Charon | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/police_farhan_warn.wav | gemini-2.5-flash-preview-tts / Charon | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/radio_bulletin.mp3 | gemini-2.5-flash-preview-tts / Rasalgethi | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms); radio also contains CC0 fs_tv_static.ogg and combination-wheel tick (credited source rows retained) |
+| assets/audio/voice/radio_bulletin.wav | gemini-2.5-flash-preview-tts / Rasalgethi | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms); radio also contains CC0 fs_tv_static.ogg and combination-wheel tick (credited source rows retained) |
+| assets/audio/voice/tv_news_bulletin.mp3 | gemini-2.5-flash-preview-tts / Schedar | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/tv_news_bulletin.wav | gemini-2.5-flash-preview-tts / Schedar | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/uncle_bedtime.mp3 | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/uncle_bedtime.wav | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/uncle_catch_whisper.mp3 | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/uncle_catch_whisper.wav | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/uncle_dinner_finish.mp3 | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/uncle_dinner_finish.wav | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/uncle_dinner_line1.mp3 | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/uncle_dinner_line1.wav | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/uncle_dinner_line2.mp3 | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/uncle_dinner_line2.wav | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/uncle_dinner_line3.mp3 | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/uncle_dinner_line3.wav | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/uncle_dinner_ready.mp3 | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/uncle_dinner_ready.wav | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/uncle_door_greeting.mp3 | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/uncle_door_greeting.wav | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/uncle_hallway_reply.mp3 | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/uncle_hallway_reply.wav | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/uncle_knock_response.mp3 | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/uncle_knock_response.wav | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/uncle_tv_line1.mp3 | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/uncle_tv_line1.wav | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/uncle_tv_react.mp3 | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice/uncle_tv_react.wav | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/aarav_blackout_wake.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/aarav_blood_trail.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/aarav_box_1.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/aarav_box_1_v3.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/aarav_box_2.wav | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/aarav_box_2_n2.wav | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/aarav_box_3.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/aarav_cellar_key_found.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/aarav_cellar_key_v3.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/aarav_cellar_open.wav | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/aarav_crash_react.wav | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/aarav_cutters_found.wav | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/aarav_dinner_line1.wav | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/aarav_door_reply.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/aarav_escape_success.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/aarav_flashlight_found.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/aarav_front_door_chained.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/aarav_hallway_startle.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/aarav_hallway_startle_v3.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/aarav_hungry.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/aarav_hungry_v3.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/aarav_kitchen_window.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/aarav_light_switch_dead.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/aarav_police_reply.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/aarav_police_thanks.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/aarav_shotgun_found.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/aarav_uncle_room_empty.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/aarav_wake_captive.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/aarav_wake_captive_v3.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/aarav_window_silhouette.wav | gemini-3.8-flash-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/police_farhan_ask.wav | gemini-2.5-flash-preview-tts / Charon | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/police_farhan_farewell.wav | gemini-2.5-flash-preview-tts / Charon | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/police_farhan_greet.wav | gemini-2.5-flash-preview-tts / Charon | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/police_farhan_warn.wav | gemini-2.5-flash-preview-tts / Charon | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/radio_bulletin.wav | gemini-2.5-flash-preview-tts / Rasalgethi | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms); radio also contains CC0 fs_tv_static.ogg and combination-wheel tick (credited source rows retained) |
+| assets/audio/voice_or/tv_news_bulletin.wav | gemini-2.5-flash-preview-tts / Schedar | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/tv_news_bulletin_n2.wav | gemini-2.5-flash-preview-tts / Schedar | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/uncle_abduct.wav | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/uncle_bedtime.wav | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/uncle_bedtime_n2.wav | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/uncle_catch_whisper.wav | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/uncle_dinner_finish.wav | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/uncle_dinner_line1.wav | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/uncle_dinner_line2.wav | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/uncle_dinner_line3.wav | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/uncle_dinner_ready.wav | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/uncle_door_greeting.wav | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/uncle_door_greeting_n2.wav | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/uncle_hallway_reply.wav | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/uncle_hallway_reply_n2.wav | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/uncle_knock_response.wav | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/uncle_tv_line1.wav | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_or/uncle_tv_react.wav | gemini-3.8-flash-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_ur/aarav_dinner_line1.mp3 | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_ur/aarav_door_reply.mp3 | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_ur/aarav_front_door_chained.mp3 | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_ur/aarav_hallway_startle.mp3 | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_ur/aarav_police_reply.mp3 | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_ur/aarav_uncle_room_empty.mp3 | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_ur/aarav_wake_captive.mp3 | gemini-3.8-flash-lite-tts / Achird | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_ur/police_farhan_warn.mp3 | gemini-3.8-flash-lite-tts / Charon | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_ur/radio_bulletin.mp3 | gemini-3.8-flash-lite-tts / Rasalgethi | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms); radio also contains CC0 fs_tv_static.ogg and combination-wheel tick (credited source rows retained) |
+| assets/audio/voice_ur/tv_news_bulletin.mp3 | gemini-3.8-flash-tts / Schedar | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_ur/tv_news_bulletin_n2.mp3 | gemini-3.8-flash-tts / Schedar | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_ur/uncle_bedtime.mp3 | gemini-3.8-flash-lite-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_ur/uncle_bedtime_n2.mp3 | gemini-3.8-flash-lite-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_ur/uncle_door_greeting.mp3 | gemini-3.8-flash-lite-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_ur/uncle_door_greeting_n2.mp3 | gemini-3.8-flash-lite-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_ur/uncle_hallway_reply.mp3 | gemini-3.8-flash-lite-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+| assets/audio/voice_ur/uncle_hallway_reply_n2.mp3 | gemini-3.8-flash-lite-tts / Orus | Google Gemini API output; see [terms](https://ai.google.dev/gemini-api/terms) |
+
+## Opening visual repairs — 15 November 2026
+
+Generated project artwork, not CC0 or field photography. Built-in OpenAI image_gen; source prompts and original-master paths in docs/VISUAL_QUALITY_PASS.md. Applicable output terms: https://openai.com/policies/row-terms-of-use/
+
+| File | Author / source | Rights / processing |
+|---|---|---|
+| assets/story_art/tv_anchor_atlas.png | THE UNCLE production, OpenAI image_gen | Generated output under OpenAI terms; technical crop/downsample, original master retained outside project |
+| assets/story_art/basmati_rice_tile.png | THE UNCLE production, OpenAI image_gen | Generated output under OpenAI terms; technical crop/downsample, original master retained outside project |
+| assets/story_art/mutton_salan_tile.png | THE UNCLE production, OpenAI image_gen | Generated output under OpenAI terms; technical crop/downsample, original master retained outside project |
+
+## Horror UI sounds - 15 November 2026
+| assets/audio/ui_horror/*.ogg | built by tools/build/make_ui_sfx.py from the CC0 recordings already listed above (assets/audio/real: type_click, light_click, wood_impact, cloth_move, paper_move, metal_impact, metal_ring) | derived, CC0 | layered, pitched, filtered, small-room tail |
+
+## Graphics quality, PBR & optimization pass — 15 November 2026
+
+All new shaders, procedural tileable PBR surface maps, and lightmap probe resources added during this pass are original project assets released under CC0 1.0 / MIT (no third-party closed assets).
+
+| File | Description / purpose | Licence / terms | Status |
+|---|---|---|---|
+| `assets/shaders/foliage_wind.gdshader` | Spatial wind-sway foliage shader with cutout alpha and PSX vertex snap/affine options | MIT / own code | VERIFIED |
+| `assets/textures/pbr/asphalt_normal.png`, `assets/textures/pbr/asphalt_roughness.png` | Seamless procedural 512x512 asphalt normal and roughness maps (paired with rain wetness) | CC0 1.0 (own procedural output) | VERIFIED |
+| `assets/textures/pbr/plaster_normal.png`, `assets/textures/pbr/plaster_roughness.png` | Seamless procedural 512x512 stucco/plaster normal and roughness maps | CC0 1.0 (own procedural output) | VERIFIED |
+| `assets/textures/pbr/wood_normal.png`, `assets/textures/pbr/wood_roughness.png` | Seamless procedural 512x512 wood grain normal and roughness maps | CC0 1.0 (own procedural output) | VERIFIED |
+| `assets/textures/pbr/tile_normal.png`, `assets/textures/pbr/tile_roughness.png` | Seamless procedural 512x512 interior tile/floor normal and roughness maps | CC0 1.0 (own procedural output) | VERIFIED |
+| `assets/lightmaps/house_lightmap.lmbake`, `assets/lightmaps/captive_lightmap.lmbake` | Godot `LightmapGIData` interior lightmap resources for Chachu's house and the Captive house | CC0 1.0 (own generated resource) | VERIFIED |
+
+
+
+## Recorded UI v2 — natural-rate foley, 15 November 2026
+
+| File | Authors / original sources | Licence | Processing |
+|---|---|---|---|
+| `assets/audio/ui_horror/ui_cursor.ogg` | [cabled_mess](https://freesound.org/people/cabled_mess/sounds/360602/) | CC0 1.0 | Natural pitch/rate, trim, EQ, transient compression, gain, short reflections; mono44.1kHz Vorbisq6 |
+| `assets/audio/ui_horror/ui_confirm.ogg` | [Breviceps](https://freesound.org/people/Breviceps/sounds/457037/); [Kenney](https://kenney.nl/assets/impact-sounds) | CC0 1.0 | Natural pitch/rate, trim, EQ, transient compression, gain, short reflections; mono44.1kHz Vorbisq6 |
+| `assets/audio/ui_horror/ui_back.ogg` | [cabled_mess](https://freesound.org/people/cabled_mess/sounds/360602/); [zazz.sound.design](https://freesound.org/people/zazz.sound.design/sounds/435293/) | CC0 1.0 | Natural pitch/rate, trim, EQ, transient compression, gain, short reflections; mono44.1kHz Vorbisq6 |
+| `assets/audio/ui_horror/ui_item.ogg` | [Breviceps](https://freesound.org/people/Breviceps/sounds/457037/); [waheegle](https://freesound.org/people/waheegle/sounds/738634/) | CC0 1.0 | Natural pitch/rate, trim, EQ, transient compression, gain, short reflections; mono44.1kHz Vorbisq6 |
+| `assets/audio/ui_horror/ui_prompt.ogg` | [cabled_mess](https://freesound.org/people/cabled_mess/sounds/360602/) | CC0 1.0 | Natural pitch/rate, trim, EQ, transient compression, gain, short reflections; mono44.1kHz Vorbisq6 |
+| `assets/audio/ui_horror/ui_menu_open.ogg` | [zazz.sound.design](https://freesound.org/people/zazz.sound.design/sounds/435293/); [Breviceps](https://freesound.org/people/Breviceps/sounds/457037/); [Kenney](https://kenney.nl/assets/impact-sounds) | CC0 1.0 | Natural pitch/rate, trim, EQ, transient compression, gain, short reflections; mono44.1kHz Vorbisq6 |
+| `assets/audio/ui_horror/ui_menu_close.ogg` | [zazz.sound.design](https://freesound.org/people/zazz.sound.design/sounds/435293/); [Breviceps](https://freesound.org/people/Breviceps/sounds/457037/) | CC0 1.0 | Natural pitch/rate, trim, EQ, transient compression, gain, short reflections; mono44.1kHz Vorbisq6 |
+| `assets/audio/ui_horror/ui_phone_open.ogg` | [zazz.sound.design](https://freesound.org/people/zazz.sound.design/sounds/435293/); [Breviceps](https://freesound.org/people/Breviceps/sounds/457037/) | CC0 1.0 | Natural pitch/rate, trim, EQ, transient compression, gain, short reflections; mono44.1kHz Vorbisq6 |
+| `assets/audio/ui_horror/ui_phone_close.ogg` | [Breviceps](https://freesound.org/people/Breviceps/sounds/457037/); [zazz.sound.design](https://freesound.org/people/zazz.sound.design/sounds/435293/) | CC0 1.0 | Natural pitch/rate, trim, EQ, transient compression, gain, short reflections; mono44.1kHz Vorbisq6 |
+
+## Bilal's motorbike - 15 November 2026
+| assets/models/vehicles/motorcycle/motorcycle.glb | Motorcycle - Poly by Google | https://poly.pizza/m/dse64pqMKAR | CC BY 3.0 | unmodified glTF (107 KB), scaled 0.0157 in code; forest-road beat (intro_director.gd) |
+
+## Item keys - 15 November 2026 (poly.pizza, CC0)
+| assets/items/keys/key_car.glb | Key With Tag - iPoly3D | https://poly.pizza/m/K6h20LmA1U | CC0 | Your car keys |
+| assets/items/keys/key_brass.glb | Key - iPoly3D | https://poly.pizza/m/dMJC526EeY | CC0 | brass padlock key |
+| assets/items/keys/key_rusted.glb | Key - Quaternius | https://poly.pizza/m/y3bSVdIjTh | CC0 | rusted cellar key |
+| assets/items/keys/key_iron.glb | Key - Quaternius | https://poly.pizza/m/h5nke04hRD | CC0 | iron side-door key |
+| assets/items/keys/key_small.glb | Key - Quaternius | https://poly.pizza/m/MUl40QpEvv | CC0 | small key |
+
+## Car Radio Start SFX replacement — 15 November 2026
+| File | Authors / original sources | Licence | Processing |
+|---|---|---|---|
+| `assets/audio/ui/scratch_001.wav` | [Dr. Macak](https://freesound.org/people/Dr.%20Macak/sounds/484421/) (`AutoRadio-Tlacitko.WAV`); [miaglen](https://freesound.org/people/miaglen/sounds/512947/) (`Radio Switch On 2`); [Assetsmith](https://freesound.org/people/Assetsmith/sounds/875403/) (`Analog Radio Tuning Sweep`) | CC0 1.0 | Natural pitch/rate, trim, EQ (bandpass static 320–5200 Hz), transient compression, `-18.05` LUFS (400ms padded) / `-5.81` dBTP; mono 44.1 kHz PCM WAV (original backed up outside repo) |
+
+## Non-Storm Real CC0 Foley, UI, Gore & Dark Drones (2026-11-15)
+
+| Output Asset | Freesound Source(s) | Author(s) | License | URL(s) |
+|---|---|---|---|---|
+| `assets/audio/real/ui/phone_notif_ping.ogg` | `782969` Good Phone Notification Sound | qubodup | CC0 1.0 | https://freesound.org/people/qubodup/sounds/782969/ |
+| `assets/audio/real/ui/phone_ping_alt.ogg` | `536748` Phone.ogg | egomassive | CC0 1.0 | https://freesound.org/people/egomassive/sounds/536748/ |
+| `assets/audio/real/ui/phone_vibrate.ogg` | `688629` Cell Notification Vibrate, `384485` cell phone vibrate wood table_loopable.wav | CoryCoolguy, mobaudio | CC0 1.0 | https://freesound.org/people/CoryCoolguy/sounds/688629/, https://freesound.org/people/mobaudio/sounds/384485/ |
+| `assets/audio/real/ui/hud_mech_click.ogg` | `615059` MECHClik_Plastic Button on off remote_SonicAgency.wav | afectos.de.sonido | CC0 1.0 | https://freesound.org/people/afectos.de.sonido/sounds/615059/ |
+| `assets/audio/real/ui/hud_switch_flip.ogg` | `278204` Switch Flip #2 | IanStarGem | CC0 1.0 | https://freesound.org/people/IanStarGem/sounds/278204/ |
+| `assets/audio/real/music/menu_horror_drone.ogg` | `33796` ambience03.wav | yewbic | CC0 1.0 | https://freesound.org/people/yewbic/sounds/33796/ |
+| `assets/audio/real/music/tension_dark_drone.ogg` | `155139` Action music loop with dark ambient drones | burning-mir | CC0 1.0 | https://freesound.org/people/burning-mir/sounds/155139/ |
+| `assets/audio/real/gore/knife_stab.ogg` | `179222` Knife Stab.wav | Mixedupmoviestuff | CC0 1.0 | https://freesound.org/people/Mixedupmoviestuff/sounds/179222/ |
+| `assets/audio/real/gore/flesh_gush.ogg` | `563315` Gushing Flesh | magnuswaker | CC0 1.0 | https://freesound.org/people/magnuswaker/sounds/563315/ |
+| `assets/audio/real/gore/bone_rip.ogg` | `385965` Long Wet Pepper Crunch with Rip.wav | minituffy | CC0 1.0 | https://freesound.org/people/minituffy/sounds/385965/ |
+| `assets/audio/real/gore/meat_splosh.ogg` | `528834` Meaty Splosh | magnuswaker | CC0 1.0 | https://freesound.org/people/magnuswaker/sounds/528834/ |
+| `assets/audio/real/gore/body_drag_dirt.ogg` | `380699` heavy duty canvas bag dragged across dirt.wav | vckhaze | CC0 1.0 | https://freesound.org/people/vckhaze/sounds/380699/ |
+| `assets/audio/real/gore/metal_drag.ogg` | `453347` metal piece heavy drag on floor.flac | kyles | CC0 1.0 | https://freesound.org/people/kyles/sounds/453347/ |
+| `assets/audio/real/ambience/district_dog_bark.ogg` | `828526` ANMLDog_Distant Dog Bark, Resediential Area, _JW Audio | JW_Audio | CC0 1.0 | https://freesound.org/people/JW_Audio/sounds/828526/ |
+| `assets/audio/real/ambience/district_dogs_rural.ogg` | `581478` Dogs Barking in Distance_Rural.wav | rvandemark | CC0 1.0 | https://freesound.org/people/rvandemark/sounds/581478/ |
+| `assets/audio/real/ambience/district_wind_tonal.ogg` | `397091` Soft Tonal Wind_01 | janbezouska | CC0 1.0 | https://freesound.org/people/janbezouska/sounds/397091/ |
+
+## Storm audio (15 Nov 2026) - assets/audio/storm/ (Freesound, all CC0 1.0; processed by tools/build/make_storm_audio.py)
+
+| File | Freesound | Author | Licence |
+|---|---|---|---|
+| rain_ext_heavy.ogg | [26220](https://freesound.org/people/Walter_Odington/sounds/26220/) | Walter_Odington | CC0 1.0 |
+| rain_ext_night.ogg | [704395](https://freesound.org/people/jgxxx/sounds/704395/) | jgxxx | CC0 1.0 |
+| rain_forest_heavy.ogg | [671409](https://freesound.org/people/Victormaa/sounds/671409/) | Victormaa | CC0 1.0 |
+| rain_window_a.ogg | [648529](https://freesound.org/people/nicoproson/sounds/648529/) | nicoproson | CC0 1.0 |
+| rain_window_b.ogg | [243781](https://freesound.org/people/bastipictures/sounds/243781/) | bastipictures | CC0 1.0 |
+| rain_inside.ogg | [161705](https://freesound.org/people/allrealsound/sounds/161705/) | allrealsound | CC0 1.0 |
+| rain_roof_tile.ogg | [56311](https://freesound.org/people/Q.K./sounds/56311/) | Q.K. | CC0 1.0 |
+| rain_car.ogg | [432368](https://freesound.org/people/xauque/sounds/432368/) | xauque | CC0 1.0 |
+| gutter_soft.ogg | [640652](https://freesound.org/people/barkenov/sounds/640652/) | barkenov | CC0 1.0 |
+| storm_drain.ogg | [723698](https://freesound.org/people/HECKFRICKER/sounds/723698/) | HECKFRICKER | CC0 1.0 |
+| gutter_drip.ogg | [180948](https://freesound.org/people/jc144940/sounds/180948/) | jc144940 | CC0 1.0 |
+| thunder_close_a.ogg | [840628](https://freesound.org/people/loganzsound/sounds/840628/) | loganzsound | CC0 1.0 |
+| thunder_close_b.ogg | [505113](https://freesound.org/people/Fission9/sounds/505113/) | Fission9 | CC0 1.0 |
+| thunder_clap_c.ogg | [534023](https://freesound.org/people/Fission9/sounds/534023/) | Fission9 | CC0 1.0 |
+| thunder_crack_d.ogg | [574412](https://freesound.org/people/TRP/sounds/574412/) | TRP | CC0 1.0 |
+| thunder_far_a.ogg | [581124](https://freesound.org/people/Fission9/sounds/581124/) | Fission9 | CC0 1.0 |
+| thunder_far_b.ogg | [581122](https://freesound.org/people/Fission9/sounds/581122/) | Fission9 | CC0 1.0 |
+| thunder_roll_c.ogg | [778371](https://freesound.org/people/BlondPanda/sounds/778371/) | BlondPanda | CC0 1.0 |
+
+## Phone + menu sounds (15 Nov 2026)
+- assets/audio/phone/*.ogg: original, synthesized by tools/build/make_phone_sfx.py ("Samtong" parody handset; no real brand's sounds).
+- assets/audio/ui_horror/menu_*.ogg: built from the game's own CC0 real recordings (assets/audio/real) by tools/build/make_ui_sfx.py.

@@ -35,6 +35,10 @@ func setup(ceiling_pos: Vector3, switch_pos: Vector3, floor_y: float, wall_norma
 		if x.length() < 0.5:
 			x = (Vector3.FORWARD - up * Vector3.FORWARD.dot(up)).normalized()
 		global_transform = Transform3D(Basis(x, up, x.cross(up)), ceiling_pos)
+	elif absf(up.dot(Vector3.UP)) < 0.3:
+		# a WALL mount (the usual Pakistani tube light): runs level along the wall, the diffuser faces into the room
+		var wx := Vector3.UP.cross(-up).normalized()
+		global_transform = Transform3D(Basis(wx, up, wx.cross(up)), ceiling_pos)
 	# housing: dark metal channel with rounded end caps and a diffuser lip
 	var metal := StandardMaterial3D.new()
 	metal.albedo_color = Color(0.32, 0.33, 0.34)
@@ -230,7 +234,7 @@ func _burst() -> void:
 	var smoke := CPUParticles3D.new()
 	smoke.one_shot = true
 	smoke.explosiveness = 0.7
-	smoke.amount = 14
+	smoke.amount = 10
 	smoke.lifetime = 2.6
 	smoke.direction = Vector3.DOWN
 	smoke.spread = 60.0
@@ -246,11 +250,26 @@ func _burst() -> void:
 	smoke_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	smoke_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	smoke_mat.vertex_color_use_as_albedo = true
+	# a soft round puff (a radial gradient), never a hard-edged square in the torch beam
+	var puff := GradientTexture2D.new()
+	puff.fill = GradientTexture2D.FILL_RADIAL
+	puff.fill_from = Vector2(0.5, 0.5)
+	puff.fill_to = Vector2(1.0, 0.5)
+	puff.width = 64
+	puff.height = 64
+	var pg := Gradient.new()
+	pg.set_color(0, Color(1, 1, 1, 1))
+	pg.set_color(1, Color(1, 1, 1, 0))
+	puff.gradient = pg
+	smoke_mat.albedo_texture = puff
+	smoke_mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL   # lit by the torch only: dark smoke in the dark
+	smoke_mat.disable_receive_shadows = true
 	sq.material = smoke_mat
 	smoke.mesh = sq
 	var grad := Gradient.new()
-	grad.set_color(0, Color(0.35, 0.34, 0.33, 0.35))
-	grad.set_color(1, Color(0.2, 0.2, 0.2, 0.0))
+	grad.set_color(0, Color(0.30, 0.29, 0.28, 0.22))
+	grad.add_point(0.25, Color(0.26, 0.25, 0.24, 0.16))
+	grad.set_color(grad.get_point_count() - 1, Color(0.2, 0.2, 0.2, 0.0))
 	smoke.color_ramp = grad
 	add_child(smoke)
 	smoke.position = Vector3(0, -0.08, 0)

@@ -61,9 +61,9 @@ const PHOTO_TITLES: Array[String] = [
 
 # Each photo's fullscreen caption. The last one names the moment.
 const PHOTO_CAPTIONS: Array[String] = [
-	"arham, age 8. the birthday. nothing is wrong yet.",
-	"arham, age 21. at the funeral. walking away.",
-	"arham, last night. in the car, headlights off, watching the house.",
+	"Noor, age 8. the birthday. nothing is wrong yet.",
+	"Noor, age 12. at the funeral. walking away.",
+	"Noor, last night. in the car, headlights off, watching the house.",
 ]
 
 # Per-photo procedural tint (sepia -> cold -> stark black-and-white).

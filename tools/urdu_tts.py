@@ -11,7 +11,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "assets", "audio", "voice_ur")
 TTS = {
     "Uncle Nadeem": ("ur-PK-AsadNeural", "-14%", "-9Hz", "+0%"),
-    "Arham": ("ur-PK-AsadNeural", "+0%", "+5Hz", "+0%"),
+    "Noor": ("ur-PK-AsadNeural", "+0%", "+5Hz", "+0%"),
     "Sub-Inspector Farhan Ali": ("ur-PK-AsadNeural", "-4%", "-3Hz", "+0%"),
     "TV Anchor": ("ur-PK-UzmaNeural", "-2%", "+0Hz", "+0%"),
     "Recorded Tape": ("ur-PK-UzmaNeural", "-16%", "-4Hz", "-25%"),
@@ -26,7 +26,7 @@ def speaker_of(stem):
     if stem == "tape1_audio": return "Recorded Tape"
     if stem == "tape2_audio": return "Police Log"
     if stem == "radio_bulletin": return "Newsreader"
-    return "Arham"
+    return "Noor"
 async def main(force, only):
     data = json.load(open(os.path.join(ROOT, "data", "i18n_ur.json"), encoding="utf-8"))
     os.makedirs(OUT, exist_ok=True)

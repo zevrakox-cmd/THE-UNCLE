@@ -30,7 +30,6 @@ static var debug := false   # prints why a stain was rejected (screenshot harnes
 static var _stains: Array = []
 static var _frames: Array = []
 static var _tex_cache: Dictionary = {}
-static var _mat_cache: Dictionary = {}
 
 
 static func _blocked() -> bool:
@@ -89,33 +88,28 @@ static func _sprite_fallback(seed_value: int) -> Texture2D:
 	return _tex_cache[key]
 
 
-static func _material(tex: Texture2D, wet: bool) -> StandardMaterial3D:
-	var key := "%d|%s" % [tex.get_instance_id() if tex != null else 0, wet]
-	if _mat_cache.has(key):
-		return _mat_cache[key]
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = tex
-	m.albedo_color = FRESH if wet else DRIED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	m.alpha_scissor_threshold = 0.42
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
-	m.roughness = 0.3 if wet else 0.85
-	m.metallic_specular = 0.45 if wet else 0.15
-	m.cull_mode = BaseMaterial3D.CULL_BACK
-	m.render_priority = 1
-	_mat_cache[key] = m
-	return m
+static func _decal(size: Vector2, tex: Texture2D, wet: bool) -> Decal:
+	var d := Decal.new()
+	d.name = "Blood"
+	d.size = Vector3(size.x, 0.18, size.y)
+	d.texture_albedo = tex
+	d.modulate = FRESH if wet else DRIED
+	d.upper_fade = 0.25
+	d.lower_fade = 0.25
+	d.normal_fade = 0.55
+	d.distance_fade_enabled = true
+	d.distance_fade_begin = 22.0
+	d.distance_fade_length = 4.0
+	d.cull_mask = 1
+	return d
 
 
-static func _quad(size: Vector2, tex: Texture2D, wet: bool) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.name = "Blood"
-	var qm := QuadMesh.new()
-	qm.size = size
-	mi.mesh = qm
-	mi.material_override = _material(tex, wet)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return mi
+static func _decal_basis(n: Vector3) -> Basis:
+	var y_axis := n.normalized()
+	var up_ref := Vector3.FORWARD if absf(y_axis.y) >= 0.95 else Vector3.UP
+	var x_axis := up_ref.cross(y_axis).normalized()
+	var z_axis := x_axis.cross(y_axis).normalized()
+	return Basis(x_axis, y_axis, z_axis).orthonormalized()
 
 
 # ---- surface finding -------------------------------------------------------------------------------------------------
@@ -152,12 +146,11 @@ static func _fits(space: PhysicsDirectSpaceState3D, hit: Vector3, n: Vector3, ha
 
 static func _place(parent: Node, hit: Dictionary, size: float, tex: Texture2D, wet: bool, spin: float) -> Node3D:
 	var n: Vector3 = (hit["normal"] as Vector3).normalized()
-	var q := _quad(Vector2(size, size), tex, wet)
-	parent.add_child(q)
-	var up := Vector3.UP if absf(n.y) < 0.95 else Vector3.FORWARD
-	q.global_transform = Transform3D(Basis.looking_at(-n, up), (hit["position"] as Vector3) + n * 0.005)
-	q.rotate_object_local(Vector3.BACK, spin)
-	return q
+	var d := _decal(Vector2(size, size), tex, wet)
+	parent.add_child(d)
+	d.global_transform = Transform3D(_decal_basis(n), hit["position"] as Vector3)
+	d.rotate_object_local(Vector3.UP, spin)
+	return d
 
 
 static func _space(parent: Node) -> PhysicsDirectSpaceState3D:
@@ -231,10 +224,10 @@ static func wall_streak(parent: Node, pos: Vector3, normal: Vector3, width: floa
 	var bottom := top - Vector3(0, run, 0)
 	if _ray(space, bottom + n * 0.2, bottom - n * 0.2).is_empty():
 		return null
-	var mi := _quad(Vector2(width, run), _streak_texture(seed_value), false)
-	parent.add_child(mi)
-	mi.global_transform = Transform3D(Basis.looking_at(-n, Vector3.UP), top - Vector3(0, run * 0.5, 0) + n * 0.006)
-	return mi
+	var d := _decal(Vector2(width, run), _streak_texture(seed_value), false)
+	parent.add_child(d)
+	d.global_transform = Transform3D(_decal_basis(n), top - Vector3(0, run * 0.5, 0))
+	return d
 
 
 ## Environmental storytelling on the real walls around `centers` (capped at MAX_DRESS per call).

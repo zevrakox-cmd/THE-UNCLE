@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://c5hfrn6rv0j3x"
+
+[deps]
+
+files=["res://docs/DIALOGUE_REWRITE.speaker.translation", "res://docs/DIALOGUE_REWRITE.old.translation", "res://docs/DIALOGUE_REWRITE.new.translation", "res://docs/DIALOGUE_REWRITE.delivery.translation"]
+
+source_file="res://docs/DIALOGUE_REWRITE.csv"
+dest_files=["res://docs/DIALOGUE_REWRITE.speaker.translation", "res://docs/DIALOGUE_REWRITE.old.translation", "res://docs/DIALOGUE_REWRITE.new.translation", "res://docs/DIALOGUE_REWRITE.delivery.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

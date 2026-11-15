@@ -1,0 +1,384 @@
+[
+ {
+  "cue": "ui_cursor",
+  "path": "assets/audio/ui_horror/ui_cursor.ogg",
+  "stage": "G:\\Games For Playstore\\TheUncle_Assets\\voice_v2_2026-11-15\\ui_v2\\ui_cursor.ogg",
+  "sha256": "07cdb6275f53f55055780042292d6f1a14a4391c82310a758e2012244b7b0c2e",
+  "seconds": 0.19498866213151927,
+  "rate": 44100,
+  "channels": 1,
+  "lufs": -20.75,
+  "true_peak": -2.79,
+  "loudness_method": "BS.1770 integrated, 400ms minimum window with silence padding for short transients; not 3-second short-term LUFS",
+  "target_lufs": -20,
+  "gain_db": 28.169999999999998,
+  "sources": [
+   {
+    "path": "assets/audio/real/ui/type_click.ogg",
+    "sha256": "e72e8d33a844490f36e025c998a3e459176cd1732d716eb5a010f7e520abd018",
+    "source": {
+     "author": "cabled_mess",
+     "url": "https://freesound.org/people/cabled_mess/sounds/360602/",
+     "licence": "CC0 1.0",
+     "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+     "title": "Typewriter snippet 02",
+     "description": "Processed recording of a portable mechanical typewriter.\r\nCaptured using a Clippy EM172 microphone and a Zoom H5 recorder.\r\n\r\nEdited and processed in ocenaudio.\r\n\r\n\r\nIt's always nice to hear what projects you use these sounds for.\r\nLet me know.\r\n\r\n\r\nOne more thing. Maybe check out my links, perhaps you'll find something you like. :o)",
+     "preview": "https://cdn.freesound.org/previews/360/360602_5450487-hq.ogg",
+     "id": 360602
+    }
+   }
+  ],
+  "failures": []
+ },
+ {
+  "cue": "ui_confirm",
+  "path": "assets/audio/ui_horror/ui_confirm.ogg",
+  "stage": "G:\\Games For Playstore\\TheUncle_Assets\\voice_v2_2026-11-15\\ui_v2\\ui_confirm.ogg",
+  "sha256": "2974934e19744fb299a0f640072ad7c43ee30f20538e5b71fb0e8c69fa0ad492",
+  "seconds": 0.27997732426303856,
+  "rate": 44100,
+  "channels": 1,
+  "lufs": -18.15,
+  "true_peak": -4.14,
+  "loudness_method": "BS.1770 integrated, 400ms minimum window with silence padding for short transients; not 3-second short-term LUFS",
+  "target_lufs": -18,
+  "gain_db": 26.25,
+  "sources": [
+   {
+    "path": "assets/audio/real/ui/light_click.ogg",
+    "sha256": "c3809462b2118759a2b2db1c603b5eb2803b6551c20f8eb063cf9419995b1309",
+    "source": {
+     "author": "Breviceps",
+     "url": "https://freesound.org/people/Breviceps/sounds/457037/",
+     "licence": "CC0 1.0",
+     "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+     "title": "fs_light_switch.ogg",
+     "existing": "assets/audio/foley/fs_light_switch.ogg",
+     "licence_evidence": "docs/ASSET_LICENSES.md (existing Freesound recording)"
+    }
+   },
+   {
+    "path": "assets/audio/real/foley/wood_impact.ogg",
+    "sha256": "25447872695abc3631559ae0dfdff63de3730e6a1e962b13f25524260a96ed1b",
+    "source": {
+     "author": "Kenney",
+     "url": "https://kenney.nl/assets/impact-sounds",
+     "licence": "CC0 1.0",
+     "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+     "title": "impactWood_heavy_001.ogg",
+     "existing": "assets/audio/sfx/impacts/impactWood_heavy_001.ogg",
+     "licence_evidence": "assets/audio/sfx/LICENSE_kenney_impact_sounds.txt"
+    }
+   }
+  ],
+  "failures": []
+ },
+ {
+  "cue": "ui_back",
+  "path": "assets/audio/ui_horror/ui_back.ogg",
+  "stage": "G:\\Games For Playstore\\TheUncle_Assets\\voice_v2_2026-11-15\\ui_v2\\ui_back.ogg",
+  "sha256": "314e72a65b135c3670c64fd5c905da4407a9a26b94fe8c62ad8ed48cf5cc1d38",
+  "seconds": 0.20997732426303856,
+  "rate": 44100,
+  "channels": 1,
+  "lufs": -20.25,
+  "true_peak": -7.73,
+  "loudness_method": "BS.1770 integrated, 400ms minimum window with silence padding for short transients; not 3-second short-term LUFS",
+  "target_lufs": -20,
+  "gain_db": 26.85,
+  "sources": [
+   {
+    "path": "assets/audio/real/ui/type_click.ogg",
+    "sha256": "e72e8d33a844490f36e025c998a3e459176cd1732d716eb5a010f7e520abd018",
+    "source": {
+     "author": "cabled_mess",
+     "url": "https://freesound.org/people/cabled_mess/sounds/360602/",
+     "licence": "CC0 1.0",
+     "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+     "title": "Typewriter snippet 02",
+     "description": "Processed recording of a portable mechanical typewriter.\r\nCaptured using a Clippy EM172 microphone and a Zoom H5 recorder.\r\n\r\nEdited and processed in ocenaudio.\r\n\r\n\r\nIt's always nice to hear what projects you use these sounds for.\r\nLet me know.\r\n\r\n\r\nOne more thing. Maybe check out my links, perhaps you'll find something you like. :o)",
+     "preview": "https://cdn.freesound.org/previews/360/360602_5450487-hq.ogg",
+     "id": 360602
+    }
+   },
+   {
+    "path": "assets/audio/real/foley/cloth_move.ogg",
+    "sha256": "addadfde6017b9494607a85ad8775d70fd6a9ff740b10eafff48eb9157208cd0",
+    "source": {
+     "author": "zazz.sound.design",
+     "url": "https://freesound.org/people/zazz.sound.design/sounds/435293/",
+     "licence": "CC0 1.0",
+     "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+     "title": "Cloth Rustle 6.wav",
+     "description": "Cloth Rustle",
+     "preview": "https://cdn.freesound.org/previews/435/435293_726853-hq.ogg",
+     "id": 435293
+    }
+   }
+  ],
+  "failures": []
+ },
+ {
+  "cue": "ui_item",
+  "path": "assets/audio/ui_horror/ui_item.ogg",
+  "stage": "G:\\Games For Playstore\\TheUncle_Assets\\voice_v2_2026-11-15\\ui_v2\\ui_item.ogg",
+  "sha256": "65e3ad13fc6de8bdfc9cd6da14113d0f20b394e27d15f1ed3c5c5dc34f2469ab",
+  "seconds": 0.19498866213151927,
+  "rate": 44100,
+  "channels": 1,
+  "lufs": -18.15,
+  "true_peak": -3.25,
+  "loudness_method": "BS.1770 integrated, 400ms minimum window with silence padding for short transients; not 3-second short-term LUFS",
+  "target_lufs": -18,
+  "gain_db": 28.049999999999997,
+  "sources": [
+   {
+    "path": "assets/audio/real/ui/light_click.ogg",
+    "sha256": "c3809462b2118759a2b2db1c603b5eb2803b6551c20f8eb063cf9419995b1309",
+    "source": {
+     "author": "Breviceps",
+     "url": "https://freesound.org/people/Breviceps/sounds/457037/",
+     "licence": "CC0 1.0",
+     "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+     "title": "fs_light_switch.ogg",
+     "existing": "assets/audio/foley/fs_light_switch.ogg",
+     "licence_evidence": "docs/ASSET_LICENSES.md (existing Freesound recording)"
+    }
+   },
+   {
+    "path": "assets/audio/real/impacts/metal_ring.ogg",
+    "sha256": "bcaa94c1914d1a6f2ae76f39073f97b6f442e13e278a933f0613b27a78ffd252",
+    "source": {
+     "author": "waheegle",
+     "url": "https://freesound.org/people/waheegle/sounds/738634/",
+     "licence": "CC0 1.0",
+     "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+     "title": "fs_padlock_drop.ogg",
+     "existing": "assets/audio/foley/fs_padlock_drop.ogg",
+     "licence_evidence": "docs/ASSET_LICENSES.md (existing Freesound recording)"
+    }
+   }
+  ],
+  "failures": []
+ },
+ {
+  "cue": "ui_prompt",
+  "path": "assets/audio/ui_horror/ui_prompt.ogg",
+  "stage": "G:\\Games For Playstore\\TheUncle_Assets\\voice_v2_2026-11-15\\ui_v2\\ui_prompt.ogg",
+  "sha256": "f277a6c3b2d325a26af7c19b0a328e17bfb785dbebfffaafbb4f2a647b5f2d9e",
+  "seconds": 0.15498866213151927,
+  "rate": 44100,
+  "channels": 1,
+  "lufs": -20.45,
+  "true_peak": -2.87,
+  "loudness_method": "BS.1770 integrated, 400ms minimum window with silence padding for short transients; not 3-second short-term LUFS",
+  "target_lufs": -20,
+  "gain_db": 32.230000000000004,
+  "sources": [
+   {
+    "path": "assets/audio/real/ui/type_click.ogg",
+    "sha256": "e72e8d33a844490f36e025c998a3e459176cd1732d716eb5a010f7e520abd018",
+    "source": {
+     "author": "cabled_mess",
+     "url": "https://freesound.org/people/cabled_mess/sounds/360602/",
+     "licence": "CC0 1.0",
+     "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+     "title": "Typewriter snippet 02",
+     "description": "Processed recording of a portable mechanical typewriter.\r\nCaptured using a Clippy EM172 microphone and a Zoom H5 recorder.\r\n\r\nEdited and processed in ocenaudio.\r\n\r\n\r\nIt's always nice to hear what projects you use these sounds for.\r\nLet me know.\r\n\r\n\r\nOne more thing. Maybe check out my links, perhaps you'll find something you like. :o)",
+     "preview": "https://cdn.freesound.org/previews/360/360602_5450487-hq.ogg",
+     "id": 360602
+    }
+   }
+  ],
+  "failures": []
+ },
+ {
+  "cue": "ui_menu_open",
+  "path": "assets/audio/ui_horror/ui_menu_open.ogg",
+  "stage": "G:\\Games For Playstore\\TheUncle_Assets\\voice_v2_2026-11-15\\ui_v2\\ui_menu_open.ogg",
+  "sha256": "ed04ff370dfd22b3e23d46692f2378c43765220024cac11e1f05962251ec2121",
+  "seconds": 0.41498866213151925,
+  "rate": 44100,
+  "channels": 1,
+  "lufs": -18.35,
+  "true_peak": -8.8,
+  "loudness_method": "BS.1770 integrated, 400ms minimum window with silence padding for short transients; not 3-second short-term LUFS",
+  "target_lufs": -18,
+  "gain_db": 22.549999999999997,
+  "sources": [
+   {
+    "path": "assets/audio/real/foley/cloth_move.ogg",
+    "sha256": "addadfde6017b9494607a85ad8775d70fd6a9ff740b10eafff48eb9157208cd0",
+    "source": {
+     "author": "zazz.sound.design",
+     "url": "https://freesound.org/people/zazz.sound.design/sounds/435293/",
+     "licence": "CC0 1.0",
+     "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+     "title": "Cloth Rustle 6.wav",
+     "description": "Cloth Rustle",
+     "preview": "https://cdn.freesound.org/previews/435/435293_726853-hq.ogg",
+     "id": 435293
+    }
+   },
+   {
+    "path": "assets/audio/real/ui/light_click.ogg",
+    "sha256": "c3809462b2118759a2b2db1c603b5eb2803b6551c20f8eb063cf9419995b1309",
+    "source": {
+     "author": "Breviceps",
+     "url": "https://freesound.org/people/Breviceps/sounds/457037/",
+     "licence": "CC0 1.0",
+     "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+     "title": "fs_light_switch.ogg",
+     "existing": "assets/audio/foley/fs_light_switch.ogg",
+     "licence_evidence": "docs/ASSET_LICENSES.md (existing Freesound recording)"
+    }
+   },
+   {
+    "path": "assets/audio/real/foley/wood_impact.ogg",
+    "sha256": "25447872695abc3631559ae0dfdff63de3730e6a1e962b13f25524260a96ed1b",
+    "source": {
+     "author": "Kenney",
+     "url": "https://kenney.nl/assets/impact-sounds",
+     "licence": "CC0 1.0",
+     "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+     "title": "impactWood_heavy_001.ogg",
+     "existing": "assets/audio/sfx/impacts/impactWood_heavy_001.ogg",
+     "licence_evidence": "assets/audio/sfx/LICENSE_kenney_impact_sounds.txt"
+    }
+   }
+  ],
+  "failures": []
+ },
+ {
+  "cue": "ui_menu_close",
+  "path": "assets/audio/ui_horror/ui_menu_close.ogg",
+  "stage": "G:\\Games For Playstore\\TheUncle_Assets\\voice_v2_2026-11-15\\ui_v2\\ui_menu_close.ogg",
+  "sha256": "49b1e8975e8807fe232086eb251ed1d81e4cd93a6dad1d7774c6ea72262c21b9",
+  "seconds": 0.42498866213151926,
+  "rate": 44100,
+  "channels": 1,
+  "lufs": -18.15,
+  "true_peak": -8.59,
+  "loudness_method": "BS.1770 integrated, 400ms minimum window with silence padding for short transients; not 3-second short-term LUFS",
+  "target_lufs": -18,
+  "gain_db": 22.25,
+  "sources": [
+   {
+    "path": "assets/audio/real/foley/cloth_move.ogg",
+    "sha256": "addadfde6017b9494607a85ad8775d70fd6a9ff740b10eafff48eb9157208cd0",
+    "source": {
+     "author": "zazz.sound.design",
+     "url": "https://freesound.org/people/zazz.sound.design/sounds/435293/",
+     "licence": "CC0 1.0",
+     "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+     "title": "Cloth Rustle 6.wav",
+     "description": "Cloth Rustle",
+     "preview": "https://cdn.freesound.org/previews/435/435293_726853-hq.ogg",
+     "id": 435293
+    }
+   },
+   {
+    "path": "assets/audio/real/ui/light_click.ogg",
+    "sha256": "c3809462b2118759a2b2db1c603b5eb2803b6551c20f8eb063cf9419995b1309",
+    "source": {
+     "author": "Breviceps",
+     "url": "https://freesound.org/people/Breviceps/sounds/457037/",
+     "licence": "CC0 1.0",
+     "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+     "title": "fs_light_switch.ogg",
+     "existing": "assets/audio/foley/fs_light_switch.ogg",
+     "licence_evidence": "docs/ASSET_LICENSES.md (existing Freesound recording)"
+    }
+   }
+  ],
+  "failures": []
+ },
+ {
+  "cue": "ui_phone_open",
+  "path": "assets/audio/ui_horror/ui_phone_open.ogg",
+  "stage": "G:\\Games For Playstore\\TheUncle_Assets\\voice_v2_2026-11-15\\ui_v2\\ui_phone_open.ogg",
+  "sha256": "7c9b18e6d1ef7f46847a51d42b27259bf9f6edfa7fcb26500f8a747ae8718af3",
+  "seconds": 0.47496598639455784,
+  "rate": 44100,
+  "channels": 1,
+  "lufs": -18.15,
+  "true_peak": -7.09,
+  "loudness_method": "BS.1770 integrated, 400ms minimum window with silence padding for short transients; not 3-second short-term LUFS",
+  "target_lufs": -18,
+  "gain_db": 24.049999999999997,
+  "sources": [
+   {
+    "path": "assets/audio/real/foley/cloth_move.ogg",
+    "sha256": "addadfde6017b9494607a85ad8775d70fd6a9ff740b10eafff48eb9157208cd0",
+    "source": {
+     "author": "zazz.sound.design",
+     "url": "https://freesound.org/people/zazz.sound.design/sounds/435293/",
+     "licence": "CC0 1.0",
+     "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+     "title": "Cloth Rustle 6.wav",
+     "description": "Cloth Rustle",
+     "preview": "https://cdn.freesound.org/previews/435/435293_726853-hq.ogg",
+     "id": 435293
+    }
+   },
+   {
+    "path": "assets/audio/real/ui/light_click.ogg",
+    "sha256": "c3809462b2118759a2b2db1c603b5eb2803b6551c20f8eb063cf9419995b1309",
+    "source": {
+     "author": "Breviceps",
+     "url": "https://freesound.org/people/Breviceps/sounds/457037/",
+     "licence": "CC0 1.0",
+     "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+     "title": "fs_light_switch.ogg",
+     "existing": "assets/audio/foley/fs_light_switch.ogg",
+     "licence_evidence": "docs/ASSET_LICENSES.md (existing Freesound recording)"
+    }
+   }
+  ],
+  "failures": []
+ },
+ {
+  "cue": "ui_phone_close",
+  "path": "assets/audio/ui_horror/ui_phone_close.ogg",
+  "stage": "G:\\Games For Playstore\\TheUncle_Assets\\voice_v2_2026-11-15\\ui_v2\\ui_phone_close.ogg",
+  "sha256": "cbe74519b4bde2b657c3538237fc29c24e5ccf4daabc063ed8659aa1a608eee2",
+  "seconds": 0.4549886621315193,
+  "rate": 44100,
+  "channels": 1,
+  "lufs": -18.15,
+  "true_peak": -6.09,
+  "loudness_method": "BS.1770 integrated, 400ms minimum window with silence padding for short transients; not 3-second short-term LUFS",
+  "target_lufs": -18,
+  "gain_db": 25.049999999999997,
+  "sources": [
+   {
+    "path": "assets/audio/real/ui/light_click.ogg",
+    "sha256": "c3809462b2118759a2b2db1c603b5eb2803b6551c20f8eb063cf9419995b1309",
+    "source": {
+     "author": "Breviceps",
+     "url": "https://freesound.org/people/Breviceps/sounds/457037/",
+     "licence": "CC0 1.0",
+     "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+     "title": "fs_light_switch.ogg",
+     "existing": "assets/audio/foley/fs_light_switch.ogg",
+     "licence_evidence": "docs/ASSET_LICENSES.md (existing Freesound recording)"
+    }
+   },
+   {
+    "path": "assets/audio/real/foley/cloth_move.ogg",
+    "sha256": "addadfde6017b9494607a85ad8775d70fd6a9ff740b10eafff48eb9157208cd0",
+    "source": {
+     "author": "zazz.sound.design",
+     "url": "https://freesound.org/people/zazz.sound.design/sounds/435293/",
+     "licence": "CC0 1.0",
+     "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+     "title": "Cloth Rustle 6.wav",
+     "description": "Cloth Rustle",
+     "preview": "https://cdn.freesound.org/previews/435/435293_726853-hq.ogg",
+     "id": 435293
+    }
+   }
+  ],
+  "failures": []
+ }
+]

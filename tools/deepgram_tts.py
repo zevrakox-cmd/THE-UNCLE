@@ -17,9 +17,9 @@ OUT = ROOT.parent / "TheUncle_Assets" / "voice_deepgram_en"
 CMP = ROOT / "evidence" / "tts_compare"
 API = "https://api.deepgram.com/v1/speak?model={model}&encoding=linear16&sample_rate=24000&container=wav"
 
-CAST = {   # chosen after the comparison (calm baritones for Chacha, natural young voice for Arham)
+CAST = {   # chosen after the comparison (calm baritones for Chachu, natural young voice for Noor)
     "Uncle Nadeem": "aura-2-draco-en",    # lowest, slowest, most pauses of the four (2026-11-13 measurement)
-    "Arham": "aura-2-orion-en",           # younger, nervous, natural pauses
+    "Noor": "aura-2-orion-en",           # younger, nervous, natural pauses
     "Sub-Inspector Farhan Ali": "aura-2-neptune-en",
     "TV Anchor": "aura-2-orpheus-en",
     "Newsreader": "aura-2-odysseus-en",
@@ -28,7 +28,7 @@ CAST = {   # chosen after the comparison (calm baritones for Chacha, natural you
 DEFAULT = "aura-2-arcas-en"
 CANDIDATES = {
     "Uncle Nadeem": ["aura-2-pluto-en", "aura-2-zeus-en", "aura-2-mars-en", "aura-2-draco-en"],
-    "Arham": ["aura-2-arcas-en", "aura-2-orion-en", "aura-2-apollo-en"],
+    "Noor": ["aura-2-arcas-en", "aura-2-orion-en", "aura-2-apollo-en"],
     "Sub-Inspector Farhan Ali": ["aura-2-neptune-en", "aura-2-orpheus-en"],
     "Attendant": ["aura-2-atlas-en", "aura-2-mars-en", "aura-2-pluto-en", "aura-2-saturn-en", "aura-2-jupiter-en"],
 }

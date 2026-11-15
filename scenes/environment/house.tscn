@@ -104,12 +104,15 @@ script = ExtResource("30_window")
 script = ExtResource("31_tilt")
 
 [node name="Sunlight" type="DirectionalLight3D" parent="." unique_id=2052415741]
-transform = Transform3D(0.819152, -0.439385, 0.368688, 0, 0.642788, 0.766044, -0.573576, -0.627507, 0.526541, 6, 15, 6)
-light_color = Color(0.42, 0.52, 0.78, 1)
-light_energy = 0.4
+transform = Transform3D(0.881822, -0.29287, 0.369617, 0, 0.783781, 0.621038, -0.471582, -0.547645, 0.691155, 6, 15, 6)
+light_color = Color(0.56, 0.64, 0.8, 1)
+light_energy = 0.28
 shadow_enabled = true
-shadow_bias = 0.04
-directional_shadow_max_distance = 45.0
+shadow_bias = 0.03
+shadow_normal_bias = 1.4
+shadow_blur = 2.0
+directional_shadow_mode = 1
+directional_shadow_max_distance = 65.0
 
 [node name="Environment" type="WorldEnvironment" parent="." unique_id=843751584]
 environment = SubResource("Environment_qnlvm")
@@ -134,32 +137,50 @@ script = ExtResource("7_mobile")
 script = ExtResource("8_psx")
 
 [node name="Note4_Basement" type="StaticBody3D" parent="." unique_id=1777200003]
+visible = false
+process_mode = 4
+collision_layer = 0
+collision_mask = 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.2, -0.5, 4)
 script = ExtResource("11_note")
+enabled = false
 note_text = "The fuse is for the TV.
 But the TV doesn't need it.
 — R"
 
 [node name="Collision" type="CollisionShape3D" parent="Note4_Basement" unique_id=1777200013]
+disabled = true
 shape = SubResource("BoxShape3D_note")
 
 [node name="Note6_FrontDoor" type="StaticBody3D" parent="." unique_id=1777200005]
+visible = false
+process_mode = 4
+collision_layer = 0
+collision_mask = 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0.05, 0.5)
 script = ExtResource("11_note")
+enabled = false
 note_text = "(written in the dust on the floor, in your own handwriting)
 
 you came back.
 good."
 
 [node name="Collision" type="CollisionShape3D" parent="Note6_FrontDoor" unique_id=1777200015]
+disabled = true
 shape = SubResource("BoxShape3D_note")
 
 [node name="Note15_Landline" type="StaticBody3D" parent="." unique_id=1777300007]
+visible = false
+process_mode = 4
+collision_layer = 0
+collision_mask = 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.2, 4.05, 2.8)
 script = ExtResource("11_note")
+enabled = false
 note_text = "Phone is disconnected at 2:13. ALWAYS. — R"
 
 [node name="Collision" type="CollisionShape3D" parent="Note15_Landline" unique_id=1777300017]
+disabled = true
 shape = SubResource("BoxShape3D_note")
 
 [node name="CarEscape" type="StaticBody3D" parent="." unique_id=1436114441]

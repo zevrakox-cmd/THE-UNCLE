@@ -1,0 +1,115 @@
+extends Node3D
+## StreetLights: Briar Lane's lamp posts were dark props. The nearest few to Chachu's house get a real sodium lamp
+## (warm orange, a soft cone of light on the asphalt, a halo in the volumetric fog on PC), and ONE of them is dying:
+## it buzzes and stutters, sometimes going out for a few seconds - the classic street-light-at-night unease.
+## Phones get fewer lamps (light budget). Also gives Chachu's house its reflection probes (glass, tiles, the TV).
+##   Created by house_model_setup.gd.
+
+const HOUSE_FRONT := Vector3(5.0, 0.6, 20.0)   # the street in front of the house
+const MAX_LAMPS_PC := 5
+const MAX_LAMPS_PHONE := 2
+const SODIUM := Color(1.0, 0.62, 0.28)
+
+var _flicker: OmniLight3D = null
+var _base := 2.2
+var _t := 0.0
+var _next := 3.0
+var _out_t := 0.0
+var _buzz: AudioStreamPlayer3D = null
+
+
+func setup(model_root: Node3D) -> void:
+	name = "StreetLights"
+	var gs := load("res://scripts/systems/graphics_settings.gd") as GDScript
+	var mobile := bool(gs.call("is_mobile"))
+	var posts: Array = []
+	for n in model_root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null or not String(mi.name).to_lower().begins_with("lamppost"):
+			continue
+		var bb: AABB = mi.global_transform * mi.mesh.get_aabb()
+		if bb.size.y < 2.5:
+			continue
+		posts.append([bb, Vector2(bb.get_center().x - HOUSE_FRONT.x, bb.get_center().z - HOUSE_FRONT.z).length()])
+	posts.sort_custom(func(a: Array, b: Array) -> bool: return float(a[1]) < float(b[1]))
+	var count := mini(posts.size(), MAX_LAMPS_PHONE if mobile else MAX_LAMPS_PC)
+	_base = 3.2 if RenderingServer.get_current_rendering_method() == "forward_plus" else 4.5
+	for i in count:
+		var bb: AABB = posts[i][0]
+		var l := OmniLight3D.new()
+		l.light_color = SODIUM
+		l.light_energy = _base
+		l.omni_range = 19.0
+		l.omni_attenuation = 1.1
+		l.shadow_enabled = false
+		l.light_volumetric_fog_energy = 1.4
+		l.set_meta("atm_tamed", true)   # already balanced per renderer (atmosphere.gd would scale it again)
+		l.set_meta("exterior_light", true)
+		add_child(l)
+		l.global_position = Vector3(bb.get_center().x, bb.end.y - 0.35, bb.get_center().z)
+		if i == 1 or (count == 1 and i == 0):
+			_flicker = l
+	if _flicker != null and ResourceLoader.exists("res://assets/audio/amb_electric_hum.tres"):
+		_buzz = AudioStreamPlayer3D.new()
+		_buzz.stream = load("res://assets/audio/amb_electric_hum.tres")
+		_buzz.unit_size = 3.0
+		_buzz.max_distance = 18.0
+		_buzz.volume_db = -14.0
+		_buzz.bus = &"SFX" if AudioServer.get_bus_index("SFX") >= 0 else &"Master"
+		add_child(_buzz)
+		_buzz.global_position = _flicker.global_position
+		_buzz.play()
+	var where: Array = []
+	for c in get_children():
+		if c is OmniLight3D:
+			where.append((c as Node3D).global_position.snapped(Vector3.ONE * 0.1))
+	print("[StreetLights] %d sodium lamps (%d posts found) at %s" % [count, posts.size(), str(where)])
+	await get_tree().create_timer(2.5).timeout   # the house collision must exist for the probe floor scan
+	if is_instance_valid(model_root):
+		_house_probes(model_root)
+
+
+## Box-projected reflection probes for the rooms of Chachu's house (High / Ultra only - reflection_probes.gd decides).
+func _house_probes(model_root: Node3D) -> void:
+	var space := get_world_3d().direct_space_state
+	var pts: Array[Vector3] = []
+	var x := -1.0
+	while x <= 12.0:
+		var z := -15.0
+		while z <= 3.0:
+			for top in [7.5, 3.4]:
+				var h := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, top, z), Vector3(x, top - 3.5, z), 1))
+				if not h.is_empty():
+					var y: float = (h.position as Vector3).y
+					if (y > 0.4 and y < 0.9) or (y > 3.7 and y < 4.2):
+						pts.append(h.position)
+			z += 0.6
+		x += 0.6
+	var n: int = (load("res://scripts/systems/reflection_probes.gd") as GDScript).call("place", self, pts)
+	print("[StreetLights] house reflection probes: %d" % n)
+
+
+func _process(delta: float) -> void:
+	if _flicker == null:
+		return
+	_t += delta
+	if _out_t > 0.0:   # dead for a few seconds, then it struggles back
+		_out_t -= delta
+		_flicker.light_energy = 0.0 if _out_t > 0.4 else _base * randf_range(0.0, 0.6)
+		if _buzz != null:
+			_buzz.volume_db = -40.0
+		return
+	if _t >= _next:
+		_t = 0.0
+		_next = randf_range(4.0, 11.0)
+		if randf() < 0.25:
+			_out_t = randf_range(1.5, 4.0)
+			return
+		# a stutter: a few fast drops
+		var tw := create_tween()
+		for k in randi_range(3, 7):
+			tw.tween_property(_flicker, "light_energy", _base * randf_range(0.05, 0.4), randf_range(0.03, 0.08))
+			tw.tween_property(_flicker, "light_energy", _base * randf_range(0.7, 1.05), randf_range(0.04, 0.12))
+		tw.tween_property(_flicker, "light_energy", _base, 0.1)
+	if _buzz != null:
+		_buzz.volume_db = lerpf(_buzz.volume_db, -14.0 + (_flicker.light_energy / _base - 1.0) * 10.0, 0.2)

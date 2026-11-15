@@ -86,6 +86,9 @@ var reduce_gore: bool = false
 var jump_toggle: bool = false
 ## Hold-vs-toggle for flashlight action.
 var flashlight_toggle: bool = true
+var mouse_look_sensitivity: float = 1.0
+var touch_look_sensitivity: float = 1.0
+var gyro_look: bool = false
 ## Subtitle size for in-game text prompts. Distinct from prompt_size which
 ## controls interaction-prompt buttons only.
 enum SubtitleSize { SMALL, MEDIUM, LARGE }
@@ -165,6 +168,7 @@ func audio_descriptions_active() -> bool:
 # --- Input remapping -------------------------------------------------------
 # Each action stores the chosen physical keycode (or 0 for unset / gamepad).
 var remapped_keys: Dictionary = {
+	"hold_breath": 0, "quick_turn": 0, "lean_left": 0, "lean_right": 0,
 	"throw": 0,
 	"drop": 0,
 	"interact": 0,
@@ -179,6 +183,7 @@ var remapped_keys: Dictionary = {
 }
 
 const DEFAULT_KEYCODES := {
+	"hold_breath": KEY_SPACE, "quick_turn": KEY_X, "lean_left": KEY_Q, "lean_right": KEY_E,
 	"throw": KEY_Q,
 	"drop": KEY_G,
 	"interact": KEY_E,
@@ -205,6 +210,8 @@ func _ready() -> void:
 	# fires before main_menu.gd._ready(). Make sure first_launch_done is
 	# in sync with what's actually on disk.
 	load_settings()
+	for action: String in remapped_keys:
+		_apply_action_remap(action, int(remapped_keys[action]))
 	settings_loaded = true
 	apply_audio()
 	# Cache the platform's TTS capability so narrate_scene() can skip work
@@ -268,6 +275,9 @@ func load_settings() -> void:
 	first_run_done = cf.get_value("language", "first_run_done", first_run_done)
 	jump_toggle = cf.get_value("gameplay", "jump_toggle", jump_toggle)
 	flashlight_toggle = cf.get_value("gameplay", "flashlight_toggle", flashlight_toggle)
+	gyro_look = cf.get_value("gameplay", "gyro_look", gyro_look)
+	touch_look_sensitivity = cf.get_value("gameplay", "touch_look_sensitivity", touch_look_sensitivity)
+	mouse_look_sensitivity = cf.get_value("gameplay", "mouse_look_sensitivity", mouse_look_sensitivity)
 	subtitle_size = cf.get_value("accessibility", "subtitle_size", subtitle_size)
 	screen_shake_enabled = cf.get_value("accessibility", "screen_shake_enabled", screen_shake_enabled)
 	one_handed_mode = cf.get_value("accessibility", "one_handed_mode", one_handed_mode)
@@ -328,6 +338,9 @@ func save_settings() -> void:
 	cf.set_value("language", "first_run_done", first_run_done)
 	cf.set_value("gameplay", "jump_toggle", jump_toggle)
 	cf.set_value("gameplay", "flashlight_toggle", flashlight_toggle)
+	cf.set_value("gameplay", "gyro_look", gyro_look)
+	cf.set_value("gameplay", "touch_look_sensitivity", touch_look_sensitivity)
+	cf.set_value("gameplay", "mouse_look_sensitivity", mouse_look_sensitivity)
 	cf.set_value("accessibility", "subtitle_size", subtitle_size)
 	cf.set_value("accessibility", "screen_shake_enabled", screen_shake_enabled)
 	cf.set_value("accessibility", "one_handed_mode", one_handed_mode)
@@ -458,6 +471,8 @@ func reset_remappings() -> void:
 		_apply_action_remap(action, remapped_keys[action])
 
 func _apply_action_remap(action: String, keycode: int) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
 	if keycode == 0:
 		keycode = DEFAULT_KEYCODES[action]
 		remapped_keys[action] = keycode

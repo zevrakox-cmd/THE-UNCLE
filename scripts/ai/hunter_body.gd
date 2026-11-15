@@ -33,6 +33,7 @@ func setup(g: Node3D) -> void:
 	var skel := sks[0] as Skeleton3D
 	if skel.find_bone("mixamorig_LeftArm") < 0:
 		return
+	preload("res://scripts/characters/uncle_posture.gd").install(skel)
 	var br: SkeletonModifier3D = (load("res://scripts/ai/hunter_breath.gd") as GDScript).new()
 	br.name = "HunterBreath"
 	skel.add_child(br)

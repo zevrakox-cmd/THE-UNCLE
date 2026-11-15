@@ -52,20 +52,6 @@ func _unlock() -> void:
         return
     # Build a hidden "end card" via Game.open_note (it works for any long text).
     if Game and Game.has_method("open_note"):
-        Game.open_note("END CARD — HIDDEN", """YOU CAME TO DINNER.
-
-There is no one else.
-
-The plates were already set.
-
-Sit down. The food is cold. It was always cold. Eat it anyway — they will not ask you to leave twice.
-
-A chair is empty across from you. It has been empty for a very long time.
-
-The clock reads 6:00. It has read 6:00 since before you arrived. It will read 6:00 long after you stop counting.
-
-Welcome home, Arham.
-
-[ END CARD — secret egg #2 ]""")
+        Game.open_note("END CARD — HIDDEN", "YOU CAME TO DINNER.\n\nThere is no one else.\n\nThe plates were already set.\n\nSit down. The food is cold. It was always cold. Eat it anyway — they will not ask you to leave twice.\n\nA chair is empty across from you. It has been empty for a very long time.\n\nThe clock reads 6:00. It has read 6:00 since before you arrived. It will read 6:00 long after you stop counting.\n\nWelcome home, Noor.\n\n[ END CARD — secret egg #2 ]")
     manager.notify_egg("dinner_word")
     A11y.vibrate("light")

@@ -1,0 +1,118 @@
+{
+ "artwork": [
+  {
+   "file": "assets/story_art/tv_anchor_atlas.png",
+   "bytes": 684841,
+   "sha256": "e1d54ca0b5d8321fbe15a3896608ffb9e5918293d3671ead27e850092069b1a2"
+  },
+  {
+   "file": "assets/story_art/basmati_rice_tile.png",
+   "bytes": 146918,
+   "sha256": "4d50cff2042981fcc0df8fa8b3b41026913917949ba100b7b9b1d8d1e68e29d8"
+  },
+  {
+   "file": "assets/story_art/mutton_salan_tile.png",
+   "bytes": 174072,
+   "sha256": "84a0727fc39e75fee130358390b289aa3ca223c7805374fb8a39c87666a59f39"
+  }
+ ],
+ "checks": {
+  "voice_cache": {
+   "exit_code": 0,
+   "timed_out": false,
+   "aborted_on_error": false,
+   "runtime_errors": [],
+   "shutdown_leaks": [
+    "WARNING: 12 ObjectDB instances were leaked at exit (run with `--verbose` for details).",
+    "ERROR: 6 resources still in use at exit (run with --verbose for details)."
+   ],
+   "passed": true,
+   "executable": "C:\\Users\\error\\godot_bin\\Godot_v4.7.2-stable_win64_console.exe"
+  },
+  "parsecheck": {
+   "exit_code": 0,
+   "timed_out": false,
+   "aborted_on_error": false,
+   "runtime_errors": [],
+   "shutdown_leaks": [],
+   "passed": true,
+   "executable": "C:\\Users\\error\\godot_bin\\Godot_v4.7.2-stable_win64_console.exe"
+  },
+  "station": {
+   "exit_code": 0,
+   "timed_out": false,
+   "aborted_on_error": false,
+   "runtime_errors": [
+    "ERROR: BUG, indexing did not unpair geometries from light."
+   ],
+   "shutdown_leaks": [],
+   "passed": false,
+   "executable": "C:\\Users\\error\\godot_bin\\Godot_v4.7.2-stable_win64_console.exe"
+  },
+  "station_gl": {
+   "exit_code": 0,
+   "timed_out": false,
+   "aborted_on_error": false,
+   "runtime_errors": [],
+   "shutdown_leaks": [],
+   "passed": true,
+   "executable": "C:\\Users\\error\\godot_bin\\Godot_v4.7.2-stable_win64_console.exe"
+  },
+  "sfx": {
+   "exit_code": 0,
+   "timed_out": false,
+   "aborted_on_error": false,
+   "runtime_errors": [],
+   "shutdown_leaks": [],
+   "passed": true,
+   "executable": "C:\\Users\\error\\godot_bin\\Godot_v4.7.2-stable_win64_console.exe"
+  },
+  "visual_1280": {
+   "exit_code": 0,
+   "timed_out": false,
+   "aborted_on_error": false,
+   "runtime_errors": [],
+   "shutdown_leaks": [],
+   "passed": true,
+   "executable": "C:\\Users\\error\\godot_bin\\Godot_v4.7.2-stable_win64_console.exe"
+  },
+  "visual_wide_ur": {
+   "exit_code": 0,
+   "timed_out": false,
+   "aborted_on_error": false,
+   "runtime_errors": [],
+   "shutdown_leaks": [],
+   "passed": true,
+   "executable": "C:\\Users\\error\\godot_bin\\Godot_v4.7.2-stable_win64_console.exe"
+  },
+  "visual_pc": {
+   "exit_code": 0,
+   "timed_out": false,
+   "aborted_on_error": false,
+   "runtime_errors": [],
+   "shutdown_leaks": [],
+   "passed": true,
+   "executable": "C:\\Users\\error\\godot_bin\\Godot_v4.7.2-stable_win64_console.exe"
+  }
+ },
+ "audio_hash_failures": [],
+ "bus_layout_matches_task_start": true,
+ "voice_manifest_rows": 204,
+ "python_tools_syntax_checked": [
+  "directed_voices.py",
+  "legacy_voice_bank.py",
+  "voice_batch_render.py",
+  "publish_directed_voices.py",
+  "build_voice_review.py",
+  "build_lip_sync.py",
+  "canonicalize_legacy_uncle.py",
+  "report_final_audio_map.py",
+  "report_voice_horror_pass.py",
+  "finalize_audio_visual_report.py"
+ ],
+ "notes": [
+  "Station Forward+ records a renderer light-culling diagnostic; kept as FAIL.",
+  "Targeted visual checks are not full-game/physical Android approval.",
+  "Unused empty VHS/demo/formant assets are documented separately."
+ ]
+}

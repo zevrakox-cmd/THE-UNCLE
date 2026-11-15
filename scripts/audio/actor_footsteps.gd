@@ -63,7 +63,8 @@ func _step(p: Vector3) -> void:
 	if take == _take:
 		take = (take + 1 + randi() % 4) % 5
 	_take = take
-	var path := STEP % [_surface(p), take]
+	var surface: String = _surface(p)
+	var path: String = ("res://assets/audio/real/horror/actor_boot_%d.ogg" % take) if surface == "wood" else (STEP % [surface, take])
 	if not _cache.has(path):
 		_cache[path] = load(path) if ResourceLoader.exists(path) else null
 	if _cache[path] == null:

@@ -91,7 +91,7 @@ func _build_overlay() -> void:
 	_overlay.add_child(bg)
 	# Title
 	var title := Label.new()
-	title.text = I18N.t("THE HOUSE — ARHAM'S MAP")
+	title.text = I18N.t("THE HOUSE — NOOR'S MAP")
 	I18N.style_text(title, I18N.ui_lang(), title.get_theme_font_size("font_size"))
 	title.add_theme_font_size_override("font_size", 22)
 	title.add_theme_color_override("font_color", Color(0.85, 0.78, 0.55))

@@ -36,9 +36,9 @@ func interact() -> void:
 		return
 	var titles: Array[String] = ["PHOTO 1 — EID", "PHOTO 2 — THE PORCH", "PHOTO 3 — YOU. LAST NIGHT."]
 	var captions: Array[String] = [
-		"Arham, age 8. Eid at Dadi's. Chacha Nadeem lifts him up for the camera.",
-		"Chacha Nadeem on the porch of 12 Briar Lane. Two chairs. One is always empty.",
-		"Arham, last night. Getting out of the car at the gate. Taken from inside the house.",
+		"Noor, age 8. Eid at Dadi's. Chachu Nadeem lifts him up for the camera.",
+		"Chachu Nadeem on the porch of 12 Briar Lane. Two chairs. One is always empty.",
+		"Noor, last night. Getting out of the car at the gate. Taken from inside the house.",
 	]
 	var tints: Array[Color] = [
 		Color(0.95, 0.78, 0.55),
@@ -66,9 +66,9 @@ func _title_for(idx: int) -> String:
 
 func _caption_for(idx: int) -> String:
 	var captions := [
-		"Arham, age 8. Eid at Dadi's. Chacha Nadeem lifts him up for the camera.",
-		"Chacha Nadeem on the porch of 12 Briar Lane. Two chairs. One is always empty.",
-		"Arham, last night. Getting out of the car at the gate. Taken from inside the house.",
+		"Noor, age 8. Eid at Dadi's. Chachu Nadeem lifts him up for the camera.",
+		"Chachu Nadeem on the porch of 12 Briar Lane. Two chairs. One is always empty.",
+		"Noor, last night. Getting out of the car at the gate. Taken from inside the house.",
 	]
 	if idx < 0 or idx >= captions.size():
 		return ""

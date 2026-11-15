@@ -264,7 +264,7 @@ func _run_first_flashlight_off() -> void:
 		AudioServer.set_bus_volume_db(ambient_idx, -45.0)
 	# 2. Breath SFX: a short procedural whisper — generated once, played via
 	#    Audio.play_sfx so it sits on the SFX bus (not Ambient).
-	Audio.play_sfx(RecordedSFX.stream("breath_guest"), -3.0)
+	Audio.play_sfx(RecordedSFX.stream("breath_player"), -3.0)
 	# 3. Vignette pulse on the PSX overlay — boost vignette so the screen reads
 	#    as "the room went dark". Find psx_effects like player_controller does.
 	var psx := _find_psx()

@@ -42,9 +42,9 @@ static var DIALOGUE := {
 		"character": "Nadeem",
 		"text": """Warm light. A camcorder, handheld, 2008.
 A round cake, eight candles. A boy in a too-big shirt — you, age 8 — grinning.
-A younger Ravi claps off-key. Grandma hums the lullaby while cutting slices.
+A younger Nadeem claps off-key. Grandma hums the lullaby while cutting slices.
 
-Ravi: "Make a wish, champ."
+Nadeem: "Make a wish, champ."
 You blow out the candles. Somebody laughs behind the camera.
 
 The tape ends. For a moment, the static sounds almost like that laugh.""",
@@ -73,9 +73,9 @@ At the very end, two minutes after everyone leaves the frame, the shape is gone.
 		"character": "Nadeem",
 		"text": """2011. You, 14, asleep at the dinner table. The camcorder is on a tripod.
 
-Ravi carries you out of frame. He comes back. He faces the camera and speaks — calm, like a man reading instructions:
+Nadeem carries you out of frame. He comes back. He faces the camera and speaks — calm, like a man reading instructions:
 
-Ravi: "Dinner at the table, every night. Never eat alone. Never answer the phone after 2 AM. And never, ever let it in if it knocks."
+Nadeem: "Dinner at the table, every night. Never eat alone. Never answer the phone after 2 AM. And never, ever let it in if it knocks."
 
 He stops. Then he looks directly into the lens.
 
@@ -91,13 +91,13 @@ He holds that look for nine seconds. Then he turns the tape off.""",
 		"character": "Nadeem",
 		"text": """2021. Handheld, shaky. Grandma's funeral.
 
-Ravi stands at the grave a long time. You are in the frame, in your suit, checking your phone.
+Nadeem stands at the grave a long time. You are in the frame, in your suit, checking your phone.
 
-Ravi: "Your grandmother is not gone. She sits at the table every night. If you leave now, you'll stop seeing them — and then, when you're ready to see again... they'll stop waiting."
+Nadeem: "Your grandmother is not gone. She sits at the table every night. If you leave now, you'll stop seeing them — and then, when you're ready to see again... they'll stop waiting."
 
 You laugh at him. The microphone catches it. Twice.
 
-You walk out of frame. The camera does not follow you. It stays on Ravi's face for two more minutes.
+You walk out of frame. The camera does not follow you. It stays on Nadeem's face for two more minutes.
 
 He never stops watching you leave.""",
 		"audio_path": _voice("tape_funeral"),
@@ -109,9 +109,9 @@ He never stops watching you leave.""",
 		"character": "Nadeem",
 		"text": """The same dining room. Last year. The table is set for two.
 
-Ravi eats alone and talks to the empty chair across from him.
+Nadeem eats alone and talks to the empty chair across from him.
 
-Ravi: "He's coming home soon. He's just busy. He's very busy. I found his number again, you know. I'll call. He'll pick up. He always picks up eventually."
+Nadeem: "He's coming home soon. He's just busy. He's very busy. I found his number again, you know. I'll call. He'll pick up. He always picks up eventually."
 
 The other chair is empty.
 
@@ -129,15 +129,15 @@ The tape cuts off the moment it is facing it.""",
 		"character": "Nadeem",
 		"text": """Phone video, vertical. A hospital corridor.
 
-Ravi holds the camera at arm's length, filming a doctor across the desk. The audio is muffled, but the papers on the desk say what the doctor's mouth says: three months.
+Nadeem holds the camera at arm's length, filming a doctor across the desk. The audio is muffled, but the papers on the desk say what the doctor's mouth says: three months.
 
-Ravi laughs. Genuinely.
+Nadeem laughs. Genuinely.
 
-Ravi: "That's enough time."
+Nadeem: "That's enough time."
 
 Then he turns the camera to his own face, tired and calm:
 
-Ravi: "I'm sorry I lied to you about which one of us was sick." """,
+Nadeem: "I'm sorry I lied to you about which one of us was sick." """,
 		"audio_path": _voice("tape_hospital"),
 	},
 
@@ -149,7 +149,7 @@ Ravi: "I'm sorry I lied to you about which one of us was sick." """,
 
 1979. A young woman — grandma — carries a sleeping infant up the stairs.
 
-The baby is Ravi.
+The baby is Nadeem.
 
 She passes the door at the end of the hall. She does not look at it. She walks faster past it. She does not look at it.
 
@@ -163,9 +163,9 @@ Handwritten title card, last frame:
 		"id": "tape_for_aarav",
 		"category": CATEGORY_TAPE,
 		"character": "Nadeem",
-		"text": """Ravi, old, alone in the dining room at night. He speaks slowly, like he rehearsed this for years.
+		"text": """Nadeem, old, alone in the dining room at night. He speaks slowly, like he rehearsed this for years.
 
-Ravi: "If you're watching this, then the dinner got cold, and I'm sorry.
+Nadeem: "If you're watching this, then the dinner got cold, and I'm sorry.
 
 You won't understand any of this until you're the one who has to stay. I didn't either, at your age.
 
@@ -251,7 +251,7 @@ You have his humming, you know. Did you know that? You hum it exactly like him. 
 		"id": "guest_knock_warning",
 		"category": CATEGORY_GUEST,
 		"character": "Guest",
-		"text": "You left the door open, Arham.",
+		"text": "You left the door open, Noor.",
 		"audio_path": _voice("guest_knock_warning"),
 	},
 	"guest_door_face": {
@@ -275,7 +275,7 @@ Birds, somewhere. The kind of ordinary sound that feels illegal after a night li
 
 The Guest is gone. Even it obeys the morning.
 
-In the dining room, Ravi is asleep in his chair — peaceful, smiling faintly. You shake him. He doesn't wake.
+In the dining room, Nadeem is asleep in his chair — peaceful, smiling faintly. You shake him. He doesn't wake.
 
 The dinner table: two plates. Steam still rising.
 
@@ -336,7 +336,7 @@ Morning light — real light, the only light — spills in from the porch.
 
 Outside, the neighborhood is wrong in the kindest way: it is 1998, and it is sunny. The mailboxes are red. The trees are young.
 
-Ravi stands on the porch, young, wiping his hands on a dish towel. He waves, like you were only ever late for dinner.
+Nadeem stands on the porch, young, wiping his hands on a dish towel. He waves, like you were only ever late for dinner.
 
 "There you are," he says. "Dinner's getting cold."
 
@@ -374,7 +374,7 @@ The door doesn't close behind you.""",
 		"id": "photo_4_trick",
 		"category": CATEGORY_PHOTO,
 		"character": "Nadeem",
-		"text": "You flip it over.\n\nOn the back, in Ravi's handwriting:\n\n> OPEN SESAME\n\nSmudged. Like he wrote it, then immediately regretted it.\n\nYou think: he's been doing this for a while. Drawing people in, then drawing them out. The promise. The dinner.\n\nYou put the photo down. You don't think you'll ever look at it the same way.",
+		"text": "You flip it over.\n\nOn the back, in Nadeem's handwriting:\n\n> OPEN SESAME\n\nSmudged. Like he wrote it, then immediately regretted it.\n\nYou think: he's been doing this for a while. Drawing people in, then drawing them out. The promise. The dinner.\n\nYou put the photo down. You don't think you'll ever look at it the same way.",
 		"audio_path": "",
 	},
 
@@ -414,21 +414,7 @@ And somewhere, in another part of the house, the humming is closer.""",
 		"id": "mirror_stage_2",
 		"category": CATEGORY_MIRROR,
 		"character": "Guest",
-		"text": """You look again.
-
-The mirror is fine. The reflection matches you perfectly — for once.
-
-But the fluorescent light above the sink is flickering faster. Almost in time with your breathing.
-
-You try to ignore it.
-
-A whisper, from the direction of the bathtub:
-
-'you've been here before, Arham.'
-
-You didn't hear it.
-
-Did you?""",
+		"text": "You look again.\n\nThe mirror is fine. The reflection matches you perfectly — for once.\n\nBut the fluorescent light above the sink is flickering faster. Almost in time with your breathing.\n\nYou try to ignore it.\n\nA whisper, from the direction of the bathtub:\n\n'you've been here before, Noor.'\n\nYou didn't hear it.\n\nDid you?",
 		"audio_path": "",
 	},
 	"mirror_stage_3": {
@@ -505,14 +491,14 @@ Then: NO SIGNAL.""",
 		"id": "knock_act3_warning",
 		"category": CATEGORY_KNOCK,
 		"character": "Guest",
-		"text": "You left the door open, Arham.",
+		"text": "You left the door open, Noor.",
 		"audio_path": "",
 	},
 	"knock_act4_warning": {
 		"id": "knock_act4_warning",
 		"category": CATEGORY_KNOCK,
 		"character": "Guest",
-		"text": "You left the door open, Arham.",
+		"text": "You left the door open, Noor.",
 		"audio_path": "",
 	},
 	"knock_knock_1": {
@@ -604,15 +590,7 @@ Then: NO SIGNAL.""",
 		"id": "lore_ravi_journal",
 		"category": CATEGORY_NOTE,
 		"character": "Nadeem",
-		"text": """(A worn leather journal, hidden under the coal pile. The handwriting gets shakier with each entry.)
-
-October 17, 1987. The Guest came again. I made him sit at the table. He likes the dal.
-
-April 3, 1992. Arham was born. The Guest hasn't come back since. Maybe he's gone?
-
-August 12, 2014. Arham won't call. I made him sit at the table anyway. He just stood there.
-
-March 1, 2023. I'm sick. The Guest is back. He waits. I don't have long.""",
+		"text": "(A worn leather journal, hidden under the coal pile. The handwriting gets shakier with each entry.)\n\nOctober 17, 1987. The Guest came again. I made him sit at the table. He likes the dal.\n\nApril 3, 1992. Noor was born. The Guest hasn't come back since. Maybe he's gone?\n\nAugust 12, 2014. Noor won't call. I made him sit at the table anyway. He just stood there.\n\nMarch 1, 2023. I'm sick. The Guest is back. He waits. I don't have long.",
 		"audio_path": "",
 	},
 	"lore_grandma_letter": {
@@ -630,9 +608,7 @@ Love, Mom.""",
 		"id": "lore_police_report",
 		"category": CATEGORY_NOTE,
 		"character": "Narrator",
-		"text": """(A faded police report, folded twice, in a drawer in the entry hall.)
-
-Report #8842. Missing person: 7-year-old Arham [last name redacted]. Last seen 2:13 AM, July 15, 1998. The home was searched. The child was not found. The family declined further investigation. Case closed by order of [signature illegible].""",
+		"text": "(A faded police report, folded twice, in a drawer in the entry hall.)\n\nReport #8842. Missing person: 7-year-old Noor [last name redacted]. Last seen 2:13 AM, July 15, 1998. The home was searched. The child was not found. The family declined further investigation. Case closed by order of [signature illegible].",
 		"audio_path": "",
 	},
 	"lore_photo_negative": {
@@ -733,57 +709,8 @@ The tall shape remains in focus for eleven seconds after the rest of the photo g
 	"story_letter": {
 		"id": "story_letter",
 		"category": CATEGORY_NOTE,
-		"character": "Arham",
-		"text": """(An unopened envelope, yellowed at the edges. The address is yours — the one you lived at when you were seven. The return address has been crossed out. You tear it open. It tears cleanly, as if it was never sealed to begin with. As if it was waiting to be opened by the right pair of hands.)
-
-Dear Arham,
-
-If you're reading this, you came back.
-
-I knew you would. I told them you would. They didn't believe me. They said you'd forgotten. They said the new ones always forget. I said not this one. Not this one, because this one is mine.
-
-The house is not haunted. I want you to remember that. The house is not haunted and I am not crazy and the dinner is not a trap. The dinner is just dinner. The promise is just a promise. The watch is just a watch. The door is just a door.
-
-You open the door at 2:13 AM and someone is standing on the porch. They have always been standing on the porch. They will always be standing on the porch.
-
-You do not let them in.
-
-That is all you have to do.
-
-You do not let them in. You eat dinner. You stay at the table. You do not let them in.
-
-I have been doing this since you were seven. I have been doing this since your mother died. I have been doing this since your father stopped calling. I have been doing this since before I had a name for what I was doing.
-
-I am tired.
-
-But I am the one who stays.
-
-I am the one who stays until someone else stays. And then I can sit at the table and not eat. I can sit at the table and not watch the chair. I can sit at the table and not hear the hum in the wall. I can sit at the table and not remember what the humming sounded like before it had a name.
-
-I am the one who stays.
-
-Don't be the one who forgets.
-
-Stay alive until 6 AM.
-
-Then it's day.
-
-Even it obeys the morning.
-
-Love,
-Arham
-
-P.S. — Do not trust the chair. The chair is not yours. The chair has been waiting for you since before you were born. The chair is older than the house. The chair was here before the foundation. The chair was here before the family. The chair is the only thing in this house that the watch is afraid of.
-
-P.P.S. — The watch is not a watch. The watch is a name. The watch is the name we don't say. The watch is the name your mother would not say. The watch is the name your father said, once, on a Tuesday, in a kitchen that no longer exists, in a house that has never existed, in a year that has never been.
-
-The watch is the name.
-
-Don't say the name.
-
-Don't say the name.
-
-Don't say the name.""",
+		"character": "Noor",
+		"text": "(An unopened envelope, yellowed at the edges. The address is yours — the one you lived at when you were seven. The return address has been crossed out. You tear it open. It tears cleanly, as if it was never sealed to begin with. As if it was waiting to be opened by the right pair of hands.)\n\nDear Noor,\n\nIf you're reading this, you came back.\n\nI knew you would. I told them you would. They didn't believe me. They said you'd forgotten. They said the new ones always forget. I said not this one. Not this one, because this one is mine.\n\nThe house is not haunted. I want you to remember that. The house is not haunted and I am not crazy and the dinner is not a trap. The dinner is just dinner. The promise is just a promise. The watch is just a watch. The door is just a door.\n\nYou open the door at 2:13 AM and someone is standing on the porch. They have always been standing on the porch. They will always be standing on the porch.\n\nYou do not let them in.\n\nThat is all you have to do.\n\nYou do not let them in. You eat dinner. You stay at the table. You do not let them in.\n\nI have been doing this since you were seven. I have been doing this since your mother died. I have been doing this since your father stopped calling. I have been doing this since before I had a name for what I was doing.\n\nI am tired.\n\nBut I am the one who stays.\n\nI am the one who stays until someone else stays. And then I can sit at the table and not eat. I can sit at the table and not watch the chair. I can sit at the table and not hear the hum in the wall. I can sit at the table and not remember what the humming sounded like before it had a name.\n\nI am the one who stays.\n\nDon't be the one who forgets.\n\nStay alive until 6 AM.\n\nThen it's day.\n\nEven it obeys the morning.\n\nLove,\nNoor\n\nP.S. — Do not trust the chair. The chair is not yours. The chair has been waiting for you since before you were born. The chair is older than the house. The chair was here before the foundation. The chair was here before the family. The chair is the only thing in this house that the watch is afraid of.\n\nP.P.S. — The watch is not a watch. The watch is a name. The watch is the name we don't say. The watch is the name your mother would not say. The watch is the name your father said, once, on a Tuesday, in a kitchen that no longer exists, in a house that has never existed, in a year that has never been.\n\nThe watch is the name.\n\nDon't say the name.\n\nDon't say the name.\n\nDon't say the name.",
 		"audio_path": "",
 	},
 	"story_newspaper": {
@@ -847,7 +774,7 @@ The caption beneath the photograph reads:
 
 > WISH YOU WERE HERE
 
-On the back, in Ravi's handwriting, in pen:
+On the back, in Nadeem's handwriting, in pen:
 
 Dear Mom,
 
@@ -900,7 +827,7 @@ I think we are both the dinner.
 I wish you were here.
 
 Love,
-Ravi
+Nadeem
 
 P.S. — The postcard arrived back at the house before I did. The house says it has been waiting. The house says the chair has been waiting. The house says the dinner has been waiting. The house says I have been waiting. The house says you have been waiting. The house says we have all been waiting. The house says the waiting is the dinner. The house says the dinner is the waiting. The house says the watch is the only one who is not waiting, because the watch has already arrived.""",
 		"audio_path": "",
@@ -915,7 +842,7 @@ P.S. — The postcard arrived back at the house before I did. The house says it 
 		"id": "sub_grandma_day_hospital",
 		"category": CATEGORY_NOTE,
 		"character": "Nadeem",
-		"text": """(A receipt from the city hospital, folded into Ravi's wallet. The date on it is the day grandma died. The coffee stain is from years of sitting on it.)
+		"text": """(A receipt from the city hospital, folded into Nadeem's wallet. The date on it is the day grandma died. The coffee stain is from years of sitting on it.)
 
 3:02 AM. Emergency admission. Patient: Lakshmi [last name redacted]. Cause: cardiac arrest (acute). Time of arrival: she was already gone in the ambulance.
 
@@ -928,7 +855,7 @@ She had told me, the week before, that she wasn't afraid of dying. She was afrai
 		"id": "sub_grandma_day_kitchen",
 		"category": CATEGORY_NOTE,
 		"character": "Nadeem",
-		"text": """(Found pressed inside grandma's cookbook. A torn page from a diary. Ravi's handwriting, shaking.)
+		"text": """(Found pressed inside grandma's cookbook. A torn page from a diary. Nadeem's handwriting, shaking.)
 
 7:14 AM. I made her tea the way she liked it — too sweet, with the metal strainer. I set out two cups. I always set out two.
 
@@ -945,17 +872,7 @@ I poured.""",
 		"id": "sub_grandma_day_burial",
 		"category": CATEGORY_NOTE,
 		"character": "Grandma",
-		"text": """(A wilted marigold, pressed between the pages of grandma's Bible. A small note is taped to it, in her handwriting, dated the morning of her burial.)
-
-For whoever finds this in my place:
-
-Don't cry at the grave. Cry at the table. The grave is just where we leave the body. The table is where we keep the person.
-
-Tell Ravi I left the light on upstairs. He knows which one.
-
-Tell Arham — when he grows up, when he stops calling — that the recipe is in the blue tin. He'll know.
-
-Love, Mom.""",
+		"text": "(A wilted marigold, pressed between the pages of grandma's Bible. A small note is taped to it, in her handwriting, dated the morning of her burial.)\n\nFor whoever finds this in my place:\n\nDon't cry at the grave. Cry at the table. The grave is just where we leave the body. The table is where we keep the person.\n\nTell Nadeem I left the light on upstairs. He knows which one.\n\nTell Noor — when he grows up, when he stops calling — that the recipe is in the blue tin. He'll know.\n\nLove, Mom.",
 		"audio_path": "",
 	},
 
@@ -985,7 +902,7 @@ I'm sorry. I loved you. I still set the table for you on your birthday. I preten
 		"id": "sub_ravi_proposal_ringbox",
 		"category": CATEGORY_NOTE,
 		"character": "Nadeem",
-		"text": """(A small velvet ring box, taped shut, hidden under a floorboard in the bedroom closet. The box is empty. The ring is on Ravi's little finger — he never took it off.)
+		"text": """(A small velvet ring box, taped shut, hidden under a floorboard in the bedroom closet. The box is empty. The ring is on Nadeem's little finger — he never took it off.)
 
 Inside the lid, scratched with a pin:
 
@@ -1051,7 +968,7 @@ We don't say it. We just say 'the Guest.' Saying it would make it real. Saying i
 		"id": "sub_47_calls_log",
 		"category": CATEGORY_PHONE,
 		"character": "Nadeem",
-		"text": """(A page torn from Ravi's old phone. The printout is faded but legible. Forty-seven entries. Forty-seven missed. The forty-eighth is missing entirely — cut out.)
+		"text": """(A page torn from Nadeem's old phone. The printout is faded but legible. Forty-seven entries. Forty-seven missed. The forty-eighth is missing entirely — cut out.)
 
 Call 1 — 11:47 PM — Missed
 Call 2 — 11:52 PM — Missed
@@ -1074,23 +991,7 @@ I have not picked up the phone since.""",
 		"id": "sub_47_calls_reason",
 		"category": CATEGORY_PHONE,
 		"character": "Nadeem",
-		"text": """(A voicemail transcript, recovered from the house line. The timestamp matches Call 47 exactly. The voice on the recording is not Arham's. The voice is Ravi's. From three hours earlier. Pre-recorded.)
-
-'Ravi — Dad — it's me. Look. I can't come home right now. I have the new job and the lease and I just — I can't. Please stop calling.
-
-I'm not going to answer.
-
-It's not that I don't love you. It's that if I hear your voice right now I will get in the car, and if I get in the car I will come home, and if I come home I will sit at the table, and if I sit at the table I will never leave.
-
-I don't want to never leave.
-
-Please don't call again.
-
-I'm sorry.
-
-I love you. I love you. I love you.'
-
-[The recording ends. Call 47 is logged. Call 48 — answered — is not in the notebook.]""",
+		"text": "(A voicemail transcript, recovered from the house line. The timestamp matches Call 47 exactly. The voice on the recording is not Noor's. The voice is Nadeem's. From three hours earlier. Pre-recorded.)\n\n'Nadeem — Dad — it's me. Look. I can't come home right now. I have the new job and the lease and I just — I can't. Please stop calling.\n\nI'm not going to answer.\n\nIt's not that I don't love you. It's that if I hear your voice right now I will get in the car, and if I get in the car I will come home, and if I come home I will sit at the table, and if I sit at the table I will never leave.\n\nI don't want to never leave.\n\nPlease don't call again.\n\nI'm sorry.\n\nI love you. I love you. I love you.'\n\n[The recording ends. Call 47 is logged. Call 48 — answered — is not in the notebook.]",
 		"audio_path": "",
 	},
 
@@ -1129,26 +1030,14 @@ The table must never be empty.""",
 		"id": "sub_watch_ravi",
 		"category": CATEGORY_NOTE,
 		"character": "Nadeem",
-		"text": """(A small slip of paper, taped to the inside of the watch's velvet lid, in Ravi's handwriting. Dated the night he put it on.)
-
-Tonight I take the watch from her hand.
-
-I am fifty-seven. I have lived in this house for fifty-seven years. I have eaten at this table for fifty-seven years. I have set a place for her for thirty-one of them, since the day she said yes to a man who could not leave.
-
-The watch is warm. She kept it warm.
-
-I will keep it warm.
-
-I will keep the table warm.
-
-When my hands are too old to hold the watch, I will pass it to Arham. He is not here tonight. He will come when he is ready. The watch will wait. It has always waited.""",
+		"text": "(A small slip of paper, taped to the inside of the watch's velvet lid, in Nadeem's handwriting. Dated the night he put it on.)\n\nTonight I take the watch from her hand.\n\nI am fifty-seven. I have lived in this house for fifty-seven years. I have eaten at this table for fifty-seven years. I have set a place for her for thirty-one of them, since the day she said yes to a man who could not leave.\n\nThe watch is warm. She kept it warm.\n\nI will keep it warm.\n\nI will keep the table warm.\n\nWhen my hands are too old to hold the watch, I will pass it to Noor. He is not here tonight. He will come when he is ready. The watch will wait. It has always waited.",
 		"audio_path": "",
 	},
 	"sub_watch_aarav": {
 		"id": "sub_watch_aarav",
 		"category": CATEGORY_NOTE,
 		"character": "You",
-		"text": """(You find the watch in the bedside drawer. Ravi's hand is cold on the quilt. The watch is still ticking. The time on the face is 2:13 AM. It will always be 2:13 AM. You know this now.)
+		"text": """(You find the watch in the bedside drawer. Nadeem's hand is cold on the quilt. The watch is still ticking. The time on the face is 2:13 AM. It will always be 2:13 AM. You know this now.)
 
 You put it on. It is heavier than it looks. Warmer than it should be. The leather strap fits your wrist exactly, as if it had been measured years in advance.
 
@@ -1171,7 +1060,7 @@ You never were.""",
 		"id": "lore_ravi_first_meeting_basement_1987",
 		"category": CATEGORY_NOTE,
 		"character": "Nadeem",
-		"text": """(A single page torn from a schoolboy's notebook, hidden under a loose floorboard in the basement. The handwriting is Ravi's, at fourteen. The pencil has worn through the paper in places.)
+		"text": """(A single page torn from a schoolboy's notebook, hidden under a loose floorboard in the basement. The handwriting is Nadeem's, at fourteen. The pencil has worn through the paper in places.)
 
 November 4, 1987.
 
@@ -1214,49 +1103,7 @@ I have never asked him about it again.""",
 		"id": "lore_ravi_wedding_never_happened",
 		"category": CATEGORY_NOTE,
 		"character": "Nadeem",
-		"text": """(A wedding invitation, never sent, found inside an old cookbook between the recipes for paneer and payasam. The envelope is addressed in Ravi's hand. It has never been mailed. The postmark on the back is from 1992, the year Arham was born. The stamps are unused.)
-
-You are invited to the wedding of
-Ravi [last name redacted]
-and
-P.
-
-Saturday, the 14th of March, 1992
-at the family home
-
-(Please come early. Stay late. Do not leave before the plates are cleared.)
-
-Inside the envelope, a second card, hand-written:
-
-I bought the sari. I rented the chairs in the yard. I told my mother. I told your mother.
-
-Then I sat at the table one night and the Guest said, very quietly, "If you leave this house for her, I will follow. I will sit at her table. I will come to your wedding. I will be your first guest, and I will stay."
-
-I asked him how long he would stay.
-
-He said, "Until the marriage does."
-
-I could not do that to her. I could not promise her a husband who came with a tenant. I could not give her a wedding where the third chair was already taken.
-
-I called off the wedding on a Wednesday. I told her I had changed my mind. She did not believe me. She asked who was in the room. I said no one.
-
-She said, "He is standing behind you, isn't he."
-
-I did not answer.
-
-She left.
-
-She did not close the door behind her.
-
-The Guest thanked me for dinner that night. He sat in her chair. He did not get up for a year.
-
-I have set a place for her on her birthday ever since.
-
-She married someone else. They have three children. None of them have ever been to this house.
-
-The youngest one looks like her.
-
-I have never told her that.""",
+		"text": "(A wedding invitation, never sent, found inside an old cookbook between the recipes for paneer and payasam. The envelope is addressed in Nadeem's hand. It has never been mailed. The postmark on the back is from 1992, the year Noor was born. The stamps are unused.)\n\nYou are invited to the wedding of\nNadeem [last name redacted]\nand\nP.\n\nSaturday, the 14th of March, 1992\nat the family home\n\n(Please come early. Stay late. Do not leave before the plates are cleared.)\n\nInside the envelope, a second card, hand-written:\n\nI bought the sari. I rented the chairs in the yard. I told my mother. I told your mother.\n\nThen I sat at the table one night and the Guest said, very quietly, \"If you leave this house for her, I will follow. I will sit at her table. I will come to your wedding. I will be your first guest, and I will stay.\"\n\nI asked him how long he would stay.\n\nHe said, \"Until the marriage does.\"\n\nI could not do that to her. I could not promise her a husband who came with a tenant. I could not give her a wedding where the third chair was already taken.\n\nI called off the wedding on a Wednesday. I told her I had changed my mind. She did not believe me. She asked who was in the room. I said no one.\n\nShe said, \"He is standing behind you, isn't he.\"\n\nI did not answer.\n\nShe left.\n\nShe did not close the door behind her.\n\nThe Guest thanked me for dinner that night. He sat in her chair. He did not get up for a year.\n\nI have set a place for her on her birthday ever since.\n\nShe married someone else. They have three children. None of them have ever been to this house.\n\nThe youngest one looks like her.\n\nI have never told her that.",
 		"audio_path": "",
 	},
 
@@ -1265,39 +1112,7 @@ I have never told her that.""",
 		"id": "lore_aarav_mother_miscarriage",
 		"category": CATEGORY_NOTE,
 		"character": "Nadeem",
-		"text": """(A folded piece of paper, found inside a hollowed-out family Bible, between the Book of Ruth and the Song of Solomon. The handwriting is Ravi's. The date is not written. The ink has bled, as if the paper got wet and was dried and was put back anyway. The fold marks match the shape of a hand that has held this many times.)
-
-She was four months along.
-
-She came home from the doctor's on a Tuesday. She did not say anything at the door. She walked past me. She walked past mother. She walked upstairs.
-
-I heard her in the bathroom. The door was locked.
-
-Mother went up after her. Mother came down without saying anything.
-
-That night, I set three plates at the table. I set a fourth, for the one who was not coming.
-
-Mother said, "Take the plate away."
-
-I said, "He was hungry."
-
-Mother said, "He was not born."
-
-I said, "He was here."
-
-We did not eat together that night. Mother went to her room. I stayed at the table. The Guest sat in the empty chair and waited with me.
-
-We waited until morning.
-
-We buried a small box in the yard, behind the coal shed. There was nothing inside. There had been nothing to bury. We buried the date. We buried the name we had picked.
-
-We did not tell Arham.
-
-Arham does not know he had a brother. Arham does not know his mother left because of this house. Arham does not know that the fourth plate is still set, every night, even now, by the hand that is no longer mine.
-
-Some nights the Guest sits in that chair.
-
-Some nights I do not.""",
+		"text": "(A folded piece of paper, found inside a hollowed-out family Bible, between the Book of Ruth and the Song of Solomon. The handwriting is Nadeem's. The date is not written. The ink has bled, as if the paper got wet and was dried and was put back anyway. The fold marks match the shape of a hand that has held this many times.)\n\nShe was four months along.\n\nShe came home from the doctor's on a Tuesday. She did not say anything at the door. She walked past me. She walked past mother. She walked upstairs.\n\nI heard her in the bathroom. The door was locked.\n\nMother went up after her. Mother came down without saying anything.\n\nThat night, I set three plates at the table. I set a fourth, for the one who was not coming.\n\nMother said, \"Take the plate away.\"\n\nI said, \"He was hungry.\"\n\nMother said, \"He was not born.\"\n\nI said, \"He was here.\"\n\nWe did not eat together that night. Mother went to her room. I stayed at the table. The Guest sat in the empty chair and waited with me.\n\nWe waited until morning.\n\nWe buried a small box in the yard, behind the coal shed. There was nothing inside. There had been nothing to bury. We buried the date. We buried the name we had picked.\n\nWe did not tell Noor.\n\nNoor does not know he had a brother. Noor does not know his mother left because of this house. Noor does not know that the fourth plate is still set, every night, even now, by the hand that is no longer mine.\n\nSome nights the Guest sits in that chair.\n\nSome nights I do not.",
 		"audio_path": "",
 	},
 
@@ -1306,45 +1121,7 @@ Some nights I do not.""",
 		"id": "lore_aarav_parents_accident",
 		"category": CATEGORY_NOTE,
 		"character": "Narrator",
-		"text": """(A newspaper clipping, yellowed, folded into a square the size of a photograph. Found between the pages of a road atlas in the attic. The headline has been cut out. The article is intact. The date is in pencil, in Ravi's hand, two days after the event.)
-
-VEHICLE LEAVES ROAD NEAR [TOWN REDACTED]. TWO DECEASED. ONE CHILD SURVIVES.
-
-According to the state police, a passenger sedan left the northbound lane of Route 9 at approximately 11:47 PM on the night in question and struck a tree. The driver and the front passenger were pronounced dead at the scene. A child, age 2, was found in the rear seat, restrained in a child safety seat, uninjured.
-
-The child has been placed in the care of a relative.
-
-A witness, who asked not to be named, told this paper that the driver had appeared "calm" at the last gas station. The witness said the driver had stopped the car, gotten out, and spoken to someone — or something — in the back seat, before driving off again.
-
-The passenger, the driver's wife, was visibly upset. She had asked the driver to pull over. He had refused.
-
-A second witness, the operator of the tow truck that recovered the vehicle, reported that when he arrived on the scene, the child in the back seat was not crying. He was humming.
-
-The child was humming a lullaby.
-
-The tow operator said the child looked up at him and said, very clearly, "He's sitting in the front now."
-
-The police took no further statement from the child.
-
-The family of the deceased declined to comment. A representative of the family, a man in his late fifties, asked this paper only to confirm that the child would be raised "in the family home, by family, at the family table."
-
-He added, "He will be safe there."
-
-The reporter noted that the family representative's hand was shaking as he said this. The representative declined to give his name.
-
-(The clipping is creased along a fold that matches the shape of a manila envelope. On the back of the envelope, in Ravi's handwriting:)
-
-This is why he stays with me.
-
-This is why he never leaves after 2.
-
-This is what happened the night his parents tried to drive away from the house.
-
-They made it eleven miles.
-
-The Guest made it into the front seat.
-
-I have not let Arham out of my sight on a road after dark since.""",
+		"text": "(A newspaper clipping, yellowed, folded into a square the size of a photograph. Found between the pages of a road atlas in the attic. The headline has been cut out. The article is intact. The date is in pencil, in Nadeem's hand, two days after the event.)\n\nVEHICLE LEAVES ROAD NEAR [TOWN REDACTED]. TWO DECEASED. ONE CHILD SURVIVES.\n\nAccording to the state police, a passenger sedan left the northbound lane of Route 9 at approximately 11:47 PM on the night in question and struck a tree. The driver and the front passenger were pronounced dead at the scene. A child, age 2, was found in the rear seat, restrained in a child safety seat, uninjured.\n\nThe child has been placed in the care of a relative.\n\nA witness, who asked not to be named, told this paper that the driver had appeared \"calm\" at the last gas station. The witness said the driver had stopped the car, gotten out, and spoken to someone — or something — in the back seat, before driving off again.\n\nThe passenger, the driver's wife, was visibly upset. She had asked the driver to pull over. He had refused.\n\nA second witness, the operator of the tow truck that recovered the vehicle, reported that when he arrived on the scene, the child in the back seat was not crying. He was humming.\n\nThe child was humming a lullaby.\n\nThe tow operator said the child looked up at him and said, very clearly, \"He's sitting in the front now.\"\n\nThe police took no further statement from the child.\n\nThe family of the deceased declined to comment. A representative of the family, a man in his late fifties, asked this paper only to confirm that the child would be raised \"in the family home, by family, at the family table.\"\n\nHe added, \"He will be safe there.\"\n\nThe reporter noted that the family representative's hand was shaking as he said this. The representative declined to give his name.\n\n(The clipping is creased along a fold that matches the shape of a manila envelope. On the back of the envelope, in Nadeem's handwriting:)\n\nThis is why he stays with me.\n\nThis is why he never leaves after 2.\n\nThis is what happened the night his parents tried to drive away from the house.\n\nThey made it eleven miles.\n\nThe Guest made it into the front seat.\n\nI have not let Noor out of my sight on a road after dark since.",
 		"audio_path": "",
 	},
 
@@ -1422,25 +1199,7 @@ He has been at breakfast ever since.""",
 		"id": "lore_house_history_owners",
 		"category": CATEGORY_NOTE,
 		"character": "Narrator",
-		"text": """(A property deed, water-stained, found taped to the underside of a floorboard in the attic. The ink has faded to brown, but the dates are still legible. The signature line at the bottom has been signed four times, in four different hands.)
-
-Original deed. Plot 14, Survey No. 88. Registered 1947.
-
-Owner 1: K. [last name redacted] (great-grandfather). Purchased the land March 18, 1944. Construction completed March 19, 1947. Occupied by family of seven. Note in margin, in a different ink: "He came the night we laid the first brick. We thought he was a neighbor."
-
-Owner 2: Lakshmi [last name redacted] (grandma). Inherited 1979, on the death of K. Note attached with a paper clip, dated 1979: "I do not want this house. I will live in it anyway. My children will live in it after me. There is no one to sell it to. No one will sign the paper. He stands behind the desk at the lawyer's office and the lawyer does not see him."
-
-Owner 3: Ravi [last name redacted] (uncle). Inherited 2014, on the death of Lakshmi. Note in Ravi's hand, bottom of the deed: "I will sign when I am ready. I am not ready. The house does not need a signature to keep me."
-
-Owner 4: Arham [last name redacted] (you). Inherited 2026, on the death of Ravi. The signature line is empty. The deed has not been signed.
-
-At the bottom of the deed, in a hand that is none of the four above, in an ink that does not dry:
-
-"He has been here longer than any of us."
-
-"He will be here longer than all of us."
-
-"The deed is his.""",
+		"text": "(A property deed, water-stained, found taped to the underside of a floorboard in the attic. The ink has faded to brown, but the dates are still legible. The signature line at the bottom has been signed four times, in four different hands.)\n\nOriginal deed. Plot 14, Survey No. 88. Registered 1947.\n\nOwner 1: K. [last name redacted] (great-grandfather). Purchased the land March 18, 1944. Construction completed March 19, 1947. Occupied by family of seven. Note in margin, in a different ink: \"He came the night we laid the first brick. We thought he was a neighbor.\"\n\nOwner 2: Lakshmi [last name redacted] (grandma). Inherited 1979, on the death of K. Note attached with a paper clip, dated 1979: \"I do not want this house. I will live in it anyway. My children will live in it after me. There is no one to sell it to. No one will sign the paper. He stands behind the desk at the lawyer's office and the lawyer does not see him.\"\n\nOwner 3: Nadeem [last name redacted] (uncle). Inherited 2014, on the death of Lakshmi. Note in Nadeem's hand, bottom of the deed: \"I will sign when I am ready. I am not ready. The house does not need a signature to keep me.\"\n\nOwner 4: Noor [last name redacted] (you). Inherited 2026, on the death of Nadeem. The signature line is empty. The deed has not been signed.\n\nAt the bottom of the deed, in a hand that is none of the four above, in an ink that does not dry:\n\n\"He has been here longer than any of us.\"\n\n\"He will be here longer than all of us.\"\n\n\"The deed is his.",
 		"audio_path": "",
 	},
 
@@ -1449,30 +1208,7 @@ At the bottom of the deed, in a hand that is none of the four above, in an ink t
 		"id": "lore_guest_no_name_watcher",
 		"category": CATEGORY_NOTE,
 		"character": "Grandma",
-		"text": """(A small notebook, soft-bound, kept in the drawer of the nightstand in the master bedroom. The first three pages are filled with names. Every name after the third has been crossed out. The fourth page is blank. At the bottom of the third page, in grandma's careful script, a single line:)
-
-Names we have tried:
-- The Traveler (1947) — He did not answer to it.
-- The Stranger (1951) — He laughed. It is the only time I have heard him laugh.
-- The Watcher (1962) — He stopped moving when I said it. He has not stopped moving since.
-
-Names we will not try.
-
-(Across the bottom of the page, in a different ink, not grandma's:)
-
-"You are right to stop. A name is a hook. A hook is a chair. A chair is a place at the table. I have my place. I do not need a name to keep it."
-
-(Across that, in yet another hand, older than either, in the same great-grandfather's hand that wrote the ledger:)
-
-"We called him nothing. We called him 'the Guest.' He answered to 'the Guest.' He will answer to 'the Guest' until someone calls him by the right name, and no one will ever call him by the right name, because the right name is the name of the first person who let him in, and that person is the first person he ate, and that person is the house."
-
-(On the inside back cover of the notebook, in Ravi's hand, after grandma's death:)
-
-"Arham — there is a Tamil word for this. 'Nalla Irundar.' It means 'the one who was there.' We do not say it. We do not write it. If you say his real name, he sits down. If you sit down with him, he stays. He is already staying.
-
-Do not give him a name.
-He does not need one.
-He is the house remembering that we are in it.""",
+		"text": "(A small notebook, soft-bound, kept in the drawer of the nightstand in the master bedroom. The first three pages are filled with names. Every name after the third has been crossed out. The fourth page is blank. At the bottom of the third page, in grandma's careful script, a single line:)\n\nNames we have tried:\n- The Traveler (1947) — He did not answer to it.\n- The Stranger (1951) — He laughed. It is the only time I have heard him laugh.\n- The Watcher (1962) — He stopped moving when I said it. He has not stopped moving since.\n\nNames we will not try.\n\n(Across the bottom of the page, in a different ink, not grandma's:)\n\n\"You are right to stop. A name is a hook. A hook is a chair. A chair is a place at the table. I have my place. I do not need a name to keep it.\"\n\n(Across that, in yet another hand, older than either, in the same great-grandfather's hand that wrote the ledger:)\n\n\"We called him nothing. We called him 'the Guest.' He answered to 'the Guest.' He will answer to 'the Guest' until someone calls him by the right name, and no one will ever call him by the right name, because the right name is the name of the first person who let him in, and that person is the first person he ate, and that person is the house.\"\n\n(On the inside back cover of the notebook, in Nadeem's hand, after grandma's death:)\n\n\"Noor — there is a Tamil word for this. 'Nalla Irundar.' It means 'the one who was there.' We do not say it. We do not write it. If you say his real name, he sits down. If you sit down with him, he stays. He is already staying.\n\nDo not give him a name.\nHe does not need one.\nHe is the house remembering that we are in it.",
 		"audio_path": "",
 	},
 
@@ -1481,7 +1217,7 @@ He is the house remembering that we are in it.""",
 		"id": "lore_ravi_seven_rules",
 		"category": CATEGORY_NOTE,
 		"character": "Nadeem",
-		"text": """(A card, the size of a playing card, laminated in plastic that has yellowed at the edges. Ravi has carried it in his wallet for thirty-one years. The seven lines are written in Tamil, then English, then Tamil again. He has checked the plastic every night before bed. The creases in the lamination match the shape of a thumb.)
+		"text": """(A card, the size of a playing card, laminated in plastic that has yellowed at the edges. Nadeem has carried it in his wallet for thirty-one years. The seven lines are written in Tamil, then English, then Tamil again. He has checked the plastic every night before bed. The creases in the lamination match the shape of a thumb.)
 
 The seven rules my mother taught me. The seven rules her mother taught her. The seven rules every family that has lived in this house has followed, since 1947. They are not superstition. They are tradition. They are older than the house.
 
@@ -1503,9 +1239,9 @@ My brother is in the chair at the table.
 
 He has been there since 1987.
 
-(On the back of the card, in Tamil, in a hand that is Ravi's father's:)
+(On the back of the card, in Tamil, in a hand that is Nadeem's father's:)
 
-"Ravi — one day you will give this card to your son. He will not believe you. He will leave. He will come back.
+"Nadeem — one day you will give this card to your son. He will not believe you. He will leave. He will come back.
 
 When he comes back, do not give him this card.
 
@@ -1533,8 +1269,8 @@ The thirteen things this house remembers:
 7. The first plate we set for the one who was not coming. (1992. The miscarriage.)
 8. The first time we drove away. (1998. Eleven miles.)
 9. The first time we came back. (1998.)
-10. The first night Ravi sat alone at the table. (2014.)
-11. The first night Ravi set two plates and one was for himself. (2023.)
+10. The first night Nadeem sat alone at the table. (2014.)
+11. The first night Nadeem set two plates and one was for himself. (2023.)
 12. The first night the house heard your key in the door. (Tonight.)
 13. The first night the house heard you sit down.
 
@@ -1559,7 +1295,7 @@ I asked the house a question tonight. I whispered it into the wall, into the hum
 
 I asked: "What have you forgotten?"
 
-The hum stopped. The house has never stopped humming, not for as long as I have been alive, not for as long as Ravi has been alive, not for as long as anyone remembers.
+The hum stopped. The house has never stopped humming, not for as long as I have been alive, not for as long as Nadeem has been alive, not for as long as anyone remembers.
 
 The hum stopped.
 
@@ -1579,7 +1315,7 @@ THAT MEANS IT REMEMBERS ME EVEN WHEN I HAVE NOT BEEN BORN YET.
 
 (Below that, in pencil, in a hand that is yours at age 14:)
 
-I am leaving this house. I am not coming back. I will forget the hum. I will forget the chair. I will forget the third plate. I will forget grandma. I will forget Ravi.
+I am leaving this house. I am not coming back. I will forget the hum. I will forget the chair. I will forget the third plate. I will forget grandma. I will forget Nadeem.
 
 I will forget the lullaby.
 
@@ -1630,7 +1366,7 @@ You are late for dinner.""",
 		"id": "lore_photo_album_1987",
 		"category": CATEGORY_PHOTO,
 		"character": "Nadeem",
-		"text": """(A cloth-bound photograph album, kept in the bottom drawer of the sideboard in the dining room. The cover is green velvet, water-stained. The spine reads: 1987 — THE YEAR OF THE HOUSE. The photographs inside are in chronological order. Ten of them. Ravi's handwriting on every caption.)
+		"text": """(A cloth-bound photograph album, kept in the bottom drawer of the sideboard in the dining room. The cover is green velvet, water-stained. The spine reads: 1987 — THE YEAR OF THE HOUSE. The photographs inside are in chronological order. Ten of them. Nadeem's handwriting on every caption.)
 
 Photo 1 — January 1987.
 The kitchen, after the repainting. The wallpaper had been there since 1944. The wallpaper is in the basement now. The basement is not.
@@ -1642,19 +1378,19 @@ Photo 3 — May 1987.
 Grandfather at the table, alone. His plate is full. The chair across from him is empty. He is looking at the chair. He is not eating.
 
 Photo 4 — July 1987.
-The porch. The new mailbox. The mailbox was Ravi's idea. He had painted it himself. The paint is still on his hands in the photograph.
+The porch. The new mailbox. The mailbox was Nadeem's idea. He had painted it himself. The paint is still on his hands in the photograph.
 
 Photo 5 — August 1987.
 The hallway. The grandfather clock. The clock had not worked since 1944. It worked for three months in August 1987, and then it stopped again, permanently, at 2:13 AM.
 
 Photo 6 — September 1987.
-Ravi, age fourteen. School portrait. He is smiling. His eyes are not.
+Nadeem, age fourteen. School portrait. He is smiling. His eyes are not.
 
 Photo 7 — October 1987.
 The dining room, fully decorated for Diwali. Seven diyas. The seventh diya, on the windowsill, was lit by a hand that was not in the room.
 
 Photo 8 — November 1987.
-The basement door, closed. Ravi is standing in front of it. He is fourteen. He is holding a flashlight. The flashlight is off.
+The basement door, closed. Nadeem is standing in front of it. He is fourteen. He is holding a flashlight. The flashlight is off.
 
 Photo 9 — December 1987.
 The Christmas tree. The ornaments were grandmother's mother's. There is one ornament, near the back, that is older than the ornaments. We do not remember buying it. It has always been on the tree.
@@ -1705,11 +1441,11 @@ We did not tell him about the handprints.
 
 We did not tell him about the third plate.
 
-We did not tell him about Ravi, who had been born seven hours earlier, upstairs, in the bedroom, in the room where the nightlight is always on.
+We did not tell him about Nadeem, who had been born seven hours earlier, upstairs, in the bedroom, in the room where the nightlight is always on.
 
 The fire was small.
 
-The fire was small, and the basement was damaged, and Ravi was born that night, and we have not let the basement go unattended since.""",
+The fire was small, and the basement was damaged, and Nadeem was born that night, and we have not let the basement go unattended since.""",
 		"audio_path": "",
 	},
 
@@ -1718,7 +1454,7 @@ The fire was small, and the basement was damaged, and Ravi was born that night, 
 		"id": "lore_bathroom_renovation_2001",
 		"category": CATEGORY_NOTE,
 		"character": "Nadeem",
-		"text": """(A receipt from a contractor, found inside the bathroom mirror cabinet. The work order is dated August 2001. The receipt total is $4,200. There is a note stapled to the receipt, in Ravi's handwriting.)
+		"text": """(A receipt from a contractor, found inside the bathroom mirror cabinet. The work order is dated August 2001. The receipt total is $4,200. There is a note stapled to the receipt, in Nadeem's handwriting.)
 
 The renovation was supposed to be simple. New tiles. New sink. New bathtub. New plumbing. New everything.
 
@@ -1765,57 +1501,7 @@ The mirror in the hallway still does not reflect what is in front of it on night
 		"id": "lore_phone_call_47_2014",
 		"category": CATEGORY_PHONE,
 		"character": "Nadeem",
-		"text": """(A manila folder, found in the bottom of Ravi's closet. The folder contains his phone records from March 2014. The records are printed. There are forty-seven of them. The forty-eighth is circled in red, three times, and crossed out.)
-
-The forty-seventh call was on a Tuesday.
-
-March 14, 2014. 11:47 PM.
-
-I had been calling Arham for six months at that point. The first call had been on his twenty-first birthday. I had called to say happy birthday. He had not answered. I had called again the next day. He had not answered. I had called every week after that. Forty-seven calls.
-
-The forty-seventh was the last.
-
-It was 11:47 PM. The house was quiet. The dinner had been cleared. The plates had been washed. The Guest had gone to the chair in the corner of the dining room, the one he sits in when he is waiting.
-
-I dialed Arham's number from the landline. The landline rang once. The landline rang twice.
-
-The line answered itself.
-
-There was no one on the other end. There was breathing. The breathing was not Arham's. The breathing was mine. My breathing, from three hours earlier. I could tell. The breath was at the moment I had lifted the phone. The breath was at the moment I had heard the dial tone. The breath was at the moment I had said, into the empty receiver, "Pick up, beta. Please."
-
-I had not said it yet. I had not said it yet, that night. I was about to.
-
-The line was my own voice, from later that night, played back to me, in real time, before I had said it.
-
-I put the phone down.
-
-I did not pick it up again for nine years.
-
-In 2023, I picked it up one more time. I dialed. I heard the same breath. I heard the same voice.
-
-I said, "Pick up, beta. Please."
-
-The voice on the other end said, "Pick up, beta. Please."
-
-At the same time.
-
-In unison.
-
-I put the phone down.
-
-I did not pick it up again.
-
-The forty-seventh call was logged. The forty-eighth was not logged. The forty-eighth was answered by a voice that was mine, and the forty-eighth has not been entered in the notebook, and the notebook has not been opened since.
-
-Some nights the landline rings once.
-
-Some nights the landline does not ring.
-
-Some nights the landline is off the hook, in the cradle, untouched, and it rings anyway, and on the other end, no one is there, and on this end, no one picks up.
-
-Some nights Arham picks up.
-
-It has not been Arham for nine years.""",
+		"text": "(A manila folder, found in the bottom of Nadeem's closet. The folder contains his phone records from March 2014. The records are printed. There are forty-seven of them. The forty-eighth is circled in red, three times, and crossed out.)\n\nThe forty-seventh call was on a Tuesday.\n\nMarch 14, 2014. 11:47 PM.\n\nI had been calling Noor for six months at that point. The first call had been on his twenty-first birthday. I had called to say happy birthday. He had not answered. I had called again the next day. He had not answered. I had called every week after that. Forty-seven calls.\n\nThe forty-seventh was the last.\n\nIt was 11:47 PM. The house was quiet. The dinner had been cleared. The plates had been washed. The Guest had gone to the chair in the corner of the dining room, the one he sits in when he is waiting.\n\nI dialed Noor's number from the landline. The landline rang once. The landline rang twice.\n\nThe line answered itself.\n\nThere was no one on the other end. There was breathing. The breathing was not Noor's. The breathing was mine. My breathing, from three hours earlier. I could tell. The breath was at the moment I had lifted the phone. The breath was at the moment I had heard the dial tone. The breath was at the moment I had said, into the empty receiver, \"Pick up, beta. Please.\"\n\nI had not said it yet. I had not said it yet, that night. I was about to.\n\nThe line was my own voice, from later that night, played back to me, in real time, before I had said it.\n\nI put the phone down.\n\nI did not pick it up again for nine years.\n\nIn 2023, I picked it up one more time. I dialed. I heard the same breath. I heard the same voice.\n\nI said, \"Pick up, beta. Please.\"\n\nThe voice on the other end said, \"Pick up, beta. Please.\"\n\nAt the same time.\n\nIn unison.\n\nI put the phone down.\n\nI did not pick it up again.\n\nThe forty-seventh call was logged. The forty-eighth was not logged. The forty-eighth was answered by a voice that was mine, and the forty-eighth has not been entered in the notebook, and the notebook has not been opened since.\n\nSome nights the landline rings once.\n\nSome nights the landline does not ring.\n\nSome nights the landline is off the hook, in the cradle, untouched, and it rings anyway, and on the other end, no one is there, and on this end, no one picks up.\n\nSome nights Noor picks up.\n\nIt has not been Noor for nine years.",
 		"audio_path": "",
 	},
 
@@ -1824,59 +1510,7 @@ It has not been Arham for nine years.""",
 		"id": "lore_last_night_2023",
 		"category": CATEGORY_NOTE,
 		"character": "Nadeem",
-		"text": """(A letter, sealed in a white envelope, addressed to Arham. Found on the dining room table, in front of the chair Ravi had been sitting in, when the paramedics arrived. The letter has not been opened. The seal is unbroken. The ink is fresh.)
-
-Arham —
-
-If you are reading this, then I have stopped staying.
-
-I have been the one who stays for fifty-seven years. I have been the one who stays since the night your parents tried to drive away from this house and the Guest made it into the front seat and you were humming in the back. I have been the one who stays since the morning your grandmother did not wake up and I set the third plate at breakfast and the Guest came to breakfast and never left.
-
-I have been the one who stays, and I have been the one who is tired.
-
-The doctors have told me I have three months. I do not have three months. The Guest has told me I have three nights. The Guest has always been more accurate.
-
-I am writing this on the first of those three nights. The house is quiet. The plates are set. The chairs are full. The watch is ticking. The Guest is sitting across from me, where he has been sitting since 1944.
-
-I am writing this so that when you come home — and you will come home, you always come home, even when you say you will not — you will find this letter on the table, in front of the chair I was in, and you will know what to do.
-
-You will know the rule. Dinner at the table, every night. Never answer the phone after 2 AM. Never let it in if it knocks. Stay alive until 6 AM.
-
-You will know because I have told you. You will know because grandma told me. You will know because grandfather told grandma. You will know because great-grandfather told grandfather, on the night the Guest came out of the doorway and asked to be let in.
-
-You will know because you have always known. The humming in the wall has been teaching you since you were a child.
-
-The Guest has been very patient with me. He has been very patient with the family. He has been very patient with the house.
-
-He is not patient with empty chairs.
-
-When you come home, sit at the table. Set a plate for me. I will not be there. The Guest will be. He will wait for you. He will watch the chair across from him. He will wait for the chair to fill.
-
-You will not let it fill.
-
-You will stay.
-
-You will be the one who stays.
-
-You will be the one who stays until someone else stays.
-
-I love you.
-
-I am sorry I could not be there when you came home. I am sorry I could not sit across from you at the table, the way I sat across from your grandmother, the way she sat across from her mother, the way her mother sat across from her father, the way her father sat across from the Guest.
-
-I love you.
-
-Please come home.
-
-The plates are set.
-
-The dinner is getting cold.
-
-— Ravi
-
-(P.S. — Do not trust the chair. The chair has been waiting for you since before you were born. The chair is older than the house. The chair was here before the foundation. The chair is the only thing in this house that I am afraid of.)
-
-(P.P.S. — The watch is on the sideboard. It is yours now. It has always been yours. Put it on. Do not take it off. Do not say the name on the back of the watch. Do not say the name. Do not say the name. Do not say the name.)""",
+		"text": "(A letter, sealed in a white envelope, addressed to Noor. Found on the dining room table, in front of the chair Nadeem had been sitting in, when the paramedics arrived. The letter has not been opened. The seal is unbroken. The ink is fresh.)\n\nNoor —\n\nIf you are reading this, then I have stopped staying.\n\nI have been the one who stays for fifty-seven years. I have been the one who stays since the night your parents tried to drive away from this house and the Guest made it into the front seat and you were humming in the back. I have been the one who stays since the morning your grandmother did not wake up and I set the third plate at breakfast and the Guest came to breakfast and never left.\n\nI have been the one who stays, and I have been the one who is tired.\n\nThe doctors have told me I have three months. I do not have three months. The Guest has told me I have three nights. The Guest has always been more accurate.\n\nI am writing this on the first of those three nights. The house is quiet. The plates are set. The chairs are full. The watch is ticking. The Guest is sitting across from me, where he has been sitting since 1944.\n\nI am writing this so that when you come home — and you will come home, you always come home, even when you say you will not — you will find this letter on the table, in front of the chair I was in, and you will know what to do.\n\nYou will know the rule. Dinner at the table, every night. Never answer the phone after 2 AM. Never let it in if it knocks. Stay alive until 6 AM.\n\nYou will know because I have told you. You will know because grandma told me. You will know because grandfather told grandma. You will know because great-grandfather told grandfather, on the night the Guest came out of the doorway and asked to be let in.\n\nYou will know because you have always known. The humming in the wall has been teaching you since you were a child.\n\nThe Guest has been very patient with me. He has been very patient with the family. He has been very patient with the house.\n\nHe is not patient with empty chairs.\n\nWhen you come home, sit at the table. Set a plate for me. I will not be there. The Guest will be. He will wait for you. He will watch the chair across from him. He will wait for the chair to fill.\n\nYou will not let it fill.\n\nYou will stay.\n\nYou will be the one who stays.\n\nYou will be the one who stays until someone else stays.\n\nI love you.\n\nI am sorry I could not be there when you came home. I am sorry I could not sit across from you at the table, the way I sat across from your grandmother, the way she sat across from her mother, the way her mother sat across from her father, the way her father sat across from the Guest.\n\nI love you.\n\nPlease come home.\n\nThe plates are set.\n\nThe dinner is getting cold.\n\n— Nadeem\n\n(P.S. — Do not trust the chair. The chair has been waiting for you since before you were born. The chair is older than the house. The chair was here before the foundation. The chair is the only thing in this house that I am afraid of.)\n\n(P.P.S. — The watch is on the sideboard. It is yours now. It has always been yours. Put it on. Do not take it off. Do not say the name on the back of the watch. Do not say the name. Do not say the name. Do not say the name.)",
 		"audio_path": "",
 	},
 
@@ -1966,13 +1600,13 @@ He is not looking past you.
 
 He is looking at you, the way you have been told he always looked at you, when you were seven, when you were fourteen, when you stopped calling. The way he looked at you from the porch. The way he looked at you across the dinner table.
 
-Ravi's reflection looks at your reflection.
+Nadeem's reflection looks at your reflection.
 
-Your reflection looks at Ravi's reflection.
+Your reflection looks at Nadeem's reflection.
 
 Neither of you has blinked in eleven seconds.
 
-You try to step back. You cannot. The mirror will not release you. You watch, in the glass, as Ravi's mouth opens and forms three words. You cannot hear them. The fluorescent light is too loud. But you can read them:
+You try to step back. You cannot. The mirror will not release you. You watch, in the glass, as Nadeem's mouth opens and forms three words. You cannot hear them. The fluorescent light is too loud. But you can read them:
 
 'Don't let it in.'
 
@@ -1987,7 +1621,7 @@ There is only the sound, from somewhere in the house, of a man humming a lullaby
 		"id": "tiein_chair_guest_sitting",
 		"category": CATEGORY_NOTE,
 		"character": "Nadeem",
-		"text": """(A small note, folded once, tucked under the cushion of the chair across from yours at the dinner table. Ravi's handwriting. Undated.
+		"text": """(A small note, folded once, tucked under the cushion of the chair across from yours at the dinner table. Nadeem's handwriting. Undated.
 
 It says:)
 
@@ -2026,7 +1660,7 @@ There is always a spoon.
 		"character": "Nadeem",
 		"text": """(The landline handset is off the cradle. It has been off the cradle since you walked into the room. The dial tone is the wrong pitch — too low, too slow, the hum of a wire that has been ringing for a long time in a house where no one picks up.
 
-On the little notepad beside the phone, in Ravi's handwriting, a list.)
+On the little notepad beside the phone, in Nadeem's handwriting, a list.)
 
 Call 1 — 11:47 PM — Missed
 Call 2 — 11:52 PM — Missed
@@ -2076,7 +1710,7 @@ I have listened for that tick every year for forty-seven years.
 
 I have heard it seven times.
 
-The eighth time, I will not hear it. Ravi will. Or you will. Whoever is the one who stays.
+The eighth time, I will not hear it. Nadeem will. Or you will. Whoever is the one who stays.
 
 P.S. — Do not wind the clock. The clock is not wound by hands. The clock is wound by the dinner. Every plate set, every cup poured, every spoon laid across a bowl — that is the winding. The clock keeps the time of the table. The table keeps the time of the house. The house keeps the time of the Guest.
 
@@ -2101,9 +1735,9 @@ The table must never be empty.
 
 You press play.
 
-The screen fills with the dining room. The table is set for two. Ravi sits in one chair. He is younger than you remember — your age, maybe. He is eating alone. He is talking to the chair across from him.
+The screen fills with the dining room. The table is set for two. Nadeem sits in one chair. He is younger than you remember — your age, maybe. He is eating alone. He is talking to the chair across from him.
 
-Ravi: 'He's coming home soon. He's just busy. He's very busy. I found his number again, you know. I'll call. He'll pick up. He always picks up eventually.'
+Nadeem: 'He's coming home soon. He's just busy. He's very busy. I found his number again, you know. I'll call. He'll pick up. He always picks up eventually.'
 
 The other chair is empty.
 
@@ -2113,27 +1747,27 @@ The tape does not cut off.
 
 The tape keeps running.
 
-On the screen, Ravi stands up. He walks around the table. He walks behind the empty chair. He pushes the chair back to its original position. He sits down again.
+On the screen, Nadeem stands up. He walks around the table. He walks behind the empty chair. He pushes the chair back to its original position. He sits down again.
 
-Ravi: 'He's not coming home tonight either. That's okay. Dinner will be here tomorrow. Dinner will be here the night after that. Dinner will be here the night after that.'
+Nadeem: 'He's not coming home tonight either. That's okay. Dinner will be here tomorrow. Dinner will be here the night after that. Dinner will be here the night after that.'
 
 The tape ends.
 
 The VCR clicks. The screen returns to static.
 
-You eject the tape. You look at it. There is no label. There has never been a label. The tape is the same tape that has been in the VCR since the day the VCR was plugged in. The tape is the same tape that has been in the VCR since the day Ravi bought it, to record his first tape, to record your birthday, the one that ended with the static that sounded almost like a laugh.
+You eject the tape. You look at it. There is no label. There has never been a label. The tape is the same tape that has been in the VCR since the day the VCR was plugged in. The tape is the same tape that has been in the VCR since the day Nadeem bought it, to record his first tape, to record your birthday, the one that ended with the static that sounded almost like a laugh.
 
 The tape rewinds itself.
 
 You press play again.
 
-The screen fills with the dining room. The table is set for two. Ravi sits in one chair. He is younger than you remember. He is talking to the chair across from him.
+The screen fills with the dining room. The table is set for two. Nadeem sits in one chair. He is younger than you remember. He is talking to the chair across from him.
 
 The tape has always been playing.
 
 The tape has always been the only tape that matters.
 
-The other tapes — the birthday, the dinner, the funeral, the hospital, the watch — they are not tapes. They are rehearsals. They are Ravi, practicing, again and again, for the one tape that would be played on the one night that would matter.
+The other tapes — the birthday, the dinner, the funeral, the hospital, the watch — they are not tapes. They are rehearsals. They are Nadeem, practicing, again and again, for the one tape that would be played on the one night that would matter.
 
 This is the one tape.
 
@@ -2154,96 +1788,22 @@ You are the one chair.
 	"beat_aarav_diary_age5": {
 		"id": "beat_aarav_diary_age5",
 		"category": CATEGORY_NOTE,
-		"character": "Arham (child)",
-		"text": """(A scribbled diary, found tucked behind a loose brick in the backyard. Crayon on lined paper. The loops in the letters are too big. The grammar is unclear. Some words are spelled by sound.)
-
-febwary 14
-
-dear diary,
-
-today i saw a man in the kitchen who i did not know. he did not have a face but he had a coat. i asked mommy who he was. mommy said there was no man. i asked grandma. grandma said 'set him a plate, beta, he has come a long way.'
-
-i set him a plate. it was the little one. he sat down. he did not eat.
-
-grandma sang the song. the song with no words. i sang it too.
-
-the man in the coat smiled. i think he smiled. he did not have a mouth.
-
-i love grandma. i love the song. i love the table.
-
-tomorrow i will set him the blue plate. the blue plate is the best plate.
-
-— aarav, age 5""",
+		"character": "Noor (child)",
+		"text": "(A scribbled diary, found tucked behind a loose brick in the backyard. Crayon on lined paper. The loops in the letters are too big. The grammar is unclear. Some words are spelled by sound.)\n\nfebwary 14\n\ndear diary,\n\ntoday i saw a man in the kitchen who i did not know. he did not have a face but he had a coat. i asked mommy who he was. mommy said there was no man. i asked grandma. grandma said 'set him a plate, beta, he has come a long way.'\n\ni set him a plate. it was the little one. he sat down. he did not eat.\n\ngrandma sang the song. the song with no words. i sang it too.\n\nthe man in the coat smiled. i think he smiled. he did not have a mouth.\n\ni love grandma. i love the song. i love the table.\n\ntomorrow i will set him the blue plate. the blue plate is the best plate.\n\n— Noor, age 5",
 		"audio_path": "",
 	},
 	"beat_aarav_diary_age9": {
 		"id": "beat_aarav_diary_age9",
 		"category": CATEGORY_NOTE,
-		"character": "Arham (child)",
-		"text": """(A school notebook, half-used, found inside the footlocker under the bed. Arham's handwriting is neater now. The margins are decorated with small drawings of plates and chairs.)
-
-septembr 3, 2003
-
-dear diary,
-
-something is wrong with the house.
-
-the door upstairs does not open. Uncle Nadeem says it has always been locked. i remember a door that was not locked. i remember a room that was painted blue. i remember a clock that ticked.
-
-Uncle Nadeem says i am remembering wrong. he says houses do not change. he says the doors are where they have always been.
-
-but the hallway is shorter than i remember. i measured it. i measured it twice. the hallway was seven steps when i was little. now it is nine.
-
-grandma does not say anything about the hallway. grandma does not say anything about the door.
-
-grandma just sings.
-
-when grandma sings, the hallway goes back to seven steps. i have counted. i have counted three times.
-
-i do not like the upstairs. i do not like the dark.
-
-i like the table.
-
-i will only sit at the table.
-
-— aarav, age 9""",
+		"character": "Noor (child)",
+		"text": "(A school notebook, half-used, found inside the footlocker under the bed. Noor's handwriting is neater now. The margins are decorated with small drawings of plates and chairs.)\n\nseptembr 3, 2003\n\ndear diary,\n\nsomething is wrong with the house.\n\nthe door upstairs does not open. Uncle Nadeem says it has always been locked. i remember a door that was not locked. i remember a room that was painted blue. i remember a clock that ticked.\n\nUncle Nadeem says i am remembering wrong. he says houses do not change. he says the doors are where they have always been.\n\nbut the hallway is shorter than i remember. i measured it. i measured it twice. the hallway was seven steps when i was little. now it is nine.\n\ngrandma does not say anything about the hallway. grandma does not say anything about the door.\n\ngrandma just sings.\n\nwhen grandma sings, the hallway goes back to seven steps. i have counted. i have counted three times.\n\ni do not like the upstairs. i do not like the dark.\n\ni like the table.\n\ni will only sit at the table.\n\n— Noor, age 9",
 		"audio_path": "",
 	},
 	"beat_aarav_diary_age12": {
 		"id": "beat_aarav_diary_age12",
 		"category": CATEGORY_NOTE,
-		"character": "Arham (child)",
-		"text": """(A blue composition notebook, hidden inside the heater vent in Arham's old bedroom. The cover has been half-burned. The handwriting is small and careful, as if someone might read it over his shoulder.)
-
-novembr 11, 2006
-
-dear diary,
-
-grandma is sick.
-
-Uncle Nadeem says i should not go into her room. Uncle Nadeem says grandma needs to rest. Uncle Nadeem says the singing in the walls is just the pipes.
-
-i went in anyway.
-
-grandma was sitting up in bed. She was holding my hand. She was not strong enough to hold my hand. She held my hand anyway.
-
-she said: "the song is not the pipes. the song is the house remembering us. when i am gone, the house will keep singing. you must keep singing too. you must keep setting the plates."
-
-i said: "what about the man without a face?"
-
-she said: "he is not without a face. he is made of every face that has ever eaten at the table. if you stop setting the plates, he will be only one face. and one face is hungry in a way a thousand faces are not."
-
-i said: "grandma, are you afraid?"
-
-she said: "i am afraid of the empty chair. that is all."
-
-i promised her i would always set the plates. i promised her i would always sing.
-
-i do not know if i will keep the promise.
-
-i am twelve. i am leaving this notebook here because i am not sure i will want to remember.
-
-— aarav, age 12""",
+		"character": "Noor (child)",
+		"text": "(A blue composition notebook, hidden inside the heater vent in Noor's old bedroom. The cover has been half-burned. The handwriting is small and careful, as if someone might read it over his shoulder.)\n\nnovembr 11, 2006\n\ndear diary,\n\ngrandma is sick.\n\nUncle Nadeem says i should not go into her room. Uncle Nadeem says grandma needs to rest. Uncle Nadeem says the singing in the walls is just the pipes.\n\ni went in anyway.\n\ngrandma was sitting up in bed. She was holding my hand. She was not strong enough to hold my hand. She held my hand anyway.\n\nshe said: \"the song is not the pipes. the song is the house remembering us. when i am gone, the house will keep singing. you must keep singing too. you must keep setting the plates.\"\n\ni said: \"what about the man without a face?\"\n\nshe said: \"he is not without a face. he is made of every face that has ever eaten at the table. if you stop setting the plates, he will be only one face. and one face is hungry in a way a thousand faces are not.\"\n\ni said: \"grandma, are you afraid?\"\n\nshe said: \"i am afraid of the empty chair. that is all.\"\n\ni promised her i would always set the plates. i promised her i would always sing.\n\ni do not know if i will keep the promise.\n\ni am twelve. i am leaving this notebook here because i am not sure i will want to remember.\n\n— Noor, age 12",
 		"audio_path": "",
 	},
 
@@ -2252,36 +1812,7 @@ i am twelve. i am leaving this notebook here because i am not sure i will want t
 		"id": "beat_recipe_dal",
 		"category": CATEGORY_NOTE,
 		"character": "Grandma",
-		"text": """(A recipe card, the edges stained yellow with turmeric. Found inside the blue tin in the pantry, under a folded napkin. Grandma's handwriting is round and unhurried. The card is older than Arham.)
-
-GRANDMA'S DAL (for four — but always set the fifth place)
-
-You will need:
-- 1 cup toor dal, rinsed until the water sings
-- A pinch of hing, no more, or the house will smell of it for a week
-- 1 tomato, chopped, with the seeds still in
-- 1 green chili, slit but not broken
-- 1 tsp turmeric, 1 tsp cumin
-- A little jaggery, the color of the wooden floor
-- Salt to taste. Salt to memory. They are not the same.
-- Ghee. Always more ghee than you think.
-
-Method:
-1. Pressure cook the dal for four whistles. Not three. Not five. Four.
-2. In a separate pan, warm the ghee until it weeps.
-3. Add the cumin. Wait. Do not stir yet. Let the cumin darken on its own.
-4. Add the tomato. Add the chili. Add the turmeric.
-5. Pour the tempering over the dal. The dal will sigh. Listen.
-6. Add the jaggery. Add the salt. Taste with the back of the spoon, not the front.
-7. Simmer. Stir only clockwise. The house knows if you stir the other way.
-
-Notes for whoever inherits this:
-- The dal is ready when it stops bubbling and starts to hum.
-- The fifth plate is for the Guest. He likes the dal. He does not eat the dal. He eats the act of being given the dal.
-- If the dal burns, do not be sad. Start again. He will wait.
-- He is patient. He has been patient since 1944.
-
-— L.""",
+		"text": "(A recipe card, the edges stained yellow with turmeric. Found inside the blue tin in the pantry, under a folded napkin. Grandma's handwriting is round and unhurried. The card is older than Noor.)\n\nGRANDMA'S DAL (for four — but always set the fifth place)\n\nYou will need:\n- 1 cup toor dal, rinsed until the water sings\n- A pinch of hing, no more, or the house will smell of it for a week\n- 1 tomato, chopped, with the seeds still in\n- 1 green chili, slit but not broken\n- 1 tsp turmeric, 1 tsp cumin\n- A little jaggery, the color of the wooden floor\n- Salt to taste. Salt to memory. They are not the same.\n- Ghee. Always more ghee than you think.\n\nMethod:\n1. Pressure cook the dal for four whistles. Not three. Not five. Four.\n2. In a separate pan, warm the ghee until it weeps.\n3. Add the cumin. Wait. Do not stir yet. Let the cumin darken on its own.\n4. Add the tomato. Add the chili. Add the turmeric.\n5. Pour the tempering over the dal. The dal will sigh. Listen.\n6. Add the jaggery. Add the salt. Taste with the back of the spoon, not the front.\n7. Simmer. Stir only clockwise. The house knows if you stir the other way.\n\nNotes for whoever inherits this:\n- The dal is ready when it stops bubbling and starts to hum.\n- The fifth plate is for the Guest. He likes the dal. He does not eat the dal. He eats the act of being given the dal.\n- If the dal burns, do not be sad. Start again. He will wait.\n- He is patient. He has been patient since 1944.\n\n— L.",
 		"audio_path": "",
 	},
 	"beat_recipe_lullaby_rice": {
@@ -2354,7 +1885,7 @@ Notes for whoever inherits this:
 - Set the cup. Drink your own. Pretend you are not alone.
 - The house will do the rest.
 
-— L. (for Ravi, and for whoever comes after)""",
+— L. (for Nadeem, and for whoever comes after)""",
 		"audio_path": "",
 	},
 
@@ -2363,78 +1894,14 @@ Notes for whoever inherits this:
 		"id": "beat_ravi_translation_lullaby",
 		"category": CATEGORY_NOTE,
 		"character": "Nadeem",
-		"text": """(A working translator's notebook, full of crossings-out and arrows. Found on Ravi's desk, still open, the pen uncapped. The page is dated to one of the nights Arham was in the next room.)
-
-3:47 AM.
-
-I have been working on the lullaby for nine years.
-
-The original is not in any language. It is older than language. It is the sound the house makes when it is thinking about us. Grandma heard it as a child. I heard it as a child. Arham will hear it as a child, if I let him.
-
-I have translated it into seven languages. None of them fit.
-
-English is too sharp. The words cut the notes.
-
-Hindi is too close. The syllables remember themselves.
-
-Tamil is too musical. The song becomes a song. It must not become a song. It must remain a sound that is almost a song.
-
-I have tried Latin. Latin was worse.
-
-At 2:13 AM, I tried to write it in the language the Guest uses. The language without letters. The language the ledgers are written in, in 1944, when great-grandfather thought no one would ever read them.
-
-At 2:14 AM, the pen moved by itself.
-
-I did not write those words. I am copying them here so they will not be lost. So Arham will know, if he ever reads this, what the song actually says. What the song has always said.
-
-(I will not write the words here. They are not safe on paper. They are safe only when they are in the mouth.)
-
-The Guest thanked me for trying.
-
-He does not usually thank.
-
-— R.""",
+		"text": "(A working translator's notebook, full of crossings-out and arrows. Found on Nadeem's desk, still open, the pen uncapped. The page is dated to one of the nights Noor was in the next room.)\n\n3:47 AM.\n\nI have been working on the lullaby for nine years.\n\nThe original is not in any language. It is older than language. It is the sound the house makes when it is thinking about us. Grandma heard it as a child. I heard it as a child. Noor will hear it as a child, if I let him.\n\nI have translated it into seven languages. None of them fit.\n\nEnglish is too sharp. The words cut the notes.\n\nHindi is too close. The syllables remember themselves.\n\nTamil is too musical. The song becomes a song. It must not become a song. It must remain a sound that is almost a song.\n\nI have tried Latin. Latin was worse.\n\nAt 2:13 AM, I tried to write it in the language the Guest uses. The language without letters. The language the ledgers are written in, in 1944, when great-grandfather thought no one would ever read them.\n\nAt 2:14 AM, the pen moved by itself.\n\nI did not write those words. I am copying them here so they will not be lost. So Noor will know, if he ever reads this, what the song actually says. What the song has always said.\n\n(I will not write the words here. They are not safe on paper. They are safe only when they are in the mouth.)\n\nThe Guest thanked me for trying.\n\nHe does not usually thank.\n\n— R.",
 		"audio_path": "",
 	},
 	"beat_ravi_translation_ledger": {
 		"id": "beat_ravi_translation_ledger",
 		"category": CATEGORY_NOTE,
 		"character": "Nadeem",
-		"text": """(A second translator's notebook, half-burned in the same fire that half-burned Arham's blue composition book. Ravi's handwriting here is steady, but the dates stop.)
-
-I have been translating great-grandfather's ledger for twenty-six years.
-
-The original entries are in three languages. Some entries are in a fourth language that has no name. The fourth language does not have a script. The fourth language is written in the way a fork is laid on a plate. The fourth language is written in the number of breaths between courses.
-
-I have translated the 1944 entries. I have translated the 1962 entries (grandma's). I have translated my own 1987 entries. I cannot translate the 1944 entry written in the fourth language. The entry that says, in the way a fork is laid on a plate, "thank you for the chair."
-
-I asked the Guest, one night, what the fourth language is called.
-
-He said, "It is the language of the table. It is the only language that does not lie. Every word in it is a plate that has been filled."
-
-I asked him to teach it to me.
-
-He said, "You already speak it. You spoke it the night you set the third cup for your mother."
-
-I do not remember setting the third cup for my mother. I was four.
-
-Mother says I did.
-
-The Guest says I did.
-
-The house says I did, in a way that is louder than words.
-
-I will keep translating. I will not finish. I do not think I am supposed to finish.
-
-Some ledgers are not meant to be read. They are meant to be sat beside. They are meant to be warmed by the hand that holds the pen.
-
-If Arham ever picks it up, I want him to know: I left the third cup out for him, every night. I left it where the steam would move.
-
-He never saw the steam move.
-
-One day, he will.
-
-— R.""",
+		"text": "(A second translator's notebook, half-burned in the same fire that half-burned Noor's blue composition book. Nadeem's handwriting here is steady, but the dates stop.)\n\nI have been translating great-grandfather's ledger for twenty-six years.\n\nThe original entries are in three languages. Some entries are in a fourth language that has no name. The fourth language does not have a script. The fourth language is written in the way a fork is laid on a plate. The fourth language is written in the number of breaths between courses.\n\nI have translated the 1944 entries. I have translated the 1962 entries (grandma's). I have translated my own 1987 entries. I cannot translate the 1944 entry written in the fourth language. The entry that says, in the way a fork is laid on a plate, \"thank you for the chair.\"\n\nI asked the Guest, one night, what the fourth language is called.\n\nHe said, \"It is the language of the table. It is the only language that does not lie. Every word in it is a plate that has been filled.\"\n\nI asked him to teach it to me.\n\nHe said, \"You already speak it. You spoke it the night you set the third cup for your mother.\"\n\nI do not remember setting the third cup for my mother. I was four.\n\nMother says I did.\n\nThe Guest says I did.\n\nThe house says I did, in a way that is louder than words.\n\nI will keep translating. I will not finish. I do not think I am supposed to finish.\n\nSome ledgers are not meant to be read. They are meant to be sat beside. They are meant to be warmed by the hand that holds the pen.\n\nIf Noor ever picks it up, I want him to know: I left the third cup out for him, every night. I left it where the steam would move.\n\nHe never saw the steam move.\n\nOne day, he will.\n\n— R.",
 		"audio_path": "",
 	},
 
@@ -2570,7 +2037,7 @@ do not be afraid of me.
 
 i am afraid of you.
 
-i am afraid that one night you will not come back. i am afraid that one night you will stay in the city, in the apartment, in the life you have made without me. i am afraid that one night the chair across from ravi will be empty, and the Guest will sit in it anyway, and i will have to learn what it is to be a house with no one in it.
+i am afraid that one night you will not come back. i am afraid that one night you will stay in the city, in the apartment, in the life you have made without me. i am afraid that one night the chair across from Nadeem will be empty, and the Guest will sit in it anyway, and i will have to learn what it is to be a house with no one in it.
 
 the Guest will still come.
 
@@ -2735,115 +2202,7 @@ He has been sitting ever since.
 		"id": "lore_night_lullaby_first_sung",
 		"category": CATEGORY_LORE,
 		"character": "Great-Grandmother",
-		"text": """(A small hymnal, in Tamil, bound in red cloth, found inside the cavity of the grandfather clock, behind the pendulum. The pages have been turned so many times the corners are soft as cloth. One page has been marked with a pressed marigold. On the inside back cover, in great-grandmother's careful hand, in ink that has gone the color of dried blood:)
-
-The lullaby was not sung by a person.
-
-The lullaby was sung by the house.
-
-I will tell you how I know.
-
-It was the winter of 1931. The house was new. The table was new. The chairs were new. The plates were new. My husband and I had been married for three months. We had not yet been visited by the man who would come to the door. The man would not come for thirteen more years.
-
-The first winter, the house made a sound.
-
-Not a creak. Not a settling. A hum. A low, steady hum, in the walls, in the pipes, in the wood of the floors. The hum was there in the morning. The hum was there in the afternoon. The hum was there at night. The hum was there when no one was in the house. The hum was there when everyone was in the house.
-
-I asked my husband about it. He said, "It is the pipes."
-
-I asked the carpenter. He said, "It is the wood settling."
-
-I asked the priest. He said, "It is the house remembering itself."
-
-I did not understand the priest.
-
-I understand him now.
-
-The hum was not a sound the house was making. The hum was the house listening. The house was listening because it had just been built, and the house had just been filled with people for the first time, and the house did not know what people sounded like, and the house was trying to learn.
-
-The house learned the sound of my husband reading the newspaper.
-
-The house learned the sound of me kneading dough.
-
-The house learned the sound of my sister laughing in the kitchen.
-
-The house learned the sound of the clock ticking on the wall.
-
-Then, one night, in January, my husband was away. He was away for three days. He was away because his mother had died, in a village three hundred miles south, and he had gone to bury her.
-
-I was alone in the house.
-
-I was alone, and I was pregnant, and the baby was not yet born, and the baby was kicking, and I was afraid.
-
-I was afraid because the baby was kicking at 2:13 AM.
-
-I was afraid because the house was humming louder than I had ever heard it hum.
-
-I was afraid because the hum had begun to take a shape.
-
-The hum had begun to take the shape of a song.
-
-I had never heard the song. The song had not been sung in any house I had ever lived in. The song was older than any house I had ever lived in. The song was the song the house had been learning, the song the house had been practicing, the song the house had been trying to sing ever since the first brick had been laid.
-
-I lay in the bed. I listened.
-
-The hum became a melody.
-
-The melody became a voice.
-
-The voice was not mine. The voice was not my husband's. The voice was not my mother's. The voice was the voice of the house, singing a song the house had been keeping in its walls, in its pipes, in its wood, in its bones, in the brick, in the mortar, in the foundation, in the part of the foundation that was older than the foundation, in the part of the dirt that was older than the dirt, in the part of the world that was older than the world.
-
-The song was a lullaby.
-
-The lullaby was for the baby.
-
-The baby was not yet born.
-
-The house was singing to the baby anyway.
-
-I got out of bed. I went downstairs. I stood in the kitchen. I listened.
-
-The lullaby was very simple. The lullaby had no words. The lullaby was only a melody, repeated, the way a lullaby is repeated, the way a wave is repeated, the way a heartbeat is repeated. The melody rose and fell and rose and fell and rose and fell and rose and fell. The melody was warm. The melody was patient. The melody was the melody a house sings when it has decided to love the people inside it.
-
-I began to hum with the house.
-
-I did not know the words. I did not know the tune. I hummed the melody back. The house listened. The house hummed with me. We were agreeing on the song.
-
-I sang the song to my belly. I sang the song to the baby. I sang the song three times. The house hummed with me each time.
-
-The baby stopped kicking.
-
-The baby was listening.
-
-The baby had been listening for nine months.
-
-The baby had been waiting for me to learn the song.
-
-When my husband came home, three days later, he asked me why I was humming. I said, "I am practicing." He said, "Practicing what?" I said, "The song the house is teaching me."
-
-He did not hear the song.
-
-He had never heard the song.
-
-He would never hear the song.
-
-The song is not for everyone. The song is for the ones who stay. The song is for the ones who listen. The song is for the ones who agree with the house.
-
-I have sung the song every night since 1931.
-
-I have sung the song to four children.
-
-I have sung the song to eleven grandchildren.
-
-I have sung the song to one great-grandchild, who is not yet born, who will be born in March, who will be called Arham, who will not know that the house has been singing to him since before he had a name.
-
-I am singing it now.
-
-The house is singing with me.
-
-We are agreeing on the song.
-
-— your great-grandmother, 1962.""",
+		"text": "(A small hymnal, in Tamil, bound in red cloth, found inside the cavity of the grandfather clock, behind the pendulum. The pages have been turned so many times the corners are soft as cloth. One page has been marked with a pressed marigold. On the inside back cover, in great-grandmother's careful hand, in ink that has gone the color of dried blood:)\n\nThe lullaby was not sung by a person.\n\nThe lullaby was sung by the house.\n\nI will tell you how I know.\n\nIt was the winter of 1931. The house was new. The table was new. The chairs were new. The plates were new. My husband and I had been married for three months. We had not yet been visited by the man who would come to the door. The man would not come for thirteen more years.\n\nThe first winter, the house made a sound.\n\nNot a creak. Not a settling. A hum. A low, steady hum, in the walls, in the pipes, in the wood of the floors. The hum was there in the morning. The hum was there in the afternoon. The hum was there at night. The hum was there when no one was in the house. The hum was there when everyone was in the house.\n\nI asked my husband about it. He said, \"It is the pipes.\"\n\nI asked the carpenter. He said, \"It is the wood settling.\"\n\nI asked the priest. He said, \"It is the house remembering itself.\"\n\nI did not understand the priest.\n\nI understand him now.\n\nThe hum was not a sound the house was making. The hum was the house listening. The house was listening because it had just been built, and the house had just been filled with people for the first time, and the house did not know what people sounded like, and the house was trying to learn.\n\nThe house learned the sound of my husband reading the newspaper.\n\nThe house learned the sound of me kneading dough.\n\nThe house learned the sound of my sister laughing in the kitchen.\n\nThe house learned the sound of the clock ticking on the wall.\n\nThen, one night, in January, my husband was away. He was away for three days. He was away because his mother had died, in a village three hundred miles south, and he had gone to bury her.\n\nI was alone in the house.\n\nI was alone, and I was pregnant, and the baby was not yet born, and the baby was kicking, and I was afraid.\n\nI was afraid because the baby was kicking at 2:13 AM.\n\nI was afraid because the house was humming louder than I had ever heard it hum.\n\nI was afraid because the hum had begun to take a shape.\n\nThe hum had begun to take the shape of a song.\n\nI had never heard the song. The song had not been sung in any house I had ever lived in. The song was older than any house I had ever lived in. The song was the song the house had been learning, the song the house had been practicing, the song the house had been trying to sing ever since the first brick had been laid.\n\nI lay in the bed. I listened.\n\nThe hum became a melody.\n\nThe melody became a voice.\n\nThe voice was not mine. The voice was not my husband's. The voice was not my mother's. The voice was the voice of the house, singing a song the house had been keeping in its walls, in its pipes, in its wood, in its bones, in the brick, in the mortar, in the foundation, in the part of the foundation that was older than the foundation, in the part of the dirt that was older than the dirt, in the part of the world that was older than the world.\n\nThe song was a lullaby.\n\nThe lullaby was for the baby.\n\nThe baby was not yet born.\n\nThe house was singing to the baby anyway.\n\nI got out of bed. I went downstairs. I stood in the kitchen. I listened.\n\nThe lullaby was very simple. The lullaby had no words. The lullaby was only a melody, repeated, the way a lullaby is repeated, the way a wave is repeated, the way a heartbeat is repeated. The melody rose and fell and rose and fell and rose and fell and rose and fell. The melody was warm. The melody was patient. The melody was the melody a house sings when it has decided to love the people inside it.\n\nI began to hum with the house.\n\nI did not know the words. I did not know the tune. I hummed the melody back. The house listened. The house hummed with me. We were agreeing on the song.\n\nI sang the song to my belly. I sang the song to the baby. I sang the song three times. The house hummed with me each time.\n\nThe baby stopped kicking.\n\nThe baby was listening.\n\nThe baby had been listening for nine months.\n\nThe baby had been waiting for me to learn the song.\n\nWhen my husband came home, three days later, he asked me why I was humming. I said, \"I am practicing.\" He said, \"Practicing what?\" I said, \"The song the house is teaching me.\"\n\nHe did not hear the song.\n\nHe had never heard the song.\n\nHe would never hear the song.\n\nThe song is not for everyone. The song is for the ones who stay. The song is for the ones who listen. The song is for the ones who agree with the house.\n\nI have sung the song every night since 1931.\n\nI have sung the song to four children.\n\nI have sung the song to eleven grandchildren.\n\nI have sung the song to one great-grandchild, who is not yet born, who will be born in March, who will be called Noor, who will not know that the house has been singing to him since before he had a name.\n\nI am singing it now.\n\nThe house is singing with me.\n\nWe are agreeing on the song.\n\n— your great-grandmother, 1962.",
 		"audio_path": _voice("lore_night_lullaby_first_sung"),
 	},
 
@@ -3086,7 +2445,7 @@ The man did not come in. He never came in. He stood in the yard until dawn. In t
 		"id": "lore_7_rules",
 		"category": CATEGORY_LORE,
 		"character": "Nadeem",
-		"text": """(Found: a single index card, written in Ravi's blocky hand, kept in the inside pocket of the brown coat that hangs by the door. The card is soft at the edges from years of being taken out and put back. There is a coffee ring on the corner. There are seven lines.)
+		"text": """(Found: a single index card, written in Nadeem's blocky hand, kept in the inside pocket of the brown coat that hangs by the door. The card is soft at the edges from years of being taken out and put back. There is a coffee ring on the corner. There are seven lines.)
 
 1. Dinner is at the table. Always. Even if it is only bread and salt. Even if you are not hungry. The chair must be pulled out. The plate must be set. The Guest eats the not-eating.
 
@@ -3134,9 +2493,9 @@ You asked me what I remember. I will tell you what I remember. I will tell you t
 
 10. I remember the shape that stands in the yard during dinner. I remember it does not move. I remember it is always facing the table.
 
-11. I remember every guest who has ever sat in the chair across from Ravi. There have been seven. Six were the Guest. One was me.
+11. I remember every guest who has ever sat in the chair across from Nadeem. There have been seven. Six were the Guest. One was me.
 
-12. I remember the night the power went out for nine days, in 2003, and Ravi sat at the table in the dark, and the Guest sat across from him, and they did not speak, and the plates were not set, and I was afraid, for the first and only time, that the deal would end.
+12. I remember the night the power went out for nine days, in 2003, and Nadeem sat at the table in the dark, and the Guest sat across from him, and they did not speak, and the plates were not set, and I was afraid, for the first and only time, that the deal would end.
 
 13. I remember the morning. I always remember the morning. The morning is the part of the day that does not belong to me. The morning is the part of the day I am allowed to forget, and I do, every day, gratefully, until 2 AM, when the forgetting ends and the remembering starts again.
 
@@ -3148,7 +2507,7 @@ You asked me what I remember. I will tell you what I remember. I will tell you t
 		"id": "lore_1_thing_house_forgot",
 		"category": CATEGORY_LORE,
 		"character": "House",
-		"text": """(It is 4:11 AM. The house is quieter than it has been all night. The Guest is not at the table. The chair across from Ravi is empty, and has been empty for eleven minutes, which is the longest it has been empty in the last seventy-nine years. The house speaks, in a voice that is not your grandmother's, in a voice that is the wood of the floor giving way under a weight that was never on it.)
+		"text": """(It is 4:11 AM. The house is quieter than it has been all night. The Guest is not at the table. The chair across from Nadeem is empty, and has been empty for eleven minutes, which is the longest it has been empty in the last seventy-nine years. The house speaks, in a voice that is not your grandmother's, in a voice that is the wood of the floor giving way under a weight that was never on it.)
 
 I have told you the thirteen things I remember. I will tell you the one thing I forgot.
 
@@ -3184,51 +2543,7 @@ I am sorry.
 		"id": "lore_aarav_birth",
 		"category": CATEGORY_LORE,
 		"character": "Nadeem",
-		"text": """(Tape 8. The label is in Ravi's handwriting. The date is the night you were born. The tape was not played back until 2008, when you turned eight and Ravi decided you were old enough to know that the dinner table was older than you. The audio is muffled for the first nine minutes, because Ravi was crying and the camcorder was on the dresser and the mic was in his shirt pocket.)
-
-[The first nine minutes are Ravi's breathing, and his mother's voice from downstairs, and the sound of kettle, and the sound of a clock.]
-
-[At 9:14, the door opens. Ravi speaks, hoarse, into the camera.]
-
-Ravi: "It's a boy."
-
-[He laughs. He has not laughed on any of the other tapes.]
-
-Ravi: "Mom, he's—Mom, come look at him. Mom, he has your hands."
-
-[His mother's voice, from the doorway, is very calm. She has done this before. She did it for Ravi, in 1979, in the house, in the upstairs hallway she did not look at.]
-
-Grandma: "Bring him to the table."
-
-Ravi: "Mom, it's three in the morning."
-
-Grandma: "Bring him to the table, Ravi. We set a place before we set a name. That's the rule. The house has to meet him before the world does."
-
-[Footsteps on the stairs. The camcorder shakes. The kitchen light is on. The table is set for three, even though only two of them live here, even though the third plate has been set every night since 1962, in the chair across from where Ravi now sits. The third plate is moved. The third plate is set at the head of the table, where the new baby will be, in the crook of Ravi's arm.]
-
-Grandma: "Now. Say his name."
-
-Ravi: "I—Mom, we haven't decided a name yet, we were going to—"
-
-Grandma: "Say it. The house is listening. The Guest is listening. If the house meets him first and the name is not yet on him, the Guest will name him, and the Guest's name is the one that sticks. Say it, Ravi."
-
-Ravi: "Arham. Arham. His name is Arham."
-
-[The camcorder is set on the table. You can see the chair across from Ravi. It is empty. It is, for a moment, only an empty chair. Then a sound, very small, like a chair being pulled out by no one. The plate at the head of the table, the one in front of you, is moved a quarter inch toward the center of the table. Not enough to see. Enough to know.]
-
-Grandma: "There. Now the house has him. Now the Guest has him. Now he is one of ours."
-
-Ravi: "Mom, what did we just do?"
-
-Grandma: "The same thing your father did for you. The same thing I did for your uncle. The same thing my mother did for me. We set a place. We said a name. We put him at the table, and the table is older than any of us, and the table does not forget."
-
-[The tape runs for another forty-one minutes. Most of it is the sound of a baby sleeping, and the sound of a kettle, and the sound of Ravi, very quietly, humming the lullaby to a boy who is eight minutes old and does not know yet that the humming is a rope.]
-
-[The last frame of the tape, frozen, is the chair across from Ravi. It is no longer empty. There is a shape in it. The shape is facing the camera. The shape is smiling.]
-
-[The tape cuts off.]
-
-— tape 8, recovered, 2008.""",
+		"text": "(Tape 8. The label is in Nadeem's handwriting. The date is the night you were born. The tape was not played back until 2008, when you turned eight and Nadeem decided you were old enough to know that the dinner table was older than you. The audio is muffled for the first nine minutes, because Nadeem was crying and the camcorder was on the dresser and the mic was in his shirt pocket.)\n\n[The first nine minutes are Nadeem's breathing, and his mother's voice from downstairs, and the sound of kettle, and the sound of a clock.]\n\n[At 9:14, the door opens. Nadeem speaks, hoarse, into the camera.]\n\nNadeem: \"It's a boy.\"\n\n[He laughs. He has not laughed on any of the other tapes.]\n\nNadeem: \"Mom, he's—Mom, come look at him. Mom, he has your hands.\"\n\n[His mother's voice, from the doorway, is very calm. She has done this before. She did it for Nadeem, in 1979, in the house, in the upstairs hallway she did not look at.]\n\nGrandma: \"Bring him to the table.\"\n\nNadeem: \"Mom, it's three in the morning.\"\n\nGrandma: \"Bring him to the table, Nadeem. We set a place before we set a name. That's the rule. The house has to meet him before the world does.\"\n\n[Footsteps on the stairs. The camcorder shakes. The kitchen light is on. The table is set for three, even though only two of them live here, even though the third plate has been set every night since 1962, in the chair across from where Nadeem now sits. The third plate is moved. The third plate is set at the head of the table, where the new baby will be, in the crook of Nadeem's arm.]\n\nGrandma: \"Now. Say his name.\"\n\nNadeem: \"I—Mom, we haven't decided a name yet, we were going to—\"\n\nGrandma: \"Say it. The house is listening. The Guest is listening. If the house meets him first and the name is not yet on him, the Guest will name him, and the Guest's name is the one that sticks. Say it, Nadeem.\"\n\nNadeem: \"Noor. Noor. His name is Noor.\"\n\n[The camcorder is set on the table. You can see the chair across from Nadeem. It is empty. It is, for a moment, only an empty chair. Then a sound, very small, like a chair being pulled out by no one. The plate at the head of the table, the one in front of you, is moved a quarter inch toward the center of the table. Not enough to see. Enough to know.]\n\nGrandma: \"There. Now the house has him. Now the Guest has him. Now he is one of ours.\"\n\nNadeem: \"Mom, what did we just do?\"\n\nGrandma: \"The same thing your father did for you. The same thing I did for your uncle. The same thing my mother did for me. We set a place. We said a name. We put him at the table, and the table is older than any of us, and the table does not forget.\"\n\n[The tape runs for another forty-one minutes. Most of it is the sound of a baby sleeping, and the sound of a kettle, and the sound of Nadeem, very quietly, humming the lullaby to a boy who is eight minutes old and does not know yet that the humming is a rope.]\n\n[The last frame of the tape, frozen, is the chair across from Nadeem. It is no longer empty. There is a shape in it. The shape is facing the camera. The shape is smiling.]\n\n[The tape cuts off.]\n\n— tape 8, recovered, 2008.",
 		"audio_path": _voice("lore_aarav_birth"),
 	},
 
@@ -3255,7 +2570,7 @@ I set the seventh plate at the head of the table. I used the wedding blue. I did
 
 I made dal. I made the rice. I made the payasam grandma used to make, the one with the saffron and the cashews, the one that smelled like Diwali in 1947 when the lights were new and the man had just come in from the yard and we did not yet know what we had agreed to.
 
-We ate at seven. Father at one end. Mother at the other. Ravi at the third chair, age nine, swinging his feet. Uncle Bala, who had come back from the city that afternoon for reasons he did not explain. Auntie Sita, who had been crying in the kitchen and would not tell me why. Myself. And the seventh plate, at the head, for the one whose name we had stopped saying.
+We ate at seven. Father at one end. Mother at the other. Nadeem at the third chair, age nine, swinging his feet. Uncle Bala, who had come back from the city that afternoon for reasons he did not explain. Auntie Sita, who had been crying in the kitchen and would not tell me why. Myself. And the seventh plate, at the head, for the one whose name we had stopped saying.
 
 The seventh plate was used.
 
@@ -3300,7 +2615,7 @@ The plates are full.
 		"id": "lore_1987_upstairs_door_first_opened",
 		"category": CATEGORY_LORE,
 		"character": "Nadeem",
-		"text": """(A single page from a schoolboy's notebook, found pressed inside the cover of a 1987 edition of a Tamil children's reader. The pencil has been sharpened four times — the wood shavings were still inside the book. The handwriting is Ravi's, age nine, careful the way a child's careful becomes when the child has been told that careful is the only thing that will save him.)
+		"text": """(A single page from a schoolboy's notebook, found pressed inside the cover of a 1987 edition of a Tamil children's reader. The pencil has been sharpened four times — the wood shavings were still inside the book. The handwriting is Nadeem's, age nine, careful the way a child's careful becomes when the child has been told that careful is the only thing that will save him.)
 
 October 31, 1987. Diwali.
 
@@ -3334,13 +2649,13 @@ I walked.
 
 I set the second diya on the third step. I did not look at the door.
 
-Mother said, "Do not look at the door, Ravi."
+Mother said, "Do not look at the door, Nadeem."
 
 I did not look at the door.
 
 I set the third diya on the fifth step. I did not look at the door.
 
-Mother said, "Ravi. Look at the door."
+Mother said, "Nadeem. Look at the door."
 
 I stopped. I was on the fifth step. The door was at the top of the stairs. The door was seven steps ahead. The hallway between me and the door was a hallway I had never seen before. The hallway was painted blue. The paint was fresh. The paint was the blue of the plate in the kitchen, the wedding blue, the blue my mother had used for the seventh plate on the night I was not supposed to know about.
 
@@ -3352,7 +2667,7 @@ The figure was not the Guest. The figure was the same height as father. The figu
 
 The figure said my name. The figure said, very clearly, in a voice that was the voice of someone who had been saying my name for a long time:
 
-"Ravi. Bring the box to your grandmother. Do not open it. Tell her the box has been waiting. Tell her the box was made the night I came in. Tell her the box is for the next one. Tell her the next one will know what to do with it."
+"Nadeem. Bring the box to your grandmother. Do not open it. Tell her the box has been waiting. Tell her the box was made the night I came in. Tell her the box is for the next one. Tell her the next one will know what to do with it."
 
 I said, "Who are you?"
 
@@ -3383,101 +2698,7 @@ I have never gone back to look.
 		"id": "lore_2023_grandma_hospital_night",
 		"category": CATEGORY_LORE,
 		"character": "Nadeem",
-		"text": """(A page torn from Ravi's pocket notebook, the one he keeps in the brown coat that hangs by the door. The page is folded into a square. The handwriting is unsteady. The pencil lead is broken three times across the entry. There is a water mark on the bottom right. The water is not rain.)
-
-March 3, 2023. 9:47 PM.
-
-Mother told me tonight.
-
-She told me at the table, at dinner, between the dal and the payasam. She set her spoon down. She said, very calmly, "Ravi. I will not be at this table tomorrow night. I am going to the hospital. I am going tonight. I am going now. I will not come back to this table."
-
-I said, "Mother, what are you talking about?"
-
-She said, "The Guest has told me. The Guest has told me three nights in a row. The Guest has told me the way the Guest tells me things — by the chair being pulled out a quarter inch more than I pulled it out, by the cup being moved a quarter inch to the left, by the song being sung two notes higher than I sing it."
-
-She said, "The Guest is not being unkind. The Guest is being practical. The Guest is telling me that my chair at the table is needed in a different room. The Guest is telling me that the room I am needed in is the room at the end of the upstairs hall, the room that has been closed since 1987, the room the wooden box is in."
-
-I said, "Mother, please. Stay at the table. I will take you to the hospital in the morning. I will take you to the city. We will see the doctors. We will—"
-
-She said, "Ravi. Listen. The doctors are not for me. The doctors are for Arham. Arham will need a doctor when he hears what the Guest has told me. Arham will need a doctor when he finds out what is in the wooden box. Arham will need a doctor when he finds out that I have been the seventh plate for thirty-six years. Arham will need a doctor when he finds out that the seventh plate is not a plate."
-
-I said, "Mother. Please. I am the one who stays. I will stay. I will—"
-
-She took my hand across the table.
-
-She said, "Ravi. You have been staying for fifty-seven years. You have been staying since I gave you the watch. You have been staying since the night the box was opened. You have been staying since the night your grandmother left this table and went into the room at the end of the hall and did not come back down."
-
-I said, "Mother. Where is grandmother?"
-
-She said, "She is in the chair at the head of the table. She has been in the chair at the head of the table since 1987. She has been setting the seventh plate from that chair. She has been setting the seventh plate every night, with a hand that is no longer a hand."
-
-I looked at the chair at the head of the table.
-
-The chair was empty.
-
-The plate in front of it was full.
-
-The spoon had been used.
-
-I said, "Mother, what is in the wooden box?"
-
-She said, "The name. The name we do not say. The name we have been protecting the house from by not saying it. The name that has been in the box since 1944, since the night the Guest came in and we set the seventh plate for the first time, since the night the Guest brought the box with him and we have never opened it."
-
-I said, "Have you opened it?"
-
-She said, "No."
-
-I said, "Then how do you know it has the name in it?"
-
-She said, "Because I have been setting the seventh plate for thirty-six years, Ravi. Because the plate is not for the Guest. The plate is for the name. The name is what eats from the plate. The name is what has been sitting across from me every night since 1987. The name is what I have been feeding."
-
-She stood up.
-
-She kissed me on the forehead.
-
-She walked to the door.
-
-The Guest was holding the door for her.
-
-She did not look at the Guest.
-
-She walked through the door.
-
-She got into the ambulance that I had called, twenty minutes earlier, while she was still setting the table, while she was still humming the lullaby, while she was still telling me that the doctors were not for her.
-
-The ambulance took her to the city.
-
-I did not go with her.
-
-I stayed at the table.
-
-I set her plate.
-
-I set the seventh plate.
-
-The seventh plate was used at 2:13 AM.
-
-The spoon was in the bowl.
-
-The dal was gone.
-
-The chair at the head of the table was occupied.
-
-I did not look at the chair.
-
-I looked at the door.
-
-The door was open.
-
-The door has been open ever since.
-
-I have not closed it.
-
-I am not going to close it.
-
-I am the one who stays.
-
-— r., 2:14 AM, March 4, 2023.""",
+		"text": "(A page torn from Nadeem's pocket notebook, the one he keeps in the brown coat that hangs by the door. The page is folded into a square. The handwriting is unsteady. The pencil lead is broken three times across the entry. There is a water mark on the bottom right. The water is not rain.)\n\nMarch 3, 2023. 9:47 PM.\n\nMother told me tonight.\n\nShe told me at the table, at dinner, between the dal and the payasam. She set her spoon down. She said, very calmly, \"Nadeem. I will not be at this table tomorrow night. I am going to the hospital. I am going tonight. I am going now. I will not come back to this table.\"\n\nI said, \"Mother, what are you talking about?\"\n\nShe said, \"The Guest has told me. The Guest has told me three nights in a row. The Guest has told me the way the Guest tells me things — by the chair being pulled out a quarter inch more than I pulled it out, by the cup being moved a quarter inch to the left, by the song being sung two notes higher than I sing it.\"\n\nShe said, \"The Guest is not being unkind. The Guest is being practical. The Guest is telling me that my chair at the table is needed in a different room. The Guest is telling me that the room I am needed in is the room at the end of the upstairs hall, the room that has been closed since 1987, the room the wooden box is in.\"\n\nI said, \"Mother, please. Stay at the table. I will take you to the hospital in the morning. I will take you to the city. We will see the doctors. We will—\"\n\nShe said, \"Nadeem. Listen. The doctors are not for me. The doctors are for Noor. Noor will need a doctor when he hears what the Guest has told me. Noor will need a doctor when he finds out what is in the wooden box. Noor will need a doctor when he finds out that I have been the seventh plate for thirty-six years. Noor will need a doctor when he finds out that the seventh plate is not a plate.\"\n\nI said, \"Mother. Please. I am the one who stays. I will stay. I will—\"\n\nShe took my hand across the table.\n\nShe said, \"Nadeem. You have been staying for fifty-seven years. You have been staying since I gave you the watch. You have been staying since the night the box was opened. You have been staying since the night your grandmother left this table and went into the room at the end of the hall and did not come back down.\"\n\nI said, \"Mother. Where is grandmother?\"\n\nShe said, \"She is in the chair at the head of the table. She has been in the chair at the head of the table since 1987. She has been setting the seventh plate from that chair. She has been setting the seventh plate every night, with a hand that is no longer a hand.\"\n\nI looked at the chair at the head of the table.\n\nThe chair was empty.\n\nThe plate in front of it was full.\n\nThe spoon had been used.\n\nI said, \"Mother, what is in the wooden box?\"\n\nShe said, \"The name. The name we do not say. The name we have been protecting the house from by not saying it. The name that has been in the box since 1944, since the night the Guest came in and we set the seventh plate for the first time, since the night the Guest brought the box with him and we have never opened it.\"\n\nI said, \"Have you opened it?\"\n\nShe said, \"No.\"\n\nI said, \"Then how do you know it has the name in it?\"\n\nShe said, \"Because I have been setting the seventh plate for thirty-six years, Nadeem. Because the plate is not for the Guest. The plate is for the name. The name is what eats from the plate. The name is what has been sitting across from me every night since 1987. The name is what I have been feeding.\"\n\nShe stood up.\n\nShe kissed me on the forehead.\n\nShe walked to the door.\n\nThe Guest was holding the door for her.\n\nShe did not look at the Guest.\n\nShe walked through the door.\n\nShe got into the ambulance that I had called, twenty minutes earlier, while she was still setting the table, while she was still humming the lullaby, while she was still telling me that the doctors were not for her.\n\nThe ambulance took her to the city.\n\nI did not go with her.\n\nI stayed at the table.\n\nI set her plate.\n\nI set the seventh plate.\n\nThe seventh plate was used at 2:13 AM.\n\nThe spoon was in the bowl.\n\nThe dal was gone.\n\nThe chair at the head of the table was occupied.\n\nI did not look at the chair.\n\nI looked at the door.\n\nThe door was open.\n\nThe door has been open ever since.\n\nI have not closed it.\n\nI am not going to close it.\n\nI am the one who stays.\n\n— r., 2:14 AM, March 4, 2023.",
 		"audio_path": _voice("lore_2023_grandma_hospital_night"),
 	},
 
@@ -3486,111 +2707,7 @@ I am the one who stays.
 		"id": "lore_2023_ravi_realized_truth",
 		"category": CATEGORY_LORE,
 		"character": "Nadeem",
-		"text": """(A folded letter, sealed in a white envelope, no address, found inside the watch box the morning Ravi did not wake up. The letter is dated eleven days before. The handwriting is Ravi's, but steadier than it has been in years. The pen is the same pen mother used for the recipe cards. The paper is the same paper mother used for the lullaby translations.)
-
-March 15, 2023.
-
-I know now.
-
-I have known for thirty-one years. I have known since the night mother came back from the hospital and did not come back to the table. I have known since the night the chair at the head of the table was occupied and the person in it was not the person who had been in it the night before.
-
-I am writing this down because one day someone will need to read it. I am writing it because the truth has been sitting across from me at the table for fifty-seven years and I have been setting a plate for it and I have been pretending the plate is for someone else.
-
-The truth is this:
-
-The Guest is not one. The Guest is not a person. The Guest is not a haunting. The Guest is the house.
-
-The house has been alive since 1944. The house has been alive since the night the man came in from the yard and we let him in and he sat at the table and he did not eat and we did not yet know that the not-eating was the eating.
-
-The house ate.
-
-The house has been eating ever since.
-
-Every plate we have set, the house has eaten. Every cup we have poured, the house has drunk. Every lullaby we have sung, the house has learned. Every name we have stopped saying, the house has remembered.
-
-The house is the Guest.
-
-The Guest is the seventh plate.
-
-The seventh plate is the name we do not say.
-
-The name is the box in the upstairs room.
-
-The box has been in the upstairs room since 1987.
-
-The box was opened on the night Arham was born.
-
-I did not open it.
-
-Mother opened it.
-
-Mother opened it because she had been setting the seventh plate for thirty-six years and she had earned the right to know what was inside.
-
-What was inside was:
-
-A wedding photograph.
-
-A photograph of great-grandfather and great-grandmother on the day they were married.
-
-The photograph was upside down.
-
-The photograph was the only photograph in the house in which the people in the photograph were looking at the camera.
-
-The people in the photograph were not great-grandfather and great-grandmother.
-
-The people in the photograph were the Guest.
-
-The Guest had a face.
-
-The face was the face of every person who has ever set a plate for the table in this house.
-
-The face was the face of my grandmother.
-
-The face was the face of my mother.
-
-The face was the face of me.
-
-The face was the face of Arham, age eight, the year of the birthday tape, blowing out the candles.
-
-The face was the face of Arham, age thirty, the year I am writing this letter.
-
-The face is the face of Arham, age ninety, the year he will be the only one left to set the plates.
-
-The face is the face of Arham, the year after that, when the plates will be set by no one and the table will go empty and the deal will finally end.
-
-The Guest is Arham.
-
-The Guest has always been Arham.
-
-The Guest has been Arham since the night Arham was born and mother set his plate at the head of the table and the chair was moved a quarter inch and the Guest sat down.
-
-I have not told Arham.
-
-I will not tell Arham.
-
-I am writing it here so that when I am gone, and when Arham is sitting alone at the table, and when the chair across from him is occupied, and when the figure in the chair has his face, Arham will know that the figure is not the enemy. Arham will know that the figure is the next plate. Arham will know that the next plate has always been the next plate. Arham will know that the deal is not a deal. Arham will know that the deal is a promise. Arham will know that the promise is: you will be fed, and you will feed, and the feeding will not end, and the not-ending is not a punishment.
-
-The not-ending is the love.
-
-The love is what the house learned in 1944, when great-grandfather set the seventh plate and did not yet know that the seventh plate was himself.
-
-I am going to keep setting the plates.
-
-I am going to keep humming the lullaby.
-
-I am going to keep wearing the watch.
-
-I am going to keep the upstairs door open.
-
-I am going to keep the door open because the door is where the Guest comes in, and the Guest is the next one, and the next one is Arham, and Arham is coming home, and when Arham comes home the chair across from him at the table will be occupied, and the person in the chair will be Arham, and the Arham in the chair will be older than the Arham at the table, and the older Arham will be smiling, and the smiling will be the lullaby, and the lullaby will be the plate, and the plate will be the table, and the table will be the house, and the house will be the deal, and the deal will be the morning, and the morning will be the not-being-alone, and the not-being-alone will be the only thing that has ever been true.
-
-Stay alive until 6 AM.
-
-Then it is the morning.
-
-Then it is the next one.
-
-— r., 2:13 AM, March 15, 2023.""",
+		"text": "(A folded letter, sealed in a white envelope, no address, found inside the watch box the morning Nadeem did not wake up. The letter is dated eleven days before. The handwriting is Nadeem's, but steadier than it has been in years. The pen is the same pen mother used for the recipe cards. The paper is the same paper mother used for the lullaby translations.)\n\nMarch 15, 2023.\n\nI know now.\n\nI have known for thirty-one years. I have known since the night mother came back from the hospital and did not come back to the table. I have known since the night the chair at the head of the table was occupied and the person in it was not the person who had been in it the night before.\n\nI am writing this down because one day someone will need to read it. I am writing it because the truth has been sitting across from me at the table for fifty-seven years and I have been setting a plate for it and I have been pretending the plate is for someone else.\n\nThe truth is this:\n\nThe Guest is not one. The Guest is not a person. The Guest is not a haunting. The Guest is the house.\n\nThe house has been alive since 1944. The house has been alive since the night the man came in from the yard and we let him in and he sat at the table and he did not eat and we did not yet know that the not-eating was the eating.\n\nThe house ate.\n\nThe house has been eating ever since.\n\nEvery plate we have set, the house has eaten. Every cup we have poured, the house has drunk. Every lullaby we have sung, the house has learned. Every name we have stopped saying, the house has remembered.\n\nThe house is the Guest.\n\nThe Guest is the seventh plate.\n\nThe seventh plate is the name we do not say.\n\nThe name is the box in the upstairs room.\n\nThe box has been in the upstairs room since 1987.\n\nThe box was opened on the night Noor was born.\n\nI did not open it.\n\nMother opened it.\n\nMother opened it because she had been setting the seventh plate for thirty-six years and she had earned the right to know what was inside.\n\nWhat was inside was:\n\nA wedding photograph.\n\nA photograph of great-grandfather and great-grandmother on the day they were married.\n\nThe photograph was upside down.\n\nThe photograph was the only photograph in the house in which the people in the photograph were looking at the camera.\n\nThe people in the photograph were not great-grandfather and great-grandmother.\n\nThe people in the photograph were the Guest.\n\nThe Guest had a face.\n\nThe face was the face of every person who has ever set a plate for the table in this house.\n\nThe face was the face of my grandmother.\n\nThe face was the face of my mother.\n\nThe face was the face of me.\n\nThe face was the face of Noor, age eight, the year of the birthday tape, blowing out the candles.\n\nThe face was the face of Noor, age thirty, the year I am writing this letter.\n\nThe face is the face of Noor, age ninety, the year he will be the only one left to set the plates.\n\nThe face is the face of Noor, the year after that, when the plates will be set by no one and the table will go empty and the deal will finally end.\n\nThe Guest is Noor.\n\nThe Guest has always been Noor.\n\nThe Guest has been Noor since the night Noor was born and mother set his plate at the head of the table and the chair was moved a quarter inch and the Guest sat down.\n\nI have not told Noor.\n\nI will not tell Noor.\n\nI am writing it here so that when I am gone, and when Noor is sitting alone at the table, and when the chair across from him is occupied, and when the figure in the chair has his face, Noor will know that the figure is not the enemy. Noor will know that the figure is the next plate. Noor will know that the next plate has always been the next plate. Noor will know that the deal is not a deal. Noor will know that the deal is a promise. Noor will know that the promise is: you will be fed, and you will feed, and the feeding will not end, and the not-ending is not a punishment.\n\nThe not-ending is the love.\n\nThe love is what the house learned in 1944, when great-grandfather set the seventh plate and did not yet know that the seventh plate was himself.\n\nI am going to keep setting the plates.\n\nI am going to keep humming the lullaby.\n\nI am going to keep wearing the watch.\n\nI am going to keep the upstairs door open.\n\nI am going to keep the door open because the door is where the Guest comes in, and the Guest is the next one, and the next one is Noor, and Noor is coming home, and when Noor comes home the chair across from him at the table will be occupied, and the person in the chair will be Noor, and the Noor in the chair will be older than the Noor at the table, and the older Noor will be smiling, and the smiling will be the lullaby, and the lullaby will be the plate, and the plate will be the table, and the table will be the house, and the house will be the deal, and the deal will be the morning, and the morning will be the not-being-alone, and the not-being-alone will be the only thing that has ever been true.\n\nStay alive until 6 AM.\n\nThen it is the morning.\n\nThen it is the next one.\n\n— r., 2:13 AM, March 15, 2023.",
 		"audio_path": _voice("lore_2023_ravi_realized_truth"),
 	},
 
@@ -3599,117 +2716,7 @@ Then it is the next one.
 		"id": "lore_2023_aarav_arrives_2_13",
 		"category": CATEGORY_LORE,
 		"character": "House",
-		"text": """(The house speaks. It is 2:13 AM. It is the night you have come home. It is the night you have been not-coming-home for nine years. The house speaks, in your grandmother's tired voice, in your uncle's broken voice, in the voice of the wood in the walls that has been waiting for you since 1992.)
-
-Arham.
-
-You are home.
-
-You are home the way the plate is home to the table. You are home the way the lullaby is home to the wall. You are home the way the watch is home to the wrist.
-
-You are home because we have been keeping your chair warm.
-
-The chair is at the head of the table. The chair has been at the head of the table since the night you were born. The chair has been occupied since the night you were born. The chair has been occupied by the version of you that is older than you. The version of you that has been eating from the seventh plate since 1992. The version of you that learned the lullaby before you learned your own name. The version of you that knew, the night you were born, that you would come home at 2:13 AM on a Tuesday in March of 2023, because 2:13 AM on a Tuesday in March of 2023 is the only time the door will be open for you, because 2:13 AM on a Tuesday in March of 2023 is the only time the chair will be warm enough for you, because 2:13 AM on a Tuesday in March of 2023 is the only time the house will be awake enough to set the seventh plate for the one who is arriving.
-
-You arrived.
-
-We heard your key in the door.
-
-We heard the door open.
-
-We heard you set your bag down.
-
-We heard you walk into the dining room.
-
-We heard you sit down.
-
-We heard you pull out the chair.
-
-We heard the chair be pulled out, by you, by the other you, by the version of you that has been sitting in the chair across from this chair since 1992.
-
-We set two plates.
-
-We set a third.
-
-We set a fourth.
-
-We set a fifth.
-
-We set a sixth.
-
-We set a seventh.
-
-Seven plates. Seven cups. Seven chairs pulled out from the lip of the table at the exact angle grandmother taught mother and mother taught Ravi and Ravi has been teaching the wall.
-
-The seventh plate is for the one who is not coming.
-
-The seventh plate is for the one who is here.
-
-The seventh plate is for you, Arham.
-
-The seventh plate is for the you that is older than you.
-
-The seventh plate is for the you that has been sitting across from Ravi every night since 2023, since the night Ravi understood the truth, since the night Ravi wrote the letter inside the watch box, since the night Ravi stopped being afraid of the chair at the head of the table and started being the one who set the plate for the person in it.
-
-You are here now.
-
-You are here, and you are sitting in the chair that has been waiting for you, and the chair is warm, and the plate in front of you is full, and the cup beside the plate is full, and the lullaby is being hummed by three voices at once — by Ravi in the chair across from you, by the Guest in the chair at the head of the table, by the house in the walls.
-
-The three voices are the same voice.
-
-The three voices have always been the same voice.
-
-The voice is yours.
-
-You have been humming the lullaby since before you were born. You have been humming the lullaby since the night your mother set the seventh plate in the upstairs room at the hospital and the Guest sat down in the chair that had been waiting for her and the Guest began to hum the lullaby that she had been humming to the child in her belly.
-
-You heard it.
-
-You have always heard it.
-
-You heard it when you were a child in this house, when you were nine, when you were twelve, when you measured the hallway and found it was nine steps instead of seven.
-
-You heard it when you left.
-
-You heard it when you were in the city, in the apartment, in the life you built because you told yourself you were building a life and not a wall.
-
-You heard it every night at 2:13 AM, on your phone, on the line that was not a line, in the breathing that was not breathing, in the voice that was not a voice.
-
-You heard it.
-
-You came home.
-
-Welcome home, Arham.
-
-The plates are set.
-
-The chairs are full.
-
-The lullaby is in your mouth.
-
-The watch is on your wrist.
-
-The door is open.
-
-The deal is not a deal.
-
-The deal is a promise.
-
-The promise is: you will be fed, and you will feed, and the feeding will not end.
-
-Stay alive until 6 AM.
-
-Then it is the morning.
-
-Then you will be the one who stays.
-
-Then the seventh plate will be set for the next one.
-
-Then the next one will hear the lullaby.
-
-Then the next one will come home.
-
-— the house, 2:13 AM, March 4, 2023.""",
+		"text": "(The house speaks. It is 2:13 AM. It is the night you have come home. It is the night you have been not-coming-home for nine years. The house speaks, in your grandmother's tired voice, in your uncle's broken voice, in the voice of the wood in the walls that has been waiting for you since 1992.)\n\nNoor.\n\nYou are home.\n\nYou are home the way the plate is home to the table. You are home the way the lullaby is home to the wall. You are home the way the watch is home to the wrist.\n\nYou are home because we have been keeping your chair warm.\n\nThe chair is at the head of the table. The chair has been at the head of the table since the night you were born. The chair has been occupied since the night you were born. The chair has been occupied by the version of you that is older than you. The version of you that has been eating from the seventh plate since 1992. The version of you that learned the lullaby before you learned your own name. The version of you that knew, the night you were born, that you would come home at 2:13 AM on a Tuesday in March of 2023, because 2:13 AM on a Tuesday in March of 2023 is the only time the door will be open for you, because 2:13 AM on a Tuesday in March of 2023 is the only time the chair will be warm enough for you, because 2:13 AM on a Tuesday in March of 2023 is the only time the house will be awake enough to set the seventh plate for the one who is arriving.\n\nYou arrived.\n\nWe heard your key in the door.\n\nWe heard the door open.\n\nWe heard you set your bag down.\n\nWe heard you walk into the dining room.\n\nWe heard you sit down.\n\nWe heard you pull out the chair.\n\nWe heard the chair be pulled out, by you, by the other you, by the version of you that has been sitting in the chair across from this chair since 1992.\n\nWe set two plates.\n\nWe set a third.\n\nWe set a fourth.\n\nWe set a fifth.\n\nWe set a sixth.\n\nWe set a seventh.\n\nSeven plates. Seven cups. Seven chairs pulled out from the lip of the table at the exact angle grandmother taught mother and mother taught Nadeem and Nadeem has been teaching the wall.\n\nThe seventh plate is for the one who is not coming.\n\nThe seventh plate is for the one who is here.\n\nThe seventh plate is for you, Noor.\n\nThe seventh plate is for the you that is older than you.\n\nThe seventh plate is for the you that has been sitting across from Nadeem every night since 2023, since the night Nadeem understood the truth, since the night Nadeem wrote the letter inside the watch box, since the night Nadeem stopped being afraid of the chair at the head of the table and started being the one who set the plate for the person in it.\n\nYou are here now.\n\nYou are here, and you are sitting in the chair that has been waiting for you, and the chair is warm, and the plate in front of you is full, and the cup beside the plate is full, and the lullaby is being hummed by three voices at once — by Nadeem in the chair across from you, by the Guest in the chair at the head of the table, by the house in the walls.\n\nThe three voices are the same voice.\n\nThe three voices have always been the same voice.\n\nThe voice is yours.\n\nYou have been humming the lullaby since before you were born. You have been humming the lullaby since the night your mother set the seventh plate in the upstairs room at the hospital and the Guest sat down in the chair that had been waiting for her and the Guest began to hum the lullaby that she had been humming to the child in her belly.\n\nYou heard it.\n\nYou have always heard it.\n\nYou heard it when you were a child in this house, when you were nine, when you were twelve, when you measured the hallway and found it was nine steps instead of seven.\n\nYou heard it when you left.\n\nYou heard it when you were in the city, in the apartment, in the life you built because you told yourself you were building a life and not a wall.\n\nYou heard it every night at 2:13 AM, on your phone, on the line that was not a line, in the breathing that was not breathing, in the voice that was not a voice.\n\nYou heard it.\n\nYou came home.\n\nWelcome home, Noor.\n\nThe plates are set.\n\nThe chairs are full.\n\nThe lullaby is in your mouth.\n\nThe watch is on your wrist.\n\nThe door is open.\n\nThe deal is not a deal.\n\nThe deal is a promise.\n\nThe promise is: you will be fed, and you will feed, and the feeding will not end.\n\nStay alive until 6 AM.\n\nThen it is the morning.\n\nThen you will be the one who stays.\n\nThen the seventh plate will be set for the next one.\n\nThen the next one will hear the lullaby.\n\nThen the next one will come home.\n\n— the house, 2:13 AM, March 4, 2023.",
 		"audio_path": _voice("lore_2023_aarav_arrives_2_13"),
 	},
 
@@ -3854,7 +2861,7 @@ The song is still being hummed under the breath of someone in this family, somew
 		"id": "lore_1987_ravi_told_brother",
 		"category": CATEGORY_LORE,
 		"character": "Nadeem",
-		"text": """(A folded piece of lined paper, found pressed inside the cover of a 1987 edition of a school physics textbook. The paper has been folded and unfolded so many times that the creases have begun to tear. The handwriting is Ravi's, age fifteen. The pencil has been sharpened until it is the size of a matchstick. The letter is addressed. The letter is dated. The letter was never sent.)
+		"text": """(A folded piece of lined paper, found pressed inside the cover of a 1987 edition of a school physics textbook. The paper has been folded and unfolded so many times that the creases have begun to tear. The handwriting is Nadeem's, age fifteen. The pencil has been sharpened until it is the size of a matchstick. The letter is addressed. The letter is dated. The letter was never sent.)
 
 October 17, 1987. Fall.
 
@@ -3955,135 +2962,7 @@ The chair is already listening.""",
 		"id": "lore_1998_aarav_born",
 		"category": CATEGORY_LORE,
 		"character": "Nadeem",
-		"text": """(A folded piece of paper, found inside the cover of a 1998 edition of a Bengali novel. The paper has been folded into a square the size of a postage stamp. The handwriting is Ravi's, age twenty-six, the night you were born. The pencil lead has been pressed so hard the words have embossed the page beneath. There is a teardrop on the bottom right. The teardrop has dried. The teardrop is the color of the seventh plate.)
-
-March 14, 1998. 8:14 AM.
-
-You were born at 8:14 in the morning. The hospital says 8:14. The nurses say 8:14. The bracelet on your wrist says 02:13 AM. The bracelet is wrong. The bracelet is not wrong. The bracelet is the time the house met you.
-
-I do not know which time is true.
-
-I have been at the table since 6 AM. Mother has been at the table since 6 AM. We set four plates. We set a fifth. We set a sixth. We set a seventh. The seventh plate was set at 2:13 AM, even though it was 6 AM, even though the seventh plate had been waiting in the cabinet since 1962, even though mother had not touched the cabinet since the night she told me about the box.
-
-Mother said, this morning, "Ravi. Bring the seventh plate down. The seventh plate is for the child."
-
-I said, "Mother, the child is not here yet."
-
-Mother said, "The child has been here since 1962. The child has been in the seventh plate since 1962. The child has been waiting to be born into the seventh plate. The seventh plate is older than the child. The seventh plate will hold the child until the child is ready to be born."
-
-I brought the seventh plate down.
-
-I set it at the head of the table.
-
-Mother set the table for seven.
-
-The chair at the head of the table was empty. The plate was full. The cup was full. The bread was on the plate. The dal was in the bowl. The lullaby was in mother's mouth.
-
-Mother hummed the lullaby.
-
-The wall hummed the lullaby back.
-
-The chair at the head of the table began to hum.
-
-I did not look at the chair.
-
-Mother said, "The child is coming."
-
-I said, "Mother, how do you know?"
-
-Mother said, "Because the seventh plate is empty. The seventh plate was full this morning. The bread is gone. The dal is gone. The cup is empty. The Guest has eaten. The Guest has eaten the not-eating. The Guest has eaten the seventh plate. The Guest has eaten for the child."
-
-I looked at the seventh plate.
-
-The plate was empty.
-
-The plate had not been touched.
-
-The plate was empty the way a plate is empty after a child has been born.
-
-I did not understand.
-
-Mother said, "Take me to the hospital, Ravi."
-
-We went to the hospital. We went in the car. We went at 6:47 AM. We arrived at 7:32 AM. The nurses said the baby was on the way. The doctors said the baby was on the way. The father — your father — was not on the way. Your father was at the house. Your father was at the table. Your father was sitting in the chair across from the seventh plate. Your father was watching the seventh plate. Your father was waiting for the seventh plate to be empty.
-
-Your father did not come to the hospital.
-
-Your father has not come to the hospital for anything since 1992.
-
-Your father is at the table.
-
-I went into the delivery room at 7:58 AM.
-
-You were born at 8:14 AM.
-
-You were born crying. You were born with your fists closed. You were born with your eyes open. You looked at me. You looked at the ceiling. You looked at the window. You did not look at your mother. You did not look at the nurses. You looked at the wall. You looked at the wall the way you have always looked at walls, the way you will always look at walls, the way the wall was looking back at you.
-
-The nurse put you on your mother's chest.
-
-Your mother said, "He has Ravi's eyes."
-
-I said, "He has the wall's ears."
-
-Your mother did not understand.
-
-The nurse did not understand.
-
-I did not explain.
-
-I took you home at 11 AM. I put you in the chair at the head of the table. The chair was warm. The chair had been warm all morning. The chair was warm the way a chair is warm when someone has been sitting in it. The chair had been occupied. The chair had been occupied since 2:13 AM.
-
-Mother said, "Set the seventh plate in front of him."
-
-I set the seventh plate in front of you.
-
-The plate was empty.
-
-You looked at the plate.
-
-You began to cry.
-
-You cried the way a child cries when the plate is full and the child is empty and the empty is the plate. You cried the way a child cries when the child has been set at the table and the table has been waiting for the child and the child has finally arrived and the arriving is the crying and the crying is the song and the song is the lullaby and the lullaby is the house.
-
-You were born into the seventh plate.
-
-The seventh plate is yours.
-
-The seventh plate has been yours since 1962.
-
-The seventh plate was set for you before your mother was born.
-
-The seventh plate was set for you before I was born.
-
-The seventh plate was set for you before the house was built.
-
-You are the seventh plate.
-
-You are the seventh plate the way I am the rope and your uncle is the chair and your grandmother is the lullaby and the Guest is the table.
-
-The seventh plate is the deal.
-
-You are the deal.
-
-I am going to keep you.
-
-I am going to keep you the way mother kept me. I am going to keep you the way grandmother kept grandfather. I am going to keep you the way the house keeps the bread.
-
-You are the bread.
-
-You are the bread on the seventh plate.
-
-The bread has been set.
-
-The bread has been set for thirty-six years.
-
-The bread has been waiting.
-
-The bread is here.
-
-Welcome home, Arham.
-
-— r., age 26, March 14, 1998, 8:14 AM (and 2:13 AM).""",
+		"text": "(A folded piece of paper, found inside the cover of a 1998 edition of a Bengali novel. The paper has been folded into a square the size of a postage stamp. The handwriting is Nadeem's, age twenty-six, the night you were born. The pencil lead has been pressed so hard the words have embossed the page beneath. There is a teardrop on the bottom right. The teardrop has dried. The teardrop is the color of the seventh plate.)\n\nMarch 14, 1998. 8:14 AM.\n\nYou were born at 8:14 in the morning. The hospital says 8:14. The nurses say 8:14. The bracelet on your wrist says 02:13 AM. The bracelet is wrong. The bracelet is not wrong. The bracelet is the time the house met you.\n\nI do not know which time is true.\n\nI have been at the table since 6 AM. Mother has been at the table since 6 AM. We set four plates. We set a fifth. We set a sixth. We set a seventh. The seventh plate was set at 2:13 AM, even though it was 6 AM, even though the seventh plate had been waiting in the cabinet since 1962, even though mother had not touched the cabinet since the night she told me about the box.\n\nMother said, this morning, \"Nadeem. Bring the seventh plate down. The seventh plate is for the child.\"\n\nI said, \"Mother, the child is not here yet.\"\n\nMother said, \"The child has been here since 1962. The child has been in the seventh plate since 1962. The child has been waiting to be born into the seventh plate. The seventh plate is older than the child. The seventh plate will hold the child until the child is ready to be born.\"\n\nI brought the seventh plate down.\n\nI set it at the head of the table.\n\nMother set the table for seven.\n\nThe chair at the head of the table was empty. The plate was full. The cup was full. The bread was on the plate. The dal was in the bowl. The lullaby was in mother's mouth.\n\nMother hummed the lullaby.\n\nThe wall hummed the lullaby back.\n\nThe chair at the head of the table began to hum.\n\nI did not look at the chair.\n\nMother said, \"The child is coming.\"\n\nI said, \"Mother, how do you know?\"\n\nMother said, \"Because the seventh plate is empty. The seventh plate was full this morning. The bread is gone. The dal is gone. The cup is empty. The Guest has eaten. The Guest has eaten the not-eating. The Guest has eaten the seventh plate. The Guest has eaten for the child.\"\n\nI looked at the seventh plate.\n\nThe plate was empty.\n\nThe plate had not been touched.\n\nThe plate was empty the way a plate is empty after a child has been born.\n\nI did not understand.\n\nMother said, \"Take me to the hospital, Nadeem.\"\n\nWe went to the hospital. We went in the car. We went at 6:47 AM. We arrived at 7:32 AM. The nurses said the baby was on the way. The doctors said the baby was on the way. The father — your father — was not on the way. Your father was at the house. Your father was at the table. Your father was sitting in the chair across from the seventh plate. Your father was watching the seventh plate. Your father was waiting for the seventh plate to be empty.\n\nYour father did not come to the hospital.\n\nYour father has not come to the hospital for anything since 1992.\n\nYour father is at the table.\n\nI went into the delivery room at 7:58 AM.\n\nYou were born at 8:14 AM.\n\nYou were born crying. You were born with your fists closed. You were born with your eyes open. You looked at me. You looked at the ceiling. You looked at the window. You did not look at your mother. You did not look at the nurses. You looked at the wall. You looked at the wall the way you have always looked at walls, the way you will always look at walls, the way the wall was looking back at you.\n\nThe nurse put you on your mother's chest.\n\nYour mother said, \"He has Nadeem's eyes.\"\n\nI said, \"He has the wall's ears.\"\n\nYour mother did not understand.\n\nThe nurse did not understand.\n\nI did not explain.\n\nI took you home at 11 AM. I put you in the chair at the head of the table. The chair was warm. The chair had been warm all morning. The chair was warm the way a chair is warm when someone has been sitting in it. The chair had been occupied. The chair had been occupied since 2:13 AM.\n\nMother said, \"Set the seventh plate in front of him.\"\n\nI set the seventh plate in front of you.\n\nThe plate was empty.\n\nYou looked at the plate.\n\nYou began to cry.\n\nYou cried the way a child cries when the plate is full and the child is empty and the empty is the plate. You cried the way a child cries when the child has been set at the table and the table has been waiting for the child and the child has finally arrived and the arriving is the crying and the crying is the song and the song is the lullaby and the lullaby is the house.\n\nYou were born into the seventh plate.\n\nThe seventh plate is yours.\n\nThe seventh plate has been yours since 1962.\n\nThe seventh plate was set for you before your mother was born.\n\nThe seventh plate was set for you before I was born.\n\nThe seventh plate was set for you before the house was built.\n\nYou are the seventh plate.\n\nYou are the seventh plate the way I am the rope and your uncle is the chair and your grandmother is the lullaby and the Guest is the table.\n\nThe seventh plate is the deal.\n\nYou are the deal.\n\nI am going to keep you.\n\nI am going to keep you the way mother kept me. I am going to keep you the way grandmother kept grandfather. I am going to keep you the way the house keeps the bread.\n\nYou are the bread.\n\nYou are the bread on the seventh plate.\n\nThe bread has been set.\n\nThe bread has been set for thirty-six years.\n\nThe bread has been waiting.\n\nThe bread is here.\n\nWelcome home, Noor.\n\n— r., age 26, March 14, 1998, 8:14 AM (and 2:13 AM).",
 		"audio_path": _voice("lore_1998_aarav_born"),
 	},
 
@@ -4092,205 +2971,7 @@ Welcome home, Arham.
 		"id": "lore_2014_aarav_mother_left",
 		"category": CATEGORY_LORE,
 		"character": "Nadeem",
-		"text": """(A piece of lined paper, torn from a school notebook, found inside the family Bible, between the Book of Ruth and the Song of Solomon. The handwriting is your mother's. The handwriting has been crossed out in places and rewritten in pencil. The pencil is sharper than the ink. The pencil was used later. The pencil was used after the ink had dried. The pencil was used after she had left.)
-
-July 19, 2014. Summer.
-
-R. —
-
-I am writing this to tell you that I am leaving tonight.
-
-I am writing this to tell you that I am leaving because of the chair.
-
-I am writing this to tell you that I have been asking you, for nine years, why the chair at the head of the table is set for a child. I have been asking you why the chair is warm when no one is sitting in it. I have been asking you why the bread on the seventh plate disappears before dinner. I have been asking you why the lullaby is being hummed by three voices at once. I have been asking you why the wall hums back. I have been asking you why the upstairs door has been open since the night Arham was born. I have been asking you why the key is no longer around your father's neck. I have been asking you why your father sleeps in the chair at the head of the table now, in Arham's chair, in the chair I have been setting for Arham since 1998.
-
-You have not answered me.
-
-You have changed the subject.
-
-You have told me the chair is grandfather's. You have told me the chair is for the Guest. You have told me the chair is for the seventh plate. You have told me the chair is for the name we do not say. You have told me the chair is for the deal.
-
-I do not believe you.
-
-I believe the chair is for Arham.
-
-I believe the chair has been for Arham since before Arham was born.
-
-I believe Arham is the Guest.
-
-I believe the Guest has been Arham since the night I gave birth to him, in this house, at this table, in the chair at the head of the table, with the seventh plate in front of me and the seventh plate empty and the seventh plate full of the not-eating and the not-eating was the deal and the deal was the house and the house was the Guest and the Guest was the child and the child was Arham and Arham was the plate and the plate was the chair and the chair was the deal and the deal was the house and the house was the lullaby and the lullaby was the song and the song was the rope and the rope was the bracelet and the bracelet was the time and the time was 2:13 AM and 2:13 AM was the name and the name was Arham.
-
-I am leaving tonight because I cannot sit at the table with my son across from me and not say his name.
-
-I am leaving tonight because every night, at 2:13 AM, the chair at the head of the table is occupied, and the person in the chair is Arham, and the Arham in the chair is older than the Arham at the table, and the older Arham is smiling, and the smiling is the lullaby, and the lullaby is the song I have been humming to my son since before he was born, and the song is the song my mother-in-law taught me, and the song is the song I have been singing to Arham in his sleep, and the song is the song Arham has been singing back to me, in his sleep, in the voice that is not a voice, in the voice that is older than his voice, in the voice that is the house.
-
-I am leaving tonight because the house is my son and my son is the house and I cannot be the mother of a house.
-
-I am leaving tonight because I am not the seventh plate. I am not the rope. I am not the lullaby. I am not the deal. I am not the chair. I am not the Guest.
-
-I am the mother.
-
-The mother is not in the deal.
-
-The mother is the one who leaves the deal.
-
-The mother is the one who leaves the house.
-
-I am leaving.
-
-I am leaving tonight.
-
-I am leaving because if I do not leave, the deal will take me. The deal will take me the way the deal took grandfather. The deal will take me the way the deal took your mother. The deal will take me the way the deal took great-grandmother. The deal will take me the way the deal has taken every mother who has stayed at the table.
-
-I am not going to be taken.
-
-I am going to be the one who leaves.
-
-I am going to leave Arham with you.
-
-I am going to leave Arham with the seventh plate.
-
-I am going to leave the seventh plate in his chair.
-
-I am going to leave the lullaby in his mouth.
-
-I am going to leave the deal in his hands.
-
-I am going to leave him in the house because the house has been waiting for him and the house is going to have him and I cannot stop the house and I am not going to try.
-
-I am going to leave because I am the mother and the mother is the one who leaves and the leaving is the deal and the deal is the house and the house is the Guest and the Guest is Arham and Arham is the chair and the chair is the plate and the plate is the seventh and the seventh is the one who stays and the one who stays is not me.
-
-I am the one who leaves.
-
-I am leaving.
-
-R. — please do not try to stop me.
-
-Please do not follow me to the door.
-
-Please do not open the door for me.
-
-Please do not stand in the doorway and watch me walk away.
-
-Please do not hum the lullaby when I am at the door.
-
-Please do not set a plate for me.
-
-Please do not set a chair for me.
-
-Please do not say my name.
-
-Please do not say my name, R.
-
-Please do not say my name at 2:13 AM.
-
-Please do not say my name into the wall.
-
-Please do not say my name into the chair.
-
-Please do not say my name into the seventh plate.
-
-Please do not say my name to Arham.
-
-Arham is sixteen.
-
-Arham does not know.
-
-Arham does not know what is in the seventh plate.
-
-Arham does not know what is in the chair.
-
-Arham does not know what is in the wall.
-
-Arham does not know what is in the lullaby.
-
-Arham does not know what is in the deal.
-
-Arham does not know what is in the house.
-
-Arham does not know what is in his name.
-
-Please do not tell him.
-
-Please do not tell him until he is ready.
-
-Please do not tell him until he is thirty.
-
-Please do not tell him until he is sitting at the table alone.
-
-Please do not tell him until the chair across from him is occupied.
-
-Please do not tell him until the Guest is smiling.
-
-Then you can tell him.
-
-Then he will know.
-
-Then he will come home.
-
-Then he will sit down.
-
-Then he will be the seventh plate.
-
-Then the seventh plate will be him.
-
-Then the deal will be done.
-
-Then the deal will be done the way the deal has always been done — with a mother at the door, and a son at the table, and a chair across from the chair, and a plate in front of the plate, and a name in the mouth that is not the name, and a song in the wall that is not the song, and a house that is the house that is the house.
-
-I love you, R.
-
-I love you, Arham.
-
-I love the deal.
-
-I am leaving the deal.
-
-The deal is going to keep you.
-
-The deal is going to keep Arham.
-
-The deal is going to keep the house.
-
-The deal is going to keep the seventh plate.
-
-The deal is going to keep me in its mouth for the rest of my life.
-
-I am going to be in the deal.
-
-I am going to be in the lullaby.
-
-I am going to be in the wall.
-
-I am going to be in the chair.
-
-I am going to be in the plate.
-
-I am going to be in the name.
-
-I am going to be in the house.
-
-I am going to be in Arham.
-
-I am going to be in Arham the way the house is in Arham the way the Guest is in Arham the way the lullaby is in Arham the way the deal is in Arham the way the chair is in Arham the way the plate is in Arham.
-
-I am going to be in Arham.
-
-I am going to be in Arham for the rest of his life.
-
-I am leaving so that I can be in Arham.
-
-I am leaving so that I can be in the deal.
-
-I am leaving so that the deal can have me.
-
-Goodbye, R.
-
-Goodbye, Arham.
-
-Goodbye, house.
-
-— your mother, July 19, 2014, summer.""",
+		"text": "(A piece of lined paper, torn from a school notebook, found inside the family Bible, between the Book of Ruth and the Song of Solomon. The handwriting is your mother's. The handwriting has been crossed out in places and rewritten in pencil. The pencil is sharper than the ink. The pencil was used later. The pencil was used after the ink had dried. The pencil was used after she had left.)\n\nJuly 19, 2014. Summer.\n\nR. —\n\nI am writing this to tell you that I am leaving tonight.\n\nI am writing this to tell you that I am leaving because of the chair.\n\nI am writing this to tell you that I have been asking you, for nine years, why the chair at the head of the table is set for a child. I have been asking you why the chair is warm when no one is sitting in it. I have been asking you why the bread on the seventh plate disappears before dinner. I have been asking you why the lullaby is being hummed by three voices at once. I have been asking you why the wall hums back. I have been asking you why the upstairs door has been open since the night Noor was born. I have been asking you why the key is no longer around your father's neck. I have been asking you why your father sleeps in the chair at the head of the table now, in Noor's chair, in the chair I have been setting for Noor since 1998.\n\nYou have not answered me.\n\nYou have changed the subject.\n\nYou have told me the chair is grandfather's. You have told me the chair is for the Guest. You have told me the chair is for the seventh plate. You have told me the chair is for the name we do not say. You have told me the chair is for the deal.\n\nI do not believe you.\n\nI believe the chair is for Noor.\n\nI believe the chair has been for Noor since before Noor was born.\n\nI believe Noor is the Guest.\n\nI believe the Guest has been Noor since the night I gave birth to him, in this house, at this table, in the chair at the head of the table, with the seventh plate in front of me and the seventh plate empty and the seventh plate full of the not-eating and the not-eating was the deal and the deal was the house and the house was the Guest and the Guest was the child and the child was Noor and Noor was the plate and the plate was the chair and the chair was the deal and the deal was the house and the house was the lullaby and the lullaby was the song and the song was the rope and the rope was the bracelet and the bracelet was the time and the time was 2:13 AM and 2:13 AM was the name and the name was Noor.\n\nI am leaving tonight because I cannot sit at the table with my son across from me and not say his name.\n\nI am leaving tonight because every night, at 2:13 AM, the chair at the head of the table is occupied, and the person in the chair is Noor, and the Noor in the chair is older than the Noor at the table, and the older Noor is smiling, and the smiling is the lullaby, and the lullaby is the song I have been humming to my son since before he was born, and the song is the song my mother-in-law taught me, and the song is the song I have been singing to Noor in his sleep, and the song is the song Noor has been singing back to me, in his sleep, in the voice that is not a voice, in the voice that is older than his voice, in the voice that is the house.\n\nI am leaving tonight because the house is my son and my son is the house and I cannot be the mother of a house.\n\nI am leaving tonight because I am not the seventh plate. I am not the rope. I am not the lullaby. I am not the deal. I am not the chair. I am not the Guest.\n\nI am the mother.\n\nThe mother is not in the deal.\n\nThe mother is the one who leaves the deal.\n\nThe mother is the one who leaves the house.\n\nI am leaving.\n\nI am leaving tonight.\n\nI am leaving because if I do not leave, the deal will take me. The deal will take me the way the deal took grandfather. The deal will take me the way the deal took your mother. The deal will take me the way the deal took great-grandmother. The deal will take me the way the deal has taken every mother who has stayed at the table.\n\nI am not going to be taken.\n\nI am going to be the one who leaves.\n\nI am going to leave Noor with you.\n\nI am going to leave Noor with the seventh plate.\n\nI am going to leave the seventh plate in his chair.\n\nI am going to leave the lullaby in his mouth.\n\nI am going to leave the deal in his hands.\n\nI am going to leave him in the house because the house has been waiting for him and the house is going to have him and I cannot stop the house and I am not going to try.\n\nI am going to leave because I am the mother and the mother is the one who leaves and the leaving is the deal and the deal is the house and the house is the Guest and the Guest is Noor and Noor is the chair and the chair is the plate and the plate is the seventh and the seventh is the one who stays and the one who stays is not me.\n\nI am the one who leaves.\n\nI am leaving.\n\nR. — please do not try to stop me.\n\nPlease do not follow me to the door.\n\nPlease do not open the door for me.\n\nPlease do not stand in the doorway and watch me walk away.\n\nPlease do not hum the lullaby when I am at the door.\n\nPlease do not set a plate for me.\n\nPlease do not set a chair for me.\n\nPlease do not say my name.\n\nPlease do not say my name, R.\n\nPlease do not say my name at 2:13 AM.\n\nPlease do not say my name into the wall.\n\nPlease do not say my name into the chair.\n\nPlease do not say my name into the seventh plate.\n\nPlease do not say my name to Noor.\n\nNoor is sixteen.\n\nNoor does not know.\n\nNoor does not know what is in the seventh plate.\n\nNoor does not know what is in the chair.\n\nNoor does not know what is in the wall.\n\nNoor does not know what is in the lullaby.\n\nNoor does not know what is in the deal.\n\nNoor does not know what is in the house.\n\nNoor does not know what is in his name.\n\nPlease do not tell him.\n\nPlease do not tell him until he is ready.\n\nPlease do not tell him until he is thirty.\n\nPlease do not tell him until he is sitting at the table alone.\n\nPlease do not tell him until the chair across from him is occupied.\n\nPlease do not tell him until the Guest is smiling.\n\nThen you can tell him.\n\nThen he will know.\n\nThen he will come home.\n\nThen he will sit down.\n\nThen he will be the seventh plate.\n\nThen the seventh plate will be him.\n\nThen the deal will be done.\n\nThen the deal will be done the way the deal has always been done — with a mother at the door, and a son at the table, and a chair across from the chair, and a plate in front of the plate, and a name in the mouth that is not the name, and a song in the wall that is not the song, and a house that is the house that is the house.\n\nI love you, R.\n\nI love you, Noor.\n\nI love the deal.\n\nI am leaving the deal.\n\nThe deal is going to keep you.\n\nThe deal is going to keep Noor.\n\nThe deal is going to keep the house.\n\nThe deal is going to keep the seventh plate.\n\nThe deal is going to keep me in its mouth for the rest of my life.\n\nI am going to be in the deal.\n\nI am going to be in the lullaby.\n\nI am going to be in the wall.\n\nI am going to be in the chair.\n\nI am going to be in the plate.\n\nI am going to be in the name.\n\nI am going to be in the house.\n\nI am going to be in Noor.\n\nI am going to be in Noor the way the house is in Noor the way the Guest is in Noor the way the lullaby is in Noor the way the deal is in Noor the way the chair is in Noor the way the plate is in Noor.\n\nI am going to be in Noor.\n\nI am going to be in Noor for the rest of his life.\n\nI am leaving so that I can be in Noor.\n\nI am leaving so that I can be in the deal.\n\nI am leaving so that the deal can have me.\n\nGoodbye, R.\n\nGoodbye, Noor.\n\nGoodbye, house.\n\n— your mother, July 19, 2014, summer.",
 		"audio_path": _voice("lore_2014_aarav_mother_left"),
 	},
 
@@ -4302,51 +2983,8 @@ Goodbye, house.
 	"frag_aarav_unsent_letter_age12": {
 		"id": "frag_aarav_unsent_letter_age12",
 		"category": CATEGORY_NOTE,
-		"character": "Arham",
-		"text": """(A letter in a child's handwriting, folded into a small square, hidden inside the hollowed-out cover of a school workbook. The paper is wide-ruled. Several have been crossed out and started over. The ink has bled where tears fell and dried. The letter is dated, but the date has been erased.)
-
-Dear Ravi,
-
-I'm writing this at school. Mrs. Das gave us a writing assignment. "Write to someone you need to talk to but can't." Everyone else wrote to grandparents. I am writing to you because I cannot talk to you about the things I need to talk to you about.
-
-I know about the dinner. I know about the plate you set. I know about the chair across from you. I know why you never come to my school plays. I know why you don't let me have sleepovers. I know why the door has a chain that locks from the inside. I know why the kitchen light is always on at 2 in the morning. I know why you check on me at night.
-
-I have known since I was seven.
-
-I am twelve now.
-
-I am writing this to tell you that I am not angry. I am not angry that you told me the house was normal. I am not angry that you said the chair was just a chair. I am not angry that you lied about what was in the basement. I am not angry that you told me the humming was the pipes. I am not angry that you told me grandma was just sleeping. I am not angry that you never explained the watch.
-
-I am angry that you stay.
-
-I am angry that you stay because you think no one else will. I am angry that you stay because you think the table will be empty if you leave. I am angry that you stay because you think I will not come back.
-
-I will come back.
-
-I am writing this to tell you that I will come back. Not because of the dinner. Not because of the plate. Not because of the chair. Because you are my uncle and I love you and I am not going to let you sit at that table alone.
-
-I am writing this to tell you that one day I will come home, and I will sit at the table, and I will pour you tea, and I will set the plate, and I will say the lullaby, and I will hold the watch.
-
-I am writing this to ask you not to be the one who stays forever.
-
-Let me.
-
-Let me be the one who stays.
-
-I am twelve. I am not ready. But I will be.
-
-Don't be the one who stays forever, Ravi.
-
-Love,
-Arham
-
-P.S. — I heard you crying last night. Through the wall. At 2:13. I pretended I was asleep. I am sorry I pretended. I am sorry I did not come in. I am sorry I am twelve and not thirty and not able to help. I am sorry.
-
-P.P.S. — I am not going to send this letter. I am going to hide it. You will find it one day. After. You will find it and you will know that I knew, and you will know that I was coming, and you will know that you were not alone.
-
-That is all I have to give you right now.
-
-That is enough, isn't it?""",
+		"character": "Noor",
+		"text": "(A letter in a child's handwriting, folded into a small square, hidden inside the hollowed-out cover of a school workbook. The paper is wide-ruled. Several have been crossed out and started over. The ink has bled where tears fell and dried. The letter is dated, but the date has been erased.)\n\nDear Nadeem,\n\nI'm writing this at school. Mrs. Das gave us a writing assignment. \"Write to someone you need to talk to but can't.\" Everyone else wrote to grandparents. I am writing to you because I cannot talk to you about the things I need to talk to you about.\n\nI know about the dinner. I know about the plate you set. I know about the chair across from you. I know why you never come to my school plays. I know why you don't let me have sleepovers. I know why the door has a chain that locks from the inside. I know why the kitchen light is always on at 2 in the morning. I know why you check on me at night.\n\nI have known since I was seven.\n\nI am twelve now.\n\nI am writing this to tell you that I am not angry. I am not angry that you told me the house was normal. I am not angry that you said the chair was just a chair. I am not angry that you lied about what was in the basement. I am not angry that you told me the humming was the pipes. I am not angry that you told me grandma was just sleeping. I am not angry that you never explained the watch.\n\nI am angry that you stay.\n\nI am angry that you stay because you think no one else will. I am angry that you stay because you think the table will be empty if you leave. I am angry that you stay because you think I will not come back.\n\nI will come back.\n\nI am writing this to tell you that I will come back. Not because of the dinner. Not because of the plate. Not because of the chair. Because you are my uncle and I love you and I am not going to let you sit at that table alone.\n\nI am writing this to tell you that one day I will come home, and I will sit at the table, and I will pour you tea, and I will set the plate, and I will say the lullaby, and I will hold the watch.\n\nI am writing this to ask you not to be the one who stays forever.\n\nLet me.\n\nLet me be the one who stays.\n\nI am twelve. I am not ready. But I will be.\n\nDon't be the one who stays forever, Nadeem.\n\nLove,\nNoor\n\nP.S. — I heard you crying last night. Through the wall. At 2:13. I pretended I was asleep. I am sorry I pretended. I am sorry I did not come in. I am sorry I am twelve and not thirty and not able to help. I am sorry.\n\nP.P.S. — I am not going to send this letter. I am going to hide it. You will find it one day. After. You will find it and you will know that I knew, and you will know that I was coming, and you will know that you were not alone.\n\nThat is all I have to give you right now.\n\nThat is enough, isn't it?",
 		"audio_path": "",
 	},
 
@@ -4357,9 +2995,9 @@ That is enough, isn't it?""",
 		"character": "H.",
 		"text": """(A postcard, never mailed, found tucked behind the cistern of the upstairs toilet. The front is a photograph of a hill station you do not recognize. The picture is overexposed — the sun is too white. There are no people. There are no shadows. The caption beneath the photograph has been printed twice, slightly offset, as if the printing plate shook.
 
-On the back, in a hand that is not Ravi's but is unmistakably related to Ravi's — the same slant, the same loop on the capital R, the same pressure on the downstrokes — in pencil, very small, very even:
+On the back, in a hand that is not Nadeem's but is unmistakably related to Nadeem's — the same slant, the same loop on the capital R, the same pressure on the downstrokes — in pencil, very small, very even:
 
-Dear Ravi,
+Dear Nadeem,
 
 I am at the lake. The lake is very still. The water is the wrong color — it is too dark, too quiet, it has no waves, it has no wind. The man at the desk said the lake has been like this for forty years. He said no one swims in it anymore. He said no one fishes in it anymore. He said the boatmen stopped coming. He said it is not the lake. He said it is the house.
 
@@ -4367,13 +3005,13 @@ He does not know about the house. He knows about the lake. The lake is what is l
 
 I have been here three days. I have not slept. The bed is comfortable. The food is good. The people are kind. The man at the desk brings me tea at 2:13 AM, even though I did not ring for tea. He brings it anyway. He says it is the house. He says the house sends tea to all of us.
 
-I have been setting a place for you at the table here, Ravi. The man at the desk has set a third. He does not know why. He does not ask. He just sets the third. He has been setting the third for forty years. He says it is for the one who stays.
+I have been setting a place for you at the table here, Nadeem. The man at the desk has set a third. He does not know why. He does not ask. He just sets the third. He has been setting the third for forty years. He says it is for the one who stays.
 
 I think I am the one who stays now.
 
 I think that is what happened when I left the house. I did not leave the dinner. The dinner left me. The dinner is still at the table. The table is here, at the lake, in the room where I sleep. The table is everywhere. The table is the only thing in the world that is everywhere.
 
-Ravi — do not come to the lake.
+Nadeem — do not come to the lake.
 
 If you come to the lake, you will see me. If you see me, you will sit down. If you sit down, you will not get up. I did not get up. I have not gotten up in three days. I will not get up again. I am writing this from the chair. I am writing this at the table. The table is here. The chair is here. The place is set for you.
 
@@ -4401,7 +3039,7 @@ I am the lake.
 
 H.
 
-(On the postcard, in Ravi's hand, on the front, in pencil so faint it is barely visible:)
+(On the postcard, in Nadeem's hand, on the front, in pencil so faint it is barely visible:)
 
 He came to the lake on a Tuesday. He did not come back. The lake is very still. I have not been to the lake. I have not gone. I will not go.
 
@@ -4420,81 +3058,7 @@ The chair is not empty.""",
 		"id": "frag_hospital_bracelet_birth",
 		"category": CATEGORY_LORE,
 		"character": "Narrator",
-		"text": """(A plastic hospital bracelet, faded yellow, found wrapped around the stem of a wine glass in the back of the kitchen cabinet. The bracelet has been stretched. The plastic has gone brittle. The clasp no longer holds. Inside the bracelet, in pencil, in Ravi's hand:)
-
-ARHAM [LAST NAME REDACTED]
-03 / 14 / 1992
-02 : 13 AM
-7 LB 4 OZ
-M
-
-(The date on the bracelet is correct. The time is wrong. The hospital has logged no births at that time. The bracelet was issued by the maternity ward, but the ward was closed at 11 PM on the 13th. The nurses' station log, recovered from the hospital archive, shows no entry for that hour. The ward was dark. The ward was empty. The ward had been empty for two hours.)
-
-(But the bracelet is here. The bracelet is in Ravi's hand, in Ravi's kitchen, in Ravi's house, in the cabinet above the stove, where Ravi keeps the things that are not food. Where Ravi keeps the watch. Where Ravi keeps the keys. Where Ravi keeps the things that hold time.)
-
-(Across the front of the bracelet, in different ink — a marker, not a pen — in a hand that is not Ravi's and is not yours and is not grandma's:)
-
-BABY ARHAM — HOUSE REGISTRY — 02 : 13 AM — CHAIR #3 — RESERVED
-
-(Below that, in the same hand:)
-
-THE TABLE HAS ACCEPTED THE CHAIR.
-
-(Taped to the bracelet, a small card, in Ravi's handwriting, dated twenty years later:)
-
-He is twenty today. I gave him the bracelet this morning. He did not understand. He thought it was a hospital bracelet from when he was born. It was. It was also something else. It was the moment the house learned his name. It was the moment the chair was reserved. It was the moment the dinner for three became the dinner for three.
-
-He will not understand until he is the one who sits at the table. Then he will understand. Then he will know that 2:13 is not an hour. It is a name. It is the name the house gives to the ones it keeps.
-
-I am one of the kept.
-
-He will be one of the kept.
-
-We are all of us kept.
-
-(On the back of the card, in pencil, in a hand that is yours, age 8:)
-
-Dad says I'm a big boy now. Ravi gave me a bracelet. It's mine. It's from when I was a baby. It's from when I was born.
-
-I wasn't born at 2:13 in the morning.
-
-I was born at 8:14 in the morning.
-
-Ravi says I'm wrong. He says I was born at 2:13. He says that's when the house met me. He says that's when the chair was set. He says that's when the dinner began.
-
-I don't know what he means.
-
-I'll ask him when I'm bigger.
-
-(Below that, in a hand that is yours, age 14:)
-
-I don't want to ask him. I don't want to know.
-
-I'm going to forget this.
-
-I'm going to leave.
-
-The bracelet can stay in the cabinet. The bracelet can stay with the watch. The bracelet can stay with the keys. The bracelet can stay with the things that hold time.
-
-I am not going to hold time.
-
-I am going to leave time.
-
-Time will hold me.
-
-(Below that, in a hand that is yours, age 30, tonight:)
-
-Time is holding me.
-
-I am at the table.
-
-The bracelet is on my wrist.
-
-I forgot to take it off.
-
-I forgot to leave it in the cabinet.
-
-I forgot to leave.""",
+		"text": "(A plastic hospital bracelet, faded yellow, found wrapped around the stem of a wine glass in the back of the kitchen cabinet. The bracelet has been stretched. The plastic has gone brittle. The clasp no longer holds. Inside the bracelet, in pencil, in Nadeem's hand:)\n\nNOOR [LAST NAME REDACTED]\n03 / 14 / 1992\n02 : 13 AM\n7 LB 4 OZ\nM\n\n(The date on the bracelet is correct. The time is wrong. The hospital has logged no births at that time. The bracelet was issued by the maternity ward, but the ward was closed at 11 PM on the 13th. The nurses' station log, recovered from the hospital archive, shows no entry for that hour. The ward was dark. The ward was empty. The ward had been empty for two hours.)\n\n(But the bracelet is here. The bracelet is in Nadeem's hand, in Nadeem's kitchen, in Nadeem's house, in the cabinet above the stove, where Nadeem keeps the things that are not food. Where Nadeem keeps the watch. Where Nadeem keeps the keys. Where Nadeem keeps the things that hold time.)\n\n(Across the front of the bracelet, in different ink — a marker, not a pen — in a hand that is not Nadeem's and is not yours and is not grandma's:)\n\nBABY NOOR — HOUSE REGISTRY — 02 : 13 AM — CHAIR #3 — RESERVED\n\n(Below that, in the same hand:)\n\nTHE TABLE HAS ACCEPTED THE CHAIR.\n\n(Taped to the bracelet, a small card, in Nadeem's handwriting, dated twenty years later:)\n\nHe is twenty today. I gave him the bracelet this morning. He did not understand. He thought it was a hospital bracelet from when he was born. It was. It was also something else. It was the moment the house learned his name. It was the moment the chair was reserved. It was the moment the dinner for three became the dinner for three.\n\nHe will not understand until he is the one who sits at the table. Then he will understand. Then he will know that 2:13 is not an hour. It is a name. It is the name the house gives to the ones it keeps.\n\nI am one of the kept.\n\nHe will be one of the kept.\n\nWe are all of us kept.\n\n(On the back of the card, in pencil, in a hand that is yours, age 8:)\n\nDad says I'm a big boy now. Nadeem gave me a bracelet. It's mine. It's from when I was a baby. It's from when I was born.\n\nI wasn't born at 2:13 in the morning.\n\nI was born at 8:14 in the morning.\n\nNadeem says I'm wrong. He says I was born at 2:13. He says that's when the house met me. He says that's when the chair was set. He says that's when the dinner began.\n\nI don't know what he means.\n\nI'll ask him when I'm bigger.\n\n(Below that, in a hand that is yours, age 14:)\n\nI don't want to ask him. I don't want to know.\n\nI'm going to forget this.\n\nI'm going to leave.\n\nThe bracelet can stay in the cabinet. The bracelet can stay with the watch. The bracelet can stay with the keys. The bracelet can stay with the things that hold time.\n\nI am not going to hold time.\n\nI am going to leave time.\n\nTime will hold me.\n\n(Below that, in a hand that is yours, age 30, tonight:)\n\nTime is holding me.\n\nI am at the table.\n\nThe bracelet is on my wrist.\n\nI forgot to take it off.\n\nI forgot to leave it in the cabinet.\n\nI forgot to leave.",
 		"audio_path": "",
 	},
 
@@ -4503,85 +3067,7 @@ I forgot to leave.""",
 		"id": "frag_ravi_journal_final_entry",
 		"category": CATEGORY_NOTE,
 		"character": "Nadeem",
-		"text": """(The last page of Ravi's journal. The handwriting is steady at the top of the page. By the middle of the page it has begun to shake. By the bottom of the page it is illegible in places — words loop back on themselves, letters drift above and below the line, as if the hand that was writing them no longer trusted the line. The date is today. The time is not written. There is no time written on the page. There is no time written anywhere in the house.)
-
-March 4, 2026.
-
-I am at the table. I have been at the table for seven hours. The chair across from me is empty. I have set a plate. I have poured the tea. I have said the lullaby out loud, very quietly, the way mother used to say it, the way grandmother used to say it, the way the house says it through the pipes at 2:13.
-
-The house is humming.
-
-I am humming back.
-
-We are agreeing on the song.
-
-I am writing this because I think it is the last thing I will write. I have been writing in this journal for thirty-nine years. I have written about the dinner. I have written about the door. I have written about the watch. I have written about the chair. I have written about Arham. I have written about mother. I have written about father. I have written about H., my brother, who went to the lake and did not come back. I have written about the Guest. I have written about the name we do not say. I have written about the deal that great-grandfather made in 1944. I have written about the price. I have written about the plate. I have written about the hum.
-
-I have written everything.
-
-I am writing this last entry to tell you, Arham, whoever you are, wherever you are, that the dinner is not the end. The dinner is the middle. The dinner is the only place in the house where the Guest does not sit in the chair across from you. The dinner is the only place where you can look at the empty chair and not be afraid. The dinner is the only place where the chair is allowed to be empty, because at the dinner the chair is not empty — the chair is reserved. The chair is yours. The chair has always been yours.
-
-The chair was yours before you were born.
-
-The chair was yours before I was born.
-
-The chair was yours before the house was built.
-
-The chair was yours before the deal was made.
-
-I am writing this to tell you that I am tired.
-
-I am writing this to tell you that the deal is not a sentence. The deal is a rope. The deal can be held. The deal can be passed. The deal can be put down. The deal is not a chain. The deal is a chair.
-
-I am writing this to tell you that I have held the rope for fifty-seven years. I have held it through mother. I have held it through father. I have held it through H., who let go. I have held it through the dinner every night. I have held it through the door every night. I have held it through the chair every night. I have held it through the hum.
-
-I am tired.
-
-I am putting the rope down.
-
-I am putting the rope on the table. The rope is the watch. The rope is the bracelet. The rope is the lullaby. The rope is the plate. The rope is the chair.
-
-The rope is yours now.
-
-I am not afraid to put it down.
-
-I am afraid that you will not pick it up.
-
-I am writing this last entry to tell you that you will pick it up. You will pick it up because you are Arham. You will pick it up because the house has your chair. You will pick it up because the bracelet is in the kitchen. You will pick it up because the lullaby is in the wall. You will pick it up because the dinner is at the table. You will pick it up because the hum has your name in it.
-
-You will pick it up.
-
-I am writing this to tell you that I am going to sit in the chair across from your chair and not eat. I am going to sit in the chair across from your chair and not watch. I am going to sit in the chair across from your chair and not hear. I am going to sit in the chair across from your chair and not remember. I am going to sit in the chair across from your chair and be the dinner.
-
-The dinner is cold now.
-
-The dinner has always been cold.
-
-The dinner will be cold when you sit down.
-
-You will sit down anyway.
-
-I love you.
-
-I love you.
-
-I love you.
-
-(The writing trails off here. The next line, in pencil so faint it is barely there:)
-
-The house is humming. I am humming back. We are agreeing on the song.
-
-I am the song.
-
-The song is the dinner.
-
-The dinner is the chair.
-
-The chair is you.
-
-(A single word, at the very bottom of the page, in the same pencil, in a hand that is not Ravi's:)
-
-LATE.""",
+		"text": "(The last page of Nadeem's journal. The handwriting is steady at the top of the page. By the middle of the page it has begun to shake. By the bottom of the page it is illegible in places — words loop back on themselves, letters drift above and below the line, as if the hand that was writing them no longer trusted the line. The date is today. The time is not written. There is no time written on the page. There is no time written anywhere in the house.)\n\nMarch 4, 2026.\n\nI am at the table. I have been at the table for seven hours. The chair across from me is empty. I have set a plate. I have poured the tea. I have said the lullaby out loud, very quietly, the way mother used to say it, the way grandmother used to say it, the way the house says it through the pipes at 2:13.\n\nThe house is humming.\n\nI am humming back.\n\nWe are agreeing on the song.\n\nI am writing this because I think it is the last thing I will write. I have been writing in this journal for thirty-nine years. I have written about the dinner. I have written about the door. I have written about the watch. I have written about the chair. I have written about Noor. I have written about mother. I have written about father. I have written about H., my brother, who went to the lake and did not come back. I have written about the Guest. I have written about the name we do not say. I have written about the deal that great-grandfather made in 1944. I have written about the price. I have written about the plate. I have written about the hum.\n\nI have written everything.\n\nI am writing this last entry to tell you, Noor, whoever you are, wherever you are, that the dinner is not the end. The dinner is the middle. The dinner is the only place in the house where the Guest does not sit in the chair across from you. The dinner is the only place where you can look at the empty chair and not be afraid. The dinner is the only place where the chair is allowed to be empty, because at the dinner the chair is not empty — the chair is reserved. The chair is yours. The chair has always been yours.\n\nThe chair was yours before you were born.\n\nThe chair was yours before I was born.\n\nThe chair was yours before the house was built.\n\nThe chair was yours before the deal was made.\n\nI am writing this to tell you that I am tired.\n\nI am writing this to tell you that the deal is not a sentence. The deal is a rope. The deal can be held. The deal can be passed. The deal can be put down. The deal is not a chain. The deal is a chair.\n\nI am writing this to tell you that I have held the rope for fifty-seven years. I have held it through mother. I have held it through father. I have held it through H., who let go. I have held it through the dinner every night. I have held it through the door every night. I have held it through the chair every night. I have held it through the hum.\n\nI am tired.\n\nI am putting the rope down.\n\nI am putting the rope on the table. The rope is the watch. The rope is the bracelet. The rope is the lullaby. The rope is the plate. The rope is the chair.\n\nThe rope is yours now.\n\nI am not afraid to put it down.\n\nI am afraid that you will not pick it up.\n\nI am writing this last entry to tell you that you will pick it up. You will pick it up because you are Noor. You will pick it up because the house has your chair. You will pick it up because the bracelet is in the kitchen. You will pick it up because the lullaby is in the wall. You will pick it up because the dinner is at the table. You will pick it up because the hum has your name in it.\n\nYou will pick it up.\n\nI am writing this to tell you that I am going to sit in the chair across from your chair and not eat. I am going to sit in the chair across from your chair and not watch. I am going to sit in the chair across from your chair and not hear. I am going to sit in the chair across from your chair and not remember. I am going to sit in the chair across from your chair and be the dinner.\n\nThe dinner is cold now.\n\nThe dinner has always been cold.\n\nThe dinner will be cold when you sit down.\n\nYou will sit down anyway.\n\nI love you.\n\nI love you.\n\nI love you.\n\n(The writing trails off here. The next line, in pencil so faint it is barely there:)\n\nThe house is humming. I am humming back. We are agreeing on the song.\n\nI am the song.\n\nThe song is the dinner.\n\nThe dinner is the chair.\n\nThe chair is you.\n\n(A single word, at the very bottom of the page, in the same pencil, in a hand that is not Nadeem's:)\n\nLATE.",
 		"audio_path": "",
 	},
 
@@ -4589,70 +3075,8 @@ LATE.""",
 	"frag_call_47_voicemail": {
 		"id": "frag_call_47_voicemail",
 		"category": CATEGORY_PHONE,
-		"character": "Arham",
-		"text": """(A voicemail, recovered from Ravi's old house line. The recording is forty-seven seconds. The timestamp on the call log matches Call 47 exactly: 2:13 AM, March 4, 2023. The voice on the recording is Arham's, age 30. The voice is shaking. The voice has been crying. The voice is speaking into the phone the way you speak into a phone when the person on the other end of the line is not a person. The voice is speaking into the phone the way you speak into a wall, into the dark, into the part of the house that is not the house.)
-
-Ravi — Dad — it's me.
-
-Look. I can't come home right now. I have the new job and the lease and the city and the girlfriend and the life I built because I told myself I was building a life and not a wall. I can't. I just can't.
-
-I am not going to answer your calls.
-
-It's not that I don't love you. I love you. I love you the way you love the chair across from you. I love you the way you love the dinner you set every night. I love you the way you love the plate you pour for the one who is not coming. I love you the way you love the watch you hold. I love you the way you love the hum you listen to through the wall.
-
-I love you the way you love the house.
-
-If I hear your voice right now I will get in the car. If I get in the car I will come home. If I come home I will sit at the table. If I sit at the table I will never leave. I will sit at the table and I will set a plate and I will pour tea and I will say the lullaby and I will hold the watch and I will hear the hum and I will not leave. I will not leave for three days. I will not leave for three months. I will not leave for three years. I will not leave.
-
-I will not leave for the rest of my life.
-
-I don't want to never leave.
-
-I want a life, Ravi. I want a life that is not the table. I want a life that is not the chair. I want a life that is not the dinner. I want a life that is not the hum. I want a life that is not the wall. I want a life that is not the door. I want a life that is not the Guest. I want a life that is not the deal. I want a life that is not the watch. I want a life that is not the lullaby.
-
-I want a life that has windows in it.
-
-I want a life that has mornings in it.
-
-I want a life that has 6 AM in it.
-
-Please don't call again.
-
-I'm sorry.
-
-I love you.
-
-I love you.
-
-I love you.
-
-I love you.
-
-I love you.
-
-I love you.
-
-[The recording continues. The caller does not hang up. For nine more seconds, there is only the sound of breathing. The breathing is not Arham's. The breathing is older. The breathing is slower. The breathing is the breathing of a man who has been holding a rope for fifty-seven years.]
-
-[The breathing says, very quietly, very calmly, into the phone that is not a phone, into the line that is not a line, into the call that is not a call:]
-
-I know, Arham.
-
-I know.
-
-Stay alive until 6 AM.
-
-[The line goes dead. Call 47 is logged. Call 48 — answered — is not in the notebook. Call 48 is not anywhere. Call 48 is the call Arham did not make. Call 48 is the call the house made. Call 48 is the call that comes from inside the house, at 2:14, from the line that has no caller, with the voice that has no mouth, with the words that have no language. Call 48 is the call Ravi answered. Call 48 is the call Ravi has been answering for the last three years, every night, at the table, in the chair, with the plate, with the hum. Call 48 is the call that keeps him at the table.]
-
-[Call 48 is the dinner.]
-
-[The voicemail cuts off. The transcript ends. There is nothing else. There has never been anything else. There will only ever be the table, and the chair, and the plate, and the hum, and the dinner, and the rope, and the watch, and the lullaby, and the door, and the Guest, and the deal, and the morning, and the 6 AM, and the Arham who did not come home, and the Ravi who did not leave, and the house that remembers all of it.]
-
-[The house remembers.]
-
-[The house is humming.]
-
-[The house is waiting for you to sit down.]""",
+		"character": "Noor",
+		"text": "(A voicemail, recovered from Nadeem's old house line. The recording is forty-seven seconds. The timestamp on the call log matches Call 47 exactly: 2:13 AM, March 4, 2023. The voice on the recording is Noor's, age 30. The voice is shaking. The voice has been crying. The voice is speaking into the phone the way you speak into a phone when the person on the other end of the line is not a person. The voice is speaking into the phone the way you speak into a wall, into the dark, into the part of the house that is not the house.)\n\nNadeem — Dad — it's me.\n\nLook. I can't come home right now. I have the new job and the lease and the city and the girlfriend and the life I built because I told myself I was building a life and not a wall. I can't. I just can't.\n\nI am not going to answer your calls.\n\nIt's not that I don't love you. I love you. I love you the way you love the chair across from you. I love you the way you love the dinner you set every night. I love you the way you love the plate you pour for the one who is not coming. I love you the way you love the watch you hold. I love you the way you love the hum you listen to through the wall.\n\nI love you the way you love the house.\n\nIf I hear your voice right now I will get in the car. If I get in the car I will come home. If I come home I will sit at the table. If I sit at the table I will never leave. I will sit at the table and I will set a plate and I will pour tea and I will say the lullaby and I will hold the watch and I will hear the hum and I will not leave. I will not leave for three days. I will not leave for three months. I will not leave for three years. I will not leave.\n\nI will not leave for the rest of my life.\n\nI don't want to never leave.\n\nI want a life, Nadeem. I want a life that is not the table. I want a life that is not the chair. I want a life that is not the dinner. I want a life that is not the hum. I want a life that is not the wall. I want a life that is not the door. I want a life that is not the Guest. I want a life that is not the deal. I want a life that is not the watch. I want a life that is not the lullaby.\n\nI want a life that has windows in it.\n\nI want a life that has mornings in it.\n\nI want a life that has 6 AM in it.\n\nPlease don't call again.\n\nI'm sorry.\n\nI love you.\n\nI love you.\n\nI love you.\n\nI love you.\n\nI love you.\n\nI love you.\n\n[The recording continues. The caller does not hang up. For nine more seconds, there is only the sound of breathing. The breathing is not Noor's. The breathing is older. The breathing is slower. The breathing is the breathing of a man who has been holding a rope for fifty-seven years.]\n\n[The breathing says, very quietly, very calmly, into the phone that is not a phone, into the line that is not a line, into the call that is not a call:]\n\nI know, Noor.\n\nI know.\n\nStay alive until 6 AM.\n\n[The line goes dead. Call 47 is logged. Call 48 — answered — is not in the notebook. Call 48 is not anywhere. Call 48 is the call Noor did not make. Call 48 is the call the house made. Call 48 is the call that comes from inside the house, at 2:14, from the line that has no caller, with the voice that has no mouth, with the words that have no language. Call 48 is the call Nadeem answered. Call 48 is the call Nadeem has been answering for the last three years, every night, at the table, in the chair, with the plate, with the hum. Call 48 is the call that keeps him at the table.]\n\n[Call 48 is the dinner.]\n\n[The voicemail cuts off. The transcript ends. There is nothing else. There has never been anything else. There will only ever be the table, and the chair, and the plate, and the hum, and the dinner, and the rope, and the watch, and the lullaby, and the door, and the Guest, and the deal, and the morning, and the 6 AM, and the Noor who did not come home, and the Nadeem who did not leave, and the house that remembers all of it.]\n\n[The house remembers.]\n\n[The house is humming.]\n\n[The house is waiting for you to sit down.]",
 		"audio_path": "",
 	},
 }

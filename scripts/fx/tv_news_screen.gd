@@ -4,6 +4,7 @@ class_name TvNewsScreen
 ## clock, scrolling ticker) or loud static. It is a 2D SubViewport used as the TV screen surface's texture, so nothing is added to the 3D scene
 ## and the screen keeps working with the model's own screen UVs. Rendering is only enabled while a TV is actually showing it.
 
+const I18N := preload("res://scripts/systems/i18n.gd")
 const SIZE := Vector2i(640, 360)
 ## The TV model's screen quad uses the middle band of the texture (v 0.2137 .. 0.7863); remap so the whole picture fills the glass.
 const SCREEN_V0 := 0.213694
@@ -29,6 +30,14 @@ var _t: float = 0.0
 var _headline_i: int = 0
 var _headline_t: float = 0.0
 var _mode: String = "off"
+var _anchor_frame: AtlasTexture = null
+var _speech_left: float = 0.0
+var _speech_time: float = 0.0
+const MOUTH_FRAMES: Array[int] = [0, 1, 2, 1, 0, 2, 0, 1]
+
+func speak_for(seconds: float) -> void:
+	_speech_left = maxf(seconds, 0.0)
+	_speech_time = 0.0
 
 
 func _ready() -> void:
@@ -97,38 +106,23 @@ func _build_news() -> void:
 	card.add_child(pin_dot)
 	var map_label := _label("GULSHAN ENCLAVE", 15, Color(0.1, 0.12, 0.2))
 	map_label.position = Vector2(10, 146)
+	map_label.size = Vector2(220, 24)
+	map_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	card.add_child(map_label)
-	# anchor silhouette (left): shoulders + head
-	var body := Polygon2D.new()
-	body.polygon = PackedVector2Array([Vector2(40, 250), Vector2(60, 168), Vector2(110, 148), Vector2(220, 148), Vector2(270, 168), Vector2(290, 250)])
-	body.color = Color(0.05, 0.06, 0.1)
-	_news.add_child(body)
-	var neck := ColorRect.new()
-	neck.color = Color(0.45, 0.33, 0.27)
-	neck.position = Vector2(150, 118)
-	neck.size = Vector2(30, 40)
-	_news.add_child(neck)
-	var head := Polygon2D.new()
-	var hp := PackedVector2Array()
-	for k in 24:
-		var a := TAU * float(k) / 24.0
-		hp.append(Vector2(165 + cos(a) * 30.0, 92 + sin(a) * 38.0))
-	head.polygon = hp
-	head.color = Color(0.52, 0.39, 0.31)
-	_news.add_child(head)
-	var hair := Polygon2D.new()
-	var hrp := PackedVector2Array()
-	for k in 13:
-		var a2 := PI + PI * float(k) / 12.0
-		hrp.append(Vector2(165 + cos(a2) * 31.0, 86 + sin(a2) * 36.0))
-	hair.polygon = hrp
-	hair.color = Color(0.08, 0.06, 0.05)
-	_news.add_child(hair)
-	var tie := ColorRect.new()
-	tie.color = Color(0.7, 0.08, 0.1)
-	tie.position = Vector2(160, 158)
-	tie.size = Vector2(11, 60)
-	_news.add_child(tie)
+	# Four aligned stock frames: neutral, two mouth shapes, blink. This is
+	# a pre-rendered fictional actor, so mobile pays no extra 3D viewport cost.
+	_anchor_frame = AtlasTexture.new()
+	_anchor_frame.atlas = load("res://assets/story_art/tv_anchor_atlas.png") as Texture2D
+	_anchor_frame.region = Rect2(0, 0, 384, 256)
+	var anchor_picture: TextureRect = TextureRect.new()
+	anchor_picture.texture = _anchor_frame
+	anchor_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	anchor_picture.position = Vector2(8, 30)
+	anchor_picture.size = Vector2(348, 232)
+	anchor_picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	anchor_picture.stretch_mode = TextureRect.STRETCH_SCALE
+	anchor_picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_news.add_child(anchor_picture)
 	# top bar: LIVE tag, channel, clock
 	var bar := ColorRect.new()
 	bar.color = Color(0.0, 0.0, 0.0, 0.55)
@@ -141,12 +135,16 @@ func _build_news() -> void:
 	_news.add_child(_live_dot)
 	var live := _label("LIVE", 18, Color(1, 1, 1))
 	live.position = Vector2(34, 3)
+	live.size = Vector2(170, 26)
 	_news.add_child(live)
 	var chan := _label("GULSHAN 24 NEWS", 18, Color(0.85, 0.9, 1.0))
 	chan.position = Vector2(250, 3)
+	chan.size = Vector2(285, 26)
 	_news.add_child(chan)
 	_clock = _label("21:47", 18, Color(1, 1, 1))
 	_clock.position = Vector2(572, 3)
+	_clock.size = Vector2(65, 26)
+	_clock.text_direction = Control.TEXT_DIRECTION_LTR
 	_news.add_child(_clock)
 	# lower third: red headline band, white subline, ticker
 	var band := ColorRect.new()
@@ -161,9 +159,13 @@ func _build_news() -> void:
 	_news.add_child(sub)
 	_head_a = _label("", 26, Color(1, 1, 1))
 	_head_a.position = Vector2(16, 262)
+	_head_a.size = Vector2(608, 38)
+	_head_a.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if I18N.is_ur_ui() else HORIZONTAL_ALIGNMENT_LEFT
 	_news.add_child(_head_a)
 	_head_b = _label("", 17, Color(0.08, 0.1, 0.18))
 	_head_b.position = Vector2(16, 304)
+	_head_b.size = Vector2(608, 28)
+	_head_b.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if I18N.is_ur_ui() else HORIZONTAL_ALIGNMENT_LEFT
 	_news.add_child(_head_b)
 	var tick_bg := ColorRect.new()
 	tick_bg.color = Color(0.04, 0.05, 0.09)
@@ -175,6 +177,8 @@ func _build_news() -> void:
 	_ticker.position = Vector2(0, 3)
 	tick_bg.add_child(_ticker)
 	_ticker_w = maxf(1.0, _ticker.get_minimum_size().x)
+	if I18N.is_ur_ui():
+		_ticker.position.x = float(SIZE.x) - _ticker_w
 	# faint scanlines over the whole picture
 	var scan := ColorRect.new()
 	scan.size = Vector2(SIZE)
@@ -202,21 +206,27 @@ func _build_static() -> void:
 
 func _label(text: String, font_size: int, col: Color) -> Label:
 	var l := Label.new()
-	l.text = text
-	l.add_theme_font_size_override("font_size", font_size)
+	l.text = I18N.t(text)
+	I18N.style_text(l, I18N.ui_lang(), font_size)
+	# This feed has fixed studio coordinates. Shape Urdu right-to-left without
+	# mirroring those coordinates beyond the 640px viewport's right edge.
+	l.layout_direction = Control.LAYOUT_DIRECTION_LTR
+	l.grow_horizontal = Control.GROW_DIRECTION_END
 	l.add_theme_color_override("font_color", col)
 	return l
 
 
 func _set_headline(i: int) -> void:
 	_headline_i = i % HEADLINES.size()
-	_head_a.text = String(HEADLINES[_headline_i][0])
-	_head_b.text = String(HEADLINES[_headline_i][1])
+	_head_a.text = I18N.t(String(HEADLINES[_headline_i][0]))
+	_head_b.text = I18N.t(String(HEADLINES[_headline_i][1]))
 
 
 ## "news" | "static" | "off". While "off" the viewport does not render at all.
 func set_mode(mode: String) -> void:
 	_mode = mode
+	if mode != "news":
+		_speech_left = 0.0
 	if _vp == null:
 		return
 	_news.visible = mode == "news"
@@ -231,9 +241,23 @@ func _process(delta: float) -> void:
 	if _mode == "static":
 		(_static_rect.material as ShaderMaterial).set_shader_parameter("t", fmod(_t * 37.0, 100.0))
 		return
-	_ticker.position.x -= delta * 70.0
-	if _ticker.position.x < -_ticker_w:
-		_ticker.position.x += _ticker_w
+	_speech_left = maxf(0.0, _speech_left - delta)
+	_speech_time += delta
+	if _anchor_frame != null:
+		var frame_index: int = 0
+		if _speech_left > 0.0:
+			frame_index = MOUTH_FRAMES[int(_speech_time * 7.0) % MOUTH_FRAMES.size()]
+		if fmod(_t, 5.3) < 0.12:
+			frame_index = 3
+		_anchor_frame.region = Rect2((frame_index % 2) * 384, floori(float(frame_index) / 2.0) * 256, 384, 256)
+	if I18N.is_ur_ui():
+		_ticker.position.x += delta * 70.0
+		if _ticker.position.x > float(SIZE.x):
+			_ticker.position.x = -_ticker_w
+	else:
+		_ticker.position.x -= delta * 70.0
+		if _ticker.position.x < -_ticker_w:
+			_ticker.position.x += _ticker_w
 	_headline_t += delta
 	if _headline_t > 6.0:
 		_headline_t = 0.0

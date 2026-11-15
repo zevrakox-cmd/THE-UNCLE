@@ -1,16 +1,18 @@
 {
-  "strings": {
-    "Fill the tank": "ٹینکی بھروائیں",
-    "Pay for the petrol": "پٹرول کے پیسے دیں",
-    "Get in the car": "گاڑی میں بیٹھیں",
-    "Pay inside the shop": "دکان کے اندر پیسے دیں",
-    "Check your phone (P / phone icon)": "اپنا فون دیکھیں (P / فون کا نشان)",
-    "Get back in the car": "واپس گاڑی میں بیٹھیں",
-    "MISSING": "گمشدہ",
-    "MISSING. Bilal Ahmed, 17, delivery rider. Last seen Tuesday, 9 PM, on the forest road to Gulshan Enclave. His motorbike was found at the edge of the trees, keys still in it. Any information: Gulshan police station.": "گمشدہ۔ بلال احمد، 17 سال، ڈیلیوری رائیڈر۔ آخری بار منگل رات 9 بجے گلشن انکلیو جانے والی جنگل کی سڑک پر دیکھا گیا۔ اس کی موٹر سائیکل درختوں کے کنارے ملی، چابی ابھی تک لگی ہوئی تھی۔ کوئی بھی اطلاع ہو تو گلشن پولیس اسٹیشن سے رابطہ کریں۔",
-    "Daily Awaz - local page": "روزنامہ آواز - مقامی صفحہ",
-    "SECOND DISAPPEARANCE IN GULSHAN ENCLAVE. Residents of the quiet colony say the forest road is 'not safe after dark'. Police have searched the woods twice. 'People don't just vanish,' said one neighbour, who asked not to be named. 'Somebody is taking them.'": "گلشن انکلیو میں دوسری گمشدگی۔ اس پُرسکون کالونی کے رہائشی کہتے ہیں کہ جنگل والی سڑک 'اندھیرا ہونے کے بعد محفوظ نہیں'۔ پولیس دو بار جنگل کی تلاشی لے چکی ہے۔ ایک پڑوسی نے نام ظاہر نہ کرنے کی شرط پر کہا: 'لوگ یوں ہی غائب نہیں ہو جاتے۔ کوئی انہیں لے جا رہا ہے۔'",
-    "Credit logbook": "ادھار کا رجسٹر",
-    "Thursdays, the same neat handwriting every week: 'N. Nadeem - 40 litres - 2 Pepsi - PAID.' Today's line is different, written this morning: 'N. Nadeem - for my nephew - 40 litres - PAID IN ADVANCE.'": "ہر جمعرات، ہر ہفتے وہی صاف لکھائی: 'ن۔ ندیم - 40 لیٹر - 2 پیپسی - ادا شدہ۔' آج کی سطر مختلف ہے، آج صبح لکھی گئی: 'ن۔ ندیم - میرے بھتیجے کے لیے - 40 لیٹر - پیشگی ادا شدہ۔'"
-  }
+ "strings": {
+  "Fill the tank": "ٹینکی بھروائیں",
+  "Pay for the petrol": "پٹرول کے پیسے دیں",
+  "Get in the car": "گاڑی میں بیٹھیں",
+  "Pay inside the shop": "دکان کے اندر پیسے دیں",
+  "Check your phone (P / phone icon)": "اپنا فون دیکھیں (P / فون کا نشان)",
+  "Get back in the car": "واپس گاڑی میں بیٹھیں",
+  "MISSING": "گمشدہ",
+  "MISSING. Bilal Ahmed, 17, delivery rider. Last seen Tuesday, 9 PM, on the forest road to Gulshan Enclave. His motorbike was found at the edge of the trees, keys still in it. Any information: Gulshan police station.": "گمشدہ۔ بلال احمد، 17 سال، ڈیلیوری رائیڈر۔ آخری بار منگل رات 9 بجے گلشن انکلیو جانے والی جنگل کی سڑک پر دیکھا گیا۔ اس کی موٹر سائیکل درختوں کے کنارے ملی، چابی ابھی تک لگی ہوئی تھی۔ کوئی بھی اطلاع ہو تو گلشن پولیس اسٹیشن سے رابطہ کریں۔",
+  "Daily Awaz - local page": "روزنامہ آواز - مقامی صفحہ",
+  "SECOND DISAPPEARANCE IN GULSHAN ENCLAVE. Residents of the quiet colony say the forest road is 'not safe after dark'. Police have searched the woods twice. 'People don't just vanish,' said one neighbour, who asked not to be named. 'Somebody is taking them.'": "گلشن انکلیو میں دوسری گمشدگی۔ اس پُرسکون کالونی کے رہائشی کہتے ہیں کہ جنگل والی سڑک 'اندھیرا ہونے کے بعد محفوظ نہیں'۔ پولیس دو بار جنگل کی تلاشی لے چکی ہے۔ ایک پڑوسی نے نام ظاہر نہ کرنے کی شرط پر کہا: 'لوگ یوں ہی غائب نہیں ہو جاتے۔ کوئی انہیں لے جا رہا ہے۔'",
+  "Credit logbook": "ادھار کا رجسٹر",
+  "Thursdays, the same neat handwriting every week: 'N. Nadeem - 40 litres - 2 Pepsi - PAID.' Today's line is different, written this morning: 'N. Nadeem - for my nephew - 40 litres - PAID IN ADVANCE.'": "ہر جمعرات، ہر ہفتے وہی صاف لکھائی: 'ن۔ ندیم - 40 لیٹر - 2 پیپسی - ادا شدہ۔' آج کی سطر مختلف ہے، آج صبح لکھی گئی: 'ن۔ ندیم - میرے بھتیجے کے لیے - 40 لیٹر - پیشگی ادا شدہ۔'",
+  "Did you reach? I called your Chachu on Sunday. He called again this evening. He sounded happy, beta. First time since Chachi passed.": "پہنچ گئے؟ میں نے اتوار کو تمہارے چاچو کو فون کیا تھا۔ آج شام انہوں نے پھر فون کیا۔ خوش لگ رہے تھے، بیٹا۔ چاچی کے بعد پہلی بار۔",
+  "Abu's younger brother. I haven't seen him since Abu's funeral, ten years ago. Chachi died last winter and he never answered anyone. Then last week he called me himself: 'Come home, beta. The family should be together.' His place on Briar Lane, Gulshan Enclave. Dadi's old house is out in the forest. One night. I owe Abu that much.\n\n— Noor-ul-Arafat Lashary Baloch": "ابو کے چھوٹے بھائی۔ ابو کے جنازے کے بعد، دس سال سے انہیں نہیں دیکھا۔ پچھلی سردیوں میں چاچی کا انتقال ہوا تو وہ کسی کو جواب ہی نہیں دیتے تھے۔ پھر پچھلے ہفتے انہوں نے خود فون کیا: گھر آؤ بیٹا، خاندان کو ساتھ ہونا چاہیے۔ گلشن انکلیو کی بریئر لین میں ان کا گھر۔ دادی کا پرانا گھر جنگل میں ہے۔ بس ایک رات۔ ابو کے لیے اتنا تو بنتا ہے۔\n\n— نور العرفات لاشاری بلوچ"
+ }
 }

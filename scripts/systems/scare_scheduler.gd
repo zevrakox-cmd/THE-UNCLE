@@ -32,7 +32,7 @@ const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
 # Whisper / line content (unchanged text, just consumed by scenes now)
 # ---------------------------------------------------------------------------
 @export var whispers: Array[String] = [
-	"arham.",
+	"Noor.",
 	"you left the door open.",
 	"shh.",
 	"it's cold in here.",

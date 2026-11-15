@@ -232,6 +232,34 @@ def new_lines(stems):
     (TheUncle_Assets/voice_deepgram_en/) -> voice_final/en AND voice_final/en_dg, the Gemini Urdu take
     (TheUncle_Assets/voice_gemini_ur/) -> voice_final/ur. Paced like the rest, loudness-matched to -18 LUFS."""
     en, ur, spk = texts()
+    explicit = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--source-dir=")), None)
+    if explicit:
+        # Directed sessions are staged separately from the older cloud takes.
+        # An explicit source never reads those older folders or changes Urdu
+        # unless --lang=ur is deliberately requested.
+        language = ONLY[0] if ONLY else "en"
+        if language not in ("en", "ur"):
+            raise ValueError("--source-dir requires --lang=en or --lang=ur")
+        barks = json.load(open(ROOT / "data/chacha_barks.json", encoding="utf8"))
+        for stem in stems:
+            bark = barks.get(stem, {})
+            text = (en if language == "en" else ur).get(stem) or bark.get(language, "")
+            if not text:
+                raise ValueError("No authored text for " + stem)
+            src = pathlib.Path(explicit) / (stem + ".wav")
+            if not src.exists():
+                raise FileNotFoundError(src)
+            out = ROOT / "assets/audio/voice_final" / language
+            if stem.startswith("bark_"):
+                out /= "barks"
+            out.mkdir(parents=True, exist_ok=True)
+            target = out / (stem + ".ogg")
+            samples = pace(decode(src), text)
+            speaker = "Uncle Nadeem" if bark else spk.get(stem, "")
+            encode(samples, target, max(TEMPO.get(speaker, 1.0), 0.97))
+            loudness_match(target)
+            print("directed", language, stem, flush=True)
+        return
     for stem in stems:
         speaker = spk.get(stem, "")
         jobs = [(BACKUP / "voice_deepgram_en" / (stem + ".wav"), en.get(stem, ""), ("en", "en_dg")),

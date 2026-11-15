@@ -31,6 +31,15 @@ var _check_t := 0.0
 var _duck := 0.0
 var _was_ducked := false
 var _tweens: Dictionary = {}
+var _insect_hush_db: float = 0.0
+
+
+func set_insect_hush(db: float) -> void:
+	var target: float = clampf(db, -30.0, 0.0)
+	if absf(target - _insect_hush_db) < 0.5:
+		return
+	_insect_hush_db = target
+	_update(true)
 
 
 func setup(p: Node3D) -> void:
@@ -101,10 +110,12 @@ func _update(force: bool) -> void:
 		var target: float = AudioMix.db("beds.%s.%s" % [area, id], float(mix.get(id, -80.0)))
 		if target > -79.0:
 			target += float(SOURCE_TRIM_DB.get(id, 0.0))
-		if (id == "rain" or id == "rain_in") and not rain_on:
+		if (id == "rain" or id == "rain_in") and (not rain_on or bool(Engine.get_meta("storm_active", false))):   # the storm has its own beds
 			target = -80.0
-		if id == "crickets" and rain_on:
+		if id == "crickets" and (rain_on or bool(Engine.get_meta("storm_active", false))):
 			target -= 10.0   # insects go quiet in the rain
+		if id == "crickets" and target > -79.0:
+			target += _insect_hush_db
 		if _duck > 0.0 and target > -79.0:
 			target += AudioMix.db("beds.duck_during_dialogue", DUCK_DB)
 		var ap: AudioStreamPlayer = _players[id]

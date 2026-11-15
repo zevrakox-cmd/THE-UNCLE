@@ -24,12 +24,25 @@ static func apply(root: Node) -> Dictionary:
 	if house == null:
 		house = root.find_child("HouseModel", true, false) as Node3D
 	stats["occluder"] = (load("res://scripts/systems/occluder_builder.gd") as GDScript).call("apply", house)
+	var gs := load("res://scripts/systems/graphics_settings.gd") as GDScript
+	var fplus := RenderingServer.get_current_rendering_method() == "forward_plus"
+	var cfg: Dictionary = gs.call("load_cfg") if gs != null else {}
+	var tier := int(cfg.get("preset", 2))
+	if tier > 3:
+		tier = int(cfg.get("psx", 2))
+	var mobile := bool(gs.call("is_mobile")) if gs != null else false
 	for n in root.find_children("*", "Light3D", true, false):
 		var l := n as Light3D
 		if l is DirectionalLight3D:
-			# Night moonlight at 0.2 energy: its shadow is barely visible but its cascades re-drew the whole map
-			# (about 500 of 750 draw calls in the dining room). Lightning flashes keep theirs.
-			if l.shadow_enabled and not String(l.name).to_lower().contains("lightning"):
+			var dname := String(l.name).to_lower()
+			if dname == "sunlight":
+				# Moonlight shadows run outdoors on PC Forward+ High/Ultra; disabled on Low/Medium/Phones/Compatibility.
+				var allow_sun := fplus and not mobile and tier >= 2 and int(cfg.get("shadows", 2)) > 0
+				l.set_meta("gs_shadow_orig", allow_sun)
+				if not allow_sun and l.shadow_enabled:
+					l.shadow_enabled = false
+					stats.shadows_off += 1
+			elif l.shadow_enabled and not dname.contains("lightning"):
 				l.shadow_enabled = false
 				stats.shadows_off += 1
 			continue
@@ -39,15 +52,28 @@ static func apply(root: Node) -> Dictionary:
 		for k in KEEP_SHADOW:
 			if name.contains(k):
 				important = true
+		if l.has_meta("exterior_light"):
+			# outdoor beacons (the petrol station, street lamps, a patrol car): full reach, visible from far away
+			l.distance_fade_enabled = true
+			l.distance_fade_begin = 110.0
+			l.distance_fade_length = 40.0
+			continue
+		if l is OmniLight3D and not name.contains("street") and not name.contains("sodium") and not name.contains("lightning"):
+			var ol := l as OmniLight3D
+			ol.omni_range = minf(ol.omni_range, 9.0 if important else 7.5)
 		l.distance_fade_enabled = true
 		l.distance_fade_begin = LIGHT_FADE_BEGIN
 		l.distance_fade_length = LIGHT_FADE_LENGTH
 		l.distance_fade_shadow = SHADOW_FADE_BEGIN
 		stats.lights_faded += 1
+		if not l.has_meta("gs_shadow_orig"):
+			l.set_meta("gs_shadow_orig", l.shadow_enabled and important)
 		if l.shadow_enabled and not important:
 			l.shadow_enabled = false
 			l.set_meta("gs_shadow_orig", false)   # GraphicsSettings.apply_lights must not switch it back on
 			stats.shadows_off += 1
+	if gs != null and root.get_tree() != null:
+		gs.call("apply_lights", root.get_tree())
 	for n in root.find_children("*", "GeometryInstance3D", true, false):
 		var gi := n as GeometryInstance3D
 		if gi is MeshInstance3D and (gi as MeshInstance3D).mesh == null:

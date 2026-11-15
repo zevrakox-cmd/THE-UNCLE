@@ -1,21 +1,135 @@
 {
-  "_doc": "Chacha's voice while he hunts in the captive house (scripts/ai/chacha_voice.gd). Generated with Gemini TTS (tools/gemini_revoice.py --barks). group = when it plays; mood = acting direction.",
-  "bark_where_1": {"group": "search", "en": "Arham... where are you?", "ur": "ارحم... کہاں ہو تم؟", "mood": "calling out softly in a slow sing-song, as if playing a children's game"},
-  "bark_where_2": {"group": "search", "en": "Beta... come out. Chacha isn't angry.", "ur": "بیٹا... باہر آ جاؤ۔ چچا ناراض نہیں ہیں۔", "mood": "sweet, coaxing and patient, which makes it frightening"},
-  "bark_know": {"group": "search", "en": "I know you're in here.", "ur": "مجھے پتا ہے تم یہیں ہو۔", "mood": "a low, certain murmur, almost a whisper"},
-  "bark_house": {"group": "patrol", "en": "This house tells me everything, beta.", "ur": "یہ گھر مجھے سب کچھ بتاتا ہے، بیٹا۔", "mood": "calm and proud, speaking to himself while walking"},
-  "bark_hide": {"group": "patrol", "en": "Hide, then. I have all night.", "ur": "چھپ جاؤ پھر۔ میرے پاس پوری رات ہے۔", "mood": "amused, unhurried, a smile in the voice"},
-  "bark_see": {"group": "chase", "en": "I can see you!", "ur": "میں تمہیں دیکھ رہا ہوں!", "mood": "sudden, loud and delighted, the voice cracking with excitement"},
-  "bark_there": {"group": "chase", "en": "There you are!", "ur": "یہ رہے تم!", "mood": "a sharp, gleeful shout"},
-  "bark_dontrun": {"group": "chase", "en": "Don't run from family!", "ur": "اپنوں سے مت بھاگو!", "mood": "shouting while running, out of breath, angry"},
-  "bark_comeback": {"group": "chase", "en": "Come back here, Arham!", "ur": "واپس آؤ، ارحم!", "mood": "shouting hard, furious, breathless"},
-  "bark_hear": {"group": "noise", "en": "What was that? ...Arham?", "ur": "یہ کیا تھا؟ ...ارحم؟", "mood": "stopping, suspicious, then calling quietly"},
-  "bark_hear_2": {"group": "noise", "en": "I heard that.", "ur": "میں نے سن لیا۔", "mood": "flat and cold, a slow smile at the end"},
-  "bark_breathing": {"group": "near_hidden", "en": "I can hear you breathing...", "ur": "مجھے تمہاری سانسیں سنائی دے رہی ہیں...", "mood": "a close, slow whisper, savouring it"},
-  "bark_in_here": {"group": "near_hidden", "en": "Are you in here? Hmm?", "ur": "تم یہاں ہو؟ ہوں؟", "mood": "playful, leaning close to a door, whispering"},
-  "bark_laugh_1": {"group": "laugh", "en": "Heh... heh heh heh...", "ur": "ہہ... ہہ ہہ ہہ...", "mood": "a low, slow, wheezing old man's chuckle, quiet and creepy; laugh only, no words"},
-  "bark_laugh_2": {"group": "laugh", "en": "Ha... ha ha ha ha...", "ur": "ہا... ہا ہا ہا ہا...", "mood": "a long, rising laugh that is not happy, ending in a sigh; laugh only, no words"},
-  "bark_hurt": {"group": "hurt", "en": "Aagh! You... you shot your Chacha?!", "ur": "آہ! تم نے... تم نے اپنے چچا پر گولی چلائی؟!", "mood": "a pained cry, then shocked fury, breathing hard"},
-  "bark_night": {"group": "night", "en": "Another night together, beta.", "ur": "ایک اور رات ساتھ، بیٹا۔", "mood": "tender and quiet, like a lullaby, deeply wrong"},
-  "bark_lost": {"group": "lost", "en": "Hiding again... I will find you.", "ur": "پھر چھپ گئے... میں تمہیں ڈھونڈ لوں گا۔", "mood": "disappointed, then a slow, certain promise"}
+ "_doc": "Chachu's voice while he hunts in the captive house (scripts/ai/chacha_voice.gd). Generated with Gemini TTS (tools/gemini_revoice.py --barks). group = when it plays; mood = acting direction.",
+ "bark_where_1": {
+  "group": "search",
+  "en": "Noor... where are you?",
+  "ur": "نور... کہاں ہو تم؟",
+  "mood": "calling out softly in a slow sing-song, as if playing a children's game"
+ },
+ "bark_where_2": {
+  "group": "search",
+  "en": "Beta... come out. Chachu isn't angry.",
+  "ur": "بیٹا... باہر آ جاؤ۔ چاچو ناراض نہیں ہیں۔",
+  "mood": "sweet, coaxing and patient, which makes it frightening"
+ },
+ "bark_know": {
+  "group": "search",
+  "en": "I know you're in here.",
+  "ur": "مجھے پتا ہے تم یہیں ہو۔",
+  "mood": "a low, certain murmur, almost a whisper"
+ },
+ "bark_house": {
+  "group": "patrol",
+  "en": "This house tells me everything, beta.",
+  "ur": "یہ گھر مجھے سب کچھ بتاتا ہے، بیٹا۔",
+  "mood": "calm and proud, speaking to himself while walking"
+ },
+ "bark_hide": {
+  "group": "patrol",
+  "en": "Hide, then. I have all night.",
+  "ur": "چھپ جاؤ پھر۔ میرے پاس پوری رات ہے۔",
+  "mood": "amused, unhurried, a smile in the voice"
+ },
+ "bark_see": {
+  "group": "chase",
+  "en": "I can see you!",
+  "ur": "میں تمہیں دیکھ رہا ہوں!",
+  "mood": "sudden, loud and delighted, the voice cracking with excitement"
+ },
+ "bark_there": {
+  "group": "chase",
+  "en": "There you are!",
+  "ur": "یہ رہے تم!",
+  "mood": "a sharp, gleeful shout"
+ },
+ "bark_dontrun": {
+  "group": "chase",
+  "en": "Don't run from family!",
+  "ur": "اپنوں سے مت بھاگو!",
+  "mood": "shouting while running, out of breath, angry"
+ },
+ "bark_comeback": {
+  "group": "chase",
+  "en": "Come back here, Noor!",
+  "ur": "واپس آؤ، نور!",
+  "mood": "shouting hard, furious, breathless"
+ },
+ "bark_hear": {
+  "group": "noise",
+  "en": "What was that? ...Noor?",
+  "ur": "یہ کیا تھا؟ ...نور؟",
+  "mood": "stopping, suspicious, then calling quietly"
+ },
+ "bark_hear_2": {
+  "group": "noise",
+  "en": "I heard that.",
+  "ur": "میں نے سن لیا۔",
+  "mood": "flat and cold, a slow smile at the end"
+ },
+ "bark_breathing": {
+  "group": "near_hidden",
+  "en": "I can hear you breathing...",
+  "ur": "مجھے تمہاری سانسیں سنائی دے رہی ہیں...",
+  "mood": "a close, slow whisper, savouring it"
+ },
+ "bark_in_here": {
+  "group": "near_hidden",
+  "en": "Are you in here? Hmm?",
+  "ur": "تم یہاں ہو؟ ہوں؟",
+  "mood": "playful, leaning close to a door, whispering"
+ },
+ "bark_laugh_1": {
+  "group": "laugh",
+  "en": "Heh... heh heh heh...",
+  "ur": "ہہ... ہہ ہہ ہہ...",
+  "mood": "a low, slow, wheezing old man's chuckle, quiet and creepy; laugh only, no words"
+ },
+ "bark_laugh_2": {
+  "group": "laugh",
+  "en": "Ha... ha ha ha ha...",
+  "ur": "ہا... ہا ہا ہا ہا...",
+  "mood": "a long, rising laugh that is not happy, ending in a sigh; laugh only, no words"
+ },
+ "bark_hurt": {
+  "group": "hurt",
+  "en": "Aagh! You... you shot your Chachu?!",
+  "ur": "آہ! تم نے... تم نے اپنے چاچو پر گولی چلائی؟!",
+  "mood": "a pained cry, then shocked fury, breathing hard"
+ },
+ "bark_night": {
+  "group": "night",
+  "en": "Another night together, beta.",
+  "ur": "ایک اور رات ساتھ، بیٹا۔",
+  "mood": "tender and quiet, like a lullaby, deeply wrong"
+ },
+ "bark_lost": {
+  "group": "lost",
+  "en": "Hiding again... I'll find you.",
+  "ur": "پھر چھپ گئے... میں تمہیں ڈھونڈ لوں گا۔",
+  "mood": "disappointed, then a slow, certain promise"
+ },
+ "cc_memory_car": {
+  "group": "memory",
+  "en": "Not the car again, beta.",
+  "ur": "پھر گاڑی کی طرف، بیٹا؟",
+  "voice_pending": true
+ },
+ "cc_memory_gate": {
+  "group": "memory",
+  "en": "The gate is mine, Noor.",
+  "ur": "گیٹ میرے قبضے میں ہے، نور۔",
+  "voice_pending": true
+ },
+ "cc_memory_door": {
+  "group": "memory",
+  "en": "That side door again? I know, beta.",
+  "ur": "پھر وہی پہلو والا دروازہ؟ مجھے پتا ہے، بیٹا۔",
+  "voice_pending": true
+ },
+ "cc_memory_hide": {
+  "group": "memory",
+  "en": "I remember where you hide.",
+  "ur": "تم کہاں چھپتے ہو، مجھے یاد ہے۔",
+  "voice_pending": true
+ }
 }

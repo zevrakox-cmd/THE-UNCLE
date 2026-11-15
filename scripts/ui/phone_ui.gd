@@ -19,12 +19,12 @@ const LOCAL_UR := "res://data/phone_strings_ur.json"   # phone-only Urdu, used u
 const REPLIES_DATA: String = "res://data/phone_replies.json"
 const DEFAULT_REPLIES: Dictionary = {
 	"ammi": ["Reached the petrol pump. Almost there.", "Don't worry Ammi, I'll call you.", "Ok"],
-	"chacha": ["On my way, Chacha.", "Thank you Chacha, see you soon."],
+	"chacha": ["On my way, Chachu.", "Thank you Chachu, see you soon."],
 }
 const MAP_ZOOM_MIN: float = 0.5
 const MAP_ZOOM_MAX: float = 6.0
 const ICON_ALERT_SECONDS: float = 1.6
-const PING := "res://assets/audio/ui/switch_002.wav"
+const PING := "res://assets/audio/real/ui/phone_notif_ping.ogg"
 const ETA_SPEED := 40.0 / 3.6                            # m/s
 const APPS := ["messages", "map", "notes"]
 const APP_NAMES := {"messages": "Messages", "map": "Map", "notes": "Notes"}
@@ -107,7 +107,7 @@ var _screen_w := 300.0
 var _screen_h: float = 600.0
 var _press_scroll := 0
 var _map_tick := 0.0
-var _buzz_stream: AudioStreamWAV = null
+var _buzz_stream: AudioStream = null
 var _banner_tw: Tween = null
 var _banner_thread := ""
 
@@ -116,10 +116,15 @@ var _icon: Button = null
 var _banner: PanelContainer = null
 var _banner_from: Label = null
 var _banner_text: Label = null
+var _banner_app: Label = null
 var _phone_root: Control = null
 var _frame: Panel = null
 var _status_time: Label = null
 var _status_sig: Label = null
+var _status_carrier: Label = null
+## the phone and the network are parodies (no real brands): a "Samtong" handset on the "Zang" network
+const BRAND := "SAMTONG"
+const CARRIER := "Zang 4G"
 var _status_bat: Label = null
 var _status_draw: Control = null
 var _header: VBoxContainer = null
@@ -272,7 +277,7 @@ func _on_reply(thread_id: String, choice_index: int, offer_version: int) -> void
 	(th["msgs"] as Array).append({"text": text_en, "time": clock_text, "outgoing": true})
 	_order.erase(thread_id)
 	_order.push_front(thread_id)
-	UI.play_ui(self, "click")
+	_tap(1.0)
 	_show("thread")
 	replied.emit(thread_id, choice_index, text_en)   # English source text, including when UI language is Urdu.
 
@@ -336,7 +341,7 @@ func open_app(app: String) -> void:
 		_phone_root.visible = true
 		_hide_banner()
 		_update_icon()
-		ItemSfx.play(get_tree(), "menu_open")
+		ItemSfx.play(get_tree(), "phone_open")
 		opened.emit()
 	_show(app if (app == "home" or APPS.has(app)) else "home")
 
@@ -350,7 +355,7 @@ func close_phone() -> void:
 	_reset_map_gesture()
 	get_tree().paused = _was_paused
 	Input.mouse_mode = _prev_mouse
-	ItemSfx.play(get_tree(), "menu_close")
+	ItemSfx.play(get_tree(), "phone_close")
 	_update_icon()
 	closed.emit()
 
@@ -387,9 +392,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST and _open:
-		close_phone()
-	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_reset_map_gesture()
 
 
@@ -397,12 +400,17 @@ func _can_open() -> bool:
 	return available and not _open and is_inside_tree() and not get_tree().paused and not _other_ui_open()
 
 
+var _inventory_cache: Node = null
+var _inventory_cache_at: int = -1000
+
 func _other_ui_open() -> bool:
-	var g := get_node_or_null("/root/Game")
+	var g: Node = Game
 	if g != null and g.has_method("is_ui_open") and bool(g.call("is_ui_open")):
 		return true
-	var inv := get_tree().get_first_node_in_group("inventory_menu")
-	return inv != null and inv.has_method("is_open") and bool(inv.call("is_open"))
+	if Time.get_ticks_msec() - _inventory_cache_at >= 500:
+		_inventory_cache_at = Time.get_ticks_msec()
+		_inventory_cache = get_tree().get_first_node_in_group("inventory_menu")
+	return is_instance_valid(_inventory_cache) and bool(_inventory_cache.call("is_open"))
 
 
 func _pressed(event: InputEvent) -> bool:
@@ -432,12 +440,12 @@ func _on_icon() -> void:
 
 
 func _on_tile(kind: String) -> void:
-	UI.play_ui(self, "click")
+	_tap(1.0)
 	_show(kind)
 
 
 func _on_back() -> void:
-	UI.play_ui(self, "back")
+	_tap(0.82)
 	match _app:
 		"thread":
 			_show("messages")
@@ -450,12 +458,12 @@ func _on_back() -> void:
 
 
 func _on_home() -> void:
-	UI.play_ui(self, "click")
+	_tap(1.0)
 	_show("home")
 
 
 func _on_close() -> void:
-	UI.play_ui(self, "back")
+	_tap(0.82)
 	close_phone()
 
 
@@ -470,13 +478,13 @@ func _scrolled() -> bool:
 
 func _on_thread_row(id: String) -> void:
 	if not _scrolled():
-		UI.play_ui(self, "click")
+		_tap(1.0)
 		_open_thread(id)
 
 
 func _on_note_row(i: int) -> void:
 	if not _scrolled():
-		UI.play_ui(self, "click")
+		_tap(1.0)
 		_cur_note = i
 		_show("note")
 
@@ -704,6 +712,8 @@ func _build() -> void:
 	bcol.add_theme_constant_override("separation", 0)
 	bcol.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	brow.add_child(bcol)
+	_banner_app = _one_line(_lbl(_tr("Messages") + "  •  " + _tr("now"), 12, UI.DIM))
+	bcol.add_child(_banner_app)
 	_banner_from = _one_line(_lbl("", 16, UI.BONE))
 	_banner_text = _one_line(_lbl("", 15, UI.DIM))
 	bcol.add_child(_banner_from)
@@ -761,6 +771,8 @@ func _build() -> void:
 	smar.add_child(srow)
 	_status_time = _lbl(clock_text, 15, UI.BONE)
 	srow.add_child(_status_time)
+	_status_carrier = _lbl(CARRIER, 13, UI.DIM)
+	srow.add_child(_status_carrier)
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1380,6 +1392,9 @@ func _refresh_status() -> void:
 	_status_time.text = clock_text
 	_status_sig.text = _tr("No signal")
 	_status_sig.visible = signal_bars == 0
+	if _status_carrier != null:
+		_status_carrier.text = CARRIER if signal_bars > 0 else "Zang"
+		_status_carrier.visible = true
 	_status_bat.text = "%d%%" % battery_pct
 	_status_draw.queue_redraw()
 
@@ -1421,18 +1436,32 @@ func _hide_banner() -> void:
 func _buzz() -> void:
 	if not is_inside_tree():
 		return
-	if _buzz_stream == null:
-		_buzz_stream = _make_buzz()
-	_play(_buzz_stream, -9.0, 1.0)
-	if ResourceLoader.exists(PING):
-		var ping := load(PING) as AudioStream
-		if ping != null:
-			_play(ping, -17.0, 1.25)
+	# a real handset: the vibration motor buzzes twice in the pocket, the tone ("Samtong - Drop") right on it
+	var vib := "res://assets/audio/phone/notify_vibrate.ogg"
+	var tone := "res://assets/audio/phone/notify_tone.ogg"
+	if ResourceLoader.exists(vib):
+		_play(load(vib) as AudioStream, -6.0, 1.0)
+	else:
+		if _buzz_stream == null:
+			_buzz_stream = load("res://assets/audio/real/ui/phone_vibrate.ogg") if ResourceLoader.exists("res://assets/audio/real/ui/phone_vibrate.ogg") else _make_buzz()
+		_play(_buzz_stream, -9.0, 1.0)
+	if ResourceLoader.exists(tone):
+		_play(load(tone) as AudioStream, -10.0, 1.0)
+	elif ResourceLoader.exists(PING):
+		_play(load(PING) as AudioStream, -17.0, 1.0)
 	if OS.has_feature("mobile"):
 		var a := get_node_or_null("/root/A11y")
 		var on: Variant = a.get("haptic_enabled") if a != null else true
 		if typeof(on) != TYPE_BOOL or bool(on):
-			Input.vibrate_handheld(250)
+			Input.vibrate_handheld(200)
+			get_tree().create_timer(0.32).timeout.connect(func() -> void: Input.vibrate_handheld(200))
+
+
+## a touch on the glass: the handset's own soft key tick (not the menu click)
+func _tap(pitch: float) -> void:
+	var path := "res://assets/audio/phone/key_tap.ogg"
+	if ResourceLoader.exists(path):
+		_play(load(path) as AudioStream, -8.0, pitch * randf_range(0.97, 1.03))
 
 
 func _play(stream: AudioStream, db: float, pitch: float) -> void:
@@ -1586,6 +1615,11 @@ func _draw_bezel() -> void:
 	_frame.draw_circle(Vector2(s.x * 0.5 + 41.0 * _k, 13.5 * _k), 1.2 * _k, Color(0.2, 0.22, 0.3, 0.6))
 	_frame.draw_rect(Rect2(s.x - 1.0, s.y * 0.2, 3.0 * _k, 46.0 * _k), BEZEL_EDGE)
 	_frame.draw_rect(Rect2(s.x - 1.0, s.y * 0.2 + 56.0 * _k, 3.0 * _k, 30.0 * _k), BEZEL_EDGE)
+	var f: Font = _frame.get_theme_default_font()
+	if f != null:
+		var fs := int(11.0 * _k)
+		var w: float = f.get_string_size(BRAND, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		_frame.draw_string(f, Vector2((s.x - w) * 0.5, s.y - 7.0 * _k), BRAND, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0.55, 0.56, 0.6, 0.35))
 
 
 func _draw_crack(c: Control) -> void:
@@ -1735,7 +1769,7 @@ func _on_recentre() -> void:
 	_prepare_map_view()
 	_map_canvas.queue_redraw()
 	_map_recentre.queue_redraw()
-	UI.play_ui(self, "click")
+	_tap(1.0)
 
 
 func _draw_recentre() -> void:

@@ -1,110 +1,110 @@
 [
-  {
-    "id": "fridge-reminder",
-    "where": "Kitchen / fridge door",
-    "stage": "Act 2 — after Arham wakes hungry",
-    "title_en": "For later",
-    "text_en": "Arham, the rice is on the middle shelf. Heat only what you need. I have kept your plate covered. — Chacha",
-    "title_ur": "بعد کے لیے",
-    "text_ur": "ارحم، چاول درمیانی خانے میں ہیں۔ جتنے چاہئیں گرم کر لینا۔ تمہاری پلیٹ ڈھانپ کر رکھی ہے۔ — چچا"
-  },
-  {
-    "id": "dadi-prayer-card",
-    "where": "Upstairs hall / cabinet beneath the family photo",
-    "stage": "Act 2 — after the police knock",
-    "title_en": "Dadi's card",
-    "text_en": "For my sons, wherever they sleep. Come home before the tea goes cold. — Dadi\n\nThe last line is pressed so hard the pen tore the card.",
-    "title_ur": "دادی کا کارڈ",
-    "text_ur": "میرے بیٹوں کے لیے، جہاں بھی سوئیں۔ جب تم آؤ تو چائے گرم ہو۔ — دادی\n\nآخری سطر اتنی زور سے لکھی ہے کہ قلم نے کارڈ پھاڑ دیا۔"
-  },
-  {
-    "id": "missing-person-flyer",
-    "where": "Front window / tucked behind the curtain",
-    "stage": "Act 2 — during the search through the front room",
-    "title_en": "Have you seen him?",
-    "text_en": "Missing: schoolboy, last seen near the Gulshan Enclave bus stop, Tuesday evening. If found, please call the number below. The corner of the paper is folded over the number.",
-    "title_ur": "کیا آپ نے اسے دیکھا ہے؟",
-    "text_ur": "گمشدہ: اسکول کا لڑکا، منگل کی شام گلشن انکلیو کے بس اسٹاپ کے قریب آخری بار دیکھا گیا۔ اگر ملے تو نیچے دیے گئے نمبر پر اطلاع دیں۔ کاغذ کا کونا نمبر پر مڑا ہوا ہے۔"
-  },
-  {
-    "id": "grocery-list-two",
-    "where": "Kitchen / drawer beside the cutlery",
-    "stage": "Act 2 — after Chacha appears in the upstairs hall",
-    "title_en": "Market list",
-    "text_en": "Two portions of rice. Milk. Tea leaves. The small biscuits Arham liked as a boy. Ask him if he still takes two spoons of sugar.",
-    "title_ur": "بازار کی فہرست",
-    "text_ur": "دو لوگوں کے لیے چاول۔ دودھ۔ چائے کی پتی۔ وہ چھوٹے بسکٹ جو ارحم بچپن میں پسند کرتا تھا۔ پوچھنا، اب بھی چینی کے دو چمچ لیتا ہے؟"
-  },
-  {
-    "id": "mothers-unsent-letter",
-    "where": "Cellar / by the shelves, away from the workbench box",
-    "stage": "Act 4 — as soon as the cellar door is unlocked",
-    "title_en": "Nadeem",
-    "text_en": "Nadeem, the photograph is missing from the album. I have looked everywhere. Arham leaves for the city on Friday. He says he will stop at your house for the night. I have not written to you in two years.",
-    "title_ur": "ندیم",
-    "text_ur": "ندیم، البم سے اس کی تصویر غائب ہے۔ میں نے ہر جگہ دیکھا ہے۔ ارحم جمعہ کو شہر جا رہا ہے۔ کہتا ہے کہ رات تمہارے گھر رکے گا۔ میں نے دو سال سے تمہیں کوئی خط نہیں لکھا۔"
-  },
-  {
-    "id": "guest-ledger",
-    "where": "Abandoned family house / kitchen table",
-    "stage": "Act 5 — after Arham wakes in the other house",
-    "title_en": "Household accounts",
-    "text_en": "Tuesday: one school bag. Same night: one blue bangle, one bus pass, city route. Keep dry. Keep together. The names column has been rubbed thin.",
-    "title_ur": "گھر کا حساب کتاب",
-    "text_ur": "منگل: ایک اسکول بیگ۔ اسی رات: ایک نیلی چوڑی، شہر جانے والا بس پاس۔ خشک رکھنا۔ سب ساتھ رکھنا۔ ناموں کا خانہ رگڑا ہوا ہے۔"
-  },
-  {
-    "id": "box-note",
-    "where": "Abandoned family house / kitchen table beside the ledger",
-    "stage": "Act 5 — after Arham wakes in the other house",
-    "title_en": "For you",
-    "text_en": "I kept this safe until you were old enough to come home on your own. Your mother had this picture. — Chacha",
-    "title_ur": "تمہارے لیے",
-    "text_ur": "یہ تصویر میں نے اس وقت تک سنبھال کر رکھی جب تک تم خود گھر آنے کے قابل نہیں ہوئے۔ یہ تصویر تمہاری امی کے پاس تھی۔ — چچا"
-  },
-  {
-    "id": "other-house-note",
-    "where": "Abandoned family house / on the kitchen table",
-    "stage": "Act 5 — after Arham wakes in the other house",
-    "title_en": "A little rest",
-    "text_en": "Arham, there is water by the bed. Eat something. No one comes to this house. We will talk when you are ready. — Chacha",
-    "title_ur": "ذرا آرام کر لو",
-    "text_ur": "ارحم، بستر کے پاس پانی رکھا ہے۔ کچھ کھا لینا۔ اس گھر میں کوئی نہیں آتا۔ جب تم تیار ہو، بات کر لیں گے۔ — چچا"
-  },
-  {
-    "id": "missing-boy-diary",
-    "where": "Abandoned family house / random surface",
-    "stage": "Act 5 — captive house",
-    "title_en": "Scratched into the back of a schoolbook",
-    "text_en": "Day 3? The window is nailed shut. He brings rice at night and stands at the door until I eat it. He calls me beta like I am somebody else. If you are reading this: the gate key is never where he left it the time before.",
-    "title_ur": "اسکول کی کاپی کی پشت پر کھرچا ہوا",
-    "text_ur": "تیسرا دن؟ کھڑکی میں کیلیں ٹھکی ہیں۔ وہ رات کو چاول لاتا ہے اور جب تک میں کھا نہ لوں دروازے پر کھڑا رہتا ہے۔ مجھے بیٹا کہتا ہے جیسے میں کوئی اور ہوں۔ اگر تم یہ پڑھ رہے ہو: دروازے کی چابی کبھی وہاں نہیں ہوتی جہاں پچھلی بار تھی۔"
-  },
-  {
-    "id": "bus-pass-note",
-    "where": "Abandoned family house / random surface",
-    "stage": "Act 5 — captive house",
-    "title_en": "A bus pass, city route 7",
-    "text_en": "The name has been scratched out with a key. On the back, in pencil, pressed hard: He hears the stairs. He hears the glass. Crouch.",
-    "title_ur": "بس پاس، شہری روٹ 7",
-    "text_ur": "نام کو چابی سے کھرچ دیا گیا ہے۔ پیچھے پنسل سے، زور دے کر لکھا ہے: وہ سیڑھیاں سنتا ہے۔ وہ کانچ سنتا ہے۔ جھک کر چلو۔"
-  },
-  {
-    "id": "chacha-room-list",
-    "where": "Abandoned family house / random surface",
-    "stage": "Act 5 — captive house",
-    "title_en": "A list in Chacha's handwriting",
-    "text_en": "Kitchen - done. Upstairs - boards. Cellar - grille shut, the boy found the stairs last time. The car - wheel loose, clamp off, key in a box. Gate winch - main fuse pulled, box screwed shut. Let him try. They always try the car.",
-    "title_ur": "چچا کی لکھائی میں ایک فہرست",
-    "text_ur": "باورچی خانہ - ہو گیا۔ اوپر - تختے۔ تہہ خانہ - جالی بند، پچھلی بار لڑکے نے سیڑھیاں ڈھونڈ لی تھیں۔ گاڑی - پہیہ ڈھیلا، کلیمپ اترا ہوا، چابی کسی ڈبے میں۔ گیٹ کی چرخی - مین فیوز نکالا ہوا، ڈبہ پیچوں سے بند۔ کوشش کرنے دو۔ سب گاڑی کی کوشش کرتے ہیں۔"
-  },
-  {
-    "id": "family-photo-back",
-    "where": "Abandoned family house / random surface",
-    "stage": "Act 5 — captive house",
-    "title_en": "An old photograph",
-    "text_en": "A young woman holding a baby in front of this house, the windows still whole. On the back, in faded ink: Nadeem, keep them together. Always together. Whatever it takes.",
-    "title_ur": "ایک پرانی تصویر",
-    "text_ur": "ایک نوجوان عورت اسی گھر کے سامنے گود میں بچہ لیے کھڑی ہے، کھڑکیاں ابھی سلامت ہیں۔ پیچھے مدھم سیاہی سے: ندیم، سب کو ساتھ رکھنا۔ ہمیشہ ساتھ۔ چاہے کچھ بھی کرنا پڑے۔"
-  }
+ {
+  "id": "fridge-reminder",
+  "where": "Kitchen / fridge door",
+  "stage": "Act 2 — after Noor wakes hungry",
+  "title_en": "For later",
+  "text_en": "Noor, the rice is on the middle shelf. Heat only what you need. I have kept your plate covered. — Chachu",
+  "title_ur": "بعد کے لیے",
+  "text_ur": "نور، چاول درمیانی خانے میں ہیں۔ جتنے چاہئیں گرم کر لینا۔ تمہاری پلیٹ ڈھانپ کر رکھی ہے۔ — چاچو"
+ },
+ {
+  "id": "dadi-prayer-card",
+  "where": "Upstairs hall / cabinet beneath the family photo",
+  "stage": "Act 2 — after the police knock",
+  "title_en": "Dadi's card",
+  "text_en": "For my sons, wherever they sleep. Come home before the tea goes cold. — Dadi\n\nThe last line is pressed so hard the pen tore the card.",
+  "title_ur": "دادی کا کارڈ",
+  "text_ur": "میرے بیٹوں کے لیے، جہاں بھی سوئیں۔ جب تم آؤ تو چائے گرم ہو۔ — دادی\n\nآخری سطر اتنی زور سے لکھی ہے کہ قلم نے کارڈ پھاڑ دیا۔"
+ },
+ {
+  "id": "missing-person-flyer",
+  "where": "Front window / tucked behind the curtain",
+  "stage": "Act 2 — during the search through the front room",
+  "title_en": "Have you seen him?",
+  "text_en": "Missing: Bilal Ahmed, 17. Schoolboy and evening delivery rider. Last seen near the Gulshan Enclave bus stop on Tuesday evening. If found, please call the number below. The corner of the paper is folded over the number.",
+  "title_ur": "کیا آپ نے اسے دیکھا ہے؟",
+  "text_ur": "گمشدہ: بلال احمد، ۱۷ سال۔ اسکول کا طالب علم، شام کو ڈیلیوری کا کام کرتا ہے۔ منگل کی شام گلشن انکلیو کے بس اسٹاپ کے قریب آخری بار دیکھا گیا۔ ملنے پر نیچے دیے گئے نمبر پر اطلاع دیں۔ کاغذ کا کونا نمبر پر مڑا ہوا ہے۔"
+ },
+ {
+  "id": "grocery-list-two",
+  "where": "Kitchen / drawer beside the cutlery",
+  "stage": "Act 2 — after Chachu appears in the upstairs hall",
+  "title_en": "Market list",
+  "text_en": "Two portions of rice. Milk. Tea leaves. The small biscuits Noor liked as a boy. Ask him if he still takes two spoons of sugar.",
+  "title_ur": "بازار کی فہرست",
+  "text_ur": "دو لوگوں کے لیے چاول۔ دودھ۔ چائے کی پتی۔ وہ چھوٹے بسکٹ جو نور بچپن میں پسند کرتا تھا۔ پوچھنا، اب بھی چینی کے دو چمچ لیتا ہے؟"
+ },
+ {
+  "id": "mothers-unsent-letter",
+  "where": "Cellar / by the shelves, away from the workbench box",
+  "stage": "Act 4 — as soon as the cellar door is unlocked",
+  "title_en": "Nadeem",
+  "text_en": "Nadeem, the photograph is missing from the album. I have looked everywhere. Noor leaves for the city on Friday. He says he will stop at your house for the night. I have not written to you in two years.",
+  "title_ur": "ندیم",
+  "text_ur": "ندیم، البم سے اس کی تصویر غائب ہے۔ میں نے ہر جگہ دیکھا ہے۔ نور جمعہ کو شہر جا رہا ہے۔ کہتا ہے کہ رات تمہارے گھر رکے گا۔ میں نے دو سال سے تمہیں کوئی خط نہیں لکھا۔"
+ },
+ {
+  "id": "guest-ledger",
+  "where": "Abandoned family house / kitchen table",
+  "stage": "Act 5 — after Noor wakes in the other house",
+  "title_en": "Household accounts",
+  "text_en": "Tuesday: one school bag. Same night: one blue bangle, one bus pass, city route. Keep dry. Keep together. The names column has been rubbed thin.",
+  "title_ur": "گھر کا حساب کتاب",
+  "text_ur": "منگل: ایک اسکول بیگ۔ اسی رات: ایک نیلی چوڑی، شہر جانے والا بس پاس۔ خشک رکھنا۔ سب ساتھ رکھنا۔ ناموں کا خانہ رگڑا ہوا ہے۔"
+ },
+ {
+  "id": "box-note",
+  "where": "Abandoned family house / kitchen table beside the ledger",
+  "stage": "Act 5 — after Noor wakes in the other house",
+  "title_en": "For you",
+  "text_en": "I kept this safe until you were old enough to come home on your own. Your mother had this picture. — Chachu",
+  "title_ur": "تمہارے لیے",
+  "text_ur": "یہ تصویر میں نے اس وقت تک سنبھال کر رکھی جب تک تم خود گھر آنے کے قابل نہیں ہوئے۔ یہ تصویر تمہاری امی کے پاس تھی۔ — چاچو"
+ },
+ {
+  "id": "other-house-note",
+  "where": "Abandoned family house / on the kitchen table",
+  "stage": "Act 5 — after Noor wakes in the other house",
+  "title_en": "A little rest",
+  "text_en": "Noor, this was your Dadi's house before they built Briar Lane. There is water by the bed. No one comes this far into the forest. We will talk when you are ready. — Chachu",
+  "title_ur": "ذرا آرام کر لو",
+  "text_ur": "نور، بریئر لین بننے سے پہلے یہ تمہاری دادی کا گھر تھا۔ بستر کے پاس پانی رکھا ہے۔ جنگل میں اتنی دور کوئی نہیں آتا۔ تم تیار ہو جاؤ تو بات کریں گے۔ — چاچو"
+ },
+ {
+  "id": "missing-boy-diary",
+  "where": "Abandoned family house / random surface",
+  "stage": "Act 5 — captive house",
+  "title_en": "Scratched into the back of a schoolbook",
+  "text_en": "Day 3? The window is nailed shut. He brings rice at night and stands at the door until I eat it. He calls me beta like I am somebody else. If you are reading this: the gate key is never where he left it the time before.",
+  "title_ur": "اسکول کی کاپی کی پشت پر کھرچا ہوا",
+  "text_ur": "تیسرا دن؟ کھڑکی میں کیلیں ٹھکی ہیں۔ وہ رات کو چاول لاتا ہے اور جب تک میں کھا نہ لوں دروازے پر کھڑا رہتا ہے۔ مجھے بیٹا کہتا ہے جیسے میں کوئی اور ہوں۔ اگر تم یہ پڑھ رہے ہو: دروازے کی چابی کبھی وہاں نہیں ہوتی جہاں پچھلی بار تھی۔"
+ },
+ {
+  "id": "bus-pass-note",
+  "where": "Abandoned family house / random surface",
+  "stage": "Act 5 — captive house",
+  "title_en": "A bus pass, city route 7",
+  "text_en": "The name has been scratched out with a key. On the back, in pencil, pressed hard: He hears the stairs. He hears the glass. Crouch.",
+  "title_ur": "بس پاس، شہری روٹ 7",
+  "text_ur": "نام کو چابی سے کھرچ دیا گیا ہے۔ پیچھے پنسل سے، زور دے کر لکھا ہے: وہ سیڑھیاں سنتا ہے۔ وہ کانچ سنتا ہے۔ جھک کر چلو۔"
+ },
+ {
+  "id": "chachu-room-list",
+  "where": "Abandoned family house / random surface",
+  "stage": "Act 5 — captive house",
+  "title_en": "A list in Chachu's handwriting",
+  "text_en": "Kitchen - done. Upstairs - boards. Cellar - grille shut, the boy found the stairs last time. The car - wheel loose, clamp off, key in a box. Gate winch - main fuse pulled, box screwed shut. Let him try. They always try the car.",
+  "title_ur": "چاچو کی لکھائی میں ایک فہرست",
+  "text_ur": "باورچی خانہ - ہو گیا۔ اوپر - تختے۔ تہہ خانہ - جالی بند، پچھلی بار لڑکے نے سیڑھیاں ڈھونڈ لی تھیں۔ گاڑی - پہیہ ڈھیلا، کلیمپ اترا ہوا، چابی کسی ڈبے میں۔ گیٹ کی چرخی - مین فیوز نکالا ہوا، ڈبہ پیچوں سے بند۔ کوشش کرنے دو۔ سب گاڑی کی کوشش کرتے ہیں۔"
+ },
+ {
+  "id": "family-photo-back",
+  "where": "Abandoned family house / random surface",
+  "stage": "Act 5 — captive house",
+  "title_en": "An old photograph",
+  "text_en": "A young woman holding a baby in front of this house, the windows still whole. On the back, in faded ink: Nadeem, keep them together. Always together. Whatever it takes.",
+  "title_ur": "ایک پرانی تصویر",
+  "text_ur": "ایک نوجوان عورت اسی گھر کے سامنے گود میں بچہ لیے کھڑی ہے، کھڑکیاں ابھی سلامت ہیں۔ پیچھے مدھم سیاہی سے: ندیم، سب کو ساتھ رکھنا۔ ہمیشہ ساتھ۔ چاہے کچھ بھی کرنا پڑے۔"
+ }
 ]

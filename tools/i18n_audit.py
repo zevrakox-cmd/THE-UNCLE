@@ -295,11 +295,17 @@ def main() -> int:
                     original_text.setdefault(row["english"], value)
     original_missing = sum(not original_text.get(text) for text in candidates)
     changed_original = [key for key, value in original["strings"].items() if data["strings"].get(key) != value]
+    # Later user direction explicitly replaces the protagonist/address names.
+    # This exception is exact; unrelated edits to original translations still fail.
+    def authorized_identity(value: str) -> str:
+        return value.replace("ارحم", "نور").replace("آرہام", "نور").replace("آراو", "نور").replace("چچا", "چاچو")
+    unintended_original = [key for key in changed_original if data["strings"].get(key) != authorized_identity(original["strings"][key])]
     original_order = list(data["strings"])[:len(original["strings"])] == list(original["strings"])
     result["original_dictionary_comparison"] = {
         "original_entries": len(original["strings"]), "current_entries": len(data["strings"]),
         "same_scope_candidates": len(candidates), "original_missing": original_missing,
         "current_missing": len(missing), "changed_original_entries": changed_original,
+        "unintended_original_edits": unintended_original,
         "original_key_order_preserved": original_order,
     }
     (EVIDENCE / "i18n_audit_current.json").write_text(json.dumps(result, ensure_ascii=False, indent=1) + "\n", encoding="utf8")
@@ -307,6 +313,7 @@ def main() -> int:
     report += f"| Measure | Original dictionary, current scan | Current |\n|---|---:|---:|\n| Main strings entries | {len(original['strings'])} | {result['strings_entries']} |\n| Unique visible-text candidates | {len(candidates)} | {len(candidates)} |\n| Missing Urdu | {original_missing} | {len(missing)} |\n| Placeholder-order errors | — | {len(errors)} |\n\n"
     report += f"The initial, narrower baseline found {before['missing_count']} missing strings across {before['unique_candidates']} candidates. The scanner was then expanded to legacy locale text, older lore dictionaries, achievements, items and dynamic UI-copy arrays. The table above compares both dictionaries against the same expanded candidate set; it does not compare incompatible scan totals. Authored bilingual note/bark fields count as existing coverage.\n\n"
     report += f"Original strings changed: **{len(changed_original)}**. Original key order preserved: **{original_order}**. Net main-dictionary additions: **{len(data['strings']) - len(original['strings'])}**. Existing dialogue/speaker entries were retained.\n\n"
+    report += f"A later user instruction renames the player to Noor (نور), full name Noor-ul-Arafat Lashary Baloch, and changes Chacha to Chachu (چاچو). Exact name substitutions in existing Urdu values are authorized; unrelated original-value edits: **{len(unintended_original)}**. Legacy lookup keys remain compatibility aliases.\n\n"
     report += f"Scanned all {len(scanned)} GDScript files under scripts/ and scenes/, plus player-text fields in data JSON. Comments, debug prints, resource paths and identifiers are excluded. Dialogue coverage uses actual CSV stem/Urdu pairs; note and bilingual JSON fields are counted separately. Phone/station fallback keys are also checked against the main dictionary.\n\n"
     report += "## Missing translations\n\n| English | Locations |\n|---|---|\n"
     for item in missing:
@@ -330,7 +337,7 @@ def main() -> int:
     report += "\n## Review boundaries\n\nDynamic strings, constructed text, translated formatting arguments, scene-authored text and branches not exercised by a runtime tour still require source review. Raw assignments are candidates, not automatically defects: some are already localized upstream or are symbols/numbers. The complete per-string locations, dynamic expressions and raw assignments are in `evidence/i18n_audit_current.json`. Existing translations are preserved; this tool never changes a game script or a translation.\n"
     (ROOT / "docs/i18n_audit_report.md").write_text(report, encoding="utf8")
     print(json.dumps({k: result[k] for k in ["strings_entries", "scanned_scripts", "unique_candidates", "missing_count"]} | {"placeholder_errors": len(errors)}, indent=2))
-    return int(args.check and bool(missing or errors or changed_original or not original_order))
+    return int(args.check and bool(missing or errors or unintended_original or not original_order))
 
 
 if __name__ == "__main__":

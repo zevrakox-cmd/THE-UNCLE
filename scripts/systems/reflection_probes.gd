@@ -45,29 +45,30 @@ static func place(parent: Node3D, floor_points: Array[Vector3]) -> int:
 		boxes.append({"n": pts.size(), "lo": lo, "hi": hi})
 	boxes.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.n) > int(b.n))
 	boxes.resize(mini(boxes.size(), MAX_MOBILE if mobile else MAX_PC))
-	var probes: Array[ReflectionProbe] = []
+	var cfgs: Array = []
 	for b: Dictionary in boxes:
 		var lo: Vector3 = b.lo
 		var hi: Vector3 = b.hi
-		var rp := ReflectionProbe.new()
-		rp.name = "RoomProbe%d" % probes.size()
-		rp.update_mode = ReflectionProbe.UPDATE_ONCE
-		rp.box_projection = true
-		rp.interior = true
-		rp.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
-		rp.intensity = 0.65
-		rp.blend_distance = 0.6
-		rp.size = Vector3(maxf(hi.x - lo.x + 1.2, 2.0), 2.8, maxf(hi.z - lo.z + 1.2, 2.0))
-		rp.max_distance = 0.0
-		# added (and so captured) only once the house has settled; the house is moved, never rotated or scaled
-		rp.position = parent.to_local(Vector3((lo.x + hi.x) * 0.5, lo.y + 1.35, (lo.z + hi.z) * 0.5))
-		probes.append(rp)
-	if probes.is_empty():
+		cfgs.append({"size": Vector3(maxf(hi.x - lo.x + 1.2, 2.0), 2.8, maxf(hi.z - lo.z + 1.2, 2.0)),
+			"pos": parent.to_local(Vector3((lo.x + hi.x) * 0.5, lo.y + 1.35, (lo.z + hi.z) * 0.5))})
+	if cfgs.is_empty():
 		return 0
+	# created (and so captured) only once the house has settled - and only then, so nothing is ever left orphaned
+	# by a scene change in between; the house is moved, never rotated or scaled
 	parent.get_tree().create_timer(SETTLE).timeout.connect(func() -> void:
-		for rp in probes:
-			if is_instance_valid(parent):
-				parent.add_child(rp)
-			else:
-				rp.free())
-	return probes.size()
+		if not is_instance_valid(parent) or not parent.is_inside_tree():
+			return
+		for k in cfgs.size():
+			var rp := ReflectionProbe.new()
+			rp.name = "RoomProbe%d" % k
+			rp.update_mode = ReflectionProbe.UPDATE_ONCE
+			rp.box_projection = true
+			rp.interior = true
+			rp.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+			rp.intensity = 0.65
+			rp.blend_distance = 0.6
+			rp.size = cfgs[k].size
+			rp.max_distance = 0.0
+			rp.position = cfgs[k].pos
+			parent.add_child(rp))
+	return cfgs.size()

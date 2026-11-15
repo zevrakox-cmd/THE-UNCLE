@@ -23,8 +23,11 @@ static var _ui_streams: Dictionary = {}
 ## Procedural UI sounds: "hover" = soft low tick, "click" = dull wooden knock + faint high ping, "back" = lower knock.
 static func _ui_stream(kind: String) -> AudioStream:
 	if not _ui_streams.has(kind):
-		var cue: String = "finger_tap" if kind == "hover" else ("type_click" if kind == "back" else "light_click")
-		_ui_streams[kind] = RecordedSFX.stream(cue)
+		# horror UI set (tools/build/make_ui_sfx.py): a muted tick to move, a weighty click to choose, a soft one to go back
+		# menus have their own set (menu_*), separate from the inventory (ui_*), the phone and the doors
+		var f: String = {"hover": "menu_hover", "back": "menu_back", "start": "menu_start"}.get(kind, "menu_select")
+		var path := "res://assets/audio/ui_horror/%s.ogg" % f
+		_ui_streams[kind] = load(path) if ResourceLoader.exists(path) else RecordedSFX.stream("light_click")
 	return _ui_streams[kind]
 
 
@@ -33,6 +36,8 @@ static func play_ui(host: Node, kind: String) -> void:
 		return
 	var p := AudioStreamPlayer.new()
 	p.stream = _ui_stream(kind)
+	p.volume_db = 2.0 if kind == "hover" else 0.0
+	p.pitch_scale = randf_range(0.96, 1.04) if kind == "hover" else 1.0   # no machine-gun repeats while scrolling
 	p.bus = "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
 	p.process_mode = Node.PROCESS_MODE_ALWAYS
 	p.finished.connect(p.queue_free)

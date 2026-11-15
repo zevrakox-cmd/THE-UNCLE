@@ -312,7 +312,7 @@ func _pull_book() -> void:
 	ItemSfx.play(get_tree(), "search")
 	esc.call("_noise", (sqd.player as Node3D).global_position, 0.3)
 	await get_tree().create_timer(0.5).timeout
-	ItemSfx.play(get_tree(), "unlock")
+	ItemSfx.play(get_tree(), "bookcase")
 	var tw := create_tween()
 	tw.tween_property(_pivot, "rotation:y", _pivot.rotation.y + deg_to_rad(_swing), 2.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await tw.finished
@@ -430,7 +430,7 @@ func place_diary(at: Vector3) -> void:
 
 
 func _read_diary() -> void:
-	var body := I18N.tf("Nadeem has not come into my room since he was nine. He stops at the door like there is a wall there. He is afraid of me, even now.\n\nHis father's gun is in my room, in the cabinet, where he cannot reach it. He never knew. I hid my room behind the books - the red one opens it.\n\nThe numbers are the day Arham was born: %s %s %s.\n\n- Ammi", [code[0], code[1], code[2]])
+	var body := I18N.tf("Nadeem has not come into my room since he was nine. He stops at the door like there is a wall there. He is afraid of me, even now.\n\nHis father's gun is in my room, in the cabinet, where he cannot reach it. He never knew. I hid my room behind the books - the red one opens it.\n\nThe numbers are the day Noor was born: %s %s %s.\n\n- Amma", [code[0], code[1], code[2]])
 	var game := get_node_or_null("/root/Game")
 	if game != null and game.has_method("open_note"):
 		game.call("open_note", "Dadi's diary", body)
@@ -440,6 +440,7 @@ func _read_diary() -> void:
 func _open_lock_ui() -> void:
 	if _ui != null:
 		return
+	add_to_group("back_overlay")
 	_build_ui()
 	_was_paused = get_tree().paused
 	get_tree().paused = true
@@ -451,6 +452,7 @@ func _open_lock_ui() -> void:
 func _close_lock_ui() -> void:
 	if _ui == null:
 		return
+	remove_from_group("back_overlay")
 	_ui.queue_free()
 	_ui = null
 	_wheel_lbls.clear()
@@ -531,9 +533,11 @@ func _btn(t: String, size: int) -> Button:
 
 
 func _turn(i: int, d: int) -> void:
+	for wheel: Label in _wheel_lbls:
+		wheel.modulate = Color.WHITE
 	_sel = i
 	_wheels[i] = (_wheels[i] + d + 10) % 10
-	ItemSfx.play(get_tree(), "cursor")
+	ItemSfx.play(get_tree(), "dial")
 	_refresh_wheels()
 
 
@@ -547,6 +551,15 @@ func _try_code() -> void:
 	var entered := "%d%d%d" % [_wheels[0], _wheels[1], _wheels[2]]
 	if entered != code:
 		ItemSfx.play(get_tree(), "locked")
+		# Colour plus motion: the failure remains clear without audio or colour perception.
+		for wheel: Label in _wheel_lbls:
+			var origin_x: float = wheel.position.x
+			var feedback: Tween = wheel.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+			wheel.modulate = Color(1.0, 0.30, 0.25)
+			if not A11y.reduce_motion:
+				for offset: float in [8.0, -8.0, 5.0, -5.0, 0.0]:
+					feedback.tween_property(wheel, "position:x", origin_x + offset, 0.045)
+			# Keep the error colour until the next wheel turn so a slow frame cannot hide it.
 		return
 	_close_lock_ui()
 	esc.call("_open_chest", 3)   # frees the lock, disables the cabinet, gives the shotgun + 3 shells

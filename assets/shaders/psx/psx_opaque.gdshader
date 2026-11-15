@@ -6,8 +6,13 @@ render_mode blend_mix, cull_back, diffuse_lambert, specular_schlick_ggx;
 
 void fragment() {
 	vec4 c = psx_albedo(UV, COLOR);
-	ALBEDO = c.rgb;
-	ROUGHNESS = roughness_v;
+	ALBEDO = psx_wet_albedo(c.rgb, UV);
+	ROUGHNESS = psx_roughness(UV);
+	SPECULAR = psx_specular();
 	METALLIC = 0.0;
+	if (pbr_enabled > 0.5 && has_normal_tex) {
+		NORMAL_MAP = psx_normal(UV);
+		NORMAL_MAP_DEPTH = normal_scale;
+	}
 	EMISSION = psx_emission(UV);
 }

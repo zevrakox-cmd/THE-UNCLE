@@ -1,5 +1,7 @@
 extends CharacterBody3D
 
+const I18N = preload("res://scripts/systems/i18n.gd")
+
 const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
 signal hands_needed
 
@@ -99,11 +101,13 @@ var torch_scale: float = 1.0   # story scares dip / cut the torch through this (
 # STAMINA / BREATH
 # ==============================================================================
 @export_group("Stamina")
-@export var stamina_max: float = 30.0
+const SPRINT_SECONDS: float = 7.0
+const STAMINA_RECOVERY_DELAY: float = 1.5
+@export var stamina_max: float = SPRINT_SECONDS
 ## Heavy-breathing sound fires after this many seconds of sprinting.
-@export var stamina_heavy_breath_at: float = 15.0
+@export var stamina_heavy_breath_at: float = 4.5
 ## Forced walk-cooldown kicks in after this many seconds of sprinting.
-@export var stamina_cooldown_at: float = 30.0
+@export var stamina_cooldown_at: float = SPRINT_SECONDS
 ## Cooldown length when stamina is exhausted.
 @export var stamina_cooldown_duration: float = 5.0
 ## Heavy-breathing repetition interval (seconds).
@@ -248,6 +252,7 @@ func set_seated(value: bool, eye_local_y: float = 1.2) -> void:
 # cine_follow(fn, fov): the camera smoothly turns to the point returned by fn each frame (with a faint handheld drift) and
 # zooms to `fov`; movement and mouse-look are locked. cine_release(): control returns at once and the FOV eases back.
 var cine_lock: bool = false
+var _vm_run_k := 0.0
 var _cine_fn: Callable = Callable()
 var _cine_fov: float = 0.0
 var _cine_fov_base: float = 0.0
@@ -476,7 +481,7 @@ func _ready() -> void:
 	if typeof(A11y) != TYPE_NIL and A11y != null:
 		if "jump_toggle" in A11y:
 			_accessibility_jump_toggle = bool(A11y.jump_toggle)
-		_accessibility_flashlight_toggle = true
+		_accessibility_flashlight_toggle = bool(A11y.flashlight_toggle)
 		if A11y.has_signal("settings_changed"):
 			A11y.settings_changed.connect(_on_a11y_settings_changed)
 
@@ -487,7 +492,7 @@ func _on_a11y_settings_changed() -> void:
 	if typeof(A11y) == TYPE_NIL or A11y == null:
 		return
 	_accessibility_jump_toggle = bool(A11y.jump_toggle)
-	_accessibility_flashlight_toggle = true
+	_accessibility_flashlight_toggle = bool(A11y.flashlight_toggle)
 
 func _find_crosshair() -> void:
 	# Search the scene tree for a Control named "Crosshair". Avoids needing a
@@ -701,40 +706,72 @@ func _calibrate_flashlight_mount() -> void:
 	await get_tree().process_frame
 	if not is_instance_valid(flashlight_model):
 		return
-	var attachment := flashlight_model.get_parent() as Node3D
-	# The supplied torch is long on X, with its lens at -X. Align that
-	# axis to the view, then express the mount in the animated hand space.
-	# Held like a real torch: pointing ahead but angled in toward the centre of the view and slightly up, so its body is
-	# seen. The whole hand turns with it, about the wrist, so the fingers stay wrapped round the grip (turning only the
-	# torch left it sticking out through the fist).
-	var held := Basis(Vector3.UP, deg_to_rad(16.0)) * Basis(Vector3.RIGHT, deg_to_rad(7.0))
+	var attachment: Node3D = flashlight_model.get_parent() as Node3D
+	var skeleton: Skeleton3D = arms.find_child("Skeleton3D", true, false) as Skeleton3D
+	var held: Basis = Basis(Vector3.UP, deg_to_rad(6.0)) * Basis(Vector3.RIGHT, deg_to_rad(3.0))
 	if not _arms_tilted:
 		_arms_tilted = true
-		var pivot := camera.to_local(attachment.global_position)
-		var before := arms.position
+		var pivot: Vector3 = camera.to_local(attachment.global_position)
+		var previous_offset: Vector3 = arms.position
 		arms.transform = Transform3D(held, pivot) * Transform3D(Basis.IDENTITY, -pivot) * arms.transform
-		_arms_design_pos += arms.position - before
+		_arms_design_pos += arms.position - previous_offset
 		_fit_viewmodel_to_aspect()
 		await get_tree().process_frame
 		if not is_instance_valid(flashlight_model):
 			return
-	var camera_basis := camera.global_basis.orthonormalized()
-	var hand_basis := attachment.global_basis.orthonormalized()
-	# the torch sits in the fist exactly as in the untilted grip, expressed in the tilted frame
-	flashlight_model.basis = hand_basis.inverse() * camera_basis * held * Basis(Vector3.UP, -PI * 0.5) * Basis.from_scale(Vector3.ONE * 0.9)
-	flashlight_model.position = hand_basis.inverse() * camera_basis * held * Vector3(0.0, 0.035, -0.025)
+		# The closed fist's knuckle line is the handle axis. Correct its roll/
+		# angle around the palm rather than pushing a camera-aligned torch
+		# through the wrist. The hidden upper-arm mount absorbs the adjustment.
+		if skeleton != null:
+			var index_bone: int = skeleton.find_bone("f_index.01.R")
+			var pinky_bone: int = skeleton.find_bone("f_pinky.01.R")
+			if index_bone >= 0 and pinky_bone >= 0:
+				var across: Vector3 = skeleton.to_global(skeleton.get_bone_global_pose(index_bone).origin) - skeleton.to_global(skeleton.get_bone_global_pose(pinky_bone).origin)
+				var desired_axis: Vector3 = camera.global_basis.orthonormalized() * held * Vector3.BACK
+				if across.length_squared() > 0.0001:
+					var world_turn: Basis = Basis(Quaternion(across.normalized(), desired_axis.normalized()))
+					var camera_reference: Basis = camera.global_basis.orthonormalized()
+					var local_turn: Basis = camera_reference.inverse() * world_turn * camera_reference
+					pivot = camera.to_local(attachment.global_position)
+					previous_offset = arms.position
+					arms.transform = Transform3D(local_turn, pivot) * Transform3D(Basis.IDENTITY, -pivot) * arms.transform
+					_arms_design_pos += arms.position - previous_offset
+					_fit_viewmodel_to_aspect()
+					await get_tree().process_frame
+					await get_tree().process_frame
+	if not is_instance_valid(flashlight_model):
+		return
+	var camera_frame: Basis = camera.global_basis.orthonormalized()
+	var hand_frame: Basis = attachment.global_basis.orthonormalized()
+	# the model's lens (its wide head) is at +X: turn +X to the camera's forward (-Z), not to the player (it was held back to front)
+	flashlight_model.basis = hand_frame.inverse() * camera_frame * held * Basis(Vector3.UP, PI * 0.5) * Basis.from_scale(Vector3.ONE * 0.9)
+	var grip_centre: Vector3 = Vector3.ZERO
+	var point_count: int = 0
+	if skeleton != null:
+		for bone_label: String in ["palm.02.R", "f_middle.01.R", "f_middle.02.R", "f_middle.03.R"]:
+			var bone_index: int = skeleton.find_bone(bone_label)
+			if bone_index >= 0:
+				grip_centre += skeleton.to_global(skeleton.get_bone_global_pose(bone_index).origin)
+				point_count += 1
+	if point_count == 4:
+		grip_centre /= float(point_count)
+		# Grip the rear barrel; its lens is at -X. The model's Y midpoint is -3.7mm.
+		flashlight_model.position = attachment.to_local(grip_centre - flashlight_model.global_basis * Vector3(-0.10, -0.0037, 0.0))   # grip the rear barrel (-X); the wide lens head (+X) points out ahead of the fist
+	else:
+		flashlight_model.position = hand_frame.inverse() * camera_frame * held * Vector3(0.0, 0.035, -0.025)
 	_flashlight_model_base_pos = flashlight_model.position
 	_flashlight_model_base_rot = flashlight_model.rotation
-	var bounds := AABB()
-	var first := true
-	for mesh in flashlight_model.find_children("*","MeshInstance3D",true,false):
-		var mi := mesh as MeshInstance3D
-		if mi.mesh == null: continue
-		var local_box := flashlight_model.global_transform.affine_inverse()*mi.global_transform*mi.get_aabb()
-		bounds = local_box if first else bounds.merge(local_box)
-		first = false
-	if not first:
-		_torch_lens_local = Vector3(bounds.position.x,bounds.get_center().y,bounds.get_center().z)
+	var bounds: AABB = AABB()
+	var first_mesh: bool = true
+	for child: Node in flashlight_model.find_children("*", "MeshInstance3D", true, false):
+		var mesh_instance: MeshInstance3D = child as MeshInstance3D
+		if mesh_instance.mesh == null:
+			continue
+		var local_bounds: AABB = flashlight_model.global_transform.affine_inverse() * mesh_instance.global_transform * mesh_instance.get_aabb()
+		bounds = local_bounds if first_mesh else bounds.merge(local_bounds)
+		first_mesh = false
+	if not first_mesh:
+		_torch_lens_local = Vector3(bounds.position.x, bounds.get_center().y, bounds.get_center().z)
 		_torch_lens_ready = true
 	if not flashlight_on:
 		_play_arms_clip(VM_LOWER_CLIP, 0.0)
@@ -749,6 +786,8 @@ func _update_flashlight_origin() -> void:
 	# Viewmodel geometry can approach a wall more closely than the camera.
 	# Keep its real emitter on this side instead of lighting the next room.
 	flashlight.global_position = desired if hit.is_empty() else hit.position-(desired-start).normalized()*.045
+	# The asset emits along -X; SpotLight3D emits along -Z.
+	flashlight.global_basis = flashlight_model.global_basis.orthonormalized() * Basis(Vector3.UP, PI * 0.5)
 
 ## Story pickups and save restoration use this rather than changing a bool
 ## without updating the visible rig, animation and light.
@@ -841,6 +880,7 @@ func _has_line_of_sight(target_global_pos: Vector3) -> bool:
 ## Interaction targeting: crosshair raycast primary, sphere probe secondary.
 func _interact_target() -> Object:
 	var ray_hit_wall := false
+	var wall_d := INF
 	# 1. Primary: precision raycast right at crosshair
 	if interact_ray != null and interact_ray.is_inside_tree():
 		interact_ray.force_raycast_update()
@@ -851,9 +891,10 @@ func _interact_target() -> Object:
 					return hit
 			elif hit is CollisionObject3D and ((hit as CollisionObject3D).collision_layer & 1) != 0:
 				ray_hit_wall = true
+				wall_d = interact_ray.global_position.distance_to(interact_ray.get_collision_point())
 
 	# 2. Secondary: forgiving sphere probe ONLY for small pickups / items near reticle, NOT through walls or for doors
-	if not ray_hit_wall and interact_probe != null and interact_probe.is_inside_tree():
+	if interact_probe != null and interact_probe.is_inside_tree():
 		interact_probe.force_shapecast_update()
 		var best: Object = null
 		var best_d: float = INF
@@ -867,6 +908,8 @@ func _interact_target() -> Object:
 			if hit is Interactable and (hit as Interactable).can_interact():
 				var hit_point: Vector3 = interact_probe.get_collision_point(i)
 				var d: float = interact_probe.global_position.distance_to(hit_point)
+				if ray_hit_wall and interact_ray.global_position.distance_to(hit_point) > wall_d + 0.3:
+					continue   # behind the wall / table top the crosshair is on
 				if d < best_d and _has_line_of_sight(hit_point):
 					best = hit
 					best_d = d
@@ -920,7 +963,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if typeof(Game) != TYPE_NIL and Game != null and Game.has_method("is_ui_open") and Game.is_ui_open():
 			return
 
-		apply_look_delta(event.relative,mouse_sensitivity)
+		apply_look_delta(event.relative, mouse_sensitivity * A11y.mouse_look_sensitivity)
 
 	# Pause menu via Escape
 	if event.is_action_pressed("ui_cancel"):
@@ -961,7 +1004,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					if has_method("show_message"):
 						pass  # player doesn't expose show_message; fall through
 					if typeof(Game) != TYPE_NIL and Game != null and Game.has_method("show_message"):
-						Game.show_message("Photo saved: %s" % path.get_file(), 1.5)
+						Game.show_message(I18N.tf("Photo saved: %s", [path.get_file()]), 1.5)
 			get_viewport().set_input_as_handled()
 
 func _cycle_inventory(dir: int) -> void:
@@ -975,7 +1018,7 @@ func _cycle_inventory(dir: int) -> void:
 	held_item_id = inv[next_idx]
 	_update_viewmodel_visibility()
 	var dname: String = Game.held_item_display_name(held_item_id)
-	Game.show_message("Equipped: " + (dname if dname != "" else held_item_id), 1.2)
+	Game.show_message(I18N.tf("Equipped: %s", [dname if dname != "" else held_item_id]), 1.2)
 	_play_arms_clip("guard_draw", 0.15)
 	get_tree().create_timer(0.4).timeout.connect(_pickup_settle_back)
 
@@ -987,11 +1030,12 @@ func _select_inventory_slot(slot: int) -> void:
 		held_item_id = inv[slot]
 		_update_viewmodel_visibility()
 		var dname: String = Game.held_item_display_name(held_item_id)
-		Game.show_message("Equipped: " + (dname if dname != "" else held_item_id), 1.2)
+		Game.show_message(I18N.tf("Equipped: %s", [dname if dname != "" else held_item_id]), 1.2)
 		_play_arms_clip("guard_draw", 0.15)
 		get_tree().create_timer(0.4).timeout.connect(_pickup_settle_back)
 
 func _process(delta: float) -> void:
+	_tick_survival_controls(delta)
 	_cine_update(delta)
 	if _spill != null and flashlight != null:
 		_spill.visible = flashlight.visible and flashlight.light_energy > 0.001
@@ -1007,6 +1051,8 @@ func _process(delta: float) -> void:
 			want_flashlight = not flashlight_on
 	else:
 		want_flashlight = Input.is_action_pressed("flashlight")
+	if cine_lock or Game.is_ui_open() or get_tree().paused:
+		want_flashlight = flashlight_on
 	if not owns_flashlight:
 		want_flashlight = false   # no torch yet
 	if want_flashlight != flashlight_on:
@@ -1057,7 +1103,9 @@ func _process(delta: float) -> void:
 		head.position.z = 0.0
 		head.rotation.z = 0.0
 		var pickup_lift: float = lerpf(0.0, pickup_lift_y, clampf(_pickup_lift_timer / 0.25, 0.0, 1.0))
-		head.position.y = _head_base_y + (bob_offset * 0.25) + pickup_lift
+		# stairs: the body pops up a step, the eyes follow over ~0.12 s (no jolt on every tread)
+		_step_smooth = move_toward(_step_smooth, 0.0, maxf(absf(_step_smooth) * 9.0, 0.35) * delta)
+		head.position.y = _head_base_y + (bob_offset * 0.25) + pickup_lift + _step_smooth
 
 	# ---- Camera tilt for crouch (with elastic overshoot on uncrouch) --------
 	# Tween toward target; if we just uncrouched, play an elastic overshoot.
@@ -1091,10 +1139,14 @@ func _process(delta: float) -> void:
 	_vm_idle_t += delta
 	var breathe := sin(_vm_idle_t * 1.6) * 0.0022
 	var walk_amp: float = clampf(bob_speed_scale, 0.0, 1.8)
+	# the arms move with the body's own step clock (_bob_time) and grow with speed: a walk is a small sway, a sprint
+	# pumps the torch arm forward/back and down on each footfall (not a fixed loop that ignores how fast you go)
+	var run_k: float = clampf((bob_speed_scale - 1.0) / 0.8, 0.0, 1.0) if is_on_floor() else 0.0
+	_vm_run_k = lerpf(_vm_run_k, run_k, clampf(6.0 * delta, 0.0, 1.0))
 	var bob_sway := Vector3(
-		cos(_bob_time) * 0.005 * walk_amp,
-		sin(_bob_time) * 0.006 * walk_amp + breathe,
-		0.0
+		cos(_bob_time) * (0.005 + 0.010 * _vm_run_k) * walk_amp,
+		sin(_bob_time) * 0.006 * walk_amp + breathe - absf(sin(_bob_time)) * 0.012 * _vm_run_k,
+		sin(_bob_time) * 0.022 * _vm_run_k
 	)
 	var look_sway := Vector3(-_look_delta.x * 0.00002, _look_delta.y * 0.00002, 0.0)
 	if arms:
@@ -1108,6 +1160,10 @@ func _process(delta: float) -> void:
 		arms.position = arms.position.lerp(_arms_base_pos + weapon_offset + bob_sway + look_sway + hold_lag + flinch_off, clamp((28.0 if _flinch_t > 0.0 else 10.0) * delta, 0.0, 1.0))
 	if flashlight_model:
 		var model_sway := bob_sway * 1.15 + look_sway * 1.35
+		# held in the hand (bone attachment): the hand already carries every motion - adding sway here made the torch
+		# drift in a loop inside a still fist. Only a camera-mounted torch (no arms rig) sways on its own.
+		if flashlight_model.get_parent() is BoneAttachment3D:
+			model_sway = Vector3.ZERO
 		# Snap-and-spring: after F is pressed the model rotates up briefly, then springs back.
 		if _flashlight_snap_timer > 0.0:
 			_flashlight_snap_timer -= delta
@@ -1135,7 +1191,7 @@ func _process(delta: float) -> void:
 		)
 		_flashlight_shake_timer = maxf(0.0, _flashlight_shake_timer - delta)
 	if camera and not _in_hide and not _hide_transitioning:
-		camera.position = Vector3.ZERO
+		camera.position = Vector3(_lean_offset, 0, 0)
 
 	# ---- Crosshair pulse tween ----------------------------------------------
 	if _crosshair_pulse_t >= 0.0:
@@ -1194,9 +1250,9 @@ func _process(delta: float) -> void:
 	# ---- Flashlight flicker when the Guest is near (cheap dread) -------------
 	if flashlight and is_flashlight_on():
 		_update_flashlight_origin()
-		var guest_node := get_tree().get_first_node_in_group("guest")
+		var guest_node: Node3D = _cached_guest
 		var flicker_target: float = _flashlight_base_energy
-		if guest_node and not A11y.reduce_flashing:
+		if is_instance_valid(guest_node) and not A11y.reduce_flashing:
 			var dist: float = global_position.distance_to(guest_node.global_position)
 			if dist < 6.0:
 				# Closer = more chaotic flicker.
@@ -1243,8 +1299,14 @@ func _apply_hide_vignette(boost: float) -> void:
 func _find_psx_effects() -> ShaderMaterial:
 	# Search for the ColorRect with a ShaderMaterial — psx_effects puts its
 	# shader on a full-screen ColorRect. We cache after first find.
-	var root := get_tree().get_root()
-	return _scan_for_psx(root)
+	if _psx_lookup_at != get_tree().current_scene:
+		_psx_lookup_at = get_tree().current_scene
+		_cached_psx_material = null
+		_psx_lookup_after = -1000
+	if _cached_psx_material == null and Time.get_ticks_msec() - _psx_lookup_after >= 500:
+		_psx_lookup_after = Time.get_ticks_msec()
+		_cached_psx_material = _scan_for_psx(get_tree().root)
+	return _cached_psx_material
 
 func _scan_for_psx(n: Node) -> ShaderMaterial:
 	if n is CanvasLayer:
@@ -1359,13 +1421,13 @@ func _physics_process(delta: float) -> void:
 	# a moderate angle. The windows are MeshInstance3D quads (no collider),
 	# so we can't reuse interact_ray's is_colliding() for this — we use a
 	# simple dot-product LOS test against the camera forward.
-	var cam: Camera3D = head.get_node_or_null("Camera3D") as Camera3D
+	var cam: Camera3D = camera
 	if cam:
 		var fwd: Vector3 = -cam.global_transform.basis.z
 		var origin: Vector3 = cam.global_position
-		var windows := get_tree().get_nodes_in_group("window")
+		var windows: Array[Node] = _cached_windows
 		for w in windows:
-			if not (w is Node3D):
+			if not is_instance_valid(w) or not (w is Node3D):
 				continue
 			var wn: Node3D = w as Node3D
 			var to_w: Vector3 = wn.global_position - origin
@@ -1430,7 +1492,7 @@ func _physics_process(delta: float) -> void:
 			velocity.y = 0.0
 
 	# 2. Check Crouch Input (Supports 'crouch' action or 'C' key)
-	var crouch_pressed: bool = Input.is_action_pressed("crouch") or Input.is_key_pressed(KEY_C)
+	var crouch_pressed: bool = _movement_intent("crouch", A11y.crouch_toggle)
 	# C.4: stay crouched while something solid is overhead (no standing up into a ceiling / furniture).
 	if not crouch_pressed and is_crouching and not has_standing_headroom():
 		crouch_pressed = true
@@ -1440,8 +1502,8 @@ func _physics_process(delta: float) -> void:
 	# 3. Check Sprint Input (Supports 'sprint' action or 'Shift' key)
 	#    Forced to walk if stamina cooldown is active.
 	var can_sprint: bool = _sprint_cooldown_timer <= 0.0
-	var sprint_pressed: bool = (Input.is_action_pressed("sprint") or Input.is_key_pressed(KEY_SHIFT)) and not is_crouching and can_sprint
-	is_sprinting = sprint_pressed
+	var sprint_pressed: bool = _movement_intent("sprint", A11y.sprint_toggle) and not is_crouching and can_sprint
+	is_sprinting = sprint_pressed and _get_input_dir().length_squared() > 0.01
 
 	# 4. Stamina: drain while sprinting, recover while walking.
 	if is_sprinting:
@@ -1450,22 +1512,29 @@ func _physics_process(delta: float) -> void:
 		# the typeof guard is enough to make this safe in tests / headless.
 		if typeof(Game) != TYPE_NIL and Game != null and Game.has_method("notify_sprint"):
 			Game.notify_sprint()
+		_stamina_recovery_wait = STAMINA_RECOVERY_DELAY
 		_stamina = maxf(0.0, _stamina - delta)
 		if _stamina <= 0.0:
 			# Forced cooldown — can't sprint for stamina_cooldown_duration.
 			_sprint_cooldown_timer = stamina_cooldown_duration
 			is_sprinting = false
+			_movement_latches["sprint"] = false
 		# Heavy breathing when the bar gets low.
 		if _stamina < stamina_max - stamina_heavy_breath_at:
 			_heavy_breath_timer -= delta
 			if _heavy_breath_timer <= 0.0:
-				_play_heavy_breath()
+				# FearBreath (fear_breath.gd) already breathes harder when he is out of breath: a second breath on a
+				# timer on top of it doubled every breath. Only without it does the stamina breath play.
+				if get_tree().root.find_child("FearBreath", true, false) == null:
+					_play_heavy_breath()
 				_heavy_breath_timer = stamina_breath_interval
 			_breath_blur_t = 1.0
 		else:
 			_breath_blur_t = maxf(0.0, _breath_blur_t - delta * 0.5)
 	else:
-		_stamina = minf(stamina_max, _stamina + delta * (1.5 if is_crouching else 1.0))
+		_stamina_recovery_wait = maxf(0.0, _stamina_recovery_wait - delta)
+		if _stamina_recovery_wait <= 0.0:
+			_stamina = minf(stamina_max, _stamina + delta * (1.5 if is_crouching else 1.0))
 		_breath_blur_t = maxf(0.0, _breath_blur_t - delta * 0.5)
 	if _sprint_cooldown_timer > 0.0:
 		_sprint_cooldown_timer = maxf(0.0, _sprint_cooldown_timer - delta)
@@ -1540,7 +1609,13 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, deceleration * walk_speed * delta)
 
 	# 10. Perform Physics Movement & Collision Resolution
+	var y_before := global_position.y
+	var was_floor := is_on_floor()
 	move_and_slide()
+	# going down stairs the floor snap drops the body a tread at a time: let the eyes glide down instead
+	var dy := global_position.y - y_before
+	if was_floor and is_on_floor() and dy < -0.05 and dy > -0.4:
+		_step_smooth = clampf(_step_smooth - dy, 0.0, 0.4)
 	_apply_step_up(delta, direction)
 	_safety_net(delta, direction)
 
@@ -1601,6 +1676,7 @@ func _handle_footsteps(_delta: float) -> void:
 		_play_footstep_sound()
 
 const MAX_STEP_HEIGHT: float = 0.32
+var _step_smooth := 0.0
 
 func _apply_step_up(_delta: float, wish_dir: Vector3 = Vector3.ZERO) -> void:
 	if not is_on_floor():
@@ -1615,15 +1691,22 @@ func _apply_step_up(_delta: float, wish_dir: Vector3 = Vector3.ZERO) -> void:
 	var dir_norm := move_dir.normalized()
 
 	# Cast forward from foot level to detect threshold/step
-	var foot_pos := global_position + Vector3(0.0, 0.08, 0.0)
-	var forward_target := foot_pos + dir_norm * (capsule_radius + 0.22)
-	var ray_low := PhysicsRayQueryParameters3D.create(foot_pos, forward_target, 1)
-	var hit_low := space.intersect_ray(ray_low)
+	var side := dir_norm.cross(Vector3.UP).normalized() * capsule_radius * 0.7
+	var lateral := Vector3.ZERO
+	var hit_low := {}
+	for off in [Vector3.ZERO, side, -side]:
+		var foot_pos: Vector3 = global_position + Vector3(0.0, 0.08, 0.0) + off
+		var ray_low := PhysicsRayQueryParameters3D.create(foot_pos, foot_pos + dir_norm * (capsule_radius + 0.22), 1)
+		ray_low.exclude = [get_rid()]
+		hit_low = space.intersect_ray(ray_low)
+		if not hit_low.is_empty():
+			lateral = off
+			break
 	if hit_low.is_empty():
 		return
 
 	# Cast forward from step clearance height to confirm open space above
-	var top_pos := global_position + Vector3(0.0, MAX_STEP_HEIGHT + 0.05, 0.0)
+	var top_pos := global_position + Vector3(0.0, MAX_STEP_HEIGHT + 0.05, 0.0) + lateral
 	var top_target := top_pos + dir_norm * (capsule_radius + 0.22)
 	var ray_high := PhysicsRayQueryParameters3D.create(top_pos, top_target, 1)
 	var hit_high := space.intersect_ray(ray_high)
@@ -1636,11 +1719,19 @@ func _apply_step_up(_delta: float, wish_dir: Vector3 = Vector3.ZERO) -> void:
 	var hit_down := space.intersect_ray(ray_down)
 	if not hit_down.is_empty():
 		var step_h: float = hit_down["position"].y - global_position.y
-		if step_h > 0.02 and step_h <= MAX_STEP_HEIGHT:
+		if step_h > 0.02 and step_h <= MAX_STEP_HEIGHT and (hit_down["normal"] as Vector3).y > 0.7:
 			global_position.y += step_h + 0.02
 			global_position += dir_norm * 0.06
+			_step_smooth = clampf(_step_smooth - (step_h + 0.02), -0.4, 0.0)
+
+var _last_heavy_breath_ms := -100000
 
 func _play_heavy_breath() -> void:
+	# never two breaths on top of each other (the gasp, the stamina breath and cutscenes all call this)
+	var now := Time.get_ticks_msec()
+	if now - _last_heavy_breath_ms < 1800:
+		return
+	_last_heavy_breath_ms = now
 	Audio.play_sfx(RecordedSFX.stream("breath_player"), -14.0)
 
 
@@ -1930,3 +2021,99 @@ func _make_generic_throwable() -> RigidBody3D:
 	col.shape = shape
 	body.add_child(col)
 	return body
+
+
+var _movement_latches: Dictionary = {"crouch": false, "sprint": false}
+var _stamina_recovery_wait: float = 0.0
+var _mobile_controls_active: bool = false
+var holding_breath: bool = false
+var breath_remaining: float = 8.0
+var _breath_recovery: float = 0.0
+var _breath_exhausted: bool = false
+var _last_back_tap: int = -1000
+var _turn_tween: Tween = null
+var _lean_offset: float = 0.0
+var _world_cache_wait: float = 0.0
+var _cached_windows: Array[Node] = []
+var _cached_guest: Node3D = null
+var _torch_quality_wait: float = 0.0
+
+func _movement_intent(action: String, toggle: bool) -> bool:
+	if not toggle or _mobile_controls_active:
+		_movement_latches[action] = false
+		return Input.is_action_pressed(action)
+	if Input.is_action_just_pressed(action):
+		_movement_latches[action] = not bool(_movement_latches[action])
+	return bool(_movement_latches[action])
+
+func quick_turn() -> void:
+	if cine_lock or seated or hidden_in_spot or Game.is_ui_open() or get_tree().paused:
+		return
+	if _turn_tween != null and _turn_tween.is_running():
+		return
+	_turn_tween = create_tween()
+	_turn_tween.tween_property(self, "rotation:y", rotation.y + PI, 0.18).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+func _tick_survival_controls(delta: float) -> void:
+	_world_cache_wait -= delta
+	if _world_cache_wait <= 0.0:
+		_world_cache_wait = 0.5
+		_cached_guest = get_tree().get_first_node_in_group("guest") as Node3D
+		_cached_windows = get_tree().get_nodes_in_group("window")
+	_torch_quality_wait -= delta
+	if flashlight != null and _torch_quality_wait <= 0.0:
+		_torch_quality_wait = 0.5
+		var gfx: Script = preload("res://scripts/systems/graphics_settings.gd")
+		var cfg: Dictionary = gfx.load_cfg()
+		var tier: int = int(cfg.get("preset", 2))
+		flashlight.shadow_enabled = int(cfg.get("shadows", 2)) > 0 and tier != 0 and not (gfx.is_mobile() and tier == 1)
+		if _spill != null:
+			_spill.shadow_enabled = false
+	var blocked: bool = cine_lock or (seated and not hidden_in_spot) or Game.is_ui_open() or get_tree().paused
+	if not blocked and Input.is_action_just_pressed("quick_turn"):
+		quick_turn()
+	if not blocked and not _mobile_controls_active and Input.is_action_just_pressed("ui_down"):
+		var now_ms: int = Time.get_ticks_msec()
+		if now_ms - _last_back_tap < 280:
+			quick_turn()
+			_last_back_tap = -1000
+		else:
+			_last_back_tap = now_ms
+	var held: bool = not blocked and hidden_in_spot and Input.is_action_pressed("hold_breath")
+	if not held:
+		_breath_exhausted = false
+	_breath_recovery = maxf(0.0, _breath_recovery - delta)
+	holding_breath = held and not _breath_exhausted and _breath_recovery <= 0.0 and breath_remaining > 0.0
+	if holding_breath:
+		breath_remaining = maxf(0.0, breath_remaining - delta)
+		if breath_remaining <= 0.0:
+			holding_breath = false
+			_breath_exhausted = true
+			_breath_recovery = 3.0
+			_play_heavy_breath()
+			Game.emit_noise(global_position, 0.55)
+			Game.show_message(I18N.t("You gasp for air."), 1.5)
+	elif not held and _breath_recovery <= 0.0:
+		breath_remaining = minf(8.0, breath_remaining + delta * 1.6)
+	var lean_target: float = 0.0
+	# E keeps its nearby interaction, Q keeps throw while carrying an object.
+	if not blocked and not hidden_in_spot and not _mobile_controls_active:
+		if Input.is_action_pressed("lean_left") and not has_held_item():
+			lean_target -= 0.18
+		if Input.is_action_pressed("lean_right") and _get_current_prompt() == "":
+			lean_target += 0.18
+	if absf(lean_target) > 0.001 and head != null:
+		var start: Vector3 = head.global_position
+		var finish: Vector3 = start + global_basis.x * lean_target
+		var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(start, finish, collision_mask)
+		query.exclude = [get_rid()]
+		var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
+		if not hit.is_empty():
+			lean_target = signf(lean_target) * maxf(0.0, start.distance_to(hit.position) - 0.08)
+	_lean_offset = move_toward(_lean_offset, lean_target, delta * 1.2)
+	if head != null and not _hide_transitioning:
+		head.rotation.z = -_lean_offset * 0.25 * A11y.motion_scale()
+
+var _psx_lookup_at: Node = null
+var _psx_lookup_after: int = -1000
+var _cached_psx_material: ShaderMaterial = null

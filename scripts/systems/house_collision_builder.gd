@@ -16,6 +16,7 @@ const STRUCT_PREFIXES: Array[String] = [
 	"concretebare", "plasterwhite", "fence", "railing",
 	"stairs", "step", "porch", "balcony", "roof", "pillar", "column",
 	"house",   # C.5: neighbouring colony houses were walk-through
+	"window", "glass", # exact pane/frame geometry; never a box spanning several window openings
 ]
 ## C.5 colony props that were walk-through: thin trunks/poles get a slim box, bins/hedges a full AABB box.
 const TRUNK_PREFIXES: Array[String] = ["tree", "lamppost"]

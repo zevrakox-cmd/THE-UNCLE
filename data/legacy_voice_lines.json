@@ -1,0 +1,449 @@
+[
+ {
+  "stem": "catch",
+  "speaker": "Uncle Nadeem",
+  "en": "There you are. Dinner's getting cold.",
+  "ur": "یہاں ہو تم۔ کھانا ٹھنڈا ہو رہا ہے۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "ending_a",
+  "speaker": "Uncle Nadeem",
+  "en": "Welcome home, Noor.",
+  "ur": "گھر آنے پر خوش آمدید، نور۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "ending_b",
+  "speaker": "Uncle Nadeem",
+  "en": "You were never leaving.",
+  "ur": "تمہیں تو کبھی جانا ہی نہیں تھا۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "ending_c",
+  "speaker": "Uncle Nadeem",
+  "en": "Just come home.",
+  "ur": "بس گھر آ جاؤ۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "ending_d",
+  "speaker": "Uncle Nadeem",
+  "en": "There you are. Dinner's getting cold.",
+  "ur": "یہاں ہو تم۔ کھانا ٹھنڈا ہو رہا ہے۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "landline_1",
+  "speaker": "Unknown Caller",
+  "en": "Shh. He's sleeping.",
+  "ur": "شش۔ وہ سو رہا ہے۔",
+  "delivery_direction": "an unrecognized calm voice close to the receiver; almost whispering",
+  "device": "phone"
+ },
+ {
+  "stem": "landline_2",
+  "speaker": "Unknown Caller",
+  "en": "He never locked it. You just never tried the handle.",
+  "ur": "اس نے کبھی تالا لگایا ہی نہیں۔ تم نے کبھی ہینڈل گھما کر دیکھا ہی نہیں۔",
+  "delivery_direction": "an unrecognized calm voice close to the receiver; almost whispering",
+  "device": "phone"
+ },
+ {
+  "stem": "landline_3",
+  "speaker": "Unknown Caller",
+  "en": "Go down. He kept your plate warm.",
+  "ur": "نیچے جاؤ۔ اس نے تمہاری پلیٹ گرم رکھی ہے۔",
+  "delivery_direction": "an unrecognized calm voice close to the receiver; almost whispering",
+  "device": "phone"
+ },
+ {
+  "stem": "shh",
+  "speaker": "Uncle Nadeem",
+  "en": "Shh. He's sleeping.",
+  "ur": "شش۔ وہ سو رہا ہے۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "knock_warning",
+  "speaker": "Unknown Caller",
+  "en": "Don't open the door.",
+  "ur": "دروازہ مت کھولو۔",
+  "delivery_direction": "an unrecognized calm voice close to the receiver; almost whispering",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_welcome",
+  "speaker": "Uncle Nadeem",
+  "en": "Welcome home, Noor.",
+  "ur": "گھر آنے پر خوش آمدید، نور۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_door_open",
+  "speaker": "Uncle Nadeem",
+  "en": "The door is open. Walk through.",
+  "ur": "دروازہ کھلا ہے۔ اندر آ جاؤ۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_hungry",
+  "speaker": "Uncle Nadeem",
+  "en": "I'm so hungry.",
+  "ur": "مجھے بہت بھوک لگی ہے۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_wait",
+  "speaker": "Uncle Nadeem",
+  "en": "I waited for you.",
+  "ur": "میں نے تمہارا انتظار کیا۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_why",
+  "speaker": "Uncle Nadeem",
+  "en": "Why did you leave?",
+  "ur": "تم چلے کیوں گئے؟",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_sorry",
+  "speaker": "Uncle Nadeem",
+  "en": "I'm sorry. For all of it.",
+  "ur": "مجھے معاف کر دو۔ ان سب باتوں کے لیے۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_stay",
+  "speaker": "Uncle Nadeem",
+  "en": "Stay.",
+  "ur": "رک جاؤ۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_proud",
+  "speaker": "Uncle Nadeem",
+  "en": "I'm proud of you.",
+  "ur": "مجھے تم پر فخر ہے۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_love",
+  "speaker": "Uncle Nadeem",
+  "en": "I love you.",
+  "ur": "مجھے تم سے پیار ہے۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_never",
+  "speaker": "Uncle Nadeem",
+  "en": "I never stopped loving you.",
+  "ur": "میں نے تم سے محبت کرنا کبھی نہیں چھوڑا۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_died",
+  "speaker": "Uncle Nadeem",
+  "en": "I died waiting.",
+  "ur": "انتظار کرتے کرتے مر گیا۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_watch",
+  "speaker": "Uncle Nadeem",
+  "en": "The watch is yours now.",
+  "ur": "اب گھڑی تمہاری ہے۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_grandma",
+  "speaker": "Uncle Nadeem",
+  "en": "Dadi's here. She says hello.",
+  "ur": "دادی یہاں ہیں۔ تمہیں سلام کہتی ہیں۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_young",
+  "speaker": "Uncle Nadeem",
+  "en": "When you were young, you loved this song.",
+  "ur": "بچپن میں تمہیں یہ گانا بہت پسند تھا۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_song",
+  "speaker": "Uncle Nadeem",
+  "en": "Do you remember the song?",
+  "ur": "تمہیں گانا یاد ہے؟",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_tea",
+  "speaker": "Uncle Nadeem",
+  "en": "Tea's ready. Sweet, just how you like it.",
+  "ur": "چائے تیار ہے۔ میٹھی، جیسے تمہیں پسند ہے۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_food",
+  "speaker": "Uncle Nadeem",
+  "en": "The food is getting cold.",
+  "ur": "کھانا ٹھنڈا ہو رہا ہے۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_sleep",
+  "speaker": "Uncle Nadeem",
+  "en": "You can sleep now. I'll watch.",
+  "ur": "اب تم سو سکتے ہو۔ میں دیکھتا رہوں گا۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_dawn",
+  "speaker": "Uncle Nadeem",
+  "en": "Dawn is coming. We're safe.",
+  "ur": "صبح ہونے والی ہے۔ ہم محفوظ ہیں۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_goodbye",
+  "speaker": "Uncle Nadeem",
+  "en": "Goodbye. For now. For always.",
+  "ur": "خدا حافظ۔ ابھی کے لیے۔ ہمیشہ کے لیے۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_thirsty",
+  "speaker": "Uncle Nadeem",
+  "en": "I'm so thirsty.",
+  "ur": "مجھے بہت پیاس لگی ہے۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_tired",
+  "speaker": "Uncle Nadeem",
+  "en": "I'm so tired.",
+  "ur": "میں بہت تھک گیا ہوں۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_alone",
+  "speaker": "Uncle Nadeem",
+  "en": "I'm so alone.",
+  "ur": "میں بہت اکیلا ہوں۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_come",
+  "speaker": "Uncle Nadeem",
+  "en": "Come here.",
+  "ur": "یہاں آؤ۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_leave",
+  "speaker": "Uncle Nadeem",
+  "en": "Leave.",
+  "ur": "چلے جاؤ۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_help",
+  "speaker": "Uncle Nadeem",
+  "en": "Help me.",
+  "ur": "میری مدد کرو۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_please",
+  "speaker": "Uncle Nadeem",
+  "en": "Please.",
+  "ur": "پلیز۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_thanks",
+  "speaker": "Uncle Nadeem",
+  "en": "Thank you.",
+  "ur": "شکریہ۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_guest_laugh",
+  "speaker": "Uncle Nadeem",
+  "en": "Hehe...",
+  "ur": "ہہ ہہ...",
+  "delivery_direction": "a brief brittle chuckle; no spoken words",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_guest_sigh",
+  "speaker": "Uncle Nadeem",
+  "en": "Haaaaaah.",
+  "ur": "ہاہ...",
+  "delivery_direction": "one low heavy sigh; no spoken words",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_guest_whisper",
+  "speaker": "Uncle Nadeem",
+  "en": "wait...",
+  "ur": "رکو...",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_guest_call",
+  "speaker": "Uncle Nadeem",
+  "en": "Noor...",
+  "ur": "نور...",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_guest_warning",
+  "speaker": "Uncle Nadeem",
+  "en": "don't open that",
+  "ur": "وہ مت کھولو۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_remember",
+  "speaker": "Unknown Caller",
+  "en": "Do you remember the song?",
+  "ur": "تمہیں گانا یاد ہے؟",
+  "delivery_direction": "an unrecognized calm voice close to the receiver; almost whispering",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_promise",
+  "speaker": "Uncle Nadeem",
+  "en": "I promised I would stay.",
+  "ur": "میں نے وعدہ کیا تھا کہ رکوں گا۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_table",
+  "speaker": "Uncle Nadeem",
+  "en": "The table is set.",
+  "ur": "میز لگی ہوئی ہے۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_cold",
+  "speaker": "Uncle Nadeem",
+  "en": "It's so cold in here.",
+  "ur": "یہاں بہت سردی ہے۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "voice_wait_long",
+  "speaker": "Uncle Nadeem",
+  "en": "I've been waiting. So long.",
+  "ur": "میں انتظار کرتا آیا ہوں۔ بہت دیر سے۔",
+  "delivery_direction": "warm fatherly voice, softly wrong; patient and intimate",
+  "device": "direct"
+ },
+ {
+  "stem": "vocal_whisper_sorry",
+  "speaker": "Uncle Nadeem",
+  "en": "I'm sorry. I didn't mean to scare you.",
+  "ur": "معاف کرنا۔ میرا تمہیں ڈرانے کا ارادہ نہیں تھا۔",
+  "delivery_direction": "apologetic close whisper, hesitant, quiet breath",
+  "device": "direct",
+  "legacy_path": "res://assets/audio/vocal/whisper_sorry.tres"
+ },
+ {
+  "stem": "vocal_whisper_miss",
+  "speaker": "Uncle Nadeem",
+  "en": "I miss you. Where are you?",
+  "ur": "تمہاری یاد آتی ہے۔ کہاں ہو؟",
+  "delivery_direction": "longing whisper, searching, softly wrong",
+  "device": "direct",
+  "legacy_path": "res://assets/audio/vocal/whisper_miss.tres"
+ },
+ {
+  "stem": "vocal_whisper_angry",
+  "speaker": "Uncle Nadeem",
+  "en": "Why did you leave me alone?",
+  "ur": "مجھے اکیلا چھوڑ کر کیوں گئے؟",
+  "delivery_direction": "restrained angry whisper, never a shout",
+  "device": "direct",
+  "legacy_path": "res://assets/audio/vocal/whisper_angry.tres"
+ },
+ {
+  "stem": "vocal_whisper_fear",
+  "speaker": "Uncle Nadeem",
+  "en": "I heard something. Did you?",
+  "ur": "کوئی آواز آئی ہے۔ تم نے سنی؟",
+  "delivery_direction": "frightened conspiratorial whisper",
+  "device": "direct",
+  "legacy_path": "res://assets/audio/vocal/whisper_fear.tres"
+ },
+ {
+  "stem": "vocal_whisper_joy",
+  "speaker": "Uncle Nadeem",
+  "en": "You came back. You came back.",
+  "ur": "تم واپس آ گئے۔ تم واپس آ گئے۔",
+  "delivery_direction": "relieved whisper, a small unsteady smile",
+  "device": "direct",
+  "legacy_path": "res://assets/audio/vocal/whisper_joy.tres"
+ },
+ {
+  "stem": "vocal_hello_repeat",
+  "speaker": "Uncle Nadeem",
+  "en": "Hello? Hello?",
+  "ur": "ہیلو؟ ہیلو؟",
+  "delivery_direction": "two soft questioning whispers, patient pause",
+  "device": "direct",
+  "legacy_path": "res://assets/audio/vocal/hello_repeat.tres"
+ },
+ {
+  "stem": "vocal_counting",
+  "speaker": "Uncle Nadeem",
+  "en": "One. Two. Three.",
+  "ur": "ایک۔ دو۔ تین۔",
+  "delivery_direction": "quiet slow counting under the breath",
+  "device": "direct",
+  "legacy_path": "res://assets/audio/vocal/counting.tres"
+ }
+]

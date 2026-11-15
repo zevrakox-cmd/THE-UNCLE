@@ -14,6 +14,29 @@ static var _loaded := false
 static var _ur: Dictionary = {}
 static var _font_ur: Font = null
 static var _font_ur_ui: Font = null
+static var _identity_names: RegEx = null
+
+
+## Presentation-only migration for old save text and compatibility lookup keys.
+## Resource paths, audio stems and gameplay identifiers are never rewritten.
+static func _canonical_text(text: String) -> String:
+	if text.begins_with("res://") or text.begins_with("user://"):
+		return text
+	if _identity_names == null:
+		_identity_names = RegEx.new()
+		_identity_names.compile(r"(?i)\b(?:arham|aarav|chacha|ravi)\b")
+	var result: String = text
+	var matches: Array[RegExMatch] = _identity_names.search_all(text)
+	for index: int in range(matches.size() - 1, -1, -1):
+		var found: RegExMatch = matches[index]
+		var previous: String = found.get_string()
+		var replacement: String = "Chachu" if previous.to_lower() == "chacha" else "Noor"
+		if previous.to_lower() == "ravi":
+			replacement = "Nadeem"
+		if previous == previous.to_upper():
+			replacement = replacement.to_upper()
+		result = result.substr(0, found.get_start()) + replacement + result.substr(found.get_end())
+	return result.replace("Uncle Nadeem", "Chachu Nadeem").replace("ارحم", "نور").replace("آرہام", "نور").replace("آراو", "نور").replace("چچا", "چاچو")
 
 
 static func _a11y() -> Node:
@@ -71,13 +94,16 @@ static func _strings() -> Dictionary:
 
 static func _translate(en: String) -> String:
 	var d := _strings()
-	return String(d[en]) if d.has(en) else en
+	var canonical: String = _canonical_text(en)
+	if d.has(canonical):
+		return _canonical_text(String(d[canonical]))
+	return _canonical_text(String(d[en])) if d.has(en) else canonical
 
 
 ## Written UI text (menus, objectives, prompts) in the UI language.
 static func t(en: String) -> String:
 	if en == "" or ui_lang() != "ur":
-		return en
+		return _canonical_text(en)
 	return _translate(en)
 
 
@@ -91,9 +117,9 @@ static func speaker(en: String, lang: String = "") -> String:
 	if lang == "":
 		lang = sub_lang()
 	if lang != "ur":
-		return en
+		return _canonical_text(en)
 	var sp: Dictionary = _ur.get("speakers", {})
-	return String(sp[en]) if sp.has(en) else en
+	return _canonical_text(String(sp[en])) if sp.has(en) else _canonical_text(en)
 
 
 ## Subtitle for a spoken line: [speaker, text]; both empty when subtitles are off. `stem` is the voice-file stem.
@@ -102,7 +128,7 @@ static func sub(speaker_en: String, text_en: String, stem: String = "") -> Array
 	if lang == "off":
 		return ["", ""]
 	if lang != "ur":
-		return [speaker_en, text_en]
+		return [_canonical_text(speaker_en), _canonical_text(text_en)]
 	_load()
 	var dlg: Dictionary = _ur.get("dialogue", {})
 	var text := String(dlg[stem]) if stem != "" and dlg.has(stem) else _translate(text_en)
@@ -119,7 +145,7 @@ static func sub_str(en: String) -> String:
 	var l := sub_lang()
 	if l == "off":
 		return ""
-	return _translate(en) if l == "ur" else en
+	return _translate(en) if l == "ur" else _canonical_text(en)
 
 
 ## Voice file to play: the Urdu take (assets/audio/voice_ur/<stem>.mp3|.wav) when the voice language is Urdu and the file exists.

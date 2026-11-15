@@ -1796,7 +1796,7 @@ func _flavour_for_seed(seed_val: int) -> String:
 		"NO LIGHT TONIGHT",
 		"DINNER FOR TWO",
 		"DO NOT ANSWER",
-		"RAVI WAITS",
+		"NADEEM WAITS",
 	]
 	var idx: int = abs(seed_val) % sides.size()
 	return sides[idx]

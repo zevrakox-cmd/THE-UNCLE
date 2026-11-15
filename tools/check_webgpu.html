@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>Local TTS GPU probe</title>
+<pre id="result">Probing WebGPU…</pre>
+<script type="module">
+try {
+  if (!navigator.gpu) throw new Error('WebGPU unavailable');
+  const adapter = await navigator.gpu.requestAdapter({powerPreference:'high-performance'});
+  if (!adapter) throw new Error('No WebGPU adapter');
+  const device = await adapter.requestDevice({requiredLimits:{maxBufferSize:adapter.limits.maxBufferSize,maxStorageBufferBindingSize:adapter.limits.maxStorageBufferBindingSize}});
+  const info=adapter.info;
+  const report={vendor:info.vendor,architecture:info.architecture,device:info.device,description:info.description,isFallbackAdapter:adapter.isFallbackAdapter??info.isFallbackAdapter,features:[...adapter.features],maxBufferSize:adapter.limits.maxBufferSize,maxStorageBufferBindingSize:adapter.limits.maxStorageBufferBindingSize};
+  document.querySelector('#result').textContent=JSON.stringify(report,null,2);
+  device.destroy();
+} catch(error) {document.querySelector('#result').textContent=JSON.stringify({error:String(error)});}
+</script>

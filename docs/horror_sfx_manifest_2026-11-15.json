@@ -1,0 +1,825 @@
+[
+ {
+  "key": "actor_boot_0",
+  "path": "assets/audio/real/horror/actor_boot_0.ogg",
+  "source": {
+   "author": "Stefan021",
+   "url": "https://freesound.org/people/Stefan021/sounds/798870/",
+   "licence": "CC0 1.0",
+   "title": "Freesound - Work boots on wood floor by Stefan021",
+   "source_sha256": "bb7f3428744453461c72c023976ee76421a84e43c25db1a1f3960fac4468a5c4"
+  },
+  "processing": "isolated steel-toe wood step, pitch -1.1st, low-cut; actor pool only",
+  "loop": false,
+  "seconds": 0.4988662131519274,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 8595,
+  "sha256": "686fb3d333a9a55f0111fe96ded05197f7aee83c844be17d777b0246bbbf0c15",
+  "decoded_peak_dbfs": -2.974156633373565
+ },
+ {
+  "key": "actor_boot_1",
+  "path": "assets/audio/real/horror/actor_boot_1.ogg",
+  "source": {
+   "author": "Stefan021",
+   "url": "https://freesound.org/people/Stefan021/sounds/798870/",
+   "licence": "CC0 1.0",
+   "title": "Freesound - Work boots on wood floor by Stefan021",
+   "source_sha256": "bb7f3428744453461c72c023976ee76421a84e43c25db1a1f3960fac4468a5c4"
+  },
+  "processing": "isolated steel-toe wood step, pitch -1.1st, low-cut; actor pool only",
+  "loop": false,
+  "seconds": 0.4988662131519274,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 8347,
+  "sha256": "f112db32861693e75c79c47002f3f3a14853ec7a91109c73f8355cb290567b00",
+  "decoded_peak_dbfs": -3.203695776924892
+ },
+ {
+  "key": "actor_boot_2",
+  "path": "assets/audio/real/horror/actor_boot_2.ogg",
+  "source": {
+   "author": "Stefan021",
+   "url": "https://freesound.org/people/Stefan021/sounds/798870/",
+   "licence": "CC0 1.0",
+   "title": "Freesound - Work boots on wood floor by Stefan021",
+   "source_sha256": "bb7f3428744453461c72c023976ee76421a84e43c25db1a1f3960fac4468a5c4"
+  },
+  "processing": "isolated steel-toe wood step, pitch -1.1st, low-cut; actor pool only",
+  "loop": false,
+  "seconds": 0.4988662131519274,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 9188,
+  "sha256": "b2522bb0513ae02bbb8da65d908ec8aa7f302a1b268e8d94e8730f9ed5a855ca",
+  "decoded_peak_dbfs": -2.8700175759640882
+ },
+ {
+  "key": "actor_boot_3",
+  "path": "assets/audio/real/horror/actor_boot_3.ogg",
+  "source": {
+   "author": "Stefan021",
+   "url": "https://freesound.org/people/Stefan021/sounds/798870/",
+   "licence": "CC0 1.0",
+   "title": "Freesound - Work boots on wood floor by Stefan021",
+   "source_sha256": "bb7f3428744453461c72c023976ee76421a84e43c25db1a1f3960fac4468a5c4"
+  },
+  "processing": "isolated steel-toe wood step, pitch -1.1st, low-cut; actor pool only",
+  "loop": false,
+  "seconds": 0.4988662131519274,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 8356,
+  "sha256": "fa70ebffa4c2452aa6e560e20bf41ab2c7ae086ae9b1b7d2eb87bc11b2ebb2ac",
+  "decoded_peak_dbfs": -2.904714531665162
+ },
+ {
+  "key": "actor_boot_4",
+  "path": "assets/audio/real/horror/actor_boot_4.ogg",
+  "source": {
+   "author": "Stefan021",
+   "url": "https://freesound.org/people/Stefan021/sounds/798870/",
+   "licence": "CC0 1.0",
+   "title": "Freesound - Work boots on wood floor by Stefan021",
+   "source_sha256": "bb7f3428744453461c72c023976ee76421a84e43c25db1a1f3960fac4468a5c4"
+  },
+  "processing": "isolated steel-toe wood step, pitch -1.1st, low-cut; actor pool only",
+  "loop": false,
+  "seconds": 0.400702947845805,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 7538,
+  "sha256": "699f2be7b7831a85376679ee3cd0cac11b24e24dc8d04c69a3c7367a5c318018",
+  "decoded_peak_dbfs": -2.9583089758005614
+ },
+ {
+  "key": "bookcase",
+  "path": "assets/audio/real/horror/bookcase.ogg",
+  "source": {
+   "author": "Vrymaa",
+   "url": "https://freesound.org/people/Vrymaa/sounds/802694/",
+   "licence": "CC0 1.0",
+   "title": "Freesound - Chair or Wood - Dragged on the floor by Vrymaa",
+   "source_sha256": "af7671ab49d4be950c2fb1f33426631442e754cd863a0f2fa53b88b13967246f"
+  },
+  "processing": "strong wood drag, lowered hinge grind,2.4s fades",
+  "loop": false,
+  "seconds": 2.4,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 22953,
+  "sha256": "6c946b19391783db9fda07789e7ad0f3b3900ada6ce3ca2252886db50663848b",
+  "decoded_peak_dbfs": -2.8422955456823757
+ },
+ {
+  "key": "dial",
+  "path": "assets/audio/real/horror/dial.ogg",
+  "source": {
+   "author": "jzielke011",
+   "url": "https://freesound.org/people/jzielke011/sounds/439641/",
+   "licence": "CC0 1.0",
+   "title": "Freesound - Combination Lock Sounds by jzielke011",
+   "source_sha256": "63ed4c5d12f01947c37862c5c38d49a44774ecade65c8ae3d781f9ce57b50c1c"
+  },
+  "processing": "one isolated combination-lock tumbler click, ~120ms",
+  "loop": false,
+  "seconds": 0.1218140589569161,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 5533,
+  "sha256": "1a700c65e9c5f0382e880572c8a1cf2e6b3ab7abd3f85194a46502e9ef3d7a56",
+  "decoded_peak_dbfs": -3.039145493084508
+ },
+ {
+  "key": "slow_door_0",
+  "path": "assets/audio/real/horror/slow_door_0.ogg",
+  "source": {
+   "author": "rambler52",
+   "url": "https://freesound.org/people/rambler52/sounds/455320/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "title": "Heavy Door Creaking_03.wav",
+   "description": "Heavy door groan and creaking in reverberant space. (Zoom H4n, 48 kHz, 24 bit. Processed with iZotope RX7.)",
+   "preview": "https://cdn.freesound.org/previews/455/455320_2291385-hq.ogg",
+   "id": 455320
+  },
+  "processing": "slowed real heavy-door creak, short room reflection",
+  "loop": false,
+  "seconds": 6.899637188208617,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 61074,
+  "sha256": "f6b4870e1246d1333791ee2df1cf0a88cbbcf59879aacd4a83a749a1d1620573",
+  "decoded_peak_dbfs": -3.23763243991062
+ },
+ {
+  "key": "slow_door_1",
+  "path": "assets/audio/real/horror/slow_door_1.ogg",
+  "source": {
+   "author": "rambler52",
+   "url": "https://freesound.org/people/rambler52/sounds/455321/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "title": "Heavy Door Creaking_02.wav",
+   "description": "Heavy door groan and creaking in reverberant space. (Zoom H4n, 48 kHz, 24 bit. Processed with iZotope RX7.)",
+   "preview": "https://cdn.freesound.org/previews/455/455321_2291385-hq.ogg",
+   "id": 455321
+  },
+  "processing": "slowed real heavy-door creak, short room reflection",
+  "loop": false,
+  "seconds": 6.141700680272109,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 55005,
+  "sha256": "45fe70084b2906fbefe5f036f0e60c0f69cc16886b273633c29bbf0487a92025",
+  "decoded_peak_dbfs": -2.9215081503267393
+ },
+ {
+  "key": "slow_door_2",
+  "path": "assets/audio/real/horror/slow_door_2.ogg",
+  "source": {
+   "author": "rambler52",
+   "url": "https://freesound.org/people/rambler52/sounds/455319/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "title": "Heavy Door Creaking_04.wav",
+   "description": "Heavy door groan and creaking in reverberant space. (Zoom H4n, 48 kHz, 24 bit. Processed with iZotope RX7.)",
+   "preview": "https://cdn.freesound.org/previews/455/455319_2291385-hq.ogg",
+   "id": 455319
+  },
+  "processing": "slowed real heavy-door creak, short room reflection",
+  "loop": false,
+  "seconds": 6.523129251700681,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 61999,
+  "sha256": "a3fe7930ab884e971b9291c84d31a069f742b469dc3ae3cb54cec5c5a266d04a",
+  "decoded_peak_dbfs": -2.8852414709422396
+ },
+ {
+  "key": "slow_door_3",
+  "path": "assets/audio/real/horror/slow_door_3.ogg",
+  "source": {
+   "author": "rambler52",
+   "url": "https://freesound.org/people/rambler52/sounds/455320/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "title": "Heavy Door Creaking_03.wav",
+   "description": "Heavy door groan and creaking in reverberant space. (Zoom H4n, 48 kHz, 24 bit. Processed with iZotope RX7.)",
+   "preview": "https://cdn.freesound.org/previews/455/455320_2291385-hq.ogg",
+   "id": 455320
+  },
+  "processing": "slowed real heavy-door creak, short room reflection",
+  "loop": false,
+  "seconds": 6.899637188208617,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 61074,
+  "sha256": "db6823e3050c4e87bd858b5319a7aa8d57d3d75c7c143b3069d8173d2b3bd18e",
+  "decoded_peak_dbfs": -3.23763243991062
+ },
+ {
+  "key": "fear_metal_scrape",
+  "path": "assets/audio/real/horror/fear_metal_scrape.ogg",
+  "source": {
+   "author": "deerlord",
+   "url": "https://freesound.org/people/deerlord/sounds/534850/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "title": "MetalScrape_1.wav",
+   "description": "A collection of what sounds like metal scraping a hard surface.",
+   "preview": "https://cdn.freesound.org/previews/534/534850_10898147-hq.ogg",
+   "id": 534850
+  },
+  "processing": "lowered recording; extended room echoes",
+  "loop": false,
+  "seconds": 7.560997732426304,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 45389,
+  "sha256": "a5f244ddcf73f4d2ce56b12a090703ffb02309ae537fad47fe1af1a806186d8f",
+  "decoded_peak_dbfs": -3.242298006993579
+ },
+ {
+  "key": "fear_metal_impact",
+  "path": "assets/audio/real/horror/fear_metal_impact.ogg",
+  "source": {
+   "author": "Kenney",
+   "url": "https://kenney.nl/assets/impact-sounds",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "title": "impactMetal_heavy_000.ogg",
+   "existing": "assets/audio/sfx/impacts/impactMetal_heavy_000.ogg",
+   "licence_evidence": "assets/audio/sfx/LICENSE_kenney_impact_sounds.txt"
+  },
+  "processing": "lowered recording; extended room echoes",
+  "loop": false,
+  "seconds": 4.013333333333334,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 10708,
+  "sha256": "4cfbf768a95ce45f84011c61c00b92561e798ecdfeec10d7072e385accad07ad",
+  "decoded_peak_dbfs": -3.0900568256516885
+ },
+ {
+  "key": "fear_wood_creak_a",
+  "path": "assets/audio/real/horror/fear_wood_creak_a.ogg",
+  "source": {
+   "author": "Rudmer_Rotteveel",
+   "url": "https://freesound.org/people/Rudmer_Rotteveel/sounds/506664/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "title": "fs_alt_wood_creak_single.ogg",
+   "existing": "assets/audio/foley/fs_alt_wood_creak_single.ogg",
+   "licence_evidence": "docs/ASSET_LICENSES.md (existing Freesound recording)"
+  },
+  "processing": "close/darker real foley",
+  "loop": false,
+  "seconds": 0.8592743764172336,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 12132,
+  "sha256": "813b78ecdcc113df8ce1bf5cb8af5dff91dc8402171546051271ef784d68a613",
+  "decoded_peak_dbfs": -4.632197671182684
+ },
+ {
+  "key": "fear_breath_guest",
+  "path": "assets/audio/real/horror/fear_breath_guest.ogg",
+  "source": {
+   "author": "harleto",
+   "url": "https://freesound.org/people/harleto/sounds/204469/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "title": "fs_old_man_breathing.ogg",
+   "existing": "assets/audio/ambience/fs_old_man_breathing.ogg",
+   "licence_evidence": "docs/ASSET_LICENSES.md (existing Freesound recording)"
+  },
+  "processing": "close/darker real foley",
+  "loop": false,
+  "seconds": 2.7659637188208617,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 29642,
+  "sha256": "08de79e4f94cba4901ee68ccfc40aa0ed7c26a9c1069d97209f1047fb9e0dbdf",
+  "decoded_peak_dbfs": -2.897524819599744
+ },
+ {
+  "key": "deep_room_drone",
+  "path": "assets/audio/real/horror/deep_room_drone.ogg",
+  "source": {
+   "author": "FOSSarts",
+   "title": "Fridge hum 1",
+   "url": "https://freesound.org/people/FOSSarts/sounds/740088/",
+   "licence": "CC0 1.0"
+  },
+  "processing": "real fridge resonance lowered one octave;64s overlap loop",
+  "loop": true,
+  "seconds": 64.0,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 273195,
+  "sha256": "0eeb601e2955840f6132705612eec8fb4b10994f3bcb795507852e4845a00e17",
+  "decoded_peak_dbfs": -9.013771792116875
+ },
+ {
+  "key": "jungle_silence_loop",
+  "path": "assets/audio/real/horror/jungle_silence_loop.ogg",
+  "source": {
+   "primary": {
+    "author": "thom_cookes",
+    "url": "https://freesound.org/people/thom_cookes/sounds/475376/",
+    "licence": "CC0 1.0",
+    "title": "Freesound - night_forest_owl.WAV by thom_cookes",
+    "source_sha256": "2745fa8d60f44b99620d3e1064ee43ffa060bbb87bf4cf02b0f33ff8642ca3c4"
+   },
+   "wind": "assets/audio/real/ambience/wind_soft_loop.ogg, original CC0 credit retained"
+  },
+  "processing": "64s field forest/wind; two gradual near-silence windows; seamless overlap",
+  "loop": true,
+  "seconds": 64.0,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 632788,
+  "sha256": "f021398e3b6c651682e6957ddd763eecb02b3479871aeb36f1d91a95f6f79fc9",
+  "decoded_peak_dbfs": -2.9608471724154244
+ },
+ {
+  "key": "night_event_0",
+  "path": "assets/audio/real/horror/night_event_0.ogg",
+  "source": {
+   "author": "thom_cookes",
+   "url": "https://freesound.org/people/thom_cookes/sounds/475376/",
+   "licence": "CC0 1.0",
+   "title": "Freesound - night_forest_owl.WAV by thom_cookes",
+   "source_sha256": "2745fa8d60f44b99620d3e1064ee43ffa060bbb87bf4cf02b0f33ff8642ca3c4"
+  },
+  "processing": "distant owl/wind/house event; scheduler applies low level",
+  "loop": false,
+  "seconds": 4.0,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 38037,
+  "sha256": "28c90b880fb77786a81f5a44c9c3be9cd0726378087e32d1459fe551011720be",
+  "decoded_peak_dbfs": -3.086834255747908
+ },
+ {
+  "key": "night_event_1",
+  "path": "assets/audio/real/horror/night_event_1.ogg",
+  "source": {
+   "author": "thom_cookes",
+   "url": "https://freesound.org/people/thom_cookes/sounds/475376/",
+   "licence": "CC0 1.0",
+   "title": "Freesound - night_forest_owl.WAV by thom_cookes",
+   "source_sha256": "2745fa8d60f44b99620d3e1064ee43ffa060bbb87bf4cf02b0f33ff8642ca3c4"
+  },
+  "processing": "distant owl/wind/house event; scheduler applies low level",
+  "loop": false,
+  "seconds": 4.064535147392291,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 38624,
+  "sha256": "bae8cae5552c336a82891f77a277a68390edf8d93e2540159b3bc8478dcea52b",
+  "decoded_peak_dbfs": -3.0517935125338713
+ },
+ {
+  "key": "night_event_2",
+  "path": "assets/audio/real/horror/night_event_2.ogg",
+  "source": {
+   "author": "thom_cookes",
+   "url": "https://freesound.org/people/thom_cookes/sounds/475376/",
+   "licence": "CC0 1.0",
+   "title": "Freesound - night_forest_owl.WAV by thom_cookes",
+   "source_sha256": "2745fa8d60f44b99620d3e1064ee43ffa060bbb87bf4cf02b0f33ff8642ca3c4"
+  },
+  "processing": "distant owl/wind/house event; scheduler applies low level",
+  "loop": false,
+  "seconds": 4.131156462585034,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 39127,
+  "sha256": "713997637723c563f2d28e2be46044882fb846ab861502aa79809cbd0e780ea3",
+  "decoded_peak_dbfs": -3.1018912941759114
+ },
+ {
+  "key": "night_event_3",
+  "path": "assets/audio/real/horror/night_event_3.ogg",
+  "source": {
+   "author": "keirofinch",
+   "url": "https://freesound.org/people/keirofinch/sounds/376534/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "title": "Strong Wind Recorded with Soundfield Microphone Manchester 2",
+   "description": "This is a strong wind recorded in Whalley Range Manchester with a Calrec SoundField microphone using Neve Preamps into Apogee converters. Encoded to stereo using the Soundfield plugin",
+   "preview": "https://cdn.freesound.org/previews/376/376534_3256739-hq.ogg",
+   "id": 376534
+  },
+  "processing": "distant owl/wind/house event; scheduler applies low level",
+  "loop": false,
+  "seconds": 5.0,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 42897,
+  "sha256": "612f2929486b2c7983918fe13399564455104afd6fbdb45d5833bbc9ebb02111",
+  "decoded_peak_dbfs": -2.8462957890004397
+ },
+ {
+  "key": "night_event_4",
+  "path": "assets/audio/real/horror/night_event_4.ogg",
+  "source": {
+   "author": "keirofinch",
+   "url": "https://freesound.org/people/keirofinch/sounds/376534/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "title": "Strong Wind Recorded with Soundfield Microphone Manchester 2",
+   "description": "This is a strong wind recorded in Whalley Range Manchester with a Calrec SoundField microphone using Neve Preamps into Apogee converters. Encoded to stereo using the Soundfield plugin",
+   "preview": "https://cdn.freesound.org/previews/376/376534_3256739-hq.ogg",
+   "id": 376534
+  },
+  "processing": "distant owl/wind/house event; scheduler applies low level",
+  "loop": false,
+  "seconds": 5.0,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 43091,
+  "sha256": "2cab74d1cfd08c40016f49db501c5425242d934812f8fd359d9710d050b9ecf5",
+  "decoded_peak_dbfs": -3.1996540039893127
+ },
+ {
+  "key": "night_event_5",
+  "path": "assets/audio/real/horror/night_event_5.ogg",
+  "source": {
+   "author": "Rudmer_Rotteveel",
+   "url": "https://freesound.org/people/Rudmer_Rotteveel/sounds/506664/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "title": "fs_alt_wood_creak_single.ogg",
+   "existing": "assets/audio/foley/fs_alt_wood_creak_single.ogg",
+   "licence_evidence": "docs/ASSET_LICENSES.md (existing Freesound recording)"
+  },
+  "processing": "distant owl/wind/house event; scheduler applies low level",
+  "loop": false,
+  "seconds": 0.8075283446712018,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 12025,
+  "sha256": "fa877849fee865c012a8d0e790d8197bc2d3ddf49ab66784980f3904c838f2d7",
+  "decoded_peak_dbfs": -3.2102129791737584
+ },
+ {
+  "key": "night_event_6",
+  "path": "assets/audio/real/horror/night_event_6.ogg",
+  "source": {
+   "author": "rambler52",
+   "url": "https://freesound.org/people/rambler52/sounds/455321/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "title": "Heavy Door Creaking_02.wav",
+   "description": "Heavy door groan and creaking in reverberant space. (Zoom H4n, 48 kHz, 24 bit. Processed with iZotope RX7.)",
+   "preview": "https://cdn.freesound.org/previews/455/455321_2291385-hq.ogg",
+   "id": 455321
+  },
+  "processing": "distant owl/wind/house event; scheduler applies low level",
+  "loop": false,
+  "seconds": 4.918231292517007,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 50170,
+  "sha256": "b59110a1b6f2b26d17b6fc9cc60eecd3e2655b6157836ac777c7589c340bb741",
+  "decoded_peak_dbfs": -3.112544636800056
+ },
+ {
+  "key": "night_event_7",
+  "path": "assets/audio/real/horror/night_event_7.ogg",
+  "source": {
+   "author": "Joao_Janz",
+   "url": "https://freesound.org/people/Joao_Janz/sounds/485141/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "title": "Wooden Chair Dragged Across Floor 3_2",
+   "description": "Recorded and processed at 24bit 48kHz using the Tascam DR-40 Linear PCM Recorder.\n\nProcessing: Gain-staging and soft high and low frequency filtering. No EQ boost or cuts anywhere else. Also De-noised.",
+   "preview": "https://cdn.freesound.org/previews/485/485141_9961300-hq.ogg",
+   "id": 485141
+  },
+  "processing": "distant owl/wind/house event; scheduler applies low level",
+  "loop": false,
+  "seconds": 1.7791383219954648,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 20389,
+  "sha256": "cabfdc51133e7142b36546271078e56a97cf01e55553cac7465b2365e214535c",
+  "decoded_peak_dbfs": -2.94097634422871
+ },
+ {
+  "key": "car_start",
+  "path": "assets/audio/real/horror/car_start.ogg",
+  "source": {
+   "author": "tbsounddesigns",
+   "url": "https://freesound.org/people/tbsounddesigns/sounds/405322/",
+   "licence": "CC0 1.0",
+   "title": "Freesound - Car Engine Start.wav by tbsounddesigns",
+   "source_sha256": "00c4d97a7d43fd302466970d4405103dcceb235835fcccba6ca199ca05eda070"
+  },
+  "processing": "recorded petrol start, trim first4.2s",
+  "loop": false,
+  "seconds": 4.2,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 47448,
+  "sha256": "968dd3a14bacfc7573cf525a39193a8df09b1387dc813ca34a4ee3d3882ca0ca",
+  "decoded_peak_dbfs": -3.0751427200120576
+ },
+ {
+  "key": "car_stop",
+  "path": "assets/audio/real/horror/car_stop.ogg",
+  "source": {
+   "author": "tbsounddesigns",
+   "url": "https://freesound.org/people/tbsounddesigns/sounds/405322/",
+   "licence": "CC0 1.0",
+   "title": "Freesound - Car Engine Start.wav by tbsounddesigns",
+   "source_sha256": "00c4d97a7d43fd302466970d4405103dcceb235835fcccba6ca199ca05eda070"
+  },
+  "processing": "recorded ignition shutdown",
+  "loop": false,
+  "seconds": 3.2,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 36260,
+  "sha256": "218267e0435f4050a1c30b4bf054afdd757a114b3e82079ed14d4d4dd781c6f5",
+  "decoded_peak_dbfs": -2.9903429786189353
+ },
+ {
+  "key": "car_idle_loop",
+  "path": "assets/audio/real/horror/car_idle_loop.ogg",
+  "source": {
+   "author": "tbsounddesigns",
+   "url": "https://freesound.org/people/tbsounddesigns/sounds/405322/",
+   "licence": "CC0 1.0",
+   "title": "Freesound - Car Engine Start.wav by tbsounddesigns",
+   "source_sha256": "00c4d97a7d43fd302466970d4405103dcceb235835fcccba6ca199ca05eda070"
+  },
+  "processing": "recorded petrol idle;12s seam overlap",
+  "loop": true,
+  "seconds": 12.0,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 126415,
+  "sha256": "2048bde53c71bfba932559688940bc03b0491f3e741f83405b20c644f746cdde",
+  "decoded_peak_dbfs": -5.6638134897292165
+ },
+ {
+  "key": "car_asphalt_loop",
+  "path": "assets/audio/real/horror/car_asphalt_loop.ogg",
+  "source": {
+   "author": "bmacphail",
+   "url": "https://freesound.org/people/bmacphail/sounds/795866/",
+   "licence": "CC0 1.0",
+   "title": "Freesound - Car Interior, Driving on Highway, Wet Pavement, with Slow Acceleration at Beginning and Abrupt Stop at End by bmacphail",
+   "source_sha256": "a3325691f305687c98a47b1f14c8711b97cd927d350fcb7e5d3f933cd37d5fa1"
+  },
+  "processing": "recorded wet-pavement cabin road noise;20s seamless loop; speed not source-certified",
+  "loop": true,
+  "seconds": 20.0,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 166530,
+  "sha256": "2b397957f7c87ec94047d32e939e5bcfba258871349be435e874d440e64b5252",
+  "decoded_peak_dbfs": -6.062000520965639
+ },
+ {
+  "key": "car_gear",
+  "path": "assets/audio/real/horror/car_gear.ogg",
+  "source": {
+   "author": "greatsoundstube",
+   "url": "https://freesound.org/people/greatsoundstube/sounds/629324/",
+   "licence": "CC0 1.0",
+   "title": "Freesound - gear select.wav by greatsoundstube",
+   "source_sha256": "0105e080c9f1195ce6b0bdff2d2b9f0ff3447e2f1751f21d8eb127cc08aea804"
+  },
+  "processing": "real unloaded gear selector clunk",
+  "loop": false,
+  "seconds": 1.638798185941043,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 20780,
+  "sha256": "f8207b29bf8ceb05ae0ebef94ff90adaed3e0a3bd3b334eb50aedcaf0b69466e",
+  "decoded_peak_dbfs": -3.01796633429753
+ },
+ {
+  "key": "item_metal_dry_0",
+  "path": "assets/audio/real/horror/item_metal_dry_0.ogg",
+  "source": {
+   "author": "Kenney",
+   "title": "impactMetal_heavy_001.ogg",
+   "url": "https://kenney.nl/assets/impact-sounds",
+   "licence": "CC0 1.0"
+  },
+  "processing": "unchanged dry original; protect item cues from scare-tail alias",
+  "loop": false,
+  "seconds": 0.3563718820861678,
+  "channels": 1,
+  "rate": 44100,
+  "bytes": 7279,
+  "sha256": "83554049f81f4db9209379e103c30bfa63f65c42189a03f300b045c2c82e23ae"
+ },
+ {
+  "key": "item_metal_dry_1",
+  "path": "assets/audio/real/horror/item_metal_dry_1.ogg",
+  "source": {
+   "author": "Kenney",
+   "title": "impactMetal_heavy_002.ogg",
+   "url": "https://kenney.nl/assets/impact-sounds",
+   "licence": "CC0 1.0"
+  },
+  "processing": "unchanged dry original; protect item cues from scare-tail alias",
+  "loop": false,
+  "seconds": 0.11439909297052155,
+  "channels": 1,
+  "rate": 44100,
+  "bytes": 5634,
+  "sha256": "b914c8f1eb7c0f34bb165d7c77f4be0351f6be0660c13c53e65424e262e2c093"
+ },
+ {
+  "key": "item_metal_dry_2",
+  "path": "assets/audio/real/horror/item_metal_dry_2.ogg",
+  "source": {
+   "author": "Kenney",
+   "title": "impactMetal_heavy_003.ogg",
+   "url": "https://kenney.nl/assets/impact-sounds",
+   "licence": "CC0 1.0"
+  },
+  "processing": "unchanged dry original; protect item cues from scare-tail alias",
+  "loop": false,
+  "seconds": 0.20401360544217687,
+  "channels": 1,
+  "rate": 44100,
+  "bytes": 6209,
+  "sha256": "b0f2ba4dabde9a87eb9c188a19d31e0c2300fd321adeba08d3b9b8aa011d7037"
+ },
+ {
+  "key": "metal_sting_0",
+  "path": "assets/audio/real/horror/metal_sting_0.ogg",
+  "source": {
+   "author": "deerlord",
+   "url": "https://freesound.org/people/deerlord/sounds/534850/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "title": "MetalScrape_1.wav",
+   "description": "A collection of what sounds like metal scraping a hard surface.",
+   "preview": "https://cdn.freesound.org/previews/534/534850_10898147-hq.ogg",
+   "id": 534850
+  },
+  "processing": "real metal scrape/impact, compensated for scare pitch .42, baked echo tail",
+  "loop": false,
+  "seconds": 3.500997732426304,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 20586,
+  "sha256": "0da3adad916c9e0f470e80d937a6ff397adc8455422ddae3fa1e4c42fe32f9ee",
+  "decoded_peak_dbfs": -3.126269075427186
+ },
+ {
+  "key": "metal_sting_1",
+  "path": "assets/audio/real/horror/metal_sting_1.ogg",
+  "source": {
+   "author": "deerlord",
+   "url": "https://freesound.org/people/deerlord/sounds/534850/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "title": "MetalScrape_1.wav",
+   "description": "A collection of what sounds like metal scraping a hard surface.",
+   "preview": "https://cdn.freesound.org/previews/534/534850_10898147-hq.ogg",
+   "id": 534850
+  },
+  "processing": "real metal scrape/impact, compensated for scare pitch .42, baked echo tail",
+  "loop": false,
+  "seconds": 3.500997732426304,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 20701,
+  "sha256": "c426a53d828aeb974e6d448b7744667bbdaf63ba6867df2ebf758ad6adf737c0",
+  "decoded_peak_dbfs": -2.9579982123280013
+ },
+ {
+  "key": "metal_sting_2",
+  "path": "assets/audio/real/horror/metal_sting_2.ogg",
+  "source": {
+   "author": "deerlord",
+   "url": "https://freesound.org/people/deerlord/sounds/534850/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "title": "MetalScrape_1.wav",
+   "description": "A collection of what sounds like metal scraping a hard surface.",
+   "preview": "https://cdn.freesound.org/previews/534/534850_10898147-hq.ogg",
+   "id": 534850
+  },
+  "processing": "real metal scrape/impact, compensated for scare pitch .42, baked echo tail",
+  "loop": false,
+  "seconds": 3.500997732426304,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 22140,
+  "sha256": "cf3d0de44393138c91ed2fee318b654b68f40d39c75738d530371f60f3101507",
+  "decoded_peak_dbfs": -3.0239620746984004
+ },
+ {
+  "key": "metal_sting_3",
+  "path": "assets/audio/real/horror/metal_sting_3.ogg",
+  "source": {
+   "author": "deerlord",
+   "url": "https://freesound.org/people/deerlord/sounds/534850/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "title": "MetalScrape_1.wav",
+   "description": "A collection of what sounds like metal scraping a hard surface.",
+   "preview": "https://cdn.freesound.org/previews/534/534850_10898147-hq.ogg",
+   "id": 534850
+  },
+  "processing": "real metal scrape/impact, compensated for scare pitch .42, baked echo tail",
+  "loop": false,
+  "seconds": 3.500997732426304,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 22265,
+  "sha256": "0bbfa2ed6bbc31ead170d9bf80b670e26207d1f4c7c6d703661aace3258d861e",
+  "decoded_peak_dbfs": -2.948122164115559
+ },
+ {
+  "key": "metal_sting_4",
+  "path": "assets/audio/real/horror/metal_sting_4.ogg",
+  "source": {
+   "author": "deerlord",
+   "url": "https://freesound.org/people/deerlord/sounds/534850/",
+   "licence": "CC0 1.0",
+   "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "title": "MetalScrape_1.wav",
+   "description": "A collection of what sounds like metal scraping a hard surface.",
+   "preview": "https://cdn.freesound.org/previews/534/534850_10898147-hq.ogg",
+   "id": 534850
+  },
+  "processing": "real metal scrape/impact, compensated for scare pitch .42, baked echo tail",
+  "loop": false,
+  "seconds": 3.500997732426304,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 22456,
+  "sha256": "c4ba1b3c9ab573cb0fde01e5620d23df2fd24db89330a26b06d383856a45832d",
+  "decoded_peak_dbfs": -2.857216943838149
+ },
+ {
+  "key": "car_door_open",
+  "path": "assets/audio/real/horror/car_door_open.ogg",
+  "source": {
+   "title": "Car Door open and close 3.wav",
+   "author": "NachtmahrTV",
+   "url": "https://freesound.org/people/NachtmahrTV/sounds/556690/",
+   "licence": "CC0 1.0"
+  },
+  "processing": "first recorded open action, trimmed",
+  "loop": false,
+  "seconds": 2.7,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 29331,
+  "sha256": "01f583ed694f3908f5bbc3b5353df19afaa4bd10dc1a442eb68a85cbd598cfab",
+  "decoded_peak_dbfs": -2.946476520459142
+ },
+ {
+  "key": "car_door_close",
+  "path": "assets/audio/real/horror/car_door_close.ogg",
+  "source": {
+   "title": "Car Door open and close 3.wav",
+   "author": "NachtmahrTV",
+   "url": "https://freesound.org/people/NachtmahrTV/sounds/556690/",
+   "licence": "CC0 1.0"
+  },
+  "processing": "second recorded close action, trimmed",
+  "loop": false,
+  "seconds": 2.751360544217687,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 28715,
+  "sha256": "2db7aa9f25b87220dd2442928c0e2d72c9bf4d2f001d9cedc8836e4b0ba65b6a",
+  "decoded_peak_dbfs": -2.8786418705442895
+ },
+ {
+  "key": "car_gentle_rev",
+  "path": "assets/audio/real/horror/car_gentle_rev.ogg",
+  "source": {
+   "author": "microman502",
+   "url": "https://freesound.org/people/microman502/sounds/818293/",
+   "licence": "CC0 1.0",
+   "title": "Freesound - Engine Rev by microman502",
+   "source_sha256": "8a90b8ec736df274d83d9b3aef9f4e505b23c2d45b0df4cefe7021518b9fbc2d"
+  },
+  "processing": "real2006 Mazda6 cabin rev;5s cut, no artificial pitch ramp",
+  "loop": false,
+  "seconds": 5.0,
+  "rate": 44100,
+  "channels": 1,
+  "bytes": 28796,
+  "sha256": "b8a3206487ef0d59254d404f19434671d8ff572581b9cf3018ea7b69956dd04e",
+  "decoded_peak_dbfs": -3.1774630334355756
+ }
+]

@@ -228,6 +228,8 @@ func _fire() -> void:
 			hit_guest = true
 			col.call("stagger", STAGGER_SECONDS, player.global_position)
 			GoreFX.burst(player.get_parent(), pos, -dir.slide(Vector3.UP).normalized() + Vector3.UP * 0.4, 40)
+			if Audio != null and Audio.has_method("play_sfx_3d"):
+				Audio.play_sfx_3d(RecordedSFX.stream("gore_flesh_gush"), pos, -4.0, 1.0)
 			GoreFX.floor_splat(player.get_parent(), Vector3(pos.x, _floor_y(pos), pos.z), 1.1)
 		else:
 			_surface_impact(pos,nrm)

@@ -114,6 +114,14 @@ static func make_occluders(occluders: Array) -> Array:
 		var shape := mi.mesh.create_trimesh_shape()
 		if shape == null:
 			continue
+		var faces := shape.get_faces()
+		var has_tri := false
+		for fi in range(0, faces.size() - 2, 3):
+			if (faces[fi + 1] - faces[fi]).cross(faces[fi + 2] - faces[fi]).length_squared() > 1e-8:
+				has_tri = true
+				break
+		if not has_tri:
+			continue
 		var sb := StaticBody3D.new()
 		sb.collision_layer = BAKE_LAYER
 		sb.collision_mask = 0
@@ -189,10 +197,12 @@ static func bake(set_name: String, meshes: Dictionary, space: PhysicsDirectSpace
 			baked.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 		if ok:
 			out[key] = baked
-	var res: Resource = SetScript.new()
-	res.set("meshes", out)
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://assets/baked"))
-	var err := ResourceSaver.save(res, path_for(set_name), ResourceSaver.FLAG_COMPRESS)
+	var err := ERR_SKIP
+	if not out.is_empty():
+		var res: Resource = SetScript.new()
+		res.set("meshes", out)
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://assets/baked"))
+		err = ResourceSaver.save(res, path_for(set_name), ResourceSaver.FLAG_COMPRESS)
 	var stats := {"set": set_name, "meshes": out.size(), "of": meshes.size(), "verts_in": verts_in, "verts_out": verts_out, "ms": Time.get_ticks_msec() - t0, "save": err}
 	print("[BakedLight] bake ", stats)
 	return stats

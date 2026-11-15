@@ -13,6 +13,9 @@ var manager: Node = null
 var _counts: Dictionary = {}
 # Per-door "stop" lockout until this real-time (ms).
 var _stop_until_ms: Dictionary = {}
+var _poll_acc: float = 0.0
+var _doors_cache: Array[Node] = []
+var _doors_cache_at: int = -5000
 
 
 func _ready() -> void:
@@ -21,14 +24,21 @@ func _ready() -> void:
 
 ## Called from scripts/interactables/door.gd's interact() — but door.gd is
 ## owned by another agent, so we DON'T mutate it. Instead we listen via a
-## SceneTree poll (1Hz) that compares door.is_open against its last-known
+## SceneTree poll (2Hz) that compares door.is_open against its last-known
 ## state and counts each toggle.
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
     if Game == null or get_tree() == null:
         return
-    var doors := get_tree().get_nodes_in_group("door")
-    for d in doors:
-        if not (d is Node3D):
+    _poll_acc += delta
+    if _poll_acc < 0.5:
+        return
+    _poll_acc = 0.0
+    var now_ms: int = Time.get_ticks_msec()
+    if now_ms - _doors_cache_at >= 2000 or _doors_cache.is_empty():
+        _doors_cache_at = now_ms
+        _doors_cache = get_tree().get_nodes_in_group("door")
+    for d in _doors_cache:
+        if not is_instance_valid(d) or not (d is Node3D):
             continue
         var id: int = d.get_instance_id()
         var now_open: bool = bool(d.get("is_open"))

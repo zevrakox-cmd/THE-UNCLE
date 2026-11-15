@@ -3745,7 +3745,7 @@ func _build_story_content_letter() -> void:
 	body.add_child(env)
 	# Address label sticker.
 	var addr := Label3D.new()
-	addr.text = "Arham"
+	addr.text = "Noor"
 	addr.font_size = 14
 	addr.modulate = Color(0.35, 0.30, 0.25)
 	addr.outline_modulate = Color(0, 0, 0, 1)

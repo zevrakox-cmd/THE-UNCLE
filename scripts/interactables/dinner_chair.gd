@@ -157,7 +157,7 @@ And you, in the chair, in your uncle's kitchen, finally say:
 
 Somewhere in the house, a door opens. Not the front door. A door you've never seen. And the humming finally, finally, stops."""
 	if reveal_tape_8:
-		note_body += "\n\n---\n\nTHE TAPE PLAYS:\n\n\"Arham. If you're hearing this, I'm sorry. I locked the doors so the house would keep you. I didn't know it would keep you forever. The plate is still warm because I never stopped cooking. — Ravi, 1998.\""
+		note_body += "\n\n---\n\nTHE TAPE PLAYS:\n\n\"Noor. If you're hearing this, I'm sorry. I locked the doors so the house would keep you. I didn't know it would keep you forever. The plate is still warm because I never stopped cooking. — Nadeem, 1998.\""
 	# Phone rings. Answer it.
 	Game.open_note("THE DINNER TABLE", note_body)
 	# Lock the player in place briefly
@@ -173,7 +173,7 @@ func _end_true() -> void:
 
 A nephew you've never met, a number you don't recognize.
 
-The voicemail drops. A kid's voice, flat and wrong, like every kid who ever sounded like the old Ravi.
+The voicemail drops. A kid's voice, flat and wrong, like every kid who ever sounded like the old Nadeem.
 
 "Hi. Just... come home, okay?"
 
@@ -203,7 +203,7 @@ func _secret_sit() -> void:
 
 The kitchen is not the kitchen you remember. The wallpaper is wrong — red flowers, faded by the sun. The window is open. The radio is on. The year on the newspaper folded by the plate is 1998.
 
-Across the table, Ravi is younger than you. Maybe your age. Maybe younger.
+Across the table, Nadeem is younger than you. Maybe your age. Maybe younger.
 
 He looks up. He smiles.
 

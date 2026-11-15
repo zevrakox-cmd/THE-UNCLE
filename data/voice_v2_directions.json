@@ -1,0 +1,374 @@
+{
+ "status": "Audition only. Developer accepts local English naturalness but rejects its casting: Noor must sound 18-19, Chachu a big strong adult man. Current local Urdu rejected as robotic. No production publishing from this file.",
+ "engine_candidate": "ZONOS3-Mini, 2026-11-12 release",
+ "human_feedback": {
+  "en": "English engine naturalness accepted. Initial casting rejected. Revised Chachu welcoming delivery is okay; revised threatening delivery rejected and voice consistency criticized. Noor must sound18-19; no final Noor cast approval. No full-cast approval.",
+  "ur": "Current local Urdu rejected by developer as robotic. Do not batch or publish.",
+  "current_noor_chachu_english_variant": "casting_youth_strength_1",
+  "dialogue": "User requests a complete scene-aware dialogue rewrite, removing unwanted authored repetition such as Come in, come in. Rewrite not implemented yet. Preserve story facts; stage EN and matching Urdu before new synthesis."
+ },
+ "accent_contract": {
+  "en": "British or American only. No Indian/Urdu English accent controls or Hindi voice reference for English.",
+  "ur": "Native Pakistani Urdu words and pronunciation. No translation into Hindi, no Roman-Urdu approximation."
+ },
+ "processing_contract": "Native neural delivery and rate controls. Complete codebooks, full-quality decoder. No time stretching, pitch shifting or internal silence editing. Speech text is separate from direction.",
+ "timing_contract": {
+  "subtitle_tail_seconds": 0.35,
+  "normal_target_words_per_second": 2.3,
+  "whisper_target_words_per_second": 2.1,
+  "measure_after_generation": true,
+  "sequential_dialogue": "Wait for finished, then the authored action/silence gap. Do not cut a line to fit a stale timer.",
+  "action_sync": "Keep Claude's bite, camera, knock and sleep beats. Rebuild lip envelopes from the actual published waveform."
+ },
+ "roles": {
+  "Noor": {
+   "age": 22,
+   "voice_age_target": "18-19, young male; casting direction, not a story-fact rewrite",
+   "identity": "Ordinary young man. Understatement, flexible conversational rhythm, fear increases with what he discovers.",
+   "seed": 1729,
+   "en": {
+    "voice_id": "default_34370fd91e3484ef",
+    "voice_label": "Wyatt, American male",
+    "accent": "american",
+    "identity_controls": {
+     "age": -1.5
+    }
+   },
+   "ur": {
+    "voice_id": "default_849a62ace1f85759",
+    "voice_label": "Arjun stock speaker embedding; native Urdu generation",
+    "identity_controls": {
+     "age": -0.4
+    }
+   }
+  },
+  "Uncle Nadeem": {
+   "age": 47,
+   "identity": "Chachu Nadeem. Familiar, fatherly warmth conceals possession. Threats become intimate and controlled.",
+   "seed": 2718,
+   "en": {
+    "voice_id": "default_3765f0d1140c05c0",
+    "voice_label": "Rupert, British male; strong adult casting audition",
+    "accent": "british",
+    "identity_controls": {
+     "age": 0.4,
+     "deep": 2.2,
+     "husky": 0.8,
+     "authority": 1.8
+    }
+   },
+   "ur": {
+    "voice_id": "default_849a62ace1f85759",
+    "voice_label": "Provisional native Urdu actor design from Arjun; separate fixed role controls",
+    "identity_controls": {
+     "age": 1.2,
+     "husky": 0.6
+    }
+   }
+  },
+  "Sub-Inspector Farhan Ali": {
+   "age": 40,
+   "identity": "Tired policeman talking to a person at a door. Clear and matter-of-fact, with restrained authority.",
+   "seed": 31415,
+   "en": {
+    "voice_id": "default_34370fd91e3484ef",
+    "voice_label": "Provisional American Wyatt reference for Farhan; final distinct casting pending",
+    "accent": "american",
+    "identity_controls": {
+     "age": 1.2,
+     "husky": 0.8,
+     "deep": 0.8
+    }
+   },
+   "ur": {
+    "voice_id": "default_849a62ace1f85759",
+    "voice_label": "Provisional native Urdu actor design from Arjun; separate fixed role controls",
+    "identity_controls": {
+     "age": 0.9,
+     "husky": 0.3
+    }
+   }
+  },
+  "Radio Announcer": {
+   "identity": "A real FM newsreader delivering a public-safety bulletin. Clear broadcast cadence without a horror-trailer performance.",
+   "seed": 16180,
+   "en": {
+    "voice_id": "default_3c00e421e684f949",
+    "voice_label": "Thaddeus, English announcer with American conditioning",
+    "accent": "american",
+    "identity_controls": {}
+   },
+   "ur": {
+    "voice_id": "default_849a62ace1f85759",
+    "voice_label": "Provisional native Urdu actor design from Arjun; separate fixed role controls",
+    "identity_controls": {
+     "age": 0.3
+    }
+   }
+  }
+ },
+ "scenes": {
+  "calm_noor": {
+   "stem": "aarav_door_reply",
+   "context": "At the Briar Lane porch after a late drive. Chachu has welcomed Noor and mentioned his father. Noor apologizes for arriving late; he has not discovered the threat yet.",
+   "source": "scripts/systems/story_quest_director.gd::_porch_greeting_sequence",
+   "intent": "Polite apology that turns into an ordinary explanation. Tired, slightly embarrassed, not frightened or robotic.",
+   "tension_0_to_10": 1,
+   "breath": "Normal conversational breath; no added sigh words.",
+   "controls": {
+    "calm": 1.0,
+    "soft": 0.3,
+    "chatty": 0.3,
+    "lively": 0.6,
+    "arousal": -0.3
+   },
+   "source_line": 650,
+   "ur_controls": {
+    "chatty": 0.0,
+    "lively": 0.2
+   }
+  },
+  "hiding_noor": {
+   "stem": "aarav_kitchen_window",
+   "context": "Power is out at Briar Lane. Noor tries the loose kitchen-window latch while the hunter may hear him. He talks himself through escaping quietly.",
+   "source": "scripts/systems/story_quest_director.gd::_on_interact_kitchen_window",
+   "intent": "A genuine close whisper. The first thought is hope; the final warning is to himself. Keep the throat and exhale restrained.",
+   "tension_0_to_10": 8,
+   "breath": "Held, cautious exhale. Do not pant or speak stage directions.",
+   "controls": {
+    "projection": -1.3,
+    "scared": 5.0,
+    "soft": 0.6,
+    "arousal": 0.6
+   },
+   "source_line": 2566,
+   "ur_controls": {
+    "projection": -2.0,
+    "scared": 2.0,
+    "soft": 0.3,
+    "arousal": 0.3
+   }
+  },
+  "warm_chachu": {
+   "stem": "uncle_door_greeting_n2",
+   "context": "Chachu opens the porch door. He recognizes Noor, mentions Noor's father, invites him in and tells him where to leave his bag.",
+   "source": "scripts/systems/story_quest_director.gd::_porch_greeting_sequence",
+   "intent": "Familiar warmth with a subtle possessive undertone. Natural sentence-to-sentence variation; the invitation must feel like real family talk.",
+   "tension_0_to_10": 2,
+   "breath": "Easy and unforced.",
+   "controls": {
+    "calm": 1.0,
+    "soft": 0.7,
+    "happy": 0.2,
+    "chatty": 0.5,
+    "lively": 0.5
+   },
+   "source_line": 649,
+   "pronunciations_en": {
+    "Noor": "nuːɹ"
+   },
+   "ur_controls": {
+    "chatty": 0.3,
+    "lively": 0.2,
+    "soft": 0.4
+   }
+  },
+  "menacing_chachu": {
+   "stem": "uncle_catch_whisper",
+   "context": "The hunter has found Noor. Chachu speaks possessively about family and orders him to stay.",
+   "source": "scripts/systems/story_quest_director.gd::_trigger_uncle_catch_jumpscare",
+   "intent": "Close, tender, menacing whisper. He is certain he controls the situation. The final Stay is quietly absolute.",
+   "tension_0_to_10": 10,
+   "breath": "Controlled and close, without a theatrical growl.",
+   "controls": {
+    "projection": -1.2,
+    "authority": 1.2,
+    "calm": 2.0,
+    "soft": 0.6,
+    "lively": -0.5
+   },
+   "final_word_controls": {
+    "emphasis": 1.2,
+    "projection": -1.4
+   },
+   "source_line": 2784,
+   "ur_controls": {
+    "projection": -1.8,
+    "authority": 0.7,
+    "calm": 1.0,
+    "soft": 0.3,
+    "lively": 0.0
+   }
+  },
+  "farhan": {
+   "stem": "police_farhan_greet",
+   "context": "Farhan has arrived in his patrol car, walked to the house and knocked. He introduces himself to Noor at a very late hour.",
+   "source": "scripts/systems/story_quest_director.gd::_police_dialogue_sequence",
+   "intent": "Professional introduction with a tired, human apology. Not a newsreader or booming action-film officer.",
+   "tension_0_to_10": 3,
+   "breath": "Ordinary speech after walking to the porch.",
+   "controls": {
+    "authority": 0.6,
+    "calm": 1.0,
+    "arousal": -0.6,
+    "soft": 0.3,
+    "chatty": 0.3
+   },
+   "source_line": 1904
+  },
+  "radio": {
+   "stem": "radio_bulletin",
+   "context": "A city FM bulletin plays during the opening drive. Missing residents and isolated roads are reported as ordinary news before Noor knows what they mean.",
+   "source": "scripts/cinematics/intro_director.gd::_play_radio_bulletin",
+   "intent": "Clear, sober broadcast diction with natural phrase stress. Keep the warning factual; the situation supplies the unease.",
+   "tension_0_to_10": 2,
+   "breath": "Trained broadcast breath; no conspicuous gasping.",
+   "controls": {
+    "authority": 0.8,
+    "bright": 0.2,
+    "calm": 0.7,
+    "lively": 0.3
+   },
+   "device": "Apply FM speaker filtering and faint recorded hiss only after the clean take passes QA.",
+   "source_line": 1026
+  }
+ },
+ "phoneme_symbols": [
+  "a",
+  "b",
+  "c",
+  "d",
+  "e",
+  "f",
+  "h",
+  "i",
+  "j",
+  "k",
+  "l",
+  "m",
+  "n",
+  "o",
+  "p",
+  "q",
+  "r",
+  "s",
+  "t",
+  "u",
+  "v",
+  "w",
+  "x",
+  "y",
+  "z",
+  "²",
+  "³",
+  "¹",
+  "ã",
+  "ä",
+  "æ",
+  "ç",
+  "ï",
+  "ð",
+  "õ",
+  "ø",
+  "ħ",
+  "ĩ",
+  "ŋ",
+  "œ",
+  "ũ",
+  "ɐ",
+  "ɑ",
+  "ɒ",
+  "ɓ",
+  "ɔ",
+  "ɕ",
+  "ɖ",
+  "ɗ",
+  "ɘ",
+  "ə",
+  "ɚ",
+  "ɛ",
+  "ɜ",
+  "ɝ",
+  "ɟ",
+  "ɡ",
+  "ɣ",
+  "ɤ",
+  "ɥ",
+  "ɦ",
+  "ɧ",
+  "ɨ",
+  "ɪ",
+  "ɫ",
+  "ɭ",
+  "ɯ",
+  "ɰ",
+  "ɱ",
+  "ɲ",
+  "ɳ",
+  "ɴ",
+  "ɵ",
+  "ɸ",
+  "ɹ",
+  "ɻ",
+  "ɽ",
+  "ɾ",
+  "ʀ",
+  "ʁ",
+  "ʂ",
+  "ʃ",
+  "ʈ",
+  "ʉ",
+  "ʊ",
+  "ʋ",
+  "ʌ",
+  "ʍ",
+  "ʎ",
+  "ʏ",
+  "ʐ",
+  "ʑ",
+  "ʒ",
+  "ʔ",
+  "ʕ",
+  "ʝ",
+  "ʰ",
+  "ʱ",
+  "ʲ",
+  "ʷ",
+  "ʼ",
+  "ˀ",
+  "ː",
+  "ˣ",
+  "ˤ",
+  "˥",
+  "˦",
+  "˧",
+  "˨",
+  "˩",
+  "̃",
+  "̊",
+  "̍",
+  "̚",
+  "̝",
+  "̞",
+  "̟",
+  "̠",
+  "̥",
+  "̩",
+  "̪",
+  "̯",
+  "̹",
+  "͈",
+  "͡",
+  "β",
+  "θ",
+  "χ",
+  "ᵝ",
+  "ẽ",
+  "ỹ",
+  "⁴",
+  "⁵",
+  "⁻",
+  "⁽",
+  "⁾"
+ ]
+}

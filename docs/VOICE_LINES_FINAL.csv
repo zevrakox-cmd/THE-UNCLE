@@ -1,56 +1,111 @@
 stem,speaker,english,urdu,first_script,has_final_en
-aarav_blackout_wake,Arham,The power is out. Totally black. My flashlight... it was on the bedside table.,بجلی چلی گئی۔ بالکل اندھیرا ہے۔ میری ٹارچ... وہ تو بیڈ کے پاس میز پر رکھی تھی۔,scripts/systems/story_quest_director.gd,yes
-aarav_blood_trail,Arham,That is blood. Someone was dragged through here. Toward the garden.,یہ خون ہے۔ کسی کو گھسیٹا گیا ہے یہاں سے۔ باغ کی طرف۔,scripts/systems/story_quest_director.gd,yes
-aarav_box_1_v3,Arham,Shoes. A school ID card. A boy... fourteen.,جوتے۔ اسکول کا شناختی کارڈ۔ ایک لڑکا... چودہ سال کا۔,scripts/systems/story_quest_director.gd,no
-aarav_box_2_n2,Arham,A woman's bangle. A bus pass. Gulshan Enclave. All of them.,ایک عورت کی چوڑی۔ ایک بس پاس۔ گلشن انکلیو۔ سب کے سب۔,scripts/systems/story_quest_director.gd,no
-aarav_box_3,Arham,And under them... a photo of me. From Mum's album.,اور ان کے نیچے... میری تصویر۔ امی کے البم سے۔,scripts/systems/story_quest_director.gd,no
-aarav_cellar_key_v3,Arham,A brass key. The tag says Cellar.,پیتل کی چابی۔ ٹیگ پر لکھا ہے: تہ خانہ۔,scripts/systems/story_quest_director.gd,no
-aarav_cellar_open,Arham,The key turns. The air down here is cold... and it smells of iron.,چابی گھوم گئی۔ یہاں نیچے ہوا ٹھنڈی ہے... اور لوہے جیسی بو آ رہی ہے۔,scripts/systems/story_quest_director.gd,no
-aarav_comforting,Arham,That's comforting.,بڑی تسلی ہوئی۔,scripts/cinematics/intro_director.gd,no
-aarav_crash_react,Arham,Something just broke downstairs. Something heavy.,نیچے کوئی چیز ٹوٹی ہے۔ کوئی بھاری چیز۔,scripts/systems/story_quest_director.gd,yes
-aarav_cutters_found,Arham,Bolt cutters. Heavy. The gate chain... I can break it.,بولٹ کٹر۔ بھاری ہے۔ گیٹ کی زنجیر... میں توڑ سکتا ہوں۔,scripts/systems/story_quest_director.gd,yes
-aarav_dinner_line1,Arham,"She's fine, Chacha. Just busy. She sends her love.",ٹھیک ہیں چچا، بس کام کی وجہ سے مصروف ہیں۔ آپ کو سلام کہا ہے۔,scripts/systems/story_quest_director.gd,yes
-aarav_door_reply,Arham,"Sorry I'm late, Chacha. Every street here looks the same in the dark. Even your house was hard to find.",معاف کیجیے گا چچا، دیر ہو گئی۔ اندھیرے میں ساری گلیاں ایک جیسی لگتی ہیں۔ آپ کا گھر ڈھونڈنے میں بھی مشکل ہوئی۔,scripts/systems/story_quest_director.gd,yes
-aarav_escape_success,Arham,It's open. Run. Don't look back. Just run.,کھل گیا۔ بھاگو۔ پیچھے مڑ کر مت دیکھنا۔ بس بھاگو۔,scripts/systems/captive_chapter.gd,yes
-aarav_flashlight_found,Arham,Got it. Okay. Okay.,مل گئی۔ ٹھیک ہے۔ ٹھیک ہے۔,scripts/systems/story_quest_director.gd,yes
-aarav_front_door_chained,Arham,Chained. From the outside. Chacha locked me in...,زنجیر لگی ہے۔ باہر سے۔ چچا نے مجھے بند کر دیا...,scripts/systems/story_quest_director.gd,yes
-aarav_hallway_startle_v3,Arham,Chacha? You scared me. I thought you were asleep.,چچا؟ آپ نے مجھے ڈرا دیا۔ میں سمجھا آپ سو رہے ہیں۔,scripts/systems/story_quest_director.gd,no
-aarav_hungry_v3,Arham,"Half past eleven. I barely touched the meat. It tasted sweet. Something from the fridge, then sleep.",ساڑھے گیارہ۔ میں نے گوشت کو ہاتھ بھی نہیں لگایا۔ اس کا ذائقہ میٹھا سا تھا۔ فریج سے کچھ لے کر، پھر سو جاؤں گا۔,scripts/systems/story_quest_director.gd,no
-aarav_kitchen_window,Arham,The latch is loose. I can fit through. Quietly. Don't make a sound.,کنڈی ڈھیلی ہے۔ میں نکل سکتا ہوں۔ آہستہ سے۔ کوئی آواز نہ آئے۔,scripts/systems/story_quest_director.gd,yes
-aarav_light_switch_dead,Arham,Dead. The whole colony must be out.,بند ہے۔ پوری کالونی کی بجلی گئی ہوگی۔,scripts/systems/story_quest_director.gd,yes
-aarav_police_reply,Arham,"No, officer. I only arrived tonight. I'm here to see my uncle. Nadeem.",نہیں آفیسر۔ میں تو آج رات ہی آیا ہوں۔ اپنے چچا سے ملنے۔ ندیم صاحب سے۔,scripts/systems/story_quest_director.gd,yes
-aarav_police_thanks,Arham,"Okay. Thank you, officer.",ٹھیک ہے۔ شکریہ آفیسر۔,scripts/systems/story_quest_director.gd,yes
-aarav_shotgun_found,Arham,His shotgun. Two shells. That is all he left down here. It will not kill him... but it might stop him.,اس کی بندوق۔ دو کارتوس۔ بس اتنا ہی چھوڑا ہے اس نے یہاں۔ یہ اسے مارے گی نہیں... مگر شاید روک ضرور دے۔,scripts/systems/story_quest_director.gd,yes
-aarav_station_after,Arham,He paid this morning? How did he know I'd stop here?,انہوں نے صبح ہی پیسے دے دیے؟ انہیں کیسے پتا تھا کہ میں یہاں رکوں گا؟,petrol station opening (not wired yet),yes
-aarav_station_fill,Arham,Almost there. Chacha's house is just past the forest.,بس پہنچنے والا ہوں۔ چچا کا گھر جنگل کے بالکل پار ہے۔,petrol station opening (not wired yet),yes
-aarav_station_phone,Arham,Ammi worries too much.,امی خواہ مخواہ اتنی فکر کرتی ہیں۔,petrol station opening (not wired yet),yes
-aarav_station_reply,Arham,Gulshan Enclave. My Chacha's house. Nadeem.,گلشن انکلیو۔ چچا کے گھر۔ ندیم۔,petrol station opening (not wired yet),yes
-aarav_uncle_room_empty,Arham,Chacha? The bed is empty... and cold. Like nobody has slept here in years.,چچا؟ بستر خالی ہے... اور ٹھنڈا بھی۔ جیسے برسوں سے کوئی سویا ہی نہ ہو۔,scripts/systems/story_quest_director.gd,yes
-aarav_wake_captive_v3,Arham,My head... This isn't Chacha's house. Boarded windows. Dust. He brought me somewhere else.,میرا سر... یہ چچا کا گھر نہیں ہے۔ کھڑکیوں پر تختے۔ گرد۔ وہ مجھے کہیں اور لے آئے ہیں۔,scripts/systems/captive_chapter.gd,no
-aarav_window_silhouette,Arham,There is someone standing at the gate. In the rain. Not moving. Just looking at the house.,گیٹ پر کوئی کھڑا ہے۔ بارش میں۔ ہل بھی نہیں رہا۔ بس گھر کو دیکھ رہا ہے۔,scripts/systems/story_quest_director.gd,yes
-police_farhan_ask,Sub-Inspector Farhan Ali,We are going house to house on Briar Lane. Have you seen or heard anything strange tonight? Anything at all?,ہم برائر لین کے ہر گھر میں پوچھ رہے ہیں۔ آج رات آپ نے کچھ عجیب دیکھا یا سنا؟ کچھ بھی؟,scripts/systems/story_quest_director.gd,yes
-police_farhan_farewell,Sub-Inspector Farhan Ali,"Lock it, son. Right now.",کنڈی لگا لو بیٹا۔ ابھی۔,scripts/systems/story_quest_director.gd,yes
-police_farhan_greet,Sub-Inspector Farhan Ali,"Good evening. Sub-Inspector Farhan Ali, Colony Patrol. Sorry for the hour.",السلام علیکم۔ میں سب انسپکٹر فرحان علی ہوں، کالونی پیٹرول سے۔ اس وقت زحمت دینے کی معذرت۔,scripts/systems/story_quest_director.gd,yes
-police_farhan_warn,Sub-Inspector Farhan Ali,"Nadeem. Yes. Is he with you right now? ... Never mind. Keep the doors deadbolted. If something feels wrong, you call the precinct. Not your uncle. Us.",ندیم۔ اچھا۔ وہ اس وقت آپ کے ساتھ ہیں؟ ... چھوڑیں۔ دروازوں کی کنڈی لگا کر رکھیں۔ کچھ بھی گڑبڑ لگے تو تھانے فون کیجیے گا۔ اپنے چچا کو نہیں۔ ہمیں۔,scripts/systems/story_quest_director.gd,yes
-radio_bulletin,Radio Announcer,Police continue searching for two residents who went missing near Gulshan Enclave earlier this week. Residents are advised to avoid isolated roads after dark.,پولیس گلشن انکلیو کے قریب سے لاپتا دو افراد کی تلاش جاری رکھے ہوئے ہے۔ رہائشیوں کو ہدایت ہے کہ رات کے بعد سنسان سڑکوں سے گریز کریں۔,scripts/cinematics/intro_director.gd,no
-station_attendant_1,Attendant,"Forty litres? ...Where are you headed this late, beta?",چالیس لیٹر؟ ...اتنی رات کو کدھر جا رہے ہو بیٹا؟,petrol station opening (not wired yet),yes
-station_attendant_2,Attendant,Nadeem sahib... So you are the nephew. He said you would come tonight.,ندیم صاحب... تو تم ہو ان کے بھتیجے۔ کہہ رہے تھے تم آج رات آؤ گے۔,petrol station opening (not wired yet),yes
-station_attendant_3,Attendant,"He fills up here every Thursday. Two cold drinks, always. For the family, he says.",ہر جمعرات یہیں سے پٹرول ڈلواتے ہیں۔ دو ٹھنڈی بوتلیں، ہمیشہ۔ کہتے ہیں گھر والوں کے لیے۔,petrol station opening (not wired yet),yes
-station_attendant_4,Attendant,"He lives alone, beta. ...It's paid. He paid for your petrol this morning. Go straight there. Don't stop in the forest.",وہ تو اکیلے رہتے ہیں بیٹا۔ ...پیسے ہو گئے ہیں۔ تمہارے پٹرول کے پیسے وہ صبح ہی دے گئے تھے۔ سیدھے وہیں جانا۔ جنگل میں مت رکنا۔,petrol station opening (not wired yet),yes
-tv_news_bulletin_n2,TV Anchor,City Police advise residents of Gulshan Enclave to lock all doors after dark. Two residents have been missing since Tuesday. A third report was filed this evening. Anyone with information is asked to come forward.,سٹی پولیس نے گلشن انکلیو کے رہائشیوں کو ہدایت کی ہے کہ رات کے بعد تمام دروازے بند رکھیں۔ منگل سے دو افراد لاپتا ہیں، اور آج شام تیسری رپورٹ بھی درج کروائی گئی ہے۔ جس کے پاس کوئی معلومات ہوں وہ فوراً پولیس سے رابطہ کرے۔,scripts/systems/story_quest_director.gd,no
+aarav_blackout_wake,Noor,Power's out. Can't see a thing. My flashlight... I left it on the bedside table.,بجلی چلی گئی۔ بالکل اندھیرا ہے۔ میری ٹارچ... وہ تو بیڈ کے پاس میز پر رکھی تھی۔,scripts/systems/story_quest_director.gd,yes
+aarav_blood_trail,Noor,That's blood. Someone's been dragged through here. Towards the garden.,یہ خون ہے۔ کسی کو گھسیٹا گیا ہے یہاں سے۔ باغ کی طرف۔,scripts/systems/story_quest_director.gd,yes
+aarav_box_1_v3,Noor,Shoes. A school ID. A boy... fourteen.,جوتے۔ اسکول کا شناختی کارڈ۔ ایک لڑکا... چودہ سال کا۔,scripts/systems/story_quest_director.gd,yes
+aarav_box_2_n2,Noor,A woman's bangle. A bus pass. Gulshan Enclave. Every one of them.,ایک عورت کی چوڑی۔ ایک بس پاس۔ گلشن انکلیو۔ سب کے سب۔,scripts/systems/story_quest_director.gd,yes
+aarav_box_3,Noor,And underneath... that's me. A photo from Mum's album.,اور ان کے نیچے... میری تصویر۔ امی کے البم سے۔,scripts/systems/story_quest_director.gd,yes
+aarav_cellar_key_v3,Noor,A brass key. Says Cellar on the tag.,پیتل کی چابی۔ ٹیگ پر لکھا ہے: تہ خانہ۔,scripts/systems/story_quest_director.gd,yes
+aarav_cellar_open,Noor,"It's turning. God, it's cold down here... smells like iron.",چابی گھوم گئی۔ یہاں نیچے ہوا ٹھنڈی ہے... اور لوہے جیسی بو آ رہی ہے۔,scripts/systems/story_quest_director.gd,yes
+aarav_comforting,Noor,That's comforting.,بڑی تسلی ہوئی۔,scripts/cinematics/intro_director.gd,yes
+aarav_crash_react,Noor,What was that? Downstairs. Something heavy just broke.,نیچے کوئی چیز ٹوٹی ہے۔ کوئی بھاری چیز۔,scripts/systems/story_quest_director.gd,yes
+aarav_cutters_found,Noor,Bolt cutters. Heavy ones. The gate chain... I can cut through it.,بولٹ کٹر۔ بھاری ہے۔ گیٹ کی زنجیر... میں توڑ سکتا ہوں۔,scripts/systems/story_quest_director.gd,yes
+aarav_dinner_line1,Noor,"She's fine, Chachu. Just busy, you know. Sends her love.",ٹھیک ہیں چاچو، بس کام کی وجہ سے مصروف ہیں۔ آپ کو سلام کہا ہے۔,scripts/systems/story_quest_director.gd,yes
+aarav_door_reply,Noor,"Sorry I'm late, Chachu. These streets all look the same at night. Took me ages to find your house.",معاف کیجیے گا چاچو، دیر ہو گئی۔ اندھیرے میں ساری گلیاں ایک جیسی لگتی ہیں۔ آپ کا گھر ڈھونڈنے میں بھی مشکل ہوئی۔,scripts/systems/story_quest_director.gd,yes
+aarav_escape_success,Noor,It's open. Run. Don't look back. Keep running.,کھل گیا۔ بھاگو۔ پیچھے مڑ کر مت دیکھنا۔ بس بھاگو۔,scripts/systems/captive_chapter.gd,yes
+aarav_flashlight_found,Noor,Got it. Okay... okay.,مل گئی۔ ٹھیک ہے۔ ٹھیک ہے۔,scripts/systems/story_quest_director.gd,yes
+aarav_front_door_chained,Noor,It's chained. From outside. Chachu's locked me in...,زنجیر لگی ہے۔ باہر سے۔ چاچو نے مجھے بند کر دیا...,scripts/systems/story_quest_director.gd,yes
+aarav_hallway_startle_v3,Noor,Chachu? You scared me. Weren't you asleep?,چاچو؟ آپ نے مجھے ڈرا دیا۔ میں سمجھا آپ سو رہے ہیں۔,scripts/systems/story_quest_director.gd,yes
+aarav_hungry_v3,Noor,Half past eleven. Hardly touched that meat. Tasted sweet. I'll get something from the fridge. Then sleep.,ساڑھے گیارہ۔ میں نے گوشت کو ہاتھ بھی نہیں لگایا۔ اس کا ذائقہ میٹھا سا تھا۔ فریج سے کچھ لے کر، پھر سو جاؤں گا۔,scripts/systems/story_quest_director.gd,yes
+aarav_kitchen_window,Noor,Loose latch. I can get through. Quietly now. Don't make a sound.,کنڈی ڈھیلی ہے۔ میں نکل سکتا ہوں۔ آہستہ سے۔ کوئی آواز نہ آئے۔,scripts/systems/story_quest_director.gd,yes
+aarav_light_switch_dead,Noor,Nothing. Must be the whole colony.,بند ہے۔ پوری کالونی کی بجلی گئی ہوگی۔,scripts/systems/story_quest_director.gd,yes
+aarav_police_reply,Noor,"No, officer. Got here tonight. I'm visiting my uncle. Nadeem.",نہیں آفیسر۔ میں تو آج رات ہی آیا ہوں۔ اپنے چاچو سے ملنے۔ ندیم صاحب سے۔,scripts/systems/story_quest_director.gd,yes
+aarav_police_thanks,Noor,"Okay. Thank you, officer.",ٹھیک ہے۔ شکریہ آفیسر۔,scripts/systems/story_quest_director.gd,yes
+aarav_shotgun_found,Noor,His shotgun. Two shells. That's all he's left down here. It won't kill him... might stop him.,اس کی بندوق۔ دو کارتوس۔ بس اتنا ہی چھوڑا ہے اس نے یہاں۔ یہ اسے مارے گی نہیں... مگر شاید روک ضرور دے۔,scripts/systems/story_quest_director.gd,yes
+aarav_station_after,Noor,He paid this morning? How'd he know I was stopping here?,انہوں نے صبح ہی پیسے دے دیے؟ انہیں کیسے پتا تھا کہ میں یہاں رکوں گا؟,petrol station opening (not wired yet),yes
+aarav_station_fill,Noor,Nearly there. Chachu's place is just past the forest.,بس پہنچنے والا ہوں۔ چاچو کا گھر جنگل کے بالکل پار ہے۔,petrol station opening (not wired yet),yes
+aarav_station_phone,Noor,Ammi worries too much.,امی خواہ مخواہ اتنی فکر کرتی ہیں۔,petrol station opening (not wired yet),yes
+aarav_station_reply,Noor,Gulshan Enclave. My Chachu's place. Nadeem.,گلشن انکلیو۔ چاچو کے گھر۔ ندیم۔,petrol station opening (not wired yet),yes
+aarav_uncle_room_empty,Noor,Chachu? Empty... the bed's cold. Doesn't look like anyone's slept here in years.,چاچو؟ بستر خالی ہے... اور ٹھنڈا بھی۔ جیسے برسوں سے کوئی سویا ہی نہ ہو۔,scripts/systems/story_quest_director.gd,yes
+aarav_wake_captive_v3,Noor,My head... This isn't Chachu's house. Windows boarded up. All this dust. He's taken me somewhere else.,میرا سر... یہ چاچو کا گھر نہیں ہے۔ کھڑکیوں پر تختے۔ گرد۔ وہ مجھے کہیں اور لے آئے ہیں۔,scripts/systems/captive_chapter.gd,yes
+aarav_window_silhouette,Noor,Someone's at the gate. In the rain. Just standing there... watching the house.,گیٹ پر کوئی کھڑا ہے۔ بارش میں۔ ہل بھی نہیں رہا۔ بس گھر کو دیکھ رہا ہے۔,scripts/systems/story_quest_director.gd,yes
+police_farhan_ask,Sub-Inspector Farhan Ali,We're checking the houses on Briar Lane. Seen or heard anything unusual tonight? Anything at all?,ہم برائر لین کے ہر گھر میں پوچھ رہے ہیں۔ آج رات آپ نے کچھ عجیب دیکھا یا سنا؟ کچھ بھی؟,scripts/systems/story_quest_director.gd,yes
+police_farhan_farewell,Sub-Inspector Farhan Ali,"Lock it, son. Now.",کنڈی لگا لو بیٹا۔ ابھی۔,scripts/systems/story_quest_director.gd,yes
+police_farhan_greet,Sub-Inspector Farhan Ali,"Evening. Sub-Inspector Farhan Ali, Colony Patrol. Sorry it's so late.",السلام علیکم۔ میں سب انسپکٹر فرحان علی ہوں، کالونی پیٹرول سے۔ اس وقت زحمت دینے کی معذرت۔,scripts/systems/story_quest_director.gd,yes
+police_farhan_warn,Sub-Inspector Farhan Ali,"Nadeem. Right. Is he here with you? ... Leave it. Keep your doors deadbolted. Anything feels wrong, call the precinct. Not your uncle. Call us.",ندیم۔ اچھا۔ وہ اس وقت آپ کے ساتھ ہیں؟ ... چھوڑیں۔ دروازوں کی کنڈی لگا کر رکھیں۔ کچھ بھی گڑبڑ لگے تو تھانے فون کیجیے گا۔ اپنے چاچو کو نہیں۔ ہمیں۔,scripts/systems/story_quest_director.gd,yes
+radio_bulletin,Radio Announcer,City FM news. Police are still searching for two residents reported missing near Gulshan Enclave earlier this week. Residents are advised to avoid isolated roads after dark.,سٹی ایف ایم کی خبریں۔ پولیس اس ہفتے کے شروع میں گلشن انکلیو کے قریب لاپتا ہونے والے دو رہائشیوں کی تلاش جاری رکھے ہوئے ہے۔ رہائشیوں کو ہدایت کی گئی ہے کہ اندھیرا ہونے کے بعد سنسان راستوں سے گریز کریں۔,scripts/cinematics/intro_director.gd,yes
+station_attendant_1,Attendant,"Forty litres? ...Where you headed at this hour, beta?",چالیس لیٹر؟ ...اتنی رات کو کدھر جا رہے ہو بیٹا؟,petrol station opening (not wired yet),yes
+station_attendant_2,Attendant,Nadeem sahib... Ah. You're the nephew. Said you'd be coming tonight.,ندیم صاحب... تو تم ہو ان کے بھتیجے۔ کہہ رہے تھے تم آج رات آؤ گے۔,petrol station opening (not wired yet),yes
+station_attendant_3,Attendant,"Every Thursday, he fills up here. Always two cold drinks. For the family, he says.",ہر جمعرات یہیں سے پٹرول ڈلواتے ہیں۔ دو ٹھنڈی بوتلیں، ہمیشہ۔ کہتے ہیں گھر والوں کے لیے۔,petrol station opening (not wired yet),yes
+station_attendant_4,Attendant,"He lives alone, beta. ...No, it's paid. Paid for your petrol this morning. Go straight there. Don't stop in the forest.",وہ تو اکیلے رہتے ہیں بیٹا۔ ...پیسے ہو گئے ہیں۔ تمہارے پٹرول کے پیسے وہ صبح ہی دے گئے تھے۔ سیدھے وہیں جانا۔ جنگل میں مت رکنا۔,petrol station opening (not wired yet),yes
+tv_news_bulletin_n2,TV Anchor,City Police are urging Gulshan Enclave residents to lock all doors after dark. Two residents have been missing since Tuesday. A third report came in this evening. Anyone with information is asked to come forward.,سٹی پولیس نے گلشن انکلیو کے رہائشیوں کو ہدایت کی ہے کہ رات کے بعد تمام دروازے بند رکھیں۔ منگل سے دو افراد لاپتا ہیں، اور آج شام تیسری رپورٹ بھی درج کروائی گئی ہے۔ جس کے پاس کوئی معلومات ہوں وہ فوراً پولیس سے رابطہ کرے۔,scripts/systems/story_quest_director.gd,yes
 uncle_abduct,Uncle Nadeem,"Shh. Sleep now, beta. Family stays.",شش۔ اب سو جاؤ بیٹا۔ گھر والے گھر میں ہی رہتے ہیں۔,scripts/systems/captive_chapter.gd,yes
-uncle_bedtime_n2,Uncle Nadeem,"I'm going up. My knees. Lock the front door before you sleep, Arham. And whatever you hear tonight... the house is old. It talks.",میں اوپر جا رہا ہوں۔ گھٹنے جواب دے گئے ہیں۔ سونے سے پہلے سامنے والا دروازہ بند کر لینا ارحم۔ اور رات کو جو بھی آواز آئے... گھر پرانا ہے، بولتا رہتا ہے۔,scripts/systems/story_quest_director.gd,no
-uncle_catch_whisper,Uncle Nadeem,"There you are, beta. Where would you go? This is your family's house. Stay.",مل گئے بیٹا۔ کہاں جاؤ گے؟ یہ تمہارے اپنوں کا گھر ہے۔ رک جاؤ۔,scripts/systems/story_quest_director.gd,yes
-uncle_dinner_finish,Uncle Nadeem,"Take your time. When you are done, stand up. Your room is ready upstairs. You will sleep well. Everyone sleeps well here.",آرام سے کھاؤ۔ جب فارغ ہو جاؤ تو اٹھ جانا۔ تمہارا کمرہ اوپر تیار ہے۔ خوب گہری نیند آئے گی۔ یہاں سب کو آ جاتی ہے۔,scripts/systems/story_quest_director.gd,yes
-uncle_dinner_line1,Uncle Nadeem,"Eat. Eat, beta. You're thin. Your mother called last Sunday. She sounded tired. She worries too much.",کھاؤ، کھاؤ بیٹا۔ کتنے دبلے ہو گئے ہو۔ پچھلے اتوار تمہاری امی کا فون آیا تھا، تھکی تھکی لگ رہی تھی۔ ہر وقت فکر کرتی رہتی ہے۔,scripts/systems/story_quest_director.gd,yes
-uncle_dinner_line2,Uncle Nadeem,Good. Good. The mutton is from the cold room. Dadi's recipe. Nothing is wasted in this house.,اچھا، اچھا۔ یہ گوشت کولڈ روم کا ہے۔ دادی کی ترکیب ہے۔ اس گھر میں کوئی چیز ضائع نہیں ہوتی۔,scripts/systems/story_quest_director.gd,yes
-uncle_dinner_line3,Uncle Nadeem,It is quiet on Briar Lane. Nobody asks questions here. I like that. People should stay where they belong.,برائر لین میں بڑی خاموشی رہتی ہے۔ یہاں کوئی سوال نہیں پوچھتا۔ مجھے یہی پسند ہے۔ لوگوں کو اپنی جگہ پر ہی رہنا چاہیے۔,scripts/systems/story_quest_director.gd,yes
-uncle_dinner_ready,Uncle Nadeem,Shoes by the mat. The table is set. I cooked for two... I always cook for two.,جوتے چٹائی پر اتار دو۔ کھانا لگ گیا ہے۔ میں نے دو لوگوں کا بنایا ہے... میں ہمیشہ دو کا ہی بناتا ہوں۔,scripts/systems/story_quest_director.gd,yes
-uncle_door_greeting_n2,Uncle Nadeem,"Arham. You came. You look so much like your father. Come in, come in. Leave the bag by the door.",ارحم! آ گئے تم۔ ماشاءاللہ، بالکل اپنے ابو پر گئے ہو۔ آؤ آؤ، اندر آؤ۔ بیگ دروازے کے پاس رکھ دو۔,scripts/systems/story_quest_director.gd,no
-uncle_hallway_reply_n2,Uncle Nadeem,"I don't sleep much. The house makes sounds when the weather turns. When it is hungry. Go to bed, Arham. Don't wander in the dark.",مجھے نیند کم آتی ہے۔ موسم بدلے تو گھر آوازیں نکالتا ہے۔ جب اسے بھوک لگتی ہے۔ جاؤ سو جاؤ ارحم۔ اندھیرے میں گھومنا نہیں۔,scripts/systems/story_quest_director.gd,no
-uncle_knock_response,Uncle Nadeem,"Coming... one moment, beta. Don't go away.",آ رہا ہوں بیٹا... ایک منٹ رکو۔ کہیں جانا نہیں۔,scripts/systems/story_quest_director.gd,yes
-uncle_tv_line1,Uncle Nadeem,Sit. Let's see if the world has ended yet.,بیٹھو۔ دیکھتے ہیں دنیا ابھی ختم ہوئی یا نہیں۔,scripts/systems/story_quest_director.gd,yes
-uncle_tv_react,Uncle Nadeem,Missing. People go missing everywhere. They wander off. They always come back... or they don't.,لاپتا۔ لوگ تو ہر جگہ لاپتا ہو جاتے ہیں۔ بھٹک جاتے ہیں۔ پھر لوٹ آتے ہیں... یا نہیں آتے۔,scripts/systems/story_quest_director.gd,yes
-aarav_arrive_1,Arham,Ten years. I haven't seen Chacha since Abu's funeral.,دس سال۔ ابو کے جنازے کے بعد سے میں نے چچا کو نہیں دیکھا۔,scripts/cinematics/intro_director.gd (opening drive),yes
-aarav_arrive_2,Arham,"Then last week he called me himself. 'Come home, beta.'",پھر پچھلے ہفتے اس نے خود مجھے فون کیا۔ 'گھر آ جاؤ، بیٹا۔',scripts/cinematics/intro_director.gd (opening drive),yes
-aarav_arrive_3,Arham,The fuel light... There's a petrol pump before the forest. I'll fill up there.,پٹرول کی بتی جل رہی ہے... جنگل سے پہلے ایک پٹرول پمپ ہے۔ وہیں سے ٹینکی بھروا لوں گا۔,scripts/cinematics/intro_director.gd (opening drive),yes
+uncle_bedtime_n2,Uncle Nadeem,"I'm going up. These knees... Lock the front door before bed, Noor. Whatever you hear tonight... it's an old house. It talks.",میں اوپر جا رہا ہوں۔ گھٹنے جواب دے گئے ہیں۔ سونے سے پہلے سامنے والا دروازہ بند کر لینا نور۔ اور رات کو جو بھی آواز آئے... گھر پرانا ہے، بولتا رہتا ہے۔,scripts/systems/story_quest_director.gd,yes
+uncle_catch_whisper,Uncle Nadeem,"There you are, beta. Where would you go? It's your family's house. Stay.",مل گئے بیٹا۔ کہاں جاؤ گے؟ یہ تمہارے اپنوں کا گھر ہے۔ رک جاؤ۔,scripts/systems/story_quest_director.gd,yes
+uncle_dinner_finish,Uncle Nadeem,"No hurry. When you're done, get up. Your room's ready upstairs. You'll sleep well. Everyone sleeps well here.",آرام سے کھاؤ۔ جب فارغ ہو جاؤ تو اٹھ جانا۔ تمہارا کمرہ اوپر تیار ہے۔ خوب گہری نیند آئے گی۔ یہاں سب کو آ جاتی ہے۔,scripts/systems/story_quest_director.gd,yes
+uncle_dinner_line1,Uncle Nadeem,"Eat, beta. Eat. Look how thin you are. Your mother rang last Sunday. Sounded tired. She worries too much.",کھاؤ، کھاؤ بیٹا۔ کتنے دبلے ہو گئے ہو۔ پچھلے اتوار تمہاری امی کا فون آیا تھا، تھکی تھکی لگ رہی تھی۔ ہر وقت فکر کرتی رہتی ہے۔,scripts/systems/story_quest_director.gd,yes
+uncle_dinner_line2,Uncle Nadeem,Good. Good. Mutton's from the cold room. Dadi's recipe. We don't waste anything in this house.,اچھا، اچھا۔ یہ گوشت کولڈ روم کا ہے۔ دادی کی ترکیب ہے۔ اس گھر میں کوئی چیز ضائع نہیں ہوتی۔,scripts/systems/story_quest_director.gd,yes
+uncle_dinner_line3,Uncle Nadeem,Quiet here on Briar Lane. Nobody asks questions. I like that. People ought to stay where they belong.,برائر لین میں بڑی خاموشی رہتی ہے۔ یہاں کوئی سوال نہیں پوچھتا۔ مجھے یہی پسند ہے۔ لوگوں کو اپنی جگہ پر ہی رہنا چاہیے۔,scripts/systems/story_quest_director.gd,yes
+uncle_dinner_ready,Uncle Nadeem,"Shoes by the mat, beta. Table's ready. Cooked for two... I always cook for two.",جوتے چٹائی پر اتار دو۔ کھانا لگ گیا ہے۔ میں نے دو لوگوں کا بنایا ہے... میں ہمیشہ دو کا ہی بناتا ہوں۔,scripts/systems/story_quest_director.gd,yes
+uncle_door_greeting_n2,Uncle Nadeem,"Noor. You came. So much like your father. Come in, come in. Leave your bag by the door.",نور! آ گئے تم۔ ماشاءاللہ، بالکل اپنے ابو پر گئے ہو۔ آؤ آؤ، اندر آؤ۔ بیگ دروازے کے پاس رکھ دو۔,scripts/systems/story_quest_director.gd,yes
+uncle_hallway_reply_n2,Uncle Nadeem,"Don't sleep much. House makes noises when the weather turns. When it's hungry. Go to bed, Noor. Don't wander in the dark.",مجھے نیند کم آتی ہے۔ موسم بدلے تو گھر آوازیں نکالتا ہے۔ جب اسے بھوک لگتی ہے۔ جاؤ سو جاؤ نور۔ اندھیرے میں گھومنا نہیں۔,scripts/systems/story_quest_director.gd,yes
+uncle_knock_response,Uncle Nadeem,"Coming... give me a moment, beta. Don't go away.",آ رہا ہوں بیٹا... ایک منٹ رکو۔ کہیں جانا نہیں۔,scripts/systems/story_quest_director.gd,yes
+uncle_tv_line1,Uncle Nadeem,Sit. Let's see if the world's ended yet.,بیٹھو۔ دیکھتے ہیں دنیا ابھی ختم ہوئی یا نہیں۔,scripts/systems/story_quest_director.gd,yes
+uncle_tv_react,Uncle Nadeem,Missing. People go missing everywhere. Wander off. They always come back... or they don't.,لاپتا۔ لوگ تو ہر جگہ لاپتا ہو جاتے ہیں۔ بھٹک جاتے ہیں۔ پھر لوٹ آتے ہیں... یا نہیں آتے۔,scripts/systems/story_quest_director.gd,yes
+aarav_arrive_1,Noor,Ten years. Haven't seen Chachu since Abu's funeral.,دس سال۔ ابو کے جنازے کے بعد سے میں نے چاچو کو نہیں دیکھا۔,scripts/cinematics/intro_director.gd (opening drive),yes
+aarav_arrive_2,Noor,"Then he calls me himself, last week. 'Come home, beta.'",پھر پچھلے ہفتے اس نے خود مجھے فون کیا۔ 'گھر آ جاؤ، بیٹا۔',scripts/cinematics/intro_director.gd (opening drive),yes
+aarav_arrive_3,Noor,Fuel light's on... There's a petrol pump before the forest. I'll fill up there.,پٹرول کی بتی جل رہی ہے... جنگل سے پہلے ایک پٹرول پمپ ہے۔ وہیں سے ٹینکی بھروا لوں گا۔,scripts/cinematics/intro_director.gd (opening drive),yes
+catch,Uncle Nadeem,There you are. Dinner's getting cold.,یہاں ہو تم۔ کھانا ٹھنڈا ہو رہا ہے۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+ending_a,Uncle Nadeem,"Welcome home, Noor.",گھر آنے پر خوش آمدید، نور۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+ending_b,Uncle Nadeem,You were never leaving.,تمہیں تو کبھی جانا ہی نہیں تھا۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+ending_c,Uncle Nadeem,Just come home.,بس گھر آ جاؤ۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+ending_d,Uncle Nadeem,There you are. Dinner's getting cold.,یہاں ہو تم۔ کھانا ٹھنڈا ہو رہا ہے۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+landline_1,Unknown Caller,Shh. He's sleeping.,شش۔ وہ سو رہا ہے۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+landline_2,Unknown Caller,He never locked it. You just never tried the handle.,اس نے کبھی تالا لگایا ہی نہیں۔ تم نے کبھی ہینڈل گھما کر دیکھا ہی نہیں۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+landline_3,Unknown Caller,Go down. He kept your plate warm.,نیچے جاؤ۔ اس نے تمہاری پلیٹ گرم رکھی ہے۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+shh,Uncle Nadeem,Shh. He's sleeping.,شش۔ وہ سو رہا ہے۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+knock_warning,Unknown Caller,Don't open the door.,دروازہ مت کھولو۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_welcome,Uncle Nadeem,"Welcome home, Noor.",گھر آنے پر خوش آمدید، نور۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_door_open,Uncle Nadeem,The door is open. Walk through.,دروازہ کھلا ہے۔ اندر آ جاؤ۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_hungry,Uncle Nadeem,I'm so hungry.,مجھے بہت بھوک لگی ہے۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_wait,Uncle Nadeem,I waited for you.,میں نے تمہارا انتظار کیا۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_why,Uncle Nadeem,Why did you leave?,تم چلے کیوں گئے؟,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_sorry,Uncle Nadeem,I'm sorry. For all of it.,مجھے معاف کر دو۔ ان سب باتوں کے لیے۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_stay,Uncle Nadeem,Stay.,رک جاؤ۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_proud,Uncle Nadeem,I'm proud of you.,مجھے تم پر فخر ہے۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_love,Uncle Nadeem,I love you.,مجھے تم سے پیار ہے۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_never,Uncle Nadeem,I never stopped loving you.,میں نے تم سے محبت کرنا کبھی نہیں چھوڑا۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_died,Uncle Nadeem,I died waiting.,انتظار کرتے کرتے مر گیا۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_watch,Uncle Nadeem,The watch is yours now.,اب گھڑی تمہاری ہے۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_grandma,Uncle Nadeem,Dadi's here. She says hello.,دادی یہاں ہیں۔ تمہیں سلام کہتی ہیں۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_young,Uncle Nadeem,"When you were young, you loved this song.",بچپن میں تمہیں یہ گانا بہت پسند تھا۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_song,Uncle Nadeem,Do you remember the song?,تمہیں گانا یاد ہے؟,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_tea,Uncle Nadeem,"Tea's ready. Sweet, just how you like it.",چائے تیار ہے۔ میٹھی، جیسے تمہیں پسند ہے۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_food,Uncle Nadeem,The food is getting cold.,کھانا ٹھنڈا ہو رہا ہے۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_sleep,Uncle Nadeem,You can sleep now. I'll watch.,اب تم سو سکتے ہو۔ میں دیکھتا رہوں گا۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_dawn,Uncle Nadeem,Dawn is coming. We're safe.,صبح ہونے والی ہے۔ ہم محفوظ ہیں۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_goodbye,Uncle Nadeem,Goodbye. For now. For always.,خدا حافظ۔ ابھی کے لیے۔ ہمیشہ کے لیے۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_thirsty,Uncle Nadeem,I'm so thirsty.,مجھے بہت پیاس لگی ہے۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_tired,Uncle Nadeem,I'm so tired.,میں بہت تھک گیا ہوں۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_alone,Uncle Nadeem,I'm so alone.,میں بہت اکیلا ہوں۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_come,Uncle Nadeem,Come here.,یہاں آؤ۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_leave,Uncle Nadeem,Leave.,چلے جاؤ۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_help,Uncle Nadeem,Help me.,میری مدد کرو۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_please,Uncle Nadeem,Please.,پلیز۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_thanks,Uncle Nadeem,Thank you.,شکریہ۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_guest_laugh,Uncle Nadeem,Hehe...,ہہ ہہ...,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_guest_sigh,Uncle Nadeem,Haaaaaah.,ہاہ...,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_guest_whisper,Uncle Nadeem,wait...,رکو...,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_guest_call,Uncle Nadeem,Noor...,نور...,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_guest_warning,Uncle Nadeem,don't open that,وہ مت کھولو۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_remember,Unknown Caller,Do you remember the song?,تمہیں گانا یاد ہے؟,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_promise,Uncle Nadeem,I promised I would stay.,میں نے وعدہ کیا تھا کہ رکوں گا۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_table,Uncle Nadeem,The table is set.,میز لگی ہوئی ہے۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_cold,Uncle Nadeem,It's so cold in here.,یہاں بہت سردی ہے۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+voice_wait_long,Uncle Nadeem,I've been waiting. So long.,میں انتظار کرتا آیا ہوں۔ بہت دیر سے۔,scripts/systems/audio_manager.gd (legacy voice-id registry),yes
+vocal_whisper_sorry,Uncle Nadeem,I'm sorry. I didn't mean to scare you.,معاف کرنا۔ میرا تمہیں ڈرانے کا ارادہ نہیں تھا۔,,yes
+vocal_whisper_miss,Uncle Nadeem,I miss you. Where are you?,تمہاری یاد آتی ہے۔ کہاں ہو؟,,yes
+vocal_whisper_angry,Uncle Nadeem,Why did you leave me alone?,مجھے اکیلا چھوڑ کر کیوں گئے؟,,yes
+vocal_whisper_fear,Uncle Nadeem,I heard something. Did you?,کوئی آواز آئی ہے۔ تم نے سنی؟,,yes
+vocal_whisper_joy,Uncle Nadeem,You came back. You came back.,تم واپس آ گئے۔ تم واپس آ گئے۔,,yes
+vocal_hello_repeat,Uncle Nadeem,Hello? Hello?,ہیلو؟ ہیلو؟,,yes
+vocal_counting,Uncle Nadeem,One. Two. Three.,ایک۔ دو۔ تین۔,,yes

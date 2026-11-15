@@ -1,0 +1,99 @@
+# THE UNCLE - developer's requests, one list (kept up to date by Claude) - 15 Nov 2026
+
+Status: [x] done (seen in a screenshot/run) · [~] done in code, not yet seen · [ ] to do · (owner if not Claude)
+
+## Opening, car, road
+- [x] Petrol station lights visible from the car (perf tuner no longer fades / shortens outdoor lights)
+- [~] Car faster: cruise ~50 km/h, hold W/Up to ~70, S/Down slows, eases off in bends; phones cruise ~58 km/h
+- [~] Longer forest road (+~750 m before the old start; the station moves with it)
+- [~] Bilal's motorbike on its side, headlight on, with his box and buzzing phone (Poly by Google, CC-BY)
+- [~] Dashboard clock only when Noor glances at it (it floated on screen during the drive)
+- [~] No camera jump when leaving the car
+- [~] Station: visible fluorescent tubes under the canopy, one dying (flicker + buzz); forest right up behind the shop (clearing 42 -> 24 m); wide solid floor so nothing falls off
+- [ ] Station: a "scary" pass (fog, sound, a figure in the tree line?) after the screenshots
+- [ ] Car texture issues (developer's sentence was cut off - ask)
+- [ ] Colony entrance: empty world / black sheet visible (Codex report) - layered tree lines / roofs to hide the edge
+
+## Chachu's house (Briar Lane)
+- [~] Telephone and other small props no longer "slide" (PS1 vertex snap off for props < 0.9 m)
+- [~] Wall clock raised above head height
+- [~] Dinner: real plate for Chachu, bites between lines, curry fits inside the bowl
+- [~] Tea-tray cups no longer inside each other
+- [x] Fridge opens any time, items to examine
+- [~] TV glow lights the room (black strip above the TV) - exact viewpoint from the screenshot not reproduced
+- [x] Neighbour windows opaque + reflective (Chachu's house keeps clear glass)
+- [~] Street lamps lit, one flickering
+- [x] Police car arrives, Farhan gets out and walks to the door
+- [~] Police car drives away after Farhan gets back in
+- [ ] **Blackout: "someone standing outside the door" - check the figure is intended and placed well**
+- [~] Chachu near his room: the hallway-figure scare now always vanishes with the torch stutter + a sting (no plain blink-out)
+- [~] Cellar key on the side table: real key model + glint, sitting on the table top
+- [~] Leftovers: the fridge opens and the bowl is seen on the shelf before it is taken
+- [~] Kitchen latch: visible latch rattles each try, snaps on the 3rd, window swings out, Noor climbs over the sill and drops outside
+- [ ] Lighting + moonlight improvement (Antigravity's brief - Claude stays out of those files meanwhile)
+
+## Player hands / torch
+- [~] Torch sat too far back in the fist (grip point was the lens end) - grip moved to the rear barrel
+- [~] Torch moved in a loop while the hand stayed still (double sway) - now moves only with the hand
+- [~] Arms follow the step clock and speed: small sway walking, the torch arm pumps when sprinting (no fixed loop)
+
+## Night / cellar / captive house
+- [x] Hallway scare: Chachu right in front, face zoom
+- [~] Bedroom-door scare + fallback when walking into the bedroom (Codex + Claude)
+- [x] Bulb burst: soft smoke; tube light on the wall
+- [x] Garden cellar: no grass over the stairwell
+- [~] Cellar attack: Chachu comes down to the doorway
+- [~] Cellar padlock falls and stays (Codex)
+- [~] Flashlight held lens-forward
+- [~] Sleep sequence remade; no phone while asleep
+- [~] Fireflies softer, fewer, only forest road / captive yard
+- [~] Clouds drift slower
+
+## Captive-house escape (new logic, 15 Nov evening)
+- [~] Gate / side door only get Noor OUTSIDE (no instant ending)
+- [~] Noor's own car waits on the forest track outside the gate; needs "Your car keys" (hidden in the house)
+- [~] Outside, Chachu comes out fast (x1.75); running off on foot = caught = next night; locked car without keys
+- [~] With the keys: in, start, he comes round the wall too late, the car pulls away = the ending
+- [~] Side door: brick jambs + lintel with real depth and a step (was a door glued on a flat wall)
+- [~] Police ending: Farhan's patrol car pulls up outside the gate, "Get in!", Noor rides away, Chachu at the bars too late
+
+## Characters & animation
+- [ ] Chachu and attendant shoulders / flipped hands (rig check front + side)
+- [ ] More animations for Chachu and the attendant (supplied animation library)
+- [ ] Chachu improvements (face / clothes)
+
+## Others' work in flight
+- Codex: voices (Deepgram English, Gemini Urdu) via Antigravity; then dialogue choices (`docs/prompts/CODEX_DIALOGUE_CHOICES.md`)
+- Antigravity (Orchestrator Argon): graphics / performance (`docs/prompts/ANTIGRAVITY_GRAPHICS_PERF.md`)
+- Antigravity (Gemini — Audio & Dialogue V2, **STRICT ZERO STORM OVERLAP WITH CLAUDE**):
+  - [x] Car radio start SFX replaced (`assets/audio/ui/scratch_001.wav` mechanical switch detent + AM static squelch from 3 CC0 Freesound recordings; manifest `docs/RADIO_SFX_MANIFEST.json`, review `evidence/voice_v2/radio_sfx/index.html`)
+  - [x] Consolidated V2 script built (`data/voice_v2_script.json`: Bilal=17 lore fix, 48 ghost-cliché cuts, 10 silent HUD tags, 4 stress tiers, EN/HI/UR parity)
+  - [x] Stress-phased Noor (18-19) & Heavy Adult Chachu (45-50) 10-clip ZONOS3-Mini EN+HI audition generated (`evidence/voice_v2/zonos3_stress_compare.html`, 10/10 QA pass, `0.000` WER)
+  - [x] 16 non-storm CC0 Freesound SFX & dark drones built & wired (`docs/NONSTORM_REAL_SFX_MANIFEST.json`, `recorded_sfx.gd`, `phone_ui.gd`, `item_sfx.gd`, `audio_manager.gd`, `chacha_voice.gd`, `captive_chapter.gd`, `gun_system.gd`, `story_quest_director.gd`) — **zero rain/thunder/lightning/weather files touched so Claude's storm SFX work never conflicts**
+  - [x] AAA Horror Audio Reference Plan written (`docs/AAA_HORROR_AUDIO_REFERENCE_PLAN.md`) & automated rules test added (`tools/voice_v2_rules_test.py`)
+  - [ ] Human listening approval on `zonos3_stress_compare.html`, `radio_sfx/index.html`, and `nonstorm_real_sfx_compare.html` before full `voice_final/` batch generation
+  - [ ] Scoped git commit deferred until multi-agent checkout is isolated from Claude's in-flight edits
+
+## Verification still owed
+Full play-through on every batch; real-phone test; manual play of all four endings - see `docs/UNVERIFIED.md`.
+
+## 15 Nov, night batch (developer: "no testing, do all the work, then commit")
+- [~] Books / props "moving": PS1 vertex snap + screen wobble now only on the Low preset (Medium+ hold still)
+- [~] Kitchen table plates / cups hanging: every plate, cup, bowl, tray and the food settle onto the visible table / counter top
+- [~] Storm the whole game (storm.gd): rain everywhere (road, station, Briar Lane, captive house), ripples, puddles (PC),
+      wet glossy roads, storm clouds, lightning that lights the sky and the rooms through windows, near / far thunder,
+      muffled inside / in the car / in the cellar, window rattle; blackout = the storm's peak. 18 CC0 Freesound recordings
+- [ ] Running water in the gutters, rain on the windshield, a visible bolt (Argon brief: docs/prompts/ARGON_STORM_VISUALS_NEXT.md)
+- [ ] Rain-aware dialogue + re-voicing (Hydrogen brief: docs/prompts/HYDROGEN_STORM_AUDIO_VOICE.md)
+- [~] No reused sounds: menu set (menu_*), inventory set (ui_*), phone set (unlock / lock / key tap), notification tone +
+      double buzz, prompt tick removed, objective pencil cue. Full audit: Hydrogen (docs/SFX_UNIQUE_MAP.md)
+- [~] Phone like a real handset: "SAMTONG" (parody) on the bezel, "Zang 4G" network, "Messages - now" banner header,
+      vibrates twice like a real phone (and the real device vibrates twice on Android)
+- [~] Main menu: its own sounds (the old finger-tap feel, heavier), rain + lightning + thunder over the house, credit line
+- [~] Stairs: the camera glides over each tread up and down; steps found at an angle
+- [~] Interaction: aiming at the table beside a key / cup still picks it up (doors still need the crosshair)
+- [~] HUD: quieter objective (dims to 50%), pencil cue + pulse on a new objective
+- [ ] Collision audit of every area (Argon brief, task 8)
+- [ ] Station "figure in the tree line in a flash" + colony edge (Argon brief, tasks 6-7)
+- [~] Audio stutter / duplicates: legacy weather.gd silenced under the storm, thunder and random-event sounds preloaded, per-frame tree search removed, captive crickets lowered in the rain (map: docs/SFX_UNIQUE_MAP.md)
+- Plan for everyone: docs/AAA_PLAN.md (reference game Resident Evil 7, weak points, workflow, goal)

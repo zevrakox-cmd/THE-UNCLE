@@ -9,17 +9,20 @@ const TOOLS_TEX := "res://assets/items/tools/pbr/"
 const KIT := "res://assets/items/horror_kit/horror_kit.glb"
 const RETRO := "res://assets/interior/props/"
 const PLIERS := "res://assets/items/tools/pliers.glb"
+const KEYS := "res://assets/items/keys/"   # CC0 keys (Quaternius, iPoly3D via poly.pizza) - one real model per key
+const SHOTGUN := "res://assets/models/weapons/SawedOffDoubleBarrelShotgun.fbx"   # supplied PSX shotgun pack: its own shell models
+const SHELL_TEX := "res://assets/models/weapons/shotgunShellTexture.jpg"
 const PHONE := "res://assets/items/phone/PSX_MOBILE_000.glb"   # supplied PSX Mobile Phone pack   # CC0 cutting pliers, scaled up to a long-handled cutter
 
 ## id -> {name, desc, kind, len, src: [scene, [mesh names]], tex, tint, stack}
 const ITEMS := {
-	"cutters": {"name": "Bolt cutters", "kind": "tool", "len": 0.6, "src": [PLIERS, []],
+	"cutters": {"name": "Wire cutters", "kind": "tool", "len": 0.24, "src": [PLIERS, []],
 		"desc": "Long-handled cutters. Heavy enough to bite through a chain."},
-	"key_padlock": {"name": "Brass padlock key", "kind": "key", "len": 0.11, "src": [KIT, ["Key-V2_0"]], "tint": Color(1.0, 0.82, 0.45),
+	"key_padlock": {"name": "Brass padlock key", "kind": "key", "len": 0.11, "src": [KEYS + "key_brass.glb", []],
 		"desc": "A brass key with a paper tag: GATE. The tag is stained brown."},
 	"wrench": {"name": "Wrench", "kind": "tool", "len": 0.26, "src": [TOOLS, ["Wrench"]], "tex": "wrench.png",
 		"desc": "An open-ended spanner. Fits a big bolt - the gate winch, or a car battery clamp."},
-	"key_iron": {"name": "Iron key", "kind": "key", "len": 0.15, "src": [KIT, ["Key-V2_0"]], "tint": Color(0.42, 0.42, 0.45),
+	"key_iron": {"name": "Iron key", "kind": "key", "len": 0.15, "src": [KEYS + "key_iron.glb", []],
 		"desc": "A long, old iron key. Too big for any padlock. A door, then."},
 	"crowbar": {"name": "Crowbar", "kind": "tool", "len": 0.75, "src": [TOOLS, ["Crowbar"]], "tex": "crowbar.png",
 		"desc": "Rusted at the claw. It would pull boards off a wall."},
@@ -27,23 +30,23 @@ const ITEMS := {
 		"desc": "The claw end pulls nails. Loud if you use it wrong."},
 	"screwdriver": {"name": "Screwdriver", "kind": "tool", "len": 0.22, "src": [TOOLS, ["Screwdriver"]], "tex": "screwdriver.png",
 		"desc": "Flat head. Old hinges are only held by screws."},
-	"key_car": {"name": "Car key", "kind": "key", "len": 0.09, "src": [KIT, ["Key-V2_0"]], "tint": Color(0.75, 0.78, 0.82),
+	"key_car": {"name": "Your car keys", "kind": "key", "len": 0.11, "src": [KEYS + "key_car.glb", []],
 		"desc": "A worn car key on a ring. The car outside is the only one on the street."},
 	"tire_iron": {"name": "Tyre iron", "kind": "tool", "len": 0.42, "src": [TOOLS, ["Tire Iron"]], "tex": "tire_iron.png",
 		"desc": "L-shaped wheel brace. Someone loosened the nuts on that car on purpose."},
-	"key_basement": {"name": "Rusted key", "kind": "key", "len": 0.12, "src": [KIT, ["Key-V2_0"]], "tint": Color(0.62, 0.42, 0.3),
+	"key_basement": {"name": "Rusted key", "kind": "key", "len": 0.12, "src": [KEYS + "key_rusted.glb", []],
 		"desc": "Rust-red, a tag with a downward arrow scratched into it. The grille over the cellar stairs."},
-	"key_small": {"name": "Small key", "kind": "key", "len": 0.08, "src": [KIT, ["Key-V2_0"]], "tint": Color(0.85, 0.85, 0.8),
+	"key_small": {"name": "Small key", "kind": "key", "len": 0.08, "src": [KEYS + "key_small.glb", []],
 		"desc": "A tiny key. A padlock on a chest, maybe."},
 	"shotgun": {"name": "Shotgun", "kind": "weapon", "len": 0.75,
 		"desc": "His sawed-off. It will not kill him. It will put him down for a while."},
-	"shells": {"name": "Shotgun shells", "kind": "ammo", "len": 0.07, "stack": true,
+	"shells": {"name": "Shotgun shells", "kind": "ammo", "len": 0.07, "stack": true, "src": [SHOTGUN, ["ShellLowPolyRed_006"]], "tex": SHELL_TEX,
 		"desc": "Red paper shells. Load them into the shotgun."},
 	"gunpowder": {"name": "Gunpowder", "kind": "material", "len": 0.16, "src": [RETRO + "bottle.glb", []], "tint": Color(0.35, 0.33, 0.3),
 		"desc": "A bottle of black powder. With empty cases you could pack shells."},
 	"phone": {"name": "Your phone", "kind": "key", "len": 0.14, "src": [PHONE, []],
 		"desc": "Your own phone. He hid it. Two percent battery, no signal down here - upstairs, by an outside wall, maybe."},
-	"casings": {"name": "Empty shells", "kind": "material", "len": 0.07, "stack": true,
+	"casings": {"name": "Empty shells", "kind": "material", "len": 0.07, "stack": true, "src": [SHOTGUN, ["ShellLowPolyGreen_006"]], "tex": SHELL_TEX, "tint": Color(0.55, 0.52, 0.45),
 		"desc": "Spent cases, primers still good. They need powder."},
 }
 
@@ -93,9 +96,10 @@ static func _from_scene(path: String, names: Array, tex: String) -> Node3D:
 	var src := (load(path) as PackedScene).instantiate() as Node3D
 	var out := Node3D.new()
 	var mat: StandardMaterial3D = null
-	if tex != "" and ResourceLoader.exists(TOOLS_TEX + tex):
+	var tex_path := tex if tex.begins_with("res://") else TOOLS_TEX + tex
+	if tex != "" and ResourceLoader.exists(tex_path):
 		mat = StandardMaterial3D.new()
-		mat.albedo_texture = load(TOOLS_TEX + tex)
+		mat.albedo_texture = load(tex_path)
 		mat.roughness = 0.75
 		mat.metallic = 0.3
 		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
@@ -107,7 +111,7 @@ static func _from_scene(path: String, names: Array, tex: String) -> Node3D:
 		if not names.is_empty():
 			var hit := false
 			for want in names:
-				if nm == String(want):
+				if nm == String(want) or nm.replace(".", "_") == String(want).replace(".", "_"):
 					hit = true
 			if not hit:
 				continue
@@ -169,6 +173,11 @@ static func _tint(root: Node3D, c: Color) -> void:
 		var mi := n as MeshInstance3D
 		if mi.mesh == null:
 			continue
+		if mi.material_override is StandardMaterial3D:
+			var d0 := (mi.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+			d0.albedo_color = d0.albedo_color * c
+			mi.material_override = d0
+			continue
 		for s in mi.mesh.get_surface_count():
 			var m := mi.get_active_material(s)
 			if m is StandardMaterial3D:
@@ -179,6 +188,37 @@ static func _tint(root: Node3D, c: Color) -> void:
 
 ## Scale so the longest side is `length` metres, centre on X/Z, bottom on y = 0. The result is a wrapper node (the
 ## caller can rotate / place it freely).
+## The rotation (about X and Z, 15-degree steps) that gives the model its lowest height: its resting pose.
+static func _flattest(raw: Node3D) -> Basis:
+	var pts := PackedVector3Array()
+	for n in raw.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var xf := _rel_xf(mi, raw)
+		var faces := mi.mesh.get_faces()
+		var step := maxi(1, faces.size() / 600)
+		for i in range(0, faces.size(), step):
+			pts.append(xf * faces[i])
+	if pts.is_empty():
+		return Basis.IDENTITY
+	var best := Basis.IDENTITY
+	var best_h := INF
+	for ax in 12:
+		for az in 12:
+			var b := Basis(Vector3(0, 0, 1), deg_to_rad(az * 15.0)) * Basis(Vector3(1, 0, 0), deg_to_rad(ax * 15.0))
+			var lo := INF
+			var hi := -INF
+			for p in pts:
+				var y := (b * p).y
+				lo = minf(lo, y)
+				hi = maxf(hi, y)
+			if hi - lo < best_h - 0.0001:
+				best_h = hi - lo
+				best = b
+	return best
+
+
 static func _normalise(raw: Node3D, length: float) -> Node3D:
 	var bb := AABB()
 	var first := true
@@ -195,10 +235,22 @@ static func _normalise(raw: Node3D, length: float) -> Node3D:
 		return wrap
 	var longest := maxf(bb.size.x, maxf(bb.size.y, bb.size.z))
 	var k := length / maxf(longest, 0.0001)
-	# lay long things flat: if the tallest side is Y, tip it onto its side
-	if bb.size.y >= maxf(bb.size.x, bb.size.z) and length > 0.12:
-		raw.rotation_degrees = Vector3(0, 0, 90)
-		bb = Transform3D(Basis(Vector3(0, 0, 1), PI * 0.5), Vector3.ZERO) * bb
+	# lay it the way it would rest on a shelf: the orientation with the lowest height, measured on the real vertices
+	# (some source models are tilted diagonally - a crowbar or hammer then stood up instead of lying flat)
+	if length > 0.12:
+		var flat := _flattest(raw)
+		raw.basis = flat
+		bb = AABB()
+		var f2 := true
+		for n2 in raw.find_children("*", "MeshInstance3D", true, false):
+			var mi2 := n2 as MeshInstance3D
+			if mi2.mesh == null:
+				continue
+			var b2 := (Transform3D(flat, Vector3.ZERO) * _rel_xf(mi2, raw)) * mi2.mesh.get_aabb()
+			bb = b2 if f2 else bb.merge(b2)
+			f2 = false
+		longest = maxf(bb.size.x, maxf(bb.size.y, bb.size.z))
+		k = length / maxf(longest, 0.0001)
 	raw.scale = Vector3.ONE * k
 	var c := bb.get_center() * k
 	raw.position = Vector3(-c.x, -bb.position.y * k, -c.z)

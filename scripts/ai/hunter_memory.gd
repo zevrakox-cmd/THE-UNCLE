@@ -19,7 +19,10 @@ var exits: Dictionary = {}          # name -> Vector3 (world)
 var exit_time: Dictionary = {}      # name -> seconds spent near it (all nights)
 var hide_time: Dictionary = {}      # hiding spot node name -> seconds hidden in it
 var last_hint := ""
+var last_taunt: String = ""
 var _acc := 0.0
+var _hide_spots: Array[Node] = []
+var _hide_spots_at: int = -5000
 
 
 func setup(captive: Node, director: Node, walk_cells: Array[Vector3], exit_points: Dictionary) -> void:
@@ -47,7 +50,13 @@ func _process(delta: float) -> void:
 	if bool(sqd.get("is_hiding")):
 		var best: Node3D = null
 		var bd := 3.0
-		for n in get_tree().get_nodes_in_group("hiding_spot"):
+		var now_ms := Time.get_ticks_msec()
+		if _hide_spots.is_empty() or now_ms - _hide_spots_at >= 2000:
+			_hide_spots_at = now_ms
+			_hide_spots = get_tree().get_nodes_in_group("hiding_spot")
+		for n in _hide_spots:
+			if not is_instance_valid(n):
+				continue
 			var s := n as Node3D
 			if s == null:
 				continue
@@ -67,6 +76,7 @@ func on_night(night: int) -> void:
 		return
 	var fav_exit := _top(exit_time, SEEN_EXIT_S)
 	var fav_hide := _top(hide_time, SEEN_HIDE_S)
+	last_taunt = "cc_memory_" + fav_exit if fav_exit != "" else ("cc_memory_hide" if fav_hide != "" else "")
 	var none: Array[Vector3] = []
 	var wps: Array[Vector3] = house.call("pick_spread", cells, 12, 6.0, none, 5150 + night * 7919)
 	if fav_exit != "" and exits.has(fav_exit):
@@ -125,9 +135,11 @@ func _cells_near(at: Vector3, rmin: float, rmax: float, count: int, salt: int) -
 
 
 func capture() -> Dictionary:
-	return {"exit": exit_time.duplicate(), "hide": hide_time.duplicate()}
+	return {"exit": exit_time.duplicate(), "hide": hide_time.duplicate(), "hint": last_hint, "taunt": last_taunt}
 
 
 func restore(d: Dictionary) -> void:
+	last_hint = String(d.get("hint", ""))
+	last_taunt = String(d.get("taunt", ""))
 	exit_time = (d.get("exit", {}) as Dictionary).duplicate()
 	hide_time = (d.get("hide", {}) as Dictionary).duplicate()

@@ -22,12 +22,15 @@ static func apply(root: Node) -> Dictionary:
 			continue
 		if l is DirectionalLight3D:
 			l.set_meta("lighting_pass_done", true)
-			if String(l.name) == "Sunlight":   # the moon: dim and less blue, so lawns read as dark wet grass, not snow
-				l.light_energy = 0.2
-				l.light_color = Color(0.55, 0.6, 0.72)
+			if String(l.name) == "Sunlight":   # the moon: cool silver-blue, balanced across Forward+ and Compatibility
+				var fplus := RenderingServer.get_current_rendering_method() == "forward_plus"
+				l.light_energy = 0.25 if fplus else 0.30
+				l.light_color = Color(0.56, 0.64, 0.80)
+				(l as DirectionalLight3D).directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 			continue
 		var nm := String(l.name)
 		if l is SpotLight3D and l.light_energy < 0.05 and not nm.to_lower().contains("flash"):
+			l.visible = false
 			l.queue_free()   # 0.02-energy ceiling spots: invisible, but each one costs draw calls
 			st.removed += 1
 			continue
@@ -40,13 +43,21 @@ static func apply(root: Node) -> Dictionary:
 		elif nm in FOCAL:
 			l.light_energy *= FOCAL_GAIN
 			l.light_color = l.light_color.lerp(FOCAL_WARM, 0.35)
+			if l is OmniLight3D:
+				(l as OmniLight3D).omni_range = minf((l as OmniLight3D).omni_range, 9.0)
 			st.focal += 1
 		elif nm.begins_with("@OmniLight3D") and l.light_energy >= 1.0:
 			l.light_energy *= 0.3   # the bedroom tube light: on, but the bedside lamp leads
+			if l is OmniLight3D:
+				(l as OmniLight3D).omni_range = minf((l as OmniLight3D).omni_range, 6.5)
 			st.dimmed += 1
 		elif (nm.contains("Fill") or nm.begins_with("@OmniLight3D") or nm.begins_with("DiningChandelierLight")) and l.light_energy < 1.0:
 			l.light_energy *= FILL_GAIN
+			if l is OmniLight3D:
+				(l as OmniLight3D).omni_range = minf((l as OmniLight3D).omni_range, 6.5)
 			st.dimmed += 1
+		elif l is OmniLight3D and not nm.to_lower().contains("street") and not nm.to_lower().contains("sodium"):
+			(l as OmniLight3D).omni_range = minf((l as OmniLight3D).omni_range, 8.5)
 	for we in root.find_children("*", "WorldEnvironment", true, false):
 		var e: Environment = (we as WorldEnvironment).environment
 		if e != null and not we.has_meta("lighting_pass_done"):

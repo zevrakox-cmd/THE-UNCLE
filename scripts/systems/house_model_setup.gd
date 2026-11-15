@@ -18,14 +18,29 @@ func _ready() -> void:
 		_place_kitchen_island()
 		# Western leftovers removed before batching (a hidden node inside the static batch would still draw).
 		for n in find_children("*Pizza*", "Node3D", true, false):
+			(n as Node3D).visible = false
 			n.queue_free()
 		# The colony's "Background" is a 16 m high flat shell around the whole map (cheap skyline cards that read as a huge
 		# grey box at night). Distance fog that melts into the sky's horizon colour ends the world instead (GTA-style).
 		for n in find_children("Background*", "MeshInstance3D", true, false):
+			(n as MeshInstance3D).visible = false
 			n.queue_free()
 		_horizon_fog()
+		# sky, fog by area, bloom, grade, SSAO, volumetric fog, fireflies / dust / mist - by quality tier (atmosphere.gd)
+		if get_parent() != null and get_parent().get_node_or_null("Atmosphere") == null:
+			get_parent().add_child.call_deferred((load("res://scripts/systems/atmosphere.gd") as GDScript).new())
+		# the monsoon storm over the whole night: rain, ripples, puddles, lightning, thunder (storm.gd)
+		if get_parent() != null and get_parent().get_node_or_null("Storm") == null:
+			get_parent().add_child.call_deferred((load("res://scripts/world/storm.gd") as GDScript).new())
+		# Briar Lane's lamp posts light up (one dying, buzzing) + the house's reflection probes (street_lights.gd)
+		if get_parent() != null and get_parent().get_node_or_null("StreetLights") == null:
+			var sl := (load("res://scripts/world/street_lights.gd") as GDScript).new() as Node3D
+			get_parent().add_child.call_deferred(sl)
+			(func() -> void: sl.call("setup", self)).call_deferred()
 		_flat_ground_no_snap()
 		_cutout_foliage()
+		_neighbour_glass()
+		(load("res://scripts/systems/lightmap_setup.gd") as GDScript).call("apply_house", self)
 		_batch_static.call_deferred()
 
 
@@ -67,19 +82,67 @@ func _horizon_fog() -> void:
 ## Trees, plants and fences were imported as "alpha + depth pre-pass": the costliest transparency mode (two passes, sorted,
 ## never batched). Hard alpha cut-outs look the same at PS1 resolution (and are period-correct), draw in the opaque pass and
 ## can be merged by the static batcher. Real see-through surfaces (glass, mode ALPHA) are left alone.
+## The neighbours' windows: not see-through (their empty, unlit interiors broke the illusion) but dark, glossy glass
+## that catches the street lamps, the moon and the sky. Only Chachu's house keeps real transparent glass.
+const CHACHU_HOUSE := AABB(Vector3(-2.5, -3.0, -17.0), Vector3(16.0, 14.0, 22.0))
+
+func _neighbour_glass() -> void:
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.035, 0.045, 0.06)
+	glass.metallic = 0.85
+	glass.metallic_specular = 0.9
+	glass.roughness = 0.07
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+	var n := 0
+	for node in find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var bb: AABB = mi.global_transform * mi.mesh.get_aabb()
+		if CHACHU_HOUSE.has_point(bb.get_center()):
+			continue
+		for si in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(si) as BaseMaterial3D
+			if m == null or m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
+				continue
+			var nm := (String(mi.name) + " " + String(m.resource_name)).to_lower()
+			if m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR or not (nm.contains("glass") or nm.contains("window") or nm.contains("vidrio") or nm.contains("cristal") or m.albedo_color.a < 0.75):
+				continue   # foliage cut-outs and anything that is not glass
+			mi.set_surface_override_material(si, glass)
+			n += 1
+	print("[Glass] %d neighbour window surfaces made opaque + reflective" % n)
+
+
 func _cutout_foliage() -> void:
 	var seen := {}
+	var wind_shader := load("res://assets/shaders/foliage_wind.gdshader") as Shader
 	for n in find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		if mi.mesh == null:
 			continue
 		for s in mi.mesh.get_surface_count():
 			var m := mi.get_active_material(s) as BaseMaterial3D
-			if m == null or seen.has(m) or m.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS:
+			if m == null or m.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS:
 				continue
-			seen[m] = true
-			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-			m.alpha_scissor_threshold = 0.5
+			var mid := m.get_instance_id()
+			if wind_shader != null:
+				if not seen.has(mid):
+					var sm := ShaderMaterial.new()
+					sm.shader = wind_shader
+					sm.set_shader_parameter("albedo_color", m.albedo_color)
+					sm.set_shader_parameter("has_albedo_tex", m.albedo_texture != null)
+					if m.albedo_texture != null:
+						sm.set_shader_parameter("albedo_tex", m.albedo_texture)
+					sm.set_shader_parameter("uv_scale", m.uv1_scale)
+					sm.set_shader_parameter("uv_offset", m.uv1_offset)
+					sm.set_shader_parameter("alpha_cut", 0.5)
+					sm.set_shader_parameter("wind_strength", 0.035)
+					seen[mid] = sm
+				mi.set_surface_override_material(s, seen[mid])
+			elif not seen.has(mid):
+				seen[mid] = true
+				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+				m.alpha_scissor_threshold = 0.5
 
 ## Kitchen island: one assembly (table + radio, blender, cutlery, pizza box standing on it) moved as a unit BEFORE collision generation and
 ## static batching run. The imported position left only ~0.4 m between the island and the counter run (the player capsule is 0.56 m);

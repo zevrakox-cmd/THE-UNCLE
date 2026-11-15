@@ -49,10 +49,10 @@ func _ensure_phone() -> void:
 			phone.call("setup", sqd)
 			phone.call("set_tracker", sqd.get("player"))
 			# the earlier conversation, already read
-			phone.call("push_message", "chacha", "Chacha Nadeem", "Beta, your room is ready. Just like when you were small.", false)
-			phone.call("push_message", "chacha", "Chacha Nadeem", "I will wait at the window.", false)
+			phone.call("push_message", "chacha", "Chachu Nadeem", "Beta, your room is ready. Just like when you were small.", false)
+			phone.call("push_message", "chacha", "Chachu Nadeem", "I will wait at the window.", false)
 			phone.call("push_message", "ammi", "Ammi", "Be kind to him. He has nobody left. And call me when you get there.", false)
-			phone.call("add_note", "Why I'm going", "Abu's younger brother. Ten years since I saw him - not since Abu's funeral. Chachi died last winter and he never answered anyone. Then last week he called me himself: 'Come home, beta. The family should be together.' Dadi's old house in Gulshan Enclave. One night. I owe Abu that much.")
+			phone.call("add_note", "Why I'm going", "Abu's younger brother. I haven't seen him since Abu's funeral, ten years ago. Chachi died last winter and he never answered anyone. Then last week he called me himself: 'Come home, beta. The family should be together.' His place on Briar Lane, Gulshan Enclave. Dadi's old house is out in the forest. One night. I owe Abu that much.\n\n— Noor-ul-Arafat Lashary Baloch")
 	_connect()
 
 
@@ -73,10 +73,10 @@ func _process(delta: float) -> void:
 		_blackout_t += delta
 		if _blackout_t > 22.0 and not _fired.has("bk1"):
 			_fired["bk1"] = true
-			phone.call("push_message", "chacha", "Chacha Nadeem", "Beta, are you awake?", true)
+			phone.call("push_message", "chacha", "Chachu Nadeem", "Beta, are you awake?", true)
 		if _blackout_t > 70.0 and not _fired.has("bk2"):
 			_fired["bk2"] = true
-			phone.call("push_message", "chacha", "Chacha Nadeem", "I can hear you.", true)
+			phone.call("push_message", "chacha", "Chachu Nadeem", "I can hear you.", true)
 			_blackout_t = -1.0
 
 
@@ -85,7 +85,7 @@ func _on_stage(st: int) -> void:
 	if st >= 2 and st < 14 and not _fired.has("arrived"):
 		_fired["arrived"] = true
 		phone.set("clock_text", "8:47 PM")
-		var r: Array[String] = ["Reached Chacha's house, Ammi.", "Reached. Chacha is fine."]
+		var r: Array[String] = ["Reached Chachu's house, Ammi.", "Reached. Chachu is fine."]
 		if phone.has_method("offer_replies"):
 			phone.call("offer_replies", "ammi", r)
 	if st == 7:
@@ -117,7 +117,7 @@ func _on_stage(st: int) -> void:
 		phone.set("available", false)
 		get_tree().create_timer(9.0).timeout.connect(func() -> void:
 			if is_instance_valid(sqd):
-				sqd.call("show_subtitle", "Arham", "My phone... He took my phone.", 3.2))
+				sqd.call("show_subtitle", "Noor", "My phone... He took my phone.", 3.2))
 
 
 func _tick_ring(delta: float, st: int) -> void:
@@ -142,7 +142,7 @@ func _tick_ring(delta: float, st: int) -> void:
 		_ring.global_position = UNCLE_ROOM_RING
 		_ring.play()
 		if phone != null and is_instance_valid(phone):
-			phone.call("push_message", "chacha", "Chacha Nadeem", "Answer it, beta.", true)
+			phone.call("push_message", "chacha", "Chachu Nadeem", "Answer it, beta.", true)
 	if _ring != null:
 		var near := player != null and player.global_position.distance_to(UNCLE_ROOM_DOOR) < 2.8
 		if near or st != 17 or _ring_t > 70.0:
@@ -151,7 +151,7 @@ func _tick_ring(delta: float, st: int) -> void:
 			_ring = null
 			_ring_t = -1.0
 			if near and is_instance_valid(sqd):
-				sqd.call("show_subtitle", "Arham", "It stopped.", 2.0)
+				sqd.call("show_subtitle", "Noor", "It stopped.", 2.0)
 
 
 func _on_replied(thread_id: String, choice: int, _text: String) -> void:

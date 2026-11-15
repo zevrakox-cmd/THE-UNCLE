@@ -8,6 +8,7 @@ const AbandonedHouse := preload("res://scripts/systems/abandoned_house.gd")
 const ShaderWarmupScript := preload("res://scripts/fx/shader_warmup.gd")
 const JumpScareFX := preload("res://scripts/fx/jumpscare_fx.gd")
 const GoreFX := preload("res://scripts/fx/gore_fx.gd")
+const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
 const I18N := preload("res://scripts/systems/i18n.gd")
 const HOUSE_OFFSET := Vector3(400.0, 0.0, 0.0)   # far east of the colony; the plot's own coordinates keep their layout
 
@@ -67,7 +68,23 @@ func cellar_trap() -> void:
 ## Turn the player round: Uncle is on the bottom step, a length of wooden stick raised; one swing, white flash, hard cut to black.
 func _blow_from_behind(player: CharacterBody3D) -> void:
 	var uncle: Node3D = sqd.get("uncle_actor")
-	JumpScareFX.uncle_behind(sqd, player, 1.25)
+	# "Uncle is on the bottom step": he has come down the stairs and stands in the cellar doorway (never spawned into the
+	# shelves behind the player), already close - between Noor and the only way out
+	if uncle != null:
+		var door := Vector3(5.0, player.global_position.y, -23.35)
+		var to_p := Vector3(player.global_position.x - door.x, 0, player.global_position.z - door.z)
+		var spot := door + to_p.normalized() * maxf(to_p.length() - 1.05, 0.0) * 0.6
+		preload("res://scripts/characters/character_appearance.gd").apply(uncle, "res://assets/characters/Uncle_Nadeem_monster_baked.png")
+		uncle.global_position = spot
+		var face := player.global_position - spot
+		uncle.rotation.y = atan2(-face.z, face.x)   # the rig faces +X at yaw 0
+		uncle.visible = true
+		JumpScareFX.sting(sqd, 1.0)
+		JumpScareFX.flash(sqd, Color(0.9, 0.9, 0.95))
+		JumpScareFX.shake(player, 0.06, 0.5)
+		get_tree().create_timer(4.0).timeout.connect(func() -> void:
+			if is_instance_valid(uncle):
+				preload("res://scripts/characters/character_appearance.gd").apply(uncle, "res://assets/characters/Uncle_Nadeem_baked.png"))
 	# he holds the stick in his right hand, arm raised over his head; the arm itself swings (bone pose, not a floating prop)
 	var anim: AnimationPlayer = sqd.get("_uncle_anim")
 	if anim != null:
@@ -194,7 +211,6 @@ func _build_house_inner() -> void:
 	sqd.get_parent().add_child(house)
 	house.position = HOUSE_OFFSET
 	house.build()
-	get_tree().create_timer(0.3).timeout.connect(func() -> void: ShaderWarmupScript.run(sqd.get_parent()))
 	(load("res://scripts/systems/perf_tuner.gd") as GDScript).call("apply", house)
 
 
@@ -221,7 +237,7 @@ func _show_door() -> void:
 	JumpScareFX.sting(sqd, 0.8)
 	JumpScareFX.flash(sqd, Color(0.8, 0.1, 0.1), 0.05)
 	door_ia = sqd._create_interactable("StrangeDoorInteractable", Vector3(2.22, -1.35, -24.38), Vector3(0.3, 2.0, 1.1), "Open the Door", func() -> void: _open_door())
-	sqd.show_subtitle("Arham", "That door... was not there before.", 4.0)
+	sqd.show_subtitle("Noor", "That door... was not there before.", 4.0)
 	sqd.set_objective("A door has appeared in the cellar wall.")
 
 
@@ -249,6 +265,9 @@ func _open_door() -> void:
 	JumpScareFX.flash(sqd, Color(0.9, 0.05, 0.05), 0.09)
 	JumpScareFX.shake(player, 0.14, 0.6)
 	GoreFX.screen_splatter(sqd, 2.4)
+	if Audio != null and Audio.has_method("play_sfx"):
+		Audio.play_sfx(RecordedSFX.stream("gore_flesh_gush"), -4.0)
+		Audio.play_sfx(RecordedSFX.stream("gore_bone_rip"), -6.0)
 	sqd._play_audio_tone(55.0, 0.7, 1.0)
 	await get_tree().create_timer(0.25).timeout
 	var fade: ColorRect = sqd.get("_fade_rect")
@@ -390,6 +409,9 @@ func _start_captive() -> void:
 		var hbw := AABB(house.to_world(house.house_aabb.position), house.house_aabb.size)
 		var pbw := AABB(house.to_world(house.patio_aabb.position), house.patio_aabb.size)
 		amb.call("setup", sqd.player, hbw, pbw, cells)
+	if house != null and is_instance_valid(house) and not house.has_node("StaticBatches"):
+		const CAPTIVE_EXCLUDES := ["cofre", "caja", "closet", "refrigerador", "lavadora", "secadora", "cesta", "estufa", "mesa", "mesa_trabajo", "estanteria", "librero", "anaquel", "estante", "cama", "puerta", "reja", "grille", "plank", "gate", "pasto", "grass", "planta", "flor", "arbol", "basura", "papel"]
+		(load("res://scripts/systems/static_geometry_batcher.gd") as GDScript).call("build_sync", house, 20.0, CAPTIVE_EXCLUDES)
 	# compile the new props' / items' shaders off-screen now, not the first time the torch lands on them
 	get_tree().create_timer(0.4).timeout.connect(func() -> void: ShaderWarmupScript.run(sqd.get_parent()))
 	if not saved_escape.is_empty():
@@ -409,6 +431,7 @@ func _start_captive() -> void:
 	for i in range(0, house.lamps.size(), 3):
 		_flicker(house.lamps[i])
 	sqd.current_stage = sqd.StoryStage.CAPTIVE_ESCAPE
+	_start_meal_consequence()
 	if not _restore_data.is_empty():
 		_apply_restored_layout()
 		set_process(true)
@@ -417,7 +440,7 @@ func _start_captive() -> void:
 	player.call("set_seated", true, 0.4)   # waking on the floor
 	if fade != null:
 		create_tween().tween_property(fade, "color:a", 0.0, 2.5)
-	sqd._play_voice_line("res://assets/audio/voice/aarav_wake_captive_v3.wav", "Arham", "My head... This isn't Chacha's house. Boarded windows. Dust. He brought me somewhere else.", 5.5)
+	sqd._play_voice_line("res://assets/audio/voice/aarav_wake_captive_v3.wav", "Noor", "My head... This isn't Chachu's house. Windows boarded up. All this dust. He's taken me somewhere else.", 5.5)
 	await get_tree().create_timer(5.0).timeout
 	if is_instance_valid(player):
 		player.call("set_seated", false)
@@ -425,7 +448,7 @@ func _start_captive() -> void:
 	set_process(true)
 
 func capture_state() -> Dictionary:
-	var state := {"spawn": _v(spawn_pos), "guest_start": _v(guest_start), "gate_pos": _v(gate_pos), "gate_outward": _v(gate_outward), "gate_open": gate_open, "used": used.duplicate(), "items": {}}
+	var state := {"spawn": _v(spawn_pos), "guest_start": _v(guest_start), "gate_pos": _v(gate_pos), "gate_outward": _v(gate_outward), "gate_open": gate_open, "used": used.duplicate(), "items": {}, "meal_seconds": _meal_seconds}
 	if escape != null and is_instance_valid(escape):
 		state["escape"] = escape.call("capture")
 	if memory != null and is_instance_valid(memory):
@@ -560,8 +583,12 @@ var hunter_director: Node = null   # HunterDirector: menace-driven press / retre
 var memory: Node = null   # HunterMemory: he learns your exits and hiding places between nights
 
 func on_caught() -> void:
+	var rooms: Node = get_node_or_null("CaptiveStoryRooms")
+	if is_instance_valid(rooms):
+		rooms.call("on_caught")
 	if escape != null and is_instance_valid(escape):
 		escape.call("on_caught")
+	_ending_done = false   # he dragged you back in: the gate counts again next time
 	if hunter_director != null and is_instance_valid(hunter_director):
 		hunter_director.call("reset_after_catch")   # the wake-up head start stays a head start
 	_escalate()
@@ -600,7 +627,7 @@ func _open_gate() -> void:
 	else:
 		_gate_ready = true
 	sqd._play_firm_knock_sfx()
-	sqd._play_voice_line("res://assets/audio/voice/aarav_escape_success.wav", "Arham", "It's open. Run. Don't look back. Just run.", 3.0)
+	sqd._play_voice_line("res://assets/audio/voice/aarav_escape_success.wav", "Noor", "It's open. Run. Don't look back. Keep running.", 3.0)
 	sqd.set_objective("Run.")
 	JumpScareFX.sting(sqd, 0.6)
 	# the Uncle roars awake: force a chase
@@ -649,6 +676,13 @@ func _start_guest(cells: Array[Vector3]) -> void:
 		sqd.add_child(g)
 		sqd.guest_stalker = g
 	g.global_position = guest_start + Vector3(0, 0.05, 0)
+	if String(Game.get("selected_difficulty")) == "practice":
+		g.set_meta("story_cinematic_lock", true)
+		g.visible = false
+		g.set_process(false)
+		g.set_physics_process(false)
+		return
+	g.visible = true
 	g.set_meta("story_cinematic_lock", false)
 	g.set_physics_process(true)
 	g.set("state", 0)
@@ -688,6 +722,7 @@ func _flicker(l: OmniLight3D) -> void:
 
 
 func _process(delta: float) -> void:
+	_tick_meal_consequence(delta)
 	if not active or sqd == null:
 		return
 	var player: Node3D = sqd.player
@@ -700,8 +735,9 @@ func _process(delta: float) -> void:
 	if gate_open and along < -0.15:
 		_gate_entered_from_inside = true
 	if gate_open and _gate_ready and _gate_entered_from_inside and not _ending_done and not bool(sqd.get("game_ended")) and not bool(sqd.get("_catch_active")) and along > 0.65 and across < 1.5 and absf(to_gate.y) < 1.5:
-		_ending_done = true
-		sqd._trigger_game_completion_ending()
+		_ending_done = true   # out through the gate: not the end - the car (and the keys) are
+		if escape != null and is_instance_valid(escape):
+			escape.call("player_left", "gate")
 		return
 	# Anticipation cue from the real predator, without a teleport or a free
 	# player-position reveal. The enemy still has to see/hear the player.
@@ -712,3 +748,43 @@ func _process(delta: float) -> void:
 		if not chasing and is_instance_valid(g) and g.global_position.distance_to(player.global_position) < 18.0:
 			Audio.play_creak(g.global_position, randf_range(0.9, 1.05))
 		_scare_t = randf_range(65.0, 110.0)
+
+
+const MEAL_SLOWDOWN: float = 0.78
+var _meal_seconds: float = 0.0
+var _meal_walk_base: float = 0.0
+var _meal_blur: CanvasLayer = null
+
+func _start_meal_consequence() -> void:
+	if int(sqd.get("micro_state")) == int(sqd.MEAL_EATEN):
+		_meal_seconds = clampf(float(_restore_data.get("meal_seconds", 60.0)), 0.0, 60.0)
+		if _meal_seconds > 0.0:
+			_meal_walk_base = float(sqd.player.get("walk_speed"))
+			sqd.player.set("walk_speed", _meal_walk_base * MEAL_SLOWDOWN)
+			if not A11y.reduce_motion:
+				_meal_blur = preload("res://scripts/fx/sleep_sequence.gd").make_drowsy_overlay(self)
+			if _restore_data.is_empty():
+				get_tree().create_timer(13.0, false).timeout.connect(func() -> void:
+					if _meal_seconds > 0.0 and is_instance_valid(sqd) and not bool(sqd.get("game_ended")) and not bool(sqd.get("_catch_active")):
+						sqd.show_subtitle("Noor", "My legs... that food. I should have listened.", 4.0))
+			else:
+				sqd.show_subtitle("Noor", "My legs... that food. I should have listened.", 4.0)
+	elif int(sqd.get("micro_state")) == int(sqd.MEAL_REFUSED) and _restore_data.is_empty():
+		get_tree().create_timer(13.0, false).timeout.connect(func() -> void:
+			if is_instance_valid(sqd) and not bool(sqd.get("game_ended")) and not bool(sqd.get("_catch_active")):
+				sqd.show_subtitle("Chachu Nadeem", "You didn't eat.", 3.0))
+
+func _tick_meal_consequence(delta: float) -> void:
+	if _meal_seconds <= 0.0 or get_tree().paused or not active or not is_instance_valid(sqd):
+		return
+	_meal_seconds = maxf(0.0, _meal_seconds - delta)
+	if is_instance_valid(_meal_blur):
+		var blur_rect: ColorRect = _meal_blur.get_node("Blur") as ColorRect
+		(blur_rect.material as ShaderMaterial).set_shader_parameter("strength", minf(_meal_seconds / 10.0, 1.0))
+	if _meal_seconds <= 0.0:
+		if is_instance_valid(sqd.player):
+			sqd.player.set("walk_speed", _meal_walk_base)
+		if is_instance_valid(_meal_blur):
+			_meal_blur.queue_free()
+		_meal_blur = null
+		sqd.request_story_checkpoint()

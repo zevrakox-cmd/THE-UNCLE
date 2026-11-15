@@ -81,11 +81,11 @@ func _trigger_knocking() -> void:
 		if cs != null and cs.has_method("notify_first_knock"):
 			cs.call("notify_first_knock", self)
 	if Night.phase >= Night.Phase.ACT_4:
-		Game.show_message("You left the door open, Arham.", 3.0)
+		Game.show_message("You left the door open, Noor.", 3.0)
 		Game.emit_noise(global_position, ACT4_KNOCK_LOUDNESS)
 		_act_4_knock_sequence()
 	else:
-		Game.show_message("You left the door open, Arham.", 3.0)
+		Game.show_message("You left the door open, Noor.", 3.0)
 		# Three knocks via show_message chains
 		var t1 := get_tree().create_timer(ACT3_KNOCK1_DELAY)
 		t1.timeout.connect(func(): Game.show_message("*knock*", 1.0))

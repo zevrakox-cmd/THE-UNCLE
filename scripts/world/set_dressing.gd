@@ -38,9 +38,19 @@ static func apply(root: Node) -> Dictionary:
 			stove_top = Vector3(bb.get_center().x, bb.end.y, bb.get_center().z)
 	_place_on(dress, space, P + "pot.glb", stove_top, 25.0, 0.85, st, "pot on stove")
 	var counter := stove_top + Vector3(-0.55, 0.0, 0.25)
-	_place_on(dress, space, P + "plate2.glb", counter, 0.0, 1.1, st, "tea tray")
-	_place_on(dress, space, P + "cup.glb", counter + Vector3(-0.07, 0.05, 0.02), 40.0, 1.0, st, "cup 1")
-	_place_on(dress, space, P + "cup2.glb", counter + Vector3(0.08, 0.05, -0.04), 200.0, 1.0, st, "cup 2")
+	var tray := _place_on(dress, space, P + "plate2.glb", counter, 0.0, 1.3, st, "tea tray")
+	# two cups side by side on the tray, apart (they used to sit inside each other), handles turned outwards
+	var cup1 := _place_on(dress, space, P + "cup.glb", counter + Vector3(-0.11, 0.05, 0.0), 270.0, 0.8, st, "cup 1")
+	var cup2 := _place_on(dress, space, P + "cup2.glb", counter + Vector3(0.11, 0.05, 0.0), 90.0, 0.8, st, "cup 2")
+	# collision tops are not the painted counter top: drop the tray onto the visible surface, the cups onto the tray
+	var DS := load("res://scripts/props/dinner_serving.gd")
+	if house != null and tray != null:
+		DS.call("_settle", house, tray)
+		var tray_b: AABB = DS.call("_world_aabb", tray)
+		for cup in [cup1, cup2]:
+			if cup != null:
+				var cb: AABB = DS.call("_world_aabb", cup)
+				(cup as Node3D).global_position.y += (tray_b.position.y + 0.012) - cb.position.y
 	# --- stair landing: one warm wall lamp makes a light pool at the turn and a dark reveal beyond ---
 	var lamp := _place_on_wall(dress, space, P + "wallLight.glb", Vector3(1.9, 4.1, -5.8), Vector3(-1, 0, 0), st, "landing wall lamp")
 	if lamp != null:
@@ -52,7 +62,7 @@ static func apply(root: Node) -> Dictionary:
 		lamp.add_child(l)
 		l.position = Vector3(0.25, 0.0, 0.0)
 	# --- living room: the wall clock the tick sound comes from (LivingRoomClock at 9.0, 2.0, -4.6), a rug ---
-	var clock := _place_on_wall(dress, space, P + "clock.glb", Vector3(8.2, 2.1, -5.4), Vector3(1, 0, 0), st, "living wall clock")
+	var clock := _place_on_wall(dress, space, P + "clock.glb", Vector3(8.2, 2.62, -5.4), Vector3(1, 0, 0), st, "living wall clock")   # above head height (it sat behind Chachu's head at dinner)
 	var tick := root.get_node_or_null("LivingRoomClock") as Node3D
 	if clock != null and tick != null:
 		tick.global_position = clock.global_position   # the ticking comes from the clock you can see

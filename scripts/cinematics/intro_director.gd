@@ -40,7 +40,7 @@ var station_arrival: bool = true
 var _arr: PackedVector3Array = PackedVector3Array()   # path-local polyline, 1 m steps
 var _arr_s: float = 0.0
 var _arr_turn_s: float = 0.0                           # where the road part ends and the turn into the forecourt begins
-var _arr_speed: float = 11.0
+var _arr_speed: float = 7.5
 var _title_label: Label = null
 signal finished
 @onready var world_env: WorldEnvironment = get_node_or_null("WorldEnvironment")
@@ -132,7 +132,7 @@ func _start_arrival() -> void:
 	_cabin = true
 	_black_overlay.color = Color(0, 0, 0, 1.0)
 	_arr_s = 0.0
-	_arr_speed = 11.0
+	_arr_speed = 7.5
 	_pos = _arr[0]
 	_fwd = (_arr[3] - _arr[0])
 	_fwd.y = 0.0
@@ -181,9 +181,9 @@ func _title_card() -> void:
 		t.tween_callback(_title_label.queue_free)
 	# Arham's thoughts on the way
 	var thoughts := [
-		[2.0, "aarav_arrive_1", "Ten years. I haven't seen Chacha since Abu's funeral."],
-		[5.5, "aarav_arrive_2", "Then last week he called me himself. 'Come home, beta.'"],
-		[5.5, "aarav_arrive_3", "The fuel light... There's a petrol pump before the forest. I'll fill up there."],
+		[2.0, "aarav_arrive_1", "Ten years. Haven't seen Chachu since Abu's funeral."],
+		[5.5, "aarav_arrive_2", "Then he calls me himself, last week. 'Come home, beta.'"],
+		[5.5, "aarav_arrive_3", "Fuel light's on... There's a petrol pump before the forest. I'll fill up there."],
 	]
 	for th in thoughts:
 		await get_tree().create_timer(float(th[0])).timeout
@@ -198,7 +198,7 @@ func _title_card() -> void:
 				_audio_voice.volume_db = 1.0
 				_audio_voice.play()
 				secs = vs.get_length() + 0.6
-		_set_subtitle(I18N.speaker("Arham") + ": \"" + I18N.t(String(th[2])) + "\"", secs)
+		_set_subtitle(I18N.speaker("Noor") + ": \"" + I18N.t(String(th[2])) + "\"", secs)
 
 
 func _start_engine_audio() -> void:
@@ -220,7 +220,7 @@ func _update_arrival(delta: float) -> void:
 	var dt := minf(delta, 0.05)
 	var remain := float(_arr.size() - 1) - _arr_s
 	# road speed, slower through the turn, a gentle stop at the pump
-	var cap := 11.0 if _arr_s < _arr_turn_s - 22.0 else 4.5
+	var cap := 7.5 if _arr_s < _arr_turn_s - 22.0 else 4.5
 	# braking curve, but a crawl to the very end (a pure v = sqrt(2 a d) never quite arrives)
 	var want := minf(cap, maxf(sqrt(2.0 * 1.4 * remain), 0.45)) if remain > 0.04 else 0.0
 	_arr_speed = move_toward(_arr_speed, want, (2.6 if want < _arr_speed else 1.8) * dt)
@@ -282,8 +282,17 @@ func begin_drive() -> void:
 	_cabin = true
 	_update_cabin_camera(0.0)
 	car_camera.make_current()
+	Engine.set_meta("storm_in_car", true)   # rain drumming on the roof, the wipers' world
 	_start_beat_1()
 	drive_started.emit()
+	if _hint_label != null and not (OS.get_name() == "Android" or OS.get_name() == "iOS"):
+		_hint_label.text = I18N.t("W / Up: faster      S / Down: slower")
+		_hint_label.modulate.a = 0.0
+		var ht := create_tween()
+		ht.tween_interval(2.0)
+		ht.tween_property(_hint_label, "modulate:a", 1.0, 0.5)
+		ht.tween_interval(6.0)
+		ht.tween_property(_hint_label, "modulate:a", 0.0, 1.0)
 
 
 ## The authored road is a hand-traced polyline with small zig-zags (measured: heading swung up to 244 deg/s and
@@ -333,6 +342,12 @@ func _smooth_road_curve() -> void:
 ## north up the middle of the colony's west cross street (x -185..-165, centre -175; the forest road widens to meet it) from a forest road far to the south, then turns right onto the
 ## authored colony road. (Points are in the Path3D's local space, like the authored ones; the Gaussian smoothing below rounds the corners.)
 const FOREST_APPROACH := [
+	# ~750 m more forest before the old start (the developer: "make the road bigger"): long straights, slow S-bends -
+	# the petrol station sits at the first point, so it moves out with it
+	Vector3(-160, 0.22, 1360), Vector3(-161, 0.22, 1310), Vector3(-165, 0.22, 1255), Vector3(-175, 0.22, 1195),
+	Vector3(-190, 0.22, 1135), Vector3(-202, 0.22, 1070), Vector3(-205, 0.22, 1005), Vector3(-196, 0.22, 940),
+	Vector3(-180, 0.22, 880), Vector3(-164, 0.22, 820), Vector3(-154, 0.22, 760), Vector3(-152, 0.22, 700),
+	Vector3(-159, 0.22, 645),
 	Vector3(-168, 0.22, 600), Vector3(-174, 0.22, 560), Vector3(-184, 0.22, 515), Vector3(-193, 0.22, 465),
 	Vector3(-197, 0.22, 410), Vector3(-192, 0.22, 355), Vector3(-183, 0.22, 300), Vector3(-177, 0.22, 245),
 	Vector3(-175.5, 0.22, 190), Vector3(-175, 0.22, 140), Vector3(-175, 0.22, 100), Vector3(-175, 0.22, 74),
@@ -504,13 +519,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			_arr_s = float(_arr.size() - 1)
 			_arr_speed = 0.0
 			_end_arrival()
+			get_viewport().set_input_as_handled()
 			return
 	# on foot at the petrol station nothing is skipped (a tap there is the joystick / a button, not "skip the intro")
 	if _current_state != State.FINISHED and _current_state != State.BEAT0_STATION and _current_state != State.IDLE and not _skipped:
 		if event.is_action_pressed("ui_cancel"):
 			_skip_to_night_card()
+			get_viewport().set_input_as_handled()
 		elif event is InputEventScreenTouch and event.pressed:
 			_skip_to_night_card()
+			get_viewport().set_input_as_handled()
 
 
 func _process(delta: float) -> void:
@@ -560,6 +578,14 @@ func _update_cabin_camera(delta: float) -> void:
 	var bump := Vector3(sin(_state_time * 31.0) * 0.0012, sin(_state_time * 23.0) * 0.0018 + sin(_state_time * 3.1) * 0.004 * v, 0.0) * buzz * (0.3 + v)
 	var b := Basis.looking_at(fwd, Vector3.UP)
 	b = b * Basis(Vector3.UP, -_cab_yaw - into_turn) * Basis(Vector3.RIGHT, -0.06 + _cab_pitch) * Basis(Vector3.BACK, _cab_lean * (0.0 if calm else 1.0))
+	if _dash_look > 0.001:   # glance at the dashboard clock
+		var ck := suv_model.get_node_or_null("DashClock") as Node3D
+		if ck != null:
+			var to := ck.global_position - eye_node.global_position
+			if to.length() > 0.05:
+				var qa := b.get_rotation_quaternion()
+				var qb := Basis.looking_at(to.normalized(), Vector3.UP).get_rotation_quaternion()
+				b = Basis(qa.slerp(qb, _dash_look * 0.85))
 	car_camera.global_transform = Transform3D(b, eye_node.global_position + b * bump)
 
 
@@ -575,7 +601,10 @@ func _is_curve_valid() -> bool:
 # =============================================================================
 enum Drive { AUTO, MANUAL, PARKING, DONE }
 const JungleRoadScript := preload("res://scripts/cinematics/jungle_road.gd")
-const AUTO_SPEED := 12.5            # m/s on the forest road (the car is already moving when the picture fades in)
+const AUTO_SPEED := 14.0            # m/s (~50 km/h) cruising the forest road - what people drive on roads like this
+const FOREST_BOOST := 19.5          # m/s (~70 km/h) holding forward (W / up) on the forest road
+const FOREST_SLOW := 7.0            # m/s holding back (S / down)
+const BEND_SPEED := 9.0             # m/s through the tightest bends (slows itself before them)
 const MAX_SPEED := 11.0             # m/s the player can reach on the colony road
 const SLOW_ZONE_M := 45.0           # last stretch before the driveway: speed capped
 const WHEELBASE := 3.0
@@ -612,8 +641,9 @@ var _cab_yaw: float = 0.0
 var _cab_pitch: float = 0.0
 var _cab_look_t: float = 0.0
 var _cab_lean: float = 0.0
+var _dash_look: float = 0.0
 var _audio_engine_cabin: AudioStreamPlayer = null
-const ENGINE_LOOP := "res://assets/models/vehicles/arrival_sedan/audio/Car_Engine_Loop.ogg"   # GGBot, CC0
+const ENGINE_LOOP := "res://assets/audio/real/horror/car_idle_loop.ogg"   # GGBot, CC0
 
 
 ## Dense (1 m) arc-length samples of the final curve, the forest around the first part of it, and the starting pose.
@@ -656,7 +686,7 @@ func _build_route() -> void:
 		road_route = _route.slice(k)
 		road_len = _jungle_len - float(k)
 		var lc := path.global_transform.affine_inverse() * station_frame
-		_jungle.set("clear_zones", [[lc * Vector3(5.0, 0.0, -5.0), 42.0]])
+		_jungle.set("clear_zones", [[lc * Vector3(5.0, 0.0, -5.0), 24.0]])   # the forest comes right up behind the shop (42 m left a bare void)
 	_jungle.call("build", road_route, road_len)
 	# starting pose: first sample, already rolling
 	_s = 0.0
@@ -710,19 +740,153 @@ func _apply_pose() -> void:
 	var z := -_fwd
 	var x := Vector3.UP.cross(z).normalized()
 	path_follow.transform = Transform3D(Basis(x, Vector3.UP, z), _pos)
+	_body_sway()
 	if _steering_wheel:
 		_steering_wheel.rotation.z = -_steer * 1.7
 
 
+# ---- the car's body on its springs: it leans out of curves, dips when braking, squats when accelerating, and the road
+# texture shivers through it. The camera rides the frame, so from inside you see the cabin move around you.
+var _sway_roll := 0.0
+var _sway_pitch := 0.0
+var _sway_prev_speed := 0.0
+var _sway_t := 0.0
+
+func _body_sway() -> void:
+	if suv_model == null or not is_instance_valid(suv_model):
+		return
+	var dt := maxf(get_process_delta_time(), 0.001)
+	_sway_t += dt
+	var accel := (_speed - _sway_prev_speed) / dt
+	_sway_prev_speed = _speed
+	var want_roll := clampf(_yaw_rate * absf(_speed) * 0.0045, -0.045, 0.045)
+	var want_pitch := clampf(-accel * 0.006, -0.025, 0.025)
+	_sway_roll = lerpf(_sway_roll, want_roll, 1.0 - exp(-4.0 * dt))
+	_sway_pitch = lerpf(_sway_pitch, want_pitch, 1.0 - exp(-3.0 * dt))
+	var sp := clampf(absf(_speed) / MAX_SPEED, 0.0, 1.2)
+	var shiver := (sin(_sway_t * 17.0) * 0.5 + sin(_sway_t * 29.0 + 1.3) * 0.5) * 0.0018 * sp
+	suv_model.rotation = Vector3(_sway_pitch + shiver, suv_model.rotation.y, _sway_roll)
+
+
+# ---- the forest: Bilal's things at the edge of the trees (the missing delivery rider from the poster and the radio).
+# His food-delivery box tipped over on the verge and his phone in the grass, screen glowing, buzzing as the car passes.
+const BILAL_AT := 0.62          # share of the forest road
+var _bilal_built := false
+var _bilal_said := false
+var _bilal_s := 0.0
+var _bilal_buzz: AudioStreamPlayer3D = null
+
+func _build_bilal_beat() -> void:
+	_bilal_built = true
+	var path := path_follow.get_parent() as Node3D
+	if path == null or _jungle_len < 120.0:
+		return
+	_bilal_s = _jungle_len * BILAL_AT
+	var c := _route_at(_bilal_s)
+	var d := _route_dir(_bilal_s)
+	var left := Vector3.UP.cross(d).normalized()
+	var spot := c + left * 6.2 + Vector3(0, 0.30, 0)
+	var root := Node3D.new()
+	root.name = "BilalBeat"
+	path.add_child(root)
+	root.position = spot
+	var box_ps := load("res://assets/interior/props/box2.glb") as PackedScene
+	if box_ps != null:
+		var box := box_ps.instantiate() as Node3D
+		root.add_child(box)
+		box.scale = Vector3.ONE * 0.6
+		box.rotation = Vector3(0.0, 0.7, 1.45)        # on its side, the lid open toward the road
+		box.position = Vector3(0.0, 0.18, 0.0)
+	# his motorbike, on its side in the long grass - headlight still on (Motorcycle by Poly by Google, CC-BY)
+	var bike_ps := load("res://assets/models/vehicles/motorcycle/motorcycle.glb") as PackedScene
+	if bike_ps != null:
+		var bike_pivot := Node3D.new()
+		root.add_child(bike_pivot)
+		bike_pivot.position = -d * 1.8 + left * 0.9 + Vector3(0, 0.33, 0)
+		bike_pivot.rotation = Vector3(0.0, atan2(d.x, d.z) + 0.5, deg_to_rad(84.0))   # lying on its right side
+		var bike := bike_ps.instantiate() as Node3D
+		bike.scale = Vector3.ONE * 0.0157   # model units -> a 2 m commuter bike
+		bike_pivot.add_child(bike)
+		var lamp := SpotLight3D.new()   # the headlight still burning into the grass
+		lamp.light_color = Color(1.0, 0.93, 0.78)
+		lamp.light_energy = 1.6
+		lamp.spot_range = 9.0
+		lamp.spot_angle = 24.0
+		lamp.shadow_enabled = false
+		lamp.set_meta("atm_tamed", true)
+		bike_pivot.add_child(lamp)
+		lamp.position = Vector3(0, 0.0, 1.0)
+		lamp.rotation = Vector3(0, PI, 0)
+	var ph_ps := load("res://assets/items/phone/PSX_MOBILE_000.glb") as PackedScene
+	if ph_ps != null:
+		var ph := ph_ps.instantiate() as Node3D
+		root.add_child(ph)
+		ph.position = d * 1.4 + left * -0.6 + Vector3(0, 0.03, 0)
+		ph.rotation = Vector3(-PI * 0.5, 2.1, 0.0)    # face up in the grass
+		ph.scale = Vector3.ONE * 1.4
+	var glow := OmniLight3D.new()
+	glow.light_color = Color(0.62, 0.78, 1.0)
+	glow.light_energy = 0.9
+	glow.omni_range = 2.4
+	glow.shadow_enabled = false
+	root.add_child(glow)
+	glow.position = d * 1.4 + left * -0.6 + Vector3(0, 0.25, 0)
+	if ResourceLoader.exists("res://assets/audio/real/ui/phone_vibrate.ogg"):
+		_bilal_buzz = AudioStreamPlayer3D.new()
+		_bilal_buzz.stream = load("res://assets/audio/real/ui/phone_vibrate.ogg")
+		_bilal_buzz.unit_size = 5.0
+		_bilal_buzz.max_distance = 45.0
+		_bilal_buzz.bus = &"SFX" if AudioServer.get_bus_index("SFX") >= 0 else &"Master"
+		root.add_child(_bilal_buzz)
+		_bilal_buzz.position = glow.position
+		_bilal_buzz.finished.connect(func() -> void:
+			if is_instance_valid(_bilal_buzz) and _s < _bilal_s + 40.0:
+				get_tree().create_timer(0.8).timeout.connect(func() -> void:
+					if is_instance_valid(_bilal_buzz):
+						_bilal_buzz.play()))
+
+
+func _tick_bilal_beat() -> void:
+	if not station_mode:
+		return
+	if not _bilal_built:
+		_build_bilal_beat()
+	if _bilal_s <= 0.0:
+		return
+	if _bilal_buzz != null and not _bilal_buzz.playing and _s > _bilal_s - 45.0 and _s < _bilal_s + 10.0:
+		_bilal_buzz.play()
+	if not _bilal_said and _s > _bilal_s - 6.0:
+		_bilal_said = true
+		_set_subtitle(I18N.speaker("Noor") + ": \"" + I18N.t("A phone... ringing in the grass? Out here?") + "\"", 3.2)
+		get_tree().create_timer(3.6).timeout.connect(func() -> void:
+			if _current_state == State.BEAT1_DRIVE:
+				_set_subtitle(I18N.speaker("Noor") + ": \"" + I18N.t("Don't stop in the forest, Ammi said. Don't stop.") + "\"", 3.0))
+
+
 func _update_drive(delta: float) -> void:
 	var dt := minf(delta, 0.05)
+	if _drive == Drive.AUTO:
+		_tick_bilal_beat()
 	var prev := _pos
 	var prev_fwd := _fwd
 	match _drive:
 		Drive.AUTO:
 			if station_mode:
-				var cap := 5.5 if _s < _prefix_m + 6.0 else AUTO_SPEED
-				_speed = move_toward(_speed, cap, (2.2 if _speed < cap else 3.0) * dt)
+				var cap := AUTO_SPEED
+				# the player sets the pace on the open road: forward = faster, back = slower (phones cruise a bit quicker)
+				var pace := Input.get_axis("ui_down", "ui_up")
+				if OS.get_name() == "Android" or OS.get_name() == "iOS":
+					cap = 16.0
+				if pace > 0.1:
+					cap = lerpf(AUTO_SPEED, FOREST_BOOST, pace)
+				elif pace < -0.1:
+					cap = lerpf(AUTO_SPEED, FOREST_SLOW, -pace)
+				# bends: ease off before a curve, as a driver would (heading change over the next ~30 m)
+				var turn := _route_dir(_s + 2.0).angle_to(_route_dir(_s + 32.0))
+				cap = minf(cap, lerpf(FOREST_BOOST, BEND_SPEED, clampf(turn / 0.55, 0.0, 1.0)))
+				if _s < _prefix_m + 6.0:
+					cap = 5.5   # leaving the forecourt
+				_speed = move_toward(_speed, cap, (3.2 if _speed < cap else 4.5) * dt)
 			_s += _speed * dt
 			_pos = _route_at(_s)
 			var want := _route_dir(_s + 4.0)
@@ -921,9 +1085,9 @@ func _play_radio_bulletin() -> void:
 			_audio_voice.stream = radio_voice
 			_audio_voice.volume_db = 0.0
 			_audio_voice.play()
-		_set_subtitle(I18N.sub_str("Newsreader: \"...Police continue searching for two residents who went missing near Gulshan Enclave earlier this week. Residents are advised to avoid isolated roads after dark...\""), 9.2)
+		_set_subtitle(I18N.sub_str("Newsreader: \"...City FM news. Police are still searching for two residents reported missing near Gulshan Enclave earlier this week. Residents are advised to avoid isolated roads after dark...\""), 13.4)
 
-		get_tree().create_timer(9.4).timeout.connect(func() -> void:
+		get_tree().create_timer(13.6).timeout.connect(func() -> void:
 			if _current_state == State.BEAT1_DRIVE or _current_state == State.BEAT2_PARK:
 				var aarav_voice: AudioStream = null
 				var av_path := I18N.voice_path("res://assets/audio/voice/aarav_comforting.mp3")
@@ -935,7 +1099,7 @@ func _play_radio_bulletin() -> void:
 					_audio_voice.stream = aarav_voice
 					_audio_voice.volume_db = 1.0
 					_audio_voice.play()
-				_set_subtitle(I18N.sub_str("Arham: \"That's comforting.\""), 2.2)
+				_set_subtitle(I18N.sub_str("Noor: \"That's comforting.\""), 2.2)
 		)
 	)
 
@@ -959,8 +1123,21 @@ func _start_beat_2() -> void:
 			_audio_engine_cabin.stop()
 		if _audio_engine_exterior != null:
 			_audio_engine_exterior.stop()
-		_set_subtitle(I18N.sub_str("[ Engine shuts off. Dashboard clock reads: 08:45 PM ]"), 2.2)
-		get_tree().create_timer(1.2).timeout.connect(_start_beat_3)
+		# the engine dies; Noor's eyes drop to the green dash clock (8:45), hold, and come back up - then he gets out
+		var ck0 := suv_model.get_node_or_null("DashClock") as Label3D if suv_model != null else null
+		if ck0 != null:
+			ck0.visible = true
+		var look := create_tween()
+		look.tween_property(self, "_dash_look", 1.0, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		look.tween_callback(func() -> void:
+			var ck := suv_model.get_node_or_null("DashClock") as Label3D if suv_model != null else null
+			if ck != null:   # the digits blink once as the ignition cuts
+				var bl := create_tween()
+				bl.tween_property(ck, "modulate:a", 0.15, 0.12)
+				bl.tween_property(ck, "modulate:a", 1.0, 0.18))
+		look.tween_interval(1.3)
+		look.tween_property(self, "_dash_look", 0.0, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		look.tween_callback(_start_beat_3)
 	)
 
 
@@ -1009,9 +1186,8 @@ func _start_beat_3() -> void:
 ## frame (the parked copy of the car replaces the cinematic one at the same pose).
 var _gliding := false
 
-func _seamless_exit() -> void:
-	var player := get_parent().get_node_or_null("Player") as Node3D
-	var cam_p := player.get_node_or_null("Head/Camera3D") as Camera3D
+func _place_player_at_arrival() -> Vector3:
+	var player: Node3D = get_parent().get_node_or_null("Player") as Node3D
 	var side := Vector3.ZERO
 	if _ldoor != null:
 		side = _ldoor.global_position - car_root.global_position
@@ -1032,17 +1208,27 @@ func _seamless_exit() -> void:
 	var head := player.get_node_or_null("Head") as Node3D
 	if head != null:
 		head.rotation.x = -0.04
+	if player.has_method("reset_safe_spot"):
+		player.call("reset_safe_spot")
+	return side
+
+func _seamless_exit() -> void:
+	Engine.set_meta("storm_in_car", false)   # the door opens: the full downpour
+	var player: Node3D = get_parent().get_node_or_null("Player") as Node3D
+	var cam_p: Camera3D = player.get_node_or_null("Head/Camera3D") as Camera3D
+	var side: Vector3 = _place_player_at_arrival()
 	_gliding = true
 	await get_tree().process_frame
 	var from := car_camera.global_transform
-	var to := cam_p.global_transform
-	var mid := (from.origin + to.origin) * 0.5 + side * 1.2 + Vector3(0, 0.5, 0)
+	var to0 := cam_p.global_transform
+	var mid := (from.origin + to0.origin) * 0.5 + side * 1.2 + Vector3(0, 0.5, 0)
 	var q0 := from.basis.get_rotation_quaternion()
-	var q1 := to.basis.get_rotation_quaternion()
 	var glide := create_tween()
 	glide.tween_method(func(k: float) -> void:
+		var to := cam_p.global_transform if is_instance_valid(cam_p) else to0   # live: the head may settle meanwhile
 		var a := from.origin.lerp(mid, k)
 		var b := mid.lerp(to.origin, k)
+		var q1 := to.basis.get_rotation_quaternion()
 		car_camera.global_transform = Transform3D(Basis(q0.slerp(q1, k)), a.lerp(b, k)), 0.0, 1.0, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	glide.tween_interval(0.25)
 	glide.tween_callback(func() -> void:
@@ -1063,8 +1249,9 @@ func _finish_seamless() -> void:
 	if _current_state == State.FINISHED:
 		return
 	_current_state = State.FINISHED
+	Engine.set_meta("storm_in_car", false)
 	car_root.visible = false
-	finished.emit()   # the launcher shows the parked car, restores the HUD and hands the player their camera
+	_emit_arrival_finished()   # the launcher restores the parked car/HUD/camera first, then the objective.
 	_subtitle_label.text = I18N.t("Briar Lane, Gulshan Enclave  -  8:45 PM")
 	_subtitle_label.modulate.a = 0.0
 	var t := create_tween()
@@ -1078,33 +1265,39 @@ func _finish_seamless() -> void:
 # BEAT 4: TITLE CARD & CLEAN SCENE TRANSITION
 # =============================================================================
 func _start_beat_4() -> void:
-	_current_state = State.BEAT4_CARD
-	_state_time = 0.0
-
-	_subtitle_label.text = ""
-	_voicemail_panel.visible = false
-
-	_night_card.visible = true
-	_night_card.modulate.a = 0.0
-
-	var t := create_tween()
-	t.tween_property(_night_card, "modulate:a", 1.0, 0.6)
-	t.tween_interval(1.8)
-	t.chain().tween_callback(_finish_and_load_house)
+	# Arrival is already visible in the world; no obsolete chapter card.
+	_finish_and_load_house()
 
 
 func _skip_to_night_card() -> void:
 	if _skipped:
 		return
 	_skipped = true
+	Engine.set_meta("storm_in_car", false)
 	_audio_ambience.stop()
 	_audio_voice.stop()
 	_audio_sfx.stop()
 
-	_black_overlay.color = Color(0, 0, 0, 1.0)
+	if _audio_engine_cabin != null:
+		_audio_engine_cabin.stop()
+	if _audio_engine_exterior != null:
+		_audio_engine_exterior.stop()
+	_hide_drive_hint()
 	_voicemail_panel.visible = false
 	_subtitle_label.text = ""
-	_start_beat_4()
+	if embedded and get_parent().get_node_or_null("Player") != null:
+		# Skip from any point in the drive: move the vehicle to its aligned parking pose first.
+		_speed = 0.0
+		_pos = _end_pos
+		_fwd = _end_fwd
+		_drive = Drive.DONE
+		_apply_pose()
+		_place_player_at_arrival()
+		_black_overlay.color.a = 0.0
+		_finish_seamless()
+	else:
+		_finish_and_load_house()
+
 
 
 func _finish_and_load_house() -> void:
@@ -1117,7 +1310,8 @@ func _finish_and_load_house() -> void:
 		# The parked copy becomes visible in finished's handler; don't render
 		# both cars while the cinematic overlay finishes fading out.
 		car_root.visible = false
-		finished.emit()
+		_place_player_at_arrival()
+		_emit_arrival_finished()
 		var reveal := create_tween()
 		reveal.tween_property(_night_card, "modulate:a", 0.0, 0.8)
 		reveal.parallel().tween_property(_black_overlay, "color:a", 0.0, 1.6)
@@ -1201,7 +1395,7 @@ func _build_ui() -> void:
 	_night_title.offset_bottom = 15.0
 	_night_title.offset_left = -300.0
 	_night_title.offset_right = 300.0
-	_night_title.text = I18N.t("BRIAR LANE")
+	_night_title.text = ""
 	_night_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_night_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_night_title.add_theme_font_size_override("font_size", 36)
@@ -1214,7 +1408,7 @@ func _build_ui() -> void:
 	_night_subtitle.offset_bottom = 50.0
 	_night_subtitle.offset_left = -300.0
 	_night_subtitle.offset_right = 300.0
-	_night_subtitle.text = I18N.t("8:45 PM • An Ordinary Evening")
+	_night_subtitle.text = ""
 	_night_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_night_subtitle.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_night_subtitle.add_theme_font_size_override("font_size", 15)
@@ -1314,4 +1508,12 @@ func _load_audio_assets() -> void:
 		_car_engine_outside_stream = exterior
 	if ResourceLoader.exists("res://assets/audio/ui/scratch_001.wav"):
 		_radio_scratch = load("res://assets/audio/ui/scratch_001.wav")
-	_door_click = load("res://assets/models/vehicles/arrival_sedan/audio/Car_Door_Open.ogg")
+	_door_click = load("res://assets/audio/real/horror/car_door_open.ogg")
+
+
+func _emit_arrival_finished() -> void:
+	finished.emit()
+	# The launcher may have cached an empty objective before SQD's deferred startup.
+	var director: Node = get_parent().get_node_or_null("StoryQuestDirector")
+	if is_instance_valid(director) and int(director.get("current_stage")) == 0:
+		director.call("set_objective", "Knock on Chachu's door.")

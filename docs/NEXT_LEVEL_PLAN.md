@@ -1,4 +1,5 @@
 # THE UNCLE — master plan (2026-11-13)
+> Newest plan: see `docs/AAA_PLAN.md` (storm, sound rules, Resident Evil 7 reference, workflow). This file is the earlier master plan.
 
 Goal: 2-3 hours of real horror, stress and challenge on a mid/low Android phone (POCO C75 class). A story act
 (~30-40 min) + a long Granny-style escape (60-120 min) that changes every game. Smooth, believable, never "cheap".

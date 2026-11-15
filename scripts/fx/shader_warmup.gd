@@ -6,9 +6,9 @@ extends Node
 ## SubViewport with its own world - nothing is ever visible - for a few frames, then frees itself.
 ##   ShaderWarmup.run(root)   # after a scene / a chapter's geometry is built (call again for content added later)
 
-const FRAMES := 3            # frames each batch stays on screen
-const PER_FRAME := 8         # materials added per batch: never hundreds of compiles in one frame (a Mali watchdog risk)
-const CAP := 700
+const FRAMES := 2            # frames each batch stays on screen
+const PER_FRAME := 12        # materials added per batch: never hundreds of compiles in one frame (a Mali watchdog risk)
+const CAP := 36
 
 var _sv: SubViewport = null
 var _n := 0
@@ -92,13 +92,27 @@ func build(root: Node) -> void:
 	print("[ShaderWarmup] %d materials" % mats.size())
 
 
+func _mat_sig(m: Material) -> String:
+	if m is ShaderMaterial:
+		var sm := m as ShaderMaterial
+		var sh := sm.shader.resource_path if sm.shader != null else "null"
+		return "sh:%s" % sh
+	if m is BaseMaterial3D:
+		var bm := m as BaseMaterial3D
+		return "std:%d:%d:%d:%s:%s:%s:%s" % [
+			bm.shading_mode, bm.transparency, bm.cull_mode,
+			bm.albedo_texture != null, bm.normal_enabled, bm.roughness_texture != null, bm.emission_enabled
+		]
+	return str(m.get_class())
+
+
 func _take(m: Material, mats: Array[Material], seen: Dictionary) -> void:
 	if m == null:
 		return
-	var id := m.get_instance_id()
-	if seen.has(id):
+	var sig := _mat_sig(m)
+	if seen.has(sig):
 		return
-	seen[id] = true
+	seen[sig] = true
 	mats.append(m)
 
 

@@ -133,59 +133,51 @@ func play(player: Node3D, fade: ColorRect, tv_on: Callable = Callable(), beat: C
 	if player.has_method("cine_release"):
 		player.call("cine_release")
 	_lock(player, true)
-	# 1) step up to the bed edge, looking at the mattress
-	var t1 := _move(player, Vector3(EDGE_SIT.x + 0.1, fy, EDGE_SIT.z - 0.28), PI, -0.28, 1.1)
+	# 1) walk up to the bed, slowly, looking at the mattress
+	var t1 := _move(player, Vector3(EDGE_SIT.x + 0.1, fy, EDGE_SIT.z - 0.28), PI, -0.30, 1.8)
 	await t1.finished
-	# 2) sit down on the edge (eye lowers, the body shifts onto the mattress), fabric sound
-	_sfx("res://assets/audio/sfx/fabric_blanket.tres", -5.0)
-	_eye(player, 1.32)
-	var t2 := _move(player, Vector3(EDGE_SIT.x, fy, EDGE_SIT.z), PI, -0.18, 0.9)
+	# 2) sit down on the edge - the eyes lower, the mattress gives, a long breath out
+	_sfx("res://assets/audio/sfx/fabric_blanket.tres", -6.0)
+	_eye(player, 1.30)
+	var t2 := _move(player, Vector3(EDGE_SIT.x, fy, EDGE_SIT.z), PI, -0.12, 1.6)
 	await t2.finished
-	await get_tree().create_timer(0.35).timeout
-	# 2b) the TV comes on; Arham eats the warm leftovers watching it (head turned to the screen, little dips of the head), then grows drowsy
+	_sfx("res://assets/audio/amb_breath_own.tres", -12.0)
+	await get_tree().create_timer(0.9).timeout
+	# 2b) a calm look round the dark room - the TV flickers on - back to the floor between the feet
 	var tv_dir := Vector3(7.42, 0, -1.54) - Vector3(EDGE_SIT.x, 0, EDGE_SIT.z)
 	var tv_yaw := atan2(-tv_dir.x, -tv_dir.z)
-	var t2b := _move(player, Vector3(EDGE_SIT.x, fy, EDGE_SIT.z), tv_yaw, 0.04, 1.2)
+	var t2b := _move(player, Vector3(EDGE_SIT.x, fy, EDGE_SIT.z), tv_yaw, 0.02, 2.4)
 	await t2b.finished
 	if tv_on.is_valid():
 		tv_on.call()
-	var head := player.get("head") as Node3D
-	for i in 5:
-		var bob := create_tween()
-		bob.tween_property(head, "rotation:x", -0.07, 0.35).set_trans(Tween.TRANS_SINE)
-		bob.tween_property(head, "rotation:x", 0.05, 0.5).set_trans(Tween.TRANS_SINE)
-		_sfx("res://assets/audio/sfx/fabric_cloth.tres", -14.0)
-		if i == 1 and beat.is_valid():
-			beat.call("The mutton is good. Dadi's recipe, he said. I feel... heavy.")
-		await bob.finished
-		await get_tree().create_timer(0.55).timeout
-	# drowsy: the lids sag and flutter, the head droops
+	await get_tree().create_timer(2.2).timeout
+	var t2c := _move(player, Vector3(EDGE_SIT.x, fy, EDGE_SIT.z), PI + 0.25, -0.38, 2.0)   # the head hangs, tired
+	await t2c.finished
 	if beat.is_valid():
 		beat.call("So tired... just a minute.")
-	for lid in [[0.55, 0.9], [0.1, 0.5], [0.75, 0.9], [0.25, 0.5]]:
+	# heavy eyelids: two slow sags while sitting
+	for lid in [[0.45, 1.1], [0.05, 0.8], [0.6, 1.2], [0.1, 0.9]]:
 		var dz := create_tween()
 		dz.tween_property(fade, "color:a", float(lid[0]), float(lid[1])).set_trans(Tween.TRANS_SINE)
-		dz.parallel().tween_property(head, "rotation:x", 0.14, float(lid[1]))
 		await dz.finished
-	# 3) lie down in two real movements:
-	#    a) swing the legs up onto the bed: the body turns toward the feet end (+X), the eyes glance down at the legs
+	# 3) lie back in ONE continuous movement: the body turns to lie along the bed, the eyes lower to pillow height and
+	#    the view rolls up to the ceiling - slow at the start, slower at the end (the head sinks into the pillow)
 	_sfx("res://assets/audio/sfx/fabric_blanket.tres", -7.0)
-	_eye(player, 1.18)
-	var t3a := _move(player, Vector3(lerpf(EDGE_SIT.x, HEAD_SPOT.x, 0.45), fy, lerpf(EDGE_SIT.z, HEAD_SPOT.z, 0.45)), 1.5 * PI, 0.32, 1.5)
-	await t3a.finished
-	await get_tree().create_timer(0.25).timeout
-	#    b) fall back onto the pillow: quick at first, soft at the end (the head sinks in), the view tips up to the ceiling
-	_eye(player, 0.86)
-	var t3b := create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	t3b.tween_property(player, "global_position", Vector3(HEAD_SPOT.x, fy, HEAD_SPOT.z), 1.25)
-	t3b.tween_property(player.get("head") as Node3D, "rotation:x", LIE_PITCH + 0.06, 1.25)
-	await t3b.finished
+	var head2 := player.get("head") as Node3D
+	var p0 := player.global_position
+	var yaw0 := player.rotation.y
+	var pitch0 := head2.rotation.x if head2 != null else 0.0
+	var lie := create_tween()
+	lie.tween_method(func(k: float) -> void:
+		var e := k * k * (3.0 - 2.0 * k)
+		player.global_position = p0.lerp(Vector3(HEAD_SPOT.x, fy, HEAD_SPOT.z), e)
+		player.rotation.y = lerp_angle(yaw0, 1.5 * PI, e)
+		_eye(player, lerpf(1.30, 0.86, e))
+		if head2 != null:
+			head2.rotation.x = lerpf(pitch0, LIE_PITCH, pow(e, 1.4)), 0.0, 1.0, 3.2)
+	await lie.finished
 	_sfx("res://assets/audio/sfx/fabric_cloth.tres", -12.0)
-	#    c) settle: the pillow gives a little, a long breath out
-	var t3c := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	t3c.tween_property(player.get("head") as Node3D, "rotation:x", LIE_PITCH, 0.9)
-	_sfx("res://assets/audio/amb_breath_own.tres", -14.0)
-	await t3c.finished
+	_sfx("res://assets/audio/amb_breath_own.tres", -13.0)
 	# 4) a moment on the ceiling, then the lids close
 	await get_tree().create_timer(1.1).timeout
 	var t4 := create_tween()
@@ -224,6 +216,11 @@ func play(player: Node3D, fade: ColorRect, tv_on: Callable = Callable(), beat: C
 	t6.tween_property(fade, "color:a", 1.0, 1.4)
 	await t6.finished
 	_breathing = false
+	if is_instance_valid(_figure):
+		_figure.visible = false
+	if is_instance_valid(_moon):
+		_moon.visible = false
+	await get_tree().process_frame
 	if is_instance_valid(_cam):
 		_cam.queue_free()
 	if is_instance_valid(_figure):
@@ -294,3 +291,32 @@ func wake_up(player: Node3D, fade: ColorRect, on_rise: Callable, tv_static: Call
 	player.set("velocity", Vector3.ZERO)
 	_lock(player, false)
 	finished.emit()
+
+
+## A bounded first-minute after-effect, below story HUD/subtitles; no renderer-specific DOF dependency.
+static func make_drowsy_overlay(parent_node: Node) -> CanvasLayer:
+	var layer: CanvasLayer = CanvasLayer.new()
+	layer.name = "MealDrowsiness"
+	layer.layer = 90
+	var rect: ColorRect = ColorRect.new()
+	rect.name = "Blur"
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var material: ShaderMaterial = ShaderMaterial.new()
+	var shader: Shader = Shader.new()
+	shader.code = """shader_type canvas_item;
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
+uniform float strength : hint_range(0.0, 1.0) = 0.0;
+void fragment() {
+ vec2 d = SCREEN_PIXEL_SIZE * 2.0 * strength;
+ vec4 sharp = texture(screen_tex, SCREEN_UV);
+ vec4 soft = (sharp * 2.0 + texture(screen_tex, SCREEN_UV + vec2(d.x, 0.0))
+ + texture(screen_tex, SCREEN_UV - vec2(d.x, 0.0)) + texture(screen_tex, SCREEN_UV + vec2(0.0, d.y))
+ + texture(screen_tex, SCREEN_UV - vec2(0.0, d.y))) / 6.0;
+ COLOR = vec4(mix(sharp.rgb, soft.rgb * vec3(0.94, 0.93, 0.90), strength * 0.65), 1.0);
+}"""
+	material.shader = shader
+	rect.material = material
+	layer.add_child(rect)
+	parent_node.add_child(layer)
+	return layer

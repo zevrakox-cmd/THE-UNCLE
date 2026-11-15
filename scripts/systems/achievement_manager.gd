@@ -874,8 +874,8 @@ static var ACHIEVEMENTS := {
 	},
 	"found_ravi_journal": {
 		"id": "found_ravi_journal",
-		"name": "Ravi's Confession",
-		"description": "Found Ravi's journal.",
+		"name": "Nadeem's Confession",
+		"description": "Found Nadeem's journal.",
 		"hidden": true,
 		"condition": func() -> bool: return int(_counters.get("ravi_journal_found", 0)) >= 1,
 		"icon_style": "paper",

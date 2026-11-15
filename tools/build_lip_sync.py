@@ -17,6 +17,9 @@ HZ = 50
 def main():
     ffmpeg = shutil.which('ffmpeg')
     if not ffmpeg:
+        supplied = pathlib.Path(r'C:/Users/error/.gemini/antigravity/scratch/pakistan-property-documentary-render/.venv/Scripts/ffmpeg.exe')
+        ffmpeg = str(supplied) if supplied.is_file() else None
+    if not ffmpeg:
         raise SystemExit('ffmpeg is required to decode the supplied WAV/MP3 recordings')
     clips = {}
     rejected = []
@@ -37,7 +40,9 @@ def main():
             clips['res://' + path.relative_to(ROOT).as_posix()] = values
     target = ROOT / 'data/voice_envelopes.json'
     target.write_text(json.dumps({'hz': HZ, 'clips': clips}, separators=(',', ':')), encoding='utf-8')
-    (ROOT / 'evidence/codex_2026_11_11/voice_decode_rejections.json').write_text(json.dumps(rejected, indent=2), encoding='utf-8')
+    evidence = ROOT / 'evidence/voice_horror_checks'
+    evidence.mkdir(parents=True, exist_ok=True)
+    (evidence / 'voice_decode_rejections.json').write_text(json.dumps(rejected, indent=2), encoding='utf-8')
     print(f'Baked {len(clips)} recordings into {target.relative_to(ROOT)}')
 
 

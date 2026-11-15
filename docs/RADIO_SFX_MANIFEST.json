@@ -1,0 +1,47 @@
+{
+ "cue": "scratch_001",
+ "path": "assets/audio/ui/scratch_001.wav",
+ "purpose": "Car dashboard radio power-on mechanical button double-click + analog AM static squelch before radio_bulletin",
+ "old_backup": "G:\\Games For Playstore\\TheUncle_Assets\\voice_v2_2026-11-15\\backups\\assets\\audio\\ui\\scratch_001.wav",
+ "old_sha256": "8db53f023af3410573861dc7b434a052965b6282573b999af17e31d23557d7d2",
+ "new_sha256": "bb830a6d90185c0e552bd9d01759a4686e090a6470469779bb36dfcfbc5b2ed0",
+ "duration_s": 0.43,
+ "sample_rate": 44100,
+ "channels": 1,
+ "lufs_400ms_padded": -18.05,
+ "true_peak_dbtp": -5.81,
+ "static_tail_flatness": 0.548,
+ "sources": [
+  {
+   "id": 484421,
+   "name": "AutoRadio-Tlacitko.WAV",
+   "username": "Dr. Macak",
+   "url": "https://freesound.org/people/Dr.%20Macak/sounds/484421/",
+   "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "duration": 0.736396,
+   "sha256": "f798b889619ddb7177833b557d4b7704c08dd3f240a1bfe3b608ec3cc530b6ee",
+   "file": "G:\\Games For Playstore\\TheUncle_Assets\\voice_v2_2026-11-15\\sources_radio\\484421.ogg"
+  },
+  {
+   "id": 512947,
+   "name": "Radio Switch On 2",
+   "username": "miaglen",
+   "url": "https://freesound.org/people/miaglen/sounds/512947/",
+   "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "duration": 0.164,
+   "sha256": "1792cbd4d4e249401d0738a7e9d924e8722bb2bc767925437b593374eddd6021",
+   "file": "G:\\Games For Playstore\\TheUncle_Assets\\voice_v2_2026-11-15\\sources_radio\\512947.ogg"
+  },
+  {
+   "id": 875403,
+   "name": "Analog Radio Tuning Sweep",
+   "username": "Assetsmith",
+   "url": "https://freesound.org/people/Assetsmith/sounds/875403/",
+   "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+   "duration": 1.38966,
+   "sha256": "92c661b579ce1d650f5294231f85ddaada8f3d733b202b68cdad680216c6218f",
+   "file": "G:\\Games For Playstore\\TheUncle_Assets\\voice_v2_2026-11-15\\sources_radio\\875403.ogg"
+  }
+ ],
+ "failures": []
+}

@@ -22,6 +22,8 @@ extends Interactable
 # Front Door escape puzzle state
 @export var door_code: String = "2513"
 var _has_entered_house: bool = false
+var _blackout_sealed: bool = false
+const I18N := preload("res://scripts/systems/i18n.gd")
 var _chain_cut: bool = false
 var _landline_done: bool = false
 var _door_opened_loop: bool = false
@@ -58,6 +60,8 @@ func _ready() -> void:
 				_door_mesh.transform.basis = _closed_basis.rotated(Vector3.UP, deg_to_rad(open_angle_deg))
 
 func get_prompt() -> String:
+	if _blackout_sealed:
+		return "Front Door (Chained Shut)"
 	if is_front_door:
 		if not _has_entered_house:
 			var sqd := get_tree().current_scene.get_node_or_null("StoryQuestDirector")
@@ -102,15 +106,28 @@ func _process(_delta: float) -> void:
 	pass
 
 func lock_for_blackout() -> void:
-	if not is_front_door:
+	if not is_front_door or _blackout_sealed:
 		return
+	_blackout_sealed = true
 	_has_entered_house = true
 	locked = true
-	if is_open:
-		toggle()
-	Game.show_message("The front door has been locked from the outside.", 3.5)
+	if _swing_tween != null and _swing_tween.is_valid():
+		_swing_tween.kill()
+	is_open = false
+	_set_open_ratio(0.0)
+	set_block_solid(true)
+	solid = true
+
 
 func interact() -> void:
+	if not is_front_door:
+		var director: Node = get_tree().current_scene.find_child("StoryQuestDirector", true, false)
+		if director != null and director.has_method("try_bedroom_startle") and bool(director.call("try_bedroom_startle", self)):
+			return
+	if _blackout_sealed:
+		Game.show_message(I18N.t("The chain is on the other side. Find another way out."), 3.0)
+		_rattle_animation()
+		return
 	if is_front_door and not _has_entered_house:
 		var sqd := get_tree().current_scene.get_node_or_null("StoryQuestDirector")
 		if sqd != null and sqd.has_method("interact_front_door_knock"):
@@ -203,7 +220,7 @@ Morning light — real light, the only light — spills in from the porch.
 
 Outside, the neighborhood is wrong in the kindest way: it is 1998, and it is sunny. The mailboxes are red. The trees are young.
 
-Ravi stands on the porch, young, wiping his hands on a dish towel. He waves, like you were only ever late for dinner.
+Nadeem stands on the porch, young, wiping his hands on a dish towel. He waves, like you were only ever late for dinner.
 
 "There you are," he says. "Dinner's getting cold."
 
@@ -226,6 +243,8 @@ func on_landline_completed() -> void:
 	enabled = true
 
 func open() -> void:
+	if _blackout_sealed:
+		return
 	if not is_open:
 		toggle()
 
@@ -234,6 +253,8 @@ func close() -> void:
 		toggle()
 
 func toggle() -> void:
+	if _blackout_sealed:
+		return
 	is_open = not is_open
 	var target_ratio: float = 1.0 if is_open else 0.0
 	

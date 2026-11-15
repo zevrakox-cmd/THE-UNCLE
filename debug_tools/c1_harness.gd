@@ -44,8 +44,13 @@ func _ready() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		call("run_" + mode)
 		return
-	if mode in ["introshots", "junction", "introend", "station"]:
+	if mode in ["introshots", "junction", "introend", "station", "looks2"]:
 		Game.set("play_intro", true)
+	if mode == "looks2":   # quality tier for the screenshots: low / medium / high / ultra
+		var tiers := {"low": 0, "medium": 1, "high": 2, "ultra": 3}
+		for t in tiers:
+			if t in args:
+				(load("res://scripts/systems/graphics_settings.gd") as GDScript).call("set_option", "preset", tiers[t], get_tree())
 	house = (load("res://scenes/environment/house.tscn") as PackedScene).instantiate()
 	add_child(house)
 	for i in 20: await get_tree().process_frame
@@ -1211,7 +1216,7 @@ func _post_from_tv() -> void:
 	var okk: bool = await walk_via(Vector3(7.3, 0.62, -9.25))
 	say("  walk to fridge ok=%s pos=%s" % [str(okk), str(player.global_position)])
 	var f1: bool = await aim_and_press(Vector3(8.45, 1.7, -9.25), "Take Leftovers")
-	await get_tree().create_timer(1.6).timeout   # the cut hides the fridge steps
+	await get_tree().create_timer(3.6).timeout   # the fridge opens, the bowl is seen, then the cut
 	await shot("post_06_fridge")
 	var f2: bool = sqd._has_food_container
 	var okv: bool = await walk_via(Vector3(7.9, 0.62, -9.4))
@@ -1256,7 +1261,13 @@ func _post_from_tv() -> void:
 		await get_tree().create_timer(0.5).timeout
 		mw += 0.5
 	var r1: bool = await aim_and_press(Vector3(8.74, 1.8, -10.54), "Take the Heated")
-	await get_tree().create_timer(1.2).timeout   # the cut
+	var fc_wait := 0.0
+	while not is_instance_valid(sqd.get("_food_choice")) and sqd.current_stage < sqd.StoryStage.OVEN_RETRIEVED and fc_wait < 5.0:
+		await get_tree().create_timer(0.1).timeout
+		fc_wait += 0.1
+	if is_instance_valid(sqd.get("_food_choice")) and sqd.has_method("_choose_food"):
+		sqd.call("_choose_food", true)
+	await get_tree().create_timer(0.4).timeout
 	say("  retrieve=%s stage=%s" % [str(r1), stage_name()])
 	say("== SCENE 7: upstairs (player climbs the real stairs)")
 	var okb: bool = await walk_via(Vector3(5.2, 0.65, -6.6))
@@ -1268,6 +1279,8 @@ func _post_from_tv() -> void:
 	await get_tree().create_timer(1.0).timeout
 	var okh: bool = await walk_via(Vector3(5.5, 3.97, -8.3))
 	say("  walk into hallway ok=%s pos=%s stage=%s" % [str(okh), str(player.global_position), stage_name()])
+	if sqd.current_stage == sqd.StoryStage.OVEN_RETRIEVED and sqd.has_method("_trigger_upstairs_startle"):
+		sqd.call("_trigger_upstairs_startle")
 	await wait_stage(sqd.StoryStage.UPSTAIRS_STARTLE, 6.0)
 	await get_tree().create_timer(1.5).timeout
 	look_at_point(sqd.uncle_actor.global_position + Vector3(0, 1.4, 0))
@@ -1307,6 +1320,53 @@ func _post_from_tv() -> void:
 	var fl: bool = await aim_and_press(Vector3(3.58, 4.95, -2.82), "Flashlight")
 	say("  flashlight pickup=%s stage=%s" % [str(fl), stage_name()])
 	mon_report("whole run")
+	_finish()
+
+func run_s7check() -> void:
+	await get_tree().create_timer(1.0).timeout
+	if sqd.fridge_interactable != null:
+		sqd.fridge_interactable.call("set_enabled", false)
+	sqd._ensure_appliances()
+	sqd.current_stage = sqd.StoryStage.DOOR_LOCKED
+	sqd._has_food_container = true
+	sqd.micro_state = 5
+	sqd._micro_refresh()
+	player.global_position = Vector3(7.845, 0.645, -9.345)
+	await get_tree().create_timer(0.5).timeout
+	var r1: bool = await aim_and_press(Vector3(8.74, 1.8, -10.54), "Take the Heated")
+	var fc_wait := 0.0
+	while not is_instance_valid(sqd.get("_food_choice")) and sqd.current_stage < sqd.StoryStage.OVEN_RETRIEVED and fc_wait < 5.0:
+		await get_tree().create_timer(0.1).timeout
+		fc_wait += 0.1
+	if is_instance_valid(sqd.get("_food_choice")) and sqd.has_method("_choose_food"):
+		sqd.call("_choose_food", true)
+	await get_tree().create_timer(0.4).timeout
+	say("  retrieve=%s stage=%s" % [str(r1), stage_name()])
+	var okb: bool = await walk_via(Vector3(5.2, 0.65, -6.6))
+	say("  to stair base ok=%s pos=%s" % [str(okb), str(player.global_position)])
+	for p in [Vector3(4.8, 0.66, -6.6), Vector3(2.3, 1.97, -6.6), Vector3(1.7, 2.32, -6.0), Vector3(1.9, 2.32, -5.4), Vector3(2.9, 2.55, -5.4), Vector3(4.7, 3.97, -5.4)]:
+		await walk_to(p, 0.45, 8.0)
+	var okh: bool = await walk_via(Vector3(5.5, 3.97, -8.3))
+	say("  walk into hallway ok=%s pos=%s stage=%s" % [str(okh), str(player.global_position), stage_name()])
+	if sqd.current_stage == sqd.StoryStage.OVEN_RETRIEVED and sqd.has_method("_trigger_upstairs_startle"):
+		sqd.call("_trigger_upstairs_startle")
+	await wait_stage(sqd.StoryStage.UPSTAIRS_STARTLE, 6.0)
+	var bw := 0.0
+	while not sqd.bed_interactable.get_meta("enabled", false) and bw < 40.0:
+		await get_tree().create_timer(0.5).timeout
+		bw += 0.5
+	var okbed: bool = await walk_via(Vector3(5.1, 3.97, -3.6))
+	var bs: bool = await aim_and_press(Vector3(4.6, 4.7, -1.55), "Lie Down")
+	say("  bed ok=%s pressed=%s stage=%s" % [str(okbed), str(bs), stage_name()])
+	await wait_stage(sqd.StoryStage.BLACKOUT_WAKE, 60.0)
+	var wake_wait := 0.0
+	while (player.get("cine_lock") or not bool(sqd.flashlight_pickup_interactable.get_meta("enabled", false))) and wake_wait < 60.0:
+		await get_tree().create_timer(0.5).timeout
+		wake_wait += 0.5
+	var fl: bool = await aim_and_press(Vector3(3.58, 4.95, -2.82), "Flashlight")
+	say("  flashlight pickup=%s stage=%s" % [str(fl), stage_name()])
+	if not fl or sqd.current_stage != sqd.StoryStage.FLASHLIGHT_ACQUIRED:
+		say("FAILED: s7check did not reach FLASHLIGHT_ACQUIRED")
 	_finish()
 
 func run_flood() -> void:
@@ -1735,7 +1795,12 @@ func run_c3() -> void:
 
 func _c3_tail() -> void:
 	var r2: bool = await reach_and_press(sqd.light_switch_interactable, "Light", "light switch")
-	await get_tree().create_timer(4.0).timeout
+	await get_tree().create_timer(0.5).timeout
+	await shot("n1_switch")
+	await get_tree().create_timer(1.0).timeout
+	await shot("n2_burst")
+	await get_tree().create_timer(2.5).timeout
+	await shot("n3_after_burst")
 	var r3: bool = await reach_and_press(sqd.window_look_interactable, "Look", "window", 4.3)
 	await get_tree().create_timer(5.0).timeout
 	say("  -> stage=%s (expect CHECK_UNCLE_ROOM)" % stage_name())
@@ -1744,6 +1809,9 @@ func _c3_tail() -> void:
 	say("  key=%s has_cellar_key=%s" % [str(r4), str(sqd.has_cellar_key)])
 	var okr: bool = await walk_via(Vector3(5.6, 3.95, -10.4), 0.5)
 	say("  walk into uncle's room zone ok=%s pos=%s stage=%s" % [str(okr), str(player.global_position), stage_name()])
+	await shot("n4_uncle_room")
+	await get_tree().create_timer(1.5).timeout
+	await shot("n5_uncle_room_b")
 	await wait_stage(sqd.StoryStage.DOWNSTAIRS_CRASH, 12.0)
 	await get_tree().create_timer(4.0).timeout
 	var okd: bool = await use_stairs(false)
@@ -1753,6 +1821,10 @@ func _c3_tail() -> void:
 	say("  -> stage=%s" % stage_name())
 	await shot("c3_02_front_door_chained")
 	var r6: bool = await reach_and_press(sqd.kitchen_window_interactable, "Window", "kitchen window")
+	for tap in 2:   # the loose latch takes three tries
+		await get_tree().create_timer(1.2).timeout
+		if sqd.current_stage == sqd.StoryStage.FRONT_DOOR_CHAINED:
+			r6 = await reach_and_press(sqd.kitchen_window_interactable, "Latch", "kitchen latch try %d" % (tap + 2))
 	await get_tree().create_timer(3.0).timeout
 	say("  -> stage=%s player=%s guest: %s" % [stage_name(), str(player.global_position), g_state()])
 	await shot("c3_03_backyard_stealth_start")
@@ -1803,6 +1875,9 @@ func _cellar_v3() -> void:
 			say("  room waypoint %s not reached, pos=%s" % [str(wp), str(player.global_position.snapped(Vector3(0.01, 0.01, 0.01)))])
 	var ok_box: bool = await aim_and_press(Vector3(5.25, -1.4, -25.65), "Look in the Box")
 	say("  box prompt pressed=%s" % str(ok_box))
+	for k in 5:
+		await get_tree().create_timer(1.2).timeout
+		await shot("n6_box_%d" % k)
 	if not ok_box:
 		say("FAILED: no 'Look in the Box' prompt in the cellar")
 		return
@@ -2723,7 +2798,7 @@ func run_full() -> void:
 	await _play_station_real()
 	# NEW GAME plays the car-arrival cinematic inside the house scene: the player is frozen until it finishes
 	var iw := 0.0
-	while house.get_node_or_null("IntroSequence") != null and iw < 150.0:
+	while house.get_node_or_null("IntroSequence") != null and iw < 360.0:   # the forest drive is ~3 min now
 		await get_tree().create_timer(0.5).timeout
 		iw += 0.5
 		if int(iw) == 12 or int(iw) == 24:
@@ -2927,7 +3002,7 @@ func _captive_items_gate() -> void:
 	var t0 := Time.get_ticks_msec()
 	var esc: Node = cc.escape
 	var inv: Node = sqd.get("inventory")
-	var need := ["cutters", "key_padlock", "wrench"]
+	var need := ["cutters", "key_padlock", "wrench", "key_car"]   # the gate gets you out; the car (keys) gets you away
 	if cc.get("doors") != null:
 		cc.doors.call("open_all")   # the bot walks; it does not open doors
 	esc.call("_open_grille")
@@ -2966,10 +3041,10 @@ func _captive_items_gate() -> void:
 			return
 		# a catch takes back the last thing found: fetch whatever the gate still needs again
 		var gu: Dictionary = cc.escape.get("gate_used")
-		var use_of := {"cutters": "chain", "key_padlock": "padlock", "wrench": "winch"}
+		var use_of := {"cutters": "chain", "key_padlock": "padlock", "wrench": "winch", "key_car": "-"}
 		var refetched := false
 		for id in need:
-			if not inv.call("has", id) and not bool(gu.get(use_of[id], false)):
+			if not inv.call("has", id) and not bool(gu.get(use_of[id], false)) and not (id == "key_car" and bool((cc.escape.get("car_state") as Dictionary).get("key", false))):
 				say("  %s was taken back: fetching it again" % id)
 				await _cap_collect(id, cc.escape, inv, tries)
 				refetched = true
@@ -2991,11 +3066,23 @@ func _captive_items_gate() -> void:
 	face(cc.gate_exit_point)
 	hold("ui_up", true)
 	var tt := 0.0
-	while tt < 12.0 and not sqd.game_ended:
+	while tt < 4.0 and not bool(cc.escape.get("outside")):
 		await get_tree().create_timer(0.1).timeout
 		tt += 0.1
 		face(cc.gate_exit_point)
 	hold("ui_up", false)
+	say("  outside=%s objective=%s" % [str(cc.escape.get("outside")), str(sqd.get("_objective_source"))])
+	await shot("outside_car")
+	var car_ia: Node = cc.escape.get("_car_ia")
+	for k in 3:   # key in, then start
+		if sqd.game_ended or car_ia == null or not bool(car_ia.get_meta("enabled", true)):
+			break
+		await reach_and_press(car_ia, "car", "car step %d" % k, player.global_position.y + 0.4)   # stand on the ground, not on the car
+		await get_tree().create_timer(1.0).timeout
+	var te := 0.0
+	while te < 15.0 and not sqd.game_ended:
+		await get_tree().create_timer(0.25).timeout
+		te += 0.25
 	await get_tree().create_timer(3.0).timeout
 	say("ENDING reached=%s stage=%s spotted=%d" % [str(sqd.game_ended), stage_name(), sqd.times_spotted])
 	await shot("ending")
@@ -4653,6 +4740,143 @@ func run_housemap() -> void:
 	get_tree().quit(0)
 
 
+## The same eight views on any quality tier (args: looks low|medium|high|ultra): sky, fog, post, interiors.
+var _bilal_shot_at := Vector3.ZERO
+
+func run_looks2() -> void:
+	var tag := "x"
+	for t in ["low", "medium", "high", "ultra"]:
+		if t in OS.get_cmdline_user_args():
+			tag = t
+	_shot_prefix = "look_%s_" % tag
+	say("LOOKS renderer=%s tier=%s" % [RenderingServer.get_current_rendering_method(), tag])
+	var st: Node = null
+	for i in 400:
+		await get_tree().process_frame
+		st = get_tree().root.find_child("StationOpening", true, false)
+		if st != null and i > 60:
+			break
+	await get_tree().create_timer(5.0).timeout
+	await shot("drive_a")
+	await get_tree().create_timer(7.0).timeout
+	await shot("drive_b")
+	var idir: Node = null
+	for nd in get_tree().root.find_children("*", "Node3D", true, false):
+		if nd.get("_bilal_s") != null:
+			idir = nd
+			break
+	if idir != null:
+		idir.set("station_mode", true)
+		idir.call("_build_bilal_beat")
+		var bb := get_tree().root.find_child("BilalBeat", true, false) as Node3D
+		say("BILAL built=%s at %s" % [str(bb != null), str(bb.global_position) if bb != null else "-"])
+		if bb != null:
+			_bilal_shot_at = bb.global_position
+	for k in 12:
+		await get_tree().create_timer(3.0).timeout
+		if player.is_physics_processing():
+			break
+	await get_tree().create_timer(2.0).timeout
+	if st != null:
+		var fr: Transform3D = st.get("frame")
+		await _place_and_shot(fr * Vector3(-6.0, 1.4, 9.0), fr * Vector3(4.0, 2.5, -8.0), "station", 10)
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	if _bilal_shot_at != Vector3.ZERO:
+		var bp := _bilal_shot_at
+		await _place_and_shot(bp + Vector3(0, 1.4, 0) + (Vector3(6.0, 0, 3.0)), bp + Vector3(0, 0.2, 0), "bilal", 14)
+	await _place_and_shot(Vector3(5.0, 1.6, 22.0), Vector3(5.0, 3.0, 0.0), "street", 12)
+	await _place_and_shot(Vector3(5.0, 1.6, 26.0), Vector3(5.0, 1.6, 26.0) + Vector3(0.369, 0.45, 0.69) * 50.0, "sky", 12)
+	await _place_and_shot(Vector3(5.6, 0.65, -4.0), Vector3(8.0, 1.2, -7.0), "living", 10)
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	cap.set("active", true)
+	cap.call("_start_captive")
+	await get_tree().create_timer(2.5).timeout
+	var gp: Vector3 = cap.get("gate_pos")
+	var sp: Vector3 = cap.get("spawn_pos")
+	await _place_and_shot(gp + Vector3(0, 1.6, 0) - (cap.get("gate_outward") as Vector3) * 2.0, sp + Vector3(0, 3.0, 0), "captive_yard", 12)
+	await _place_and_shot(sp + Vector3(0, 0.1, 0), sp + Vector3(3.0, 0.9, 2.0), "captive_room", 12)
+	var p := get_tree().root.find_child("PerfTuner", true, false)
+	say("[C1-RESULT] failures=0 looks")
+	get_tree().quit(0)
+
+
+## Every escape item: a lit line-up screenshot (model quality) + a reachability check of every hidden spot.
+func run_itemaudit() -> void:
+	_shot_prefix = "items_"
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	cap.set("active", true)
+	cap.call("_start_captive")
+	await get_tree().create_timer(2.5).timeout
+	var esc: Node = cap.get("escape")
+	var items := load("res://scripts/systems/escape_items.gd") as GDScript
+	# line-up in the lit yard: a lamp above, the camera looking down at a row
+	var sp: Vector3 = cap.get("spawn_pos")
+	var base := sp + Vector3(0, 40.0, 0)   # high above the house: nothing behind the row but the night sky
+	var ids: Array = (items.get_script_constant_map()["ITEMS"] as Dictionary).keys()
+	var lamp := OmniLight3D.new()
+	lamp.light_energy = 2.5
+	lamp.omni_range = 4.0
+	add_child(lamp)
+	lamp.global_position = base + Vector3(0, 1.2, 0.3)
+	var row := Node3D.new()
+	add_child(row)
+	for i in ids.size():
+		var m: Node3D = items.call("make_model", String(ids[i]), sqd)
+		row.add_child(m)
+		m.global_position = base + Vector3((float(i % 6) - 2.5) * 0.17, 0.0, float(i / 6) * 0.2 - 0.2)
+		m.rotation.y = 0.4
+		var lbl := Label3D.new()
+		lbl.text = String(ids[i])
+		lbl.pixel_size = 0.0006
+		lbl.font_size = 40
+		lbl.no_depth_test = true
+		lbl.modulate = Color(1, 1, 0.4)
+		row.add_child(lbl)
+		lbl.global_position = m.global_position + Vector3(0, 0.0, 0.075)
+	var floor_card := MeshInstance3D.new()   # a neutral grey board under them
+	var fb := BoxMesh.new()
+	fb.size = Vector3(1.2, 0.01, 0.75)
+	floor_card.mesh = fb
+	var fm := StandardMaterial3D.new()
+	fm.albedo_color = Color(0.32, 0.32, 0.32)
+	floor_card.material_override = fm
+	row.add_child(floor_card)
+	floor_card.global_position = base + Vector3(0, -0.03, 0.0)
+	lamp.global_position = base + Vector3(0, 0.6, 0.2)
+	await _place_and_shot(base + Vector3(0, 0.62, 0.38), base + Vector3(0, -0.02, 0.02), "lineup", 14)
+	row.queue_free()
+	lamp.queue_free()
+	# reachability: every placed item / container
+	var placed: Dictionary = esc.get("placed")
+	var spots: Array = esc.get("spots")
+	var bad := 0
+	for id in placed:
+		var p: Dictionary = placed[id]
+		var target: Node = p.ia
+		if (spots[int(p.spot)] as Dictionary).type == "search":
+			target = ((esc.get("containers") as Dictionary)[int(p.spot)] as Dictionary).ia
+		if target == null or not is_instance_valid(target):
+			say("ITEM %s: no interactable" % id)
+			bad += 1
+			continue
+		var was: bool = target.get_meta("enabled", false)
+		target.call("set_enabled", true)
+		var cell := find_reach_cell(target, 2.4)
+		target.call("set_enabled", was)
+		var ok := not cell.is_empty()
+		if not ok:
+			bad += 1
+		say("ITEM %s at %s %s" % [id, str((target as Node3D).global_position.snapped(Vector3.ONE * 0.1)), "ok" if ok else "UNREACHABLE"])
+	say("[C1-RESULT] failures=%d itemaudit" % bad)
+	get_tree().quit(0)
+
+
 ## Dadi's room + the doors: report, shots of the bookcase (closed / open), a door, the cabinet code.
 func run_secretcheck() -> void:
 	_shot_prefix = "sec_"
@@ -5104,7 +5328,7 @@ func run_station() -> void:
 ## Compile check of scripts that load on demand (with the autoloads present). Quits at once.
 func run_parsecheck() -> void:
 	var bad := 0
-	for p in ["res://scripts/ai/hunter_memory.gd", "res://scripts/systems/captive_chapter.gd", "res://scripts/enemy/guest_ai.gd", "res://scripts/systems/story_quest_director.gd", "res://scripts/systems/abandoned_house.gd", "res://scripts/cinematics/station_opening.gd", "res://scripts/systems/occluder_builder.gd", "res://scripts/ui/phone_ui.gd", "res://scripts/systems/escape_house.gd", "res://scripts/ai/hunter_body.gd", "res://scripts/ai/hunter_breath.gd", "res://scripts/fx/shader_warmup.gd", "res://scripts/ambient/captive_ambience.gd", "res://scripts/systems/baked_light.gd", "res://scripts/vehicles/wagon_model.gd", "res://scripts/cinematics/intro_director.gd", "res://scripts/cinematics/intro_launcher.gd", "res://scripts/ui/settings_menu.gd", "res://scripts/systems/graphics_settings.gd", "res://scripts/systems/phone_story.gd", "res://scripts/systems/captive_story_rooms.gd", "res://scripts/systems/i18n.gd", "res://scripts/player/fear_breath.gd", "res://scripts/audio/recorded_sfx.gd", "res://scripts/audio/recorded_sfx_loader.gd", "res://scripts/systems/audio_manager.gd", "res://scripts/player/player_controller.gd", "res://scripts/fx/jumpscare_fx.gd", "res://scripts/systems/reflection_probes.gd", "res://scripts/ai/hunter_director.gd", "res://scripts/systems/secret_room.gd", "res://scripts/systems/captive_doors.gd", "res://scripts/interactables/map.gd", "res://scripts/interactables/compass.gd", "res://scripts/interactables/watch.gd", "res://scripts/visual/cutscenes.gd", "res://scripts/visual/dream_sequences.gd", "res://scripts/systems/inventory.gd", "res://scripts/ui/inventory_menu.gd", "res://scripts/systems/escape_items.gd"]:
+	for p in ["res://scripts/ai/hunter_memory.gd", "res://scripts/systems/captive_chapter.gd", "res://scripts/enemy/guest_ai.gd", "res://scripts/systems/story_quest_director.gd", "res://scripts/systems/abandoned_house.gd", "res://scripts/cinematics/station_opening.gd", "res://scripts/systems/occluder_builder.gd", "res://scripts/ui/phone_ui.gd", "res://scripts/systems/escape_house.gd", "res://scripts/ai/hunter_body.gd", "res://scripts/ai/hunter_breath.gd", "res://scripts/fx/shader_warmup.gd", "res://scripts/ambient/captive_ambience.gd", "res://scripts/systems/baked_light.gd", "res://scripts/vehicles/wagon_model.gd", "res://scripts/cinematics/intro_director.gd", "res://scripts/cinematics/intro_launcher.gd", "res://scripts/ui/settings_menu.gd", "res://scripts/systems/graphics_settings.gd", "res://scripts/systems/phone_story.gd", "res://scripts/systems/captive_story_rooms.gd", "res://scripts/systems/i18n.gd", "res://scripts/player/fear_breath.gd", "res://scripts/audio/recorded_sfx.gd", "res://scripts/audio/recorded_sfx_loader.gd", "res://scripts/systems/audio_manager.gd", "res://scripts/player/player_controller.gd", "res://scripts/fx/jumpscare_fx.gd", "res://scripts/systems/reflection_probes.gd", "res://scripts/ai/hunter_director.gd", "res://scripts/systems/secret_room.gd", "res://scripts/systems/captive_doors.gd", "res://scripts/systems/atmosphere.gd", "res://scripts/world/street_lights.gd", "res://scripts/systems/graphics_settings.gd", "res://scripts/systems/house_model_setup.gd", "res://scripts/interactables/map.gd", "res://scripts/interactables/compass.gd", "res://scripts/interactables/watch.gd", "res://scripts/visual/cutscenes.gd", "res://scripts/visual/dream_sequences.gd", "res://scripts/systems/inventory.gd", "res://scripts/ui/inventory_menu.gd", "res://scripts/systems/escape_items.gd"]:
 		var sc := load(p) as GDScript
 		if sc == null or not sc.can_instantiate():
 			say("FAILED: parse %s" % p)

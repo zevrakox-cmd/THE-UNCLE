@@ -28,6 +28,7 @@ var _settings: Control
 var _transitioning: bool = false
 var _fade: ColorRect
 var _music: AudioStreamPlayer
+var _storm: Control = null
 var _diff_buttons: Dictionary = {}
 var _menu_language := ""
 var _menu_layout: MarginContainer
@@ -55,6 +56,9 @@ func _ready() -> void:
 	else:
 		_diorama = (load("res://scripts/ui/menu_house_diorama.gd") as GDScript).new() as Control
 	add_child(_diorama)
+	# the storm over the house: rain, lightning, thunder (scripts/ui/menu_storm.gd)
+	_storm = (load("res://scripts/ui/menu_storm.gd") as GDScript).new() as Control
+	add_child(_storm)
 	_art = Control.new()
 	_art.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -280,6 +284,9 @@ func _build_column() -> void:
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(spacer)
 	col.add_child(UI.label("Headphones recommended. Play in the dark.", 14, UI.DIM))
+	var by := UI.label("A game by ABDUL MUEED LASHARY   ·   v" + str(ProjectSettings.get_setting("application/config/version", "1.0")), 12, UI.DIM)
+	by.modulate.a = 0.6
+	col.add_child(by)
 	_fit_menu()
 
 func _fit_menu() -> void:
@@ -467,6 +474,9 @@ func _refresh_menu_language() -> void:
 
 func _fade_and_go(scene_path: String, before: Callable = Callable()) -> void:
 	_transitioning = true
+	(load("res://scripts/ui/chilla_ui.gd") as GDScript).call("play_ui", self, "start")
+	if _storm != null:
+		_storm.call("fade_out", 0.8)
 	var tw := create_tween()
 	tw.tween_property(_fade, "color:a", 1.0, 0.8)
 	if _music != null:
@@ -520,7 +530,7 @@ func _start_music() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE:
+	if event.is_action_pressed("ui_cancel") and not event.is_echo():
 		for o in [_overlay_setup, _overlay_credits, _overlay_quit]:
 			if o != null and o.visible:
 				o.visible = false

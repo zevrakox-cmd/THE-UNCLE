@@ -29,14 +29,16 @@ STEMS = ["uncle_door_greeting", "uncle_hallway_reply", "aarav_hungry", "station_
 # Urdu Matcha is ONE native speaker; small pitch/rate differences do not create
 # six independent actors. These are audition presets, not a production casting claim.
 CAST = {
+    "Unknown Caller": {"kokoro": "bm_lewis", "kitten": "Otis", "speed": .94, "pitch": -.3, "ur_speed": .96, "ur_pitch": -.1, "direction": "unrecognized quiet caller"},
     "Uncle Nadeem": {"kokoro": "bm_george", "kitten": "Otis", "speed": .88, "pitch": -.7, "ur_speed": .88, "ur_pitch": -.7, "direction": "old, slow, warm but quietly wrong"},
-    "Arham": {"kokoro": "am_puck", "kitten": "Vincent", "speed": .98, "pitch": .2, "ur_speed": 1.02, "ur_pitch": .6, "direction": "young, tired and uneasy"},
+    "Noor": {"kokoro": "am_puck", "kitten": "Vincent", "speed": .98, "pitch": .2, "ur_speed": 1.02, "ur_pitch": .6, "direction": "young, tired and uneasy"},
     "Sub-Inspector Farhan Ali": {"kokoro": "bm_daniel", "kitten": "Vincent", "speed": .96, "pitch": -.2, "ur_speed": .97, "ur_pitch": 0, "direction": "tired, polite and careful"},
     "Attendant": {"kokoro": "bm_fable", "kitten": "Otis", "speed": .87, "pitch": -.4, "ur_speed": .91, "ur_pitch": -.5, "direction": "old, gravelly night-shift worker"},
     "TV Anchor": {"kokoro": "am_michael", "kitten": "Max", "speed": 1.03, "pitch": 0, "ur_speed": 1.02, "ur_pitch": .1, "direction": "crisp, restrained broadcast delivery"},
     "Newsreader": {"kokoro": "am_adam", "kitten": "Vincent", "speed": 1, "pitch": -.2, "ur_speed": .98, "ur_pitch": -.1, "direction": "formal and measured radio delivery"},
 }
-DEFAULT = CAST["Arham"]
+CAST["Radio Announcer"] = CAST["Newsreader"]
+DEFAULT = CAST["Noor"]
 MODEL_INFO = {
     "kokoro": {"repo": "hexgrad/Kokoro-82M", "revision": "model-files-v1.0 ONNX release; exact file hashes in tts_local/model_download_manifest.json", "license": "Apache-2.0", "runtime": "kokoro-onnx", "export": "thewh1teagle/kokoro-onnx model-files-v1.0 int8"},
     "matcha": {"repo": "AhsanTalal/urdu-matcha-tts", "revision": "d2201d251bf13bc461e7ef88ba889aa780246ee4", "license": "Apache-2.0", "vocoder": "BSC-LT/vocos-mel-22khz (Apache-2.0), k2-fsa ONNX export"},
@@ -211,7 +213,21 @@ class Runtime:
         tokens[0, 1::2] = encoded
         mel = self.model.run(None, {"x": tokens, "x_lengths": np.array([tokens.shape[1]], dtype=np.int64),
                                    "scales": np.array([.667, 1.0 / preset["ur_speed"]], dtype=np.float32)})[0]
-        audio = self.vocoder.run(None, {self.vocoder.get_inputs()[0].name: mel})[0]
+        outputs = self.vocoder.run(None, {self.vocoder.get_inputs()[0].name: mel})
+        output_names = [item.name for item in self.vocoder.get_outputs()]
+        if output_names == ["mag", "x", "y"]:
+            # The pinned k2-fsa export stops before inverse STFT. These are
+            # spectral magnitude, cos(phase), sin(phase), NOT audio samples.
+            # Flattening mag produces unintelligible, metallic noise.
+            import torch
+            magnitude, phase_real, phase_imag = [torch.from_numpy(value) for value in outputs]
+            spectrum = torch.complex(magnitude * phase_real, magnitude * phase_imag)
+            audio = torch.istft(spectrum, n_fft=1024, hop_length=256, win_length=1024,
+                                window=torch.hann_window(1024), center=True).numpy()
+        elif len(outputs) == 1:
+            audio = outputs[0]
+        else:
+            raise RuntimeError("Unsupported Vocos outputs: " + ", ".join(output_names))
         return np.asarray(audio).reshape(-1), 22050
 
 

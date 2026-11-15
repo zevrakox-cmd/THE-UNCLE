@@ -24,7 +24,7 @@ const GEO := "res://assets/interior/geometry/"
 const SEARCH := {"cofre": "Search the chest", "caja": "Search the box", "closet": "Search the wardrobe", "refrigerador": "Open the fridge",
 	"lavadora": "Look in the washing machine", "secadora": "Look in the dryer", "cesta": "Search the basket", "estufa": "Open the oven"}
 const SURFACE := ["mesa", "mesa_trabajo", "estanteria", "librero", "anaquel", "estante", "cama"]
-const ITEMS_TO_HIDE := ["key_basement", "crowbar", "hammer", "cutters", "key_padlock", "wrench", "key_iron", "screwdriver", "key_small", "gunpowder", "casings", "shells", "key_car", "tire_iron", "phone"]
+const ITEMS_TO_HIDE := ["key_basement", "crowbar", "hammer", "cutters", "key_padlock", "wrench", "key_iron", "screwdriver", "key_small", "gunpowder", "casings", "shells", "key_car", "phone"]   # Noor's car only needs its keys (no tyre iron)
 ## what opens the stair barriers is never hidden behind them: these stay on the ground floor / patio
 const GROUND_ONLY := ["key_basement", "crowbar", "hammer"]
 ## house-local (model space) barrier spots, measured with the c1 harness "cstairs" profile
@@ -646,11 +646,12 @@ func _found(id: String) -> void:
 	var kind := String(EscapeItems.info(id).get("kind", ""))
 	ItemSfx.play(get_tree(), "pickup_metal" if kind in ["key", "tool"] else ("pickup_heavy" if kind == "weapon" else "pickup"))
 	if I18N.sub_lang() != "off":
-		sqd._show_subtitle_raw(I18N.speaker("Arham"), I18N.sub_str("Found: %s") % I18N.sub_str(EscapeItems.item_name(id)), 2.6)
+		sqd._show_subtitle_raw(I18N.speaker("Noor"), I18N.sub_str("Found: %s") % I18N.sub_str(EscapeItems.item_name(id)), 2.6)
 
 
 ## Caught: he takes back the last thing you found and hides it again, somewhere new.
 func on_caught() -> void:
+	reset_outside()
 	if last_taken == "" or not inventory.call("has", last_taken) or last_taken == "shotgun":
 		return
 	var id := last_taken
@@ -672,7 +673,7 @@ func on_caught() -> void:
 	_tag_hand_reach()
 	get_tree().create_timer(4.6).timeout.connect(func() -> void:
 		if is_instance_valid(sqd):
-			sqd.show_subtitle("Arham", "The %s... he took it back." % EscapeItems.item_name(id).to_lower(), 3.2))
+			sqd.show_subtitle("Noor", "The %s... he took it back." % EscapeItems.item_name(id).to_lower(), 3.2))
 
 
 # ---- the patio gate ---------------------------------------------------------------------------------------------------
@@ -709,6 +710,14 @@ func try_gate() -> bool:
 		ItemSfx.play(get_tree(), "locked")
 	_noise((sqd.player as Node3D).global_position, 0.5)
 	_say(("Still locked: %s." if did else "The gate won't move: %s.") % ", ".join(left))
+	if not bool(gate_used.get("power", false)):
+		sqd.set_objective("The gate needs power. Find the fuse box.")
+	elif not gate_used.chain:
+		sqd.set_objective("A chain... cutters. Search the rooms.")
+	elif not gate_used.padlock:
+		sqd.set_objective("The gate's padlock needs a key.")
+	else:
+		sqd.set_objective("The winch is seized. Find a wrench.")
 	if cap.get("gate_ia") != null:
 		(cap.get("gate_ia") as Node).set_meta("prompt", I18N.tf("Use the gate (%d more needed)", [left.size()]))
 	return false
@@ -788,9 +797,13 @@ func _build_car(root: Node3D, floor_y: float) -> void:
 	body.add_child(cs)
 	_car.add_child(body)
 	var side := Vector3(-_car_dir.z, 0, _car_dir.x)
-	_car_ia = sqd._create_interactable("EscCar", _car_spot + side * 1.35 + Vector3(0, 1.0, 0), Vector3(1.0, 1.4, 2.4), I18N.t("Arham's car"), _use_car)
+	_car_ia = sqd._create_interactable("EscCar", _car_spot + side * 1.35 + Vector3(0, 1.0, 0), Vector3(1.0, 1.4, 2.4), I18N.t("Noor's car"), _use_car)
 	_car_ia.remove_meta("enabled_at")
-	# the boarded wooden gate in the wall in front of the bumper
+	car_state.wheel = true      # his own car: nothing wrong with it - only the keys are missing
+	car_state.battery = true
+	_car_prompt()
+	return
+	# (old garage version, unused) the boarded wooden gate in the wall in front of the bumper
 	var wall_pt := _car_spot + _car_dir * 5.0
 	_garage_vis = Node3D.new()
 	root.add_child(_garage_vis)
@@ -848,25 +861,21 @@ func _use_car() -> void:
 		_start_car()
 		return
 	ItemSfx.play(get_tree(), "locked")
-	var missing: Array = []
-	if not car_state.key:
-		missing.append("the key")
-	if not car_state.wheel:
-		missing.append("a wheel nearly off")
-	if not car_state.battery:
-		missing.append("the battery disconnected")
-	var m := ", ".join(missing)
-	_say("My car. He drove me here in my own car. " + m.substr(0, 1).to_upper() + m.substr(1) + ".")
+	_noise(p, 0.5)
+	_say("Locked. My keys... he took my keys. They're somewhere in that house.")
 
 
 func _car_prompt() -> void:
 	if _car_ia == null:
 		return
 	var ready: bool = car_state.wheel and car_state.battery and car_state.key
-	_car_ia.set_meta("prompt", I18N.t("Start the car") if ready else I18N.t("Arham's car"))
+	_car_ia.set_meta("prompt", I18N.t("Start the car") if ready else I18N.t("Noor's car"))
 
 
 func _start_car() -> void:
+	sqd.select_escape_ending("car")
+	sqd.set("_escape_committed", true)
+	sqd.player.set("cine_lock", true)
 	car_state.gone = true
 	(_car_ia as Node).call("set_enabled", false)
 	var p := (sqd.player as Node3D)
@@ -876,7 +885,7 @@ func _start_car() -> void:
 	p.rotation.y = atan2(-_car_dir.x, -_car_dir.z)
 	# the starter grinds twice - loud - then catches
 	var eng := AudioStreamPlayer3D.new()
-	eng.stream = load("res://assets/audio/ambience/fs_alt_engine_idle_outside.ogg")
+	eng.stream = load("res://assets/audio/real/horror/car_start.ogg")
 	eng.unit_size = 10.0
 	eng.bus = "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
 	_car.add_child(eng)
@@ -900,22 +909,17 @@ func _start_car() -> void:
 	sqd.get_parent().add_child(_car_light)
 	_car_light.global_transform = Transform3D(Basis.looking_at(_car_dir, Vector3.UP), _car_spot + _car_dir * 2.4 + Vector3(0, 0.8, 0))
 	await get_tree().create_timer(0.8).timeout
-	# floor it: through the boards
+	# he comes round the wall, running - too late: the car pulls away down the track, gravel, the headlights in the trees
+	if g != null and is_instance_valid(g):
+		g.global_position = _car_spot - _car_dir * 9.0 + Vector3(0, 0.05, 0)
+		g.look_at(Vector3(_car_spot.x, g.global_position.y, _car_spot.z), Vector3.UP)
+		g.visible = true
+	_say("GO. GO!")
 	var tw := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.tween_property(_car, "global_position", _car.global_position + _car_dir * 4.6, 1.0)
-	tw.parallel().tween_property(p, "global_position", p.global_position + _car_dir * 4.6, 1.0)
-	await tw.finished
-	ItemSfx.play(get_tree(), "boards")
-	if _garage_vis != null:
-		for c in _garage_vis.get_children():
-			var away: Vector3 = _car_dir * rng.randf_range(2.0, 5.0) + Vector3(rng.randf_range(-1.5, 1.5), rng.randf_range(0.5, 1.5), rng.randf_range(-1.5, 1.5))
-			create_tween().tween_property(c, "global_position", (c as Node3D).global_position + away, 0.5)
-	if _garage_block != null:
-		_garage_block.queue_free()
-	var tw2 := create_tween()
-	tw2.tween_property(_car, "global_position", _car.global_position + _car_dir * 14.0, 1.4)
-	tw2.parallel().tween_property(p, "global_position", p.global_position + _car_dir * 14.0, 1.4)
-	await get_tree().create_timer(0.9).timeout
+	tw.tween_property(_car, "global_position", _car.global_position + _car_dir * 45.0, 4.5)
+	tw.parallel().tween_property(p, "global_position", p.global_position + _car_dir * 45.0, 4.5)
+	tw.parallel().tween_property(_car_light, "global_position", _car_light.global_position + _car_dir * 45.0, 4.5)
+	await get_tree().create_timer(3.2).timeout
 	if not bool(sqd.get("game_ended")):
 		sqd._trigger_game_completion_ending()
 
@@ -1090,7 +1094,7 @@ func _open_chest(shells: int) -> void:
 	var line := "His shotgun. One shell. It won't kill him... but it might put him down." if shells == 1 else "His father's shotgun. Three shells. It won't kill him... but it will put him down."
 	get_tree().create_timer(2.8).timeout.connect(func() -> void:
 		if is_instance_valid(sqd):
-			sqd.show_subtitle("Arham", line, 4.0))
+			sqd.show_subtitle("Noor", line, 4.0))
 
 
 # ---- the brick wall and the side door ---------------------------------------------------------------------------------
@@ -1120,7 +1124,14 @@ func _build_walls(cells: Array[Vector3]) -> void:
 		best = Vector3(x0 + 1.2, -0.48, wz)
 	_door_pos = Vector3(x0, best.y, best.z)
 	_door_out = Vector3.LEFT
-	_find_car_spot(a)
+	# Noor's own car: Chachu drove him here in it and left it on the forest track outside the gate - seen through the
+	# bars from the yard. Getting out of the plot is half of it; the car (and the keys he took) is the way away.
+	var g_side := Vector3(-gate_out.z, 0, gate_out.x)
+	_car_spot = Vector3(gate_pos.x, gate_pos.y, gate_pos.z) + gate_out * 7.5 + g_side * 3.2
+	_car_dir = g_side
+	var hit_g := (sqd.player as Node3D).get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(_car_spot + Vector3(0, 3.0, 0), _car_spot - Vector3(0, 4.0, 0), 1))
+	if not hit_g.is_empty():
+		_car_spot.y = (hit_g["position"] as Vector3).y
 	var floor_y := best.y - 0.35
 	var root := Node3D.new()
 	root.name = "PlotBrickWall"
@@ -1329,6 +1340,7 @@ func _build_side_door(root: Node3D, floor_y: float) -> void:
 	var yaw := atan2(-1.0, 0.0)   # inward = +X
 	door.global_transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(_door_pos.x, floor_y, _door_pos.z) - Basis(Vector3.UP, yaw) * Vector3(0, 0, 1.95))
 	_door_leaf = door.find_child("doorWood_001", true, false) as Node3D
+	_door_reveals(root, floor_y)
 	# boards nailed across it (planks: the kit's own wood material on thin boards)
 	_door_planks = Node3D.new()
 	root.add_child(_door_planks)
@@ -1358,6 +1370,50 @@ func _build_side_door(root: Node3D, floor_y: float) -> void:
 	_door_block = sqd._static_box(sqd.get_parent(), Vector3(0.3, 3.0, 1.7), Vector3(_door_pos.x, floor_y + 1.5, _door_pos.z), "SideDoorBlock")
 	_door_ia = sqd._create_interactable("EscSideDoor", Vector3(_door_pos.x + 0.55, floor_y + 1.3, _door_pos.z), Vector3(0.6, 2.0, 1.6), I18N.t("A boarded door"), _use_door)
 	_door_ia.remove_meta("enabled_at")
+
+
+## The kit wall is a flat plane: a door in it looks glued on. Brick jambs and a lintel 0.32 m deep (the wall's own
+## brick texture, triplanar) give the opening real thickness, plus a worn concrete step - it reads as a doorway now.
+func _door_reveals(root: Node3D, floor_y: float) -> void:
+	var brick: Material = null
+	var wp := load(GEO + "wallBrick.glb") as PackedScene
+	if wp != null:
+		var tmp := wp.instantiate() as Node3D
+		for m in tmp.find_children("*", "MeshInstance3D", true, false):
+			var bm := (m as MeshInstance3D).get_active_material(0) as BaseMaterial3D
+			if bm != null:
+				var d := bm.duplicate() as BaseMaterial3D
+				d.uv1_triplanar = true
+				d.uv1_scale = Vector3(0.5, 0.5, 0.5)
+				d.cull_mode = BaseMaterial3D.CULL_DISABLED
+				brick = d
+				break
+		tmp.free()
+	var depth := 0.32
+	var cx := _door_pos.x + depth * 0.5 - 0.02   # the reveal sits on the yard side of the wall plane
+	var parts := [
+		[Vector3(depth, 2.72, 0.26), Vector3(cx, floor_y + 1.36, _door_pos.z - 1.04)],   # jamb
+		[Vector3(depth, 2.72, 0.26), Vector3(cx, floor_y + 1.36, _door_pos.z + 1.04)],   # jamb
+		[Vector3(depth, 0.26, 2.34), Vector3(cx, floor_y + 2.83, _door_pos.z)],          # lintel
+	]
+	for pt in parts:
+		var mi := MeshInstance3D.new()
+		var bx := BoxMesh.new()
+		bx.size = pt[0]
+		mi.mesh = bx
+		mi.material_override = brick
+		root.add_child(mi)
+		mi.global_position = pt[1]
+	var step := MeshInstance3D.new()
+	var sb := BoxMesh.new()
+	sb.size = Vector3(0.55, 0.12, 2.0)
+	step.mesh = sb
+	var cm := StandardMaterial3D.new()
+	cm.albedo_color = Color(0.36, 0.35, 0.33)
+	cm.roughness = 0.95
+	step.material_override = cm
+	root.add_child(step)
+	step.global_position = Vector3(_door_pos.x + 0.1, floor_y + 0.06, _door_pos.z)
 
 
 func _use_door() -> void:
@@ -1403,21 +1459,87 @@ func _use_door() -> void:
 		_door_block.queue_free()
 	if _door_leaf != null:
 		create_tween().tween_property(_door_leaf, "rotation_degrees:y", _door_leaf.rotation_degrees.y + 95.0, 1.2)
-	sqd.show_subtitle("Arham", "It's open... the street. Go. Now.", 3.0)
+	sqd.show_subtitle("Noor", "It's open... the trees. Go. Now.", 3.0)
 	var g = sqd.guest_stalker
 	if g != null and is_instance_valid(g):
 		g.set("state", 2)   # he heard it
 
 
+var _progress_signature: String = ""
+var _progress_poll: float = 0.0
+
+func _progress_key() -> String:
+	if not is_instance_valid(inventory):
+		return ""
+	var progress: Dictionary = capture()
+	progress.erase("police_t")
+	progress.erase("traps")
+	return JSON.stringify(progress)
+
 func _process(delta: float) -> void:
+	_progress_poll -= delta
+	if _progress_poll <= 0.0:
+		_progress_poll = 0.25
+		var current: String = _progress_key()
+		if current != _progress_signature:
+			_progress_signature = current
+			if is_instance_valid(sqd):
+				sqd.request_story_checkpoint()
 	if sqd != null and sqd.player != null:
 		_tick_police(delta)
+		_tick_outside(delta)
 	if _done or not door_state.open or sqd == null or sqd.player == null or bool(sqd.get("game_ended")) or bool(sqd.get("_catch_active")):
 		return
 	var p := (sqd.player as Node3D).global_position
 	if p.x < _door_pos.x - 0.8 and absf(p.z - _door_pos.z) < 2.0:
-		_done = true
-		sqd._trigger_game_completion_ending()
+		player_left("door")
+
+
+# ---- outside the walls ------------------------------------------------------------------------------------------------
+# Out through the gate or the side door: the night air, the forest - and Noor's own car on the track. On foot he is
+# no match for Chachu, who comes out after him fast; only the car (with the keys) gets him away. Caught = next night.
+var outside := false
+var _outside_t := 0.0
+
+func player_left(via: String) -> void:
+	if outside or _done or car_state.gone:
+		return
+	outside = true
+	_outside_t = 0.0
+	sqd.set_objective("Your car. Get to it. Now.")
+	_say("I'm out... my car! He left it right there.")
+	var g = sqd.guest_stalker
+	if g != null and is_instance_valid(g):
+		g.call("set_speed_multiplier", 1.75)   # he knows these trees; on foot you will not outrun him
+		get_tree().create_timer(3.5).timeout.connect(func() -> void:
+			if is_instance_valid(g) and outside and not car_state.gone:
+				var pp := (sqd.player as Node3D).global_position
+				if (g as Node3D).global_position.distance_to(pp) > 22.0:
+					var back := (cap.get("gate_pos") as Vector3) if via == "gate" else _door_pos
+					(g as Node3D).global_position = back + Vector3(0, 0.05, 0)   # he comes out the same way
+				g.set("state", 2)
+				sqd.show_subtitle("Chachu Nadeem", "NOOR!", 1.6))
+
+
+func _tick_outside(delta: float) -> void:
+	if not outside or car_state.gone:
+		return
+	_outside_t += delta
+	var p := (sqd.player as Node3D).global_position
+	# running off into the forest instead of the car: he is on you within moments
+	if _car_spot != Vector3.INF and p.distance_to(_car_spot) > 30.0 and _outside_t > 6.0:
+		var g = sqd.guest_stalker
+		if g != null and is_instance_valid(g) and (g as Node3D).global_position.distance_to(p) > 6.0:
+			(g as Node3D).global_position = p - (-(sqd.player as Node3D).global_basis.z) * 5.0 + Vector3(0, 0.05, 0)
+			g.set("state", 2)
+
+
+## Caught outside: back in the house, the next night - not out any more.
+func reset_outside() -> void:
+	outside = false
+	var g = sqd.guest_stalker
+	if g != null and is_instance_valid(g):
+		g.call("set_speed_multiplier", 1.0)
 
 
 # ---- helpers ----------------------------------------------------------------------------------------------------------
@@ -1500,6 +1622,7 @@ func _tick_police(delta: float) -> void:
 	_phone_ui.set("signal_bars", bar)
 	if bar == 1 and police_state == 1:
 		police_state = 2
+		_noise((sqd.player as Node3D).global_position, 0.16) # A real notification can betray the phone.
 		_phone_ui.call("push_message", "farhan", "Sub-Inspector Farhan Ali", "This is Farhan Ali, Gulshan police. Your mother reported you missing tonight. Where are you?", true)
 		var r: Array[String] = ["Help. He's keeping me in a house in the forest. Please hurry."]
 		_phone_ui.call("offer_replies", "farhan", r)
@@ -1514,6 +1637,7 @@ func _on_phone_replied(thread_id: String, _choice: int, _text: String) -> void:
 	await get_tree().create_timer(3.3).timeout
 	if not is_instance_valid(_phone_ui):
 		return
+	_noise((sqd.player as Node3D).global_position, 0.16)
 	_phone_ui.call("push_message", "farhan", "Sub-Inspector Farhan Ali", "We're tracing your phone. We're close. Stay hidden - don't let him find you.", true)
 	await get_tree().create_timer(4.0).timeout
 	if is_instance_valid(_phone_ui):
@@ -1525,6 +1649,9 @@ func _on_phone_replied(thread_id: String, _choice: int, _text: String) -> void:
 		return
 	_say("The screen went black. Hide. Just hide until they come.")
 	sqd.set_objective("Hide. Survive until the police come.")
+
+
+var _police_car: Node3D = null
 
 
 func _police_arrive() -> void:
@@ -1548,6 +1675,15 @@ func _police_arrive() -> void:
 		sqd.get_parent().add_child(a)
 		a.global_position = gate_pos + outward * 8.0
 		a.play()
+	# Farhan's own patrol car (police_car.gd) pulls up on the track outside the gate, light bar going, in the rain
+	var side := Vector3(-outward.z, 0, outward.x)
+	var stop := gate_pos + outward * 6.5
+	var hit := (sqd.player as Node3D).get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(stop + Vector3(0, 3, 0), stop - Vector3(0, 4, 0), 1))
+	if not hit.is_empty():
+		stop.y = (hit["position"] as Vector3).y
+	_police_car = (load("res://scripts/world/police_car.gd") as GDScript).new() as Node3D
+	sqd.get_parent().add_child(_police_car)
+	_police_car.call("drive_in", stop - side * 40.0, stop, 6.0)
 	_say("Lights. Red and blue. At the gate.")
 	sqd.set_objective("The police are at the gate. Go to them.")
 	var g = sqd.guest_stalker
@@ -1566,8 +1702,37 @@ func _flash_lights(delta: float) -> void:
 		var gate_pos: Vector3 = cap.get("gate_pos")
 		if (sqd.player as Node3D).global_position.distance_to(gate_pos) < 3.2:
 			_done = true
-			sqd.set("_ending_lines", sqd.get("ENDING_POLICE_LINES"))
-			sqd._trigger_game_completion_ending()
+			sqd.select_escape_ending("police")
+			_police_pickup()
+
+
+## Out to the car: Farhan throws the door open, Noor gets in, they pull away down the track - then the ending.
+func _police_pickup() -> void:
+	var p := sqd.player as Node3D
+	if _police_car == null or not is_instance_valid(_police_car):
+		sqd._trigger_game_completion_ending()
+		return
+	p.set("cine_lock", true)   # player_controller: no walking while the scene plays
+	_police_car.call("door_open")
+	sqd.show_subtitle("Sub-Inspector Farhan Ali", "Get in! Get in, Noor - now!", 2.2)
+	var seat: Vector3 = _police_car.call("driver_point")
+	var tw := create_tween()
+	tw.tween_property(p, "global_position", seat + Vector3(0, 0.05, 0), 1.2).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+	var g = sqd.guest_stalker
+	if g != null and is_instance_valid(g):
+		var gp: Vector3 = cap.get("gate_pos")
+		(g as Node3D).global_position = gp - (cap.get("gate_outward") as Vector3) * 6.0 + Vector3(0, 0.05, 0)
+		(g as Node3D).visible = true   # he comes out of the dark to the bars - too late
+	_police_car.call("drive_away")
+	# ride along: the camera stays with the car as it goes
+	var t := 0.0
+	var off := p.global_position - _police_car.global_position
+	while t < 4.5 and is_instance_valid(_police_car):
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		p.global_position = _police_car.global_position + off
+	sqd._trigger_game_completion_ending()
 
 
 # ---- power: the gate's winch is electric; he cut the house power at the fuse box in the basement ----------------------
@@ -1619,6 +1784,7 @@ func _build_fuse_box(cells: Array[Vector3]) -> void:
 	_fuse_ia = sqd._create_interactable("EscFuseBox", _fuse_pos - wall_dir * 0.2, Vector3(0.7, 0.8, 0.7), I18N.t("Fuse box"), _use_fuse_box)
 	_fuse_ia.remove_meta("enabled_at")   # not an objective marker target
 	_fuse_prompt()
+	_build_imran_toolbag(cc2, wall_dir)
 
 
 func _fuse_prompt() -> void:
@@ -1675,7 +1841,7 @@ func _noise(at: Vector3, loud: float) -> void:
 
 func _say(line: String) -> void:
 	if I18N.sub_lang() != "off":
-		sqd._show_subtitle_raw(I18N.speaker("Arham"), I18N.sub_str(line), 3.0)
+		sqd._show_subtitle_raw(I18N.speaker("Noor"), I18N.sub_str(line), 3.0)
 
 
 func _pick(a: Array) -> String:
@@ -1694,7 +1860,7 @@ func capture() -> Dictionary:
 		if containers[i].searched:
 			searched.append(int(i))
 	return {"seed": seed_value, "taken": taken, "where": where, "searched": searched, "gate": gate_used.duplicate(),
-		"door": door_state.duplicate(), "fuse": fuse_state, "police": police_state, "police_t": _police_t, "secret": secret != null and bool(secret.get("opened")), "chest": bool(chest_state.open), "barriers": barrier_state.duplicate(), "car": car_state.duplicate(), "inv": inventory.call("capture"), "last": last_taken}
+		"door": door_state.duplicate(), "fuse": fuse_state, "police": police_state, "police_t": _police_t, "secret": secret != null and bool(secret.get("opened")), "chest": bool(chest_state.open), "barriers": barrier_state.duplicate(), "car": car_state.duplicate(), "inv": inventory.call("capture"), "last": last_taken, "traps": traps.call("capture") if is_instance_valid(traps) else []}
 
 
 ## After setup() rebuilt the same layout from the saved seed: re-apply what had happened.
@@ -1769,7 +1935,10 @@ func restore(st: Dictionary) -> void:
 	inventory.call("restore", st.get("inv", []))
 	last_taken = String(st.get("last", ""))
 	if inventory.call("has", "shotgun"):
-		pass   # equipped again from the item screen
+		_equip_shotgun()
+	if is_instance_valid(traps):
+		traps.call("restore", st.get("traps", []))
+	_progress_signature = _progress_key()
 
 
 func _unmaterialise(id: String) -> void:
@@ -1783,3 +1952,34 @@ func _unmaterialise(id: String) -> void:
 	var s := int(p.spot)
 	if containers.has(s) and String(containers[s].item) == id:
 		containers[s].item = ""
+
+
+const IMRAN_NOTE: String = "Nadeem sahib wanted the winch disconnected. Said the motor kept waking his mother.\n\nThe breaker feeds the gate. Cover: four screws. Take the screwdriver back from him before leaving.\n\nIf Sana comes asking for her phone, tell her I left it with her things upstairs.\n\n- Imran Shah, electrician"
+
+func _build_imran_toolbag(cell: Vector3, wall_dir: Vector3) -> void:
+	var along: Vector3 = Vector3(-wall_dir.z, 0, wall_dir.x)
+	var bag: Node3D = Node3D.new()
+	bag.name = "ImransToolBag"
+	add_child(bag)
+	bag.global_position = cell + wall_dir * 0.18 + along * 0.45
+	sqd.call("_prop_box", bag, Vector3(0.42, 0.20, 0.25), Vector3(0, 0.10, 0), Color(0.18, 0.14, 0.10))
+	for strap: float in [-0.13, 0.13]:
+		sqd.call("_prop_box", bag, Vector3(0.025, 0.12, 0.02), Vector3(strap, 0.23, 0), Color(0.07, 0.06, 0.045))
+	sqd.call("_prop_box", bag, Vector3(0.28, 0.025, 0.02), Vector3(0, 0.29, 0), Color(0.07, 0.06, 0.045))
+	# Cable offcuts and an empty pocket; no duplicate uncollectible version of a usable inventory tool.
+	for offcut: int in 3:
+		sqd.call("_prop_box", bag, Vector3(0.12, 0.008, 0.008), Vector3(-0.10, 0.21 + float(offcut) * 0.012, 0.03), Color(0.35, 0.17, 0.07))
+	var note: Node3D = (load("res://scripts/lore/authored_note.gd") as GDScript).new()
+	note.name = "ImransWorkNote"
+	note.set("entry", {"id": "imran-toolbag", "title_en": "Imran's work note", "text_en": IMRAN_NOTE})
+	var collision: CollisionShape3D = CollisionShape3D.new()
+	var shape: BoxShape3D = BoxShape3D.new()
+	shape.size = Vector3(0.48, 0.35, 0.35)
+	collision.shape = shape
+	note.add_child(collision)
+	add_child(note)
+	note.global_position = bag.global_position + Vector3(0, 0.22, 0)
+	note.call("set_available", true)
+	note.remove_meta("enabled_at")
+	# A folded paper rests on the bag; it is evidence, not another usable item.
+	sqd.call("_prop_box", bag, Vector3(0.16, 0.004, 0.12), Vector3(0.10, 0.21, 0), Color(0.67, 0.63, 0.50))

@@ -1,0 +1,411 @@
+[
+  {
+    "rel_out": "assets/audio/real/ui/phone_notif_ping.ogg",
+    "kind": "oneshot",
+    "role": "Smartphone message notification ping (replaces Kenney switch pitch=1.25)",
+    "source_ids": [
+      782969
+    ],
+    "sources": [
+      {
+        "id": 782969,
+        "name": "Good Phone Notification Sound",
+        "username": "qubodup",
+        "url": "https://freesound.org/people/qubodup/sounds/782969/",
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "source_sha256": "e0d4ca70172e09fc5d3b439daed46b458bb8a2b49a019dae1ee26635ea42dea1"
+      }
+    ],
+    "out_sha256": "0610e3f5e73470ef5e6bc63558d8b5271b75ed3ab5d4fec7c17ff72bf7402104",
+    "duration_s": 0.41,
+    "lufs": -24.5,
+    "true_peak_dbtp": -2.86,
+    "clipping_samples": 0,
+    "spectral_flatness": 0.04,
+    "applied_gain_db": -3.84
+  },
+  {
+    "rel_out": "assets/audio/real/ui/phone_ping_alt.ogg",
+    "kind": "oneshot",
+    "role": "Smartphone subtle incoming tone alternate",
+    "source_ids": [
+      536748
+    ],
+    "sources": [
+      {
+        "id": 536748,
+        "name": "Phone.ogg",
+        "username": "egomassive",
+        "url": "https://freesound.org/people/egomassive/sounds/536748/",
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "source_sha256": "aec657da8857d3f2596fa5cb5e05ad5d2fc27c613a74d79b4b4ce13312fab9de"
+      }
+    ],
+    "out_sha256": "193d56fa0f50f4f663d892e3913eed7124fb101b306228753351a6b8376d808f",
+    "duration_s": 0.318,
+    "lufs": -17.95,
+    "true_peak_dbtp": -3.86,
+    "clipping_samples": 0,
+    "spectral_flatness": 0.001,
+    "applied_gain_db": 1.85
+  },
+  {
+    "rel_out": "assets/audio/real/ui/phone_vibrate.ogg",
+    "kind": "oneshot",
+    "role": "Smartphone vibration motor + subtle wooden table resonance",
+    "source_ids": [
+      688629,
+      384485
+    ],
+    "sources": [
+      {
+        "id": 688629,
+        "name": "Cell Notification Vibrate",
+        "username": "CoryCoolguy",
+        "url": "https://freesound.org/people/CoryCoolguy/sounds/688629/",
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "source_sha256": "c7934a50f02a11caa77357ae05ca721f68bc2c0c5bb8780b9f5b30e6a54defcd"
+      },
+      {
+        "id": 384485,
+        "name": "cell phone vibrate wood table_loopable.wav",
+        "username": "mobaudio",
+        "url": "https://freesound.org/people/mobaudio/sounds/384485/",
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "source_sha256": "855f33524f23539d216c36f43b4cc3c8a36088366eda344ef02ad8f78276a52c"
+      }
+    ],
+    "out_sha256": "d0269d5bbadbd3bd4224b060f59bc9e52961efa7965b55f8fb662afefaa6287e",
+    "duration_s": 0.448,
+    "lufs": -19.92,
+    "true_peak_dbtp": -3.96,
+    "clipping_samples": 0,
+    "spectral_flatness": 0.15,
+    "applied_gain_db": 6.52
+  },
+  {
+    "rel_out": "assets/audio/real/ui/hud_mech_click.ogg",
+    "kind": "oneshot",
+    "role": "HUD / item tactile button click (replaces tonal confirmation_001.wav)",
+    "source_ids": [
+      615059
+    ],
+    "sources": [
+      {
+        "id": 615059,
+        "name": "MECHClik_Plastic Button on off remote_SonicAgency.wav",
+        "username": "afectos.de.sonido",
+        "url": "https://freesound.org/people/afectos.de.sonido/sounds/615059/",
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "source_sha256": "99467bbd648a5e0502c391648406b4efeb778e7f2cfe8f380b0b75f20204d6bc"
+      }
+    ],
+    "out_sha256": "d0705ac173907b109378dc04ccd24c5022dcfedf568cb4d7ecb5e12db4713fb0",
+    "duration_s": 0.298,
+    "lufs": -30.21,
+    "true_peak_dbtp": -3.69,
+    "clipping_samples": 0,
+    "spectral_flatness": 0.101,
+    "applied_gain_db": 7.68
+  },
+  {
+    "rel_out": "assets/audio/real/ui/hud_switch_flip.ogg",
+    "kind": "oneshot",
+    "role": "HUD / heavy toggle mechanical switch flip (replaces tonal back_002.wav)",
+    "source_ids": [
+      278204
+    ],
+    "sources": [
+      {
+        "id": 278204,
+        "name": "Switch Flip #2",
+        "username": "IanStarGem",
+        "url": "https://freesound.org/people/IanStarGem/sounds/278204/",
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "source_sha256": "f4b4113bd9a40ab4350ec51637b95e4addc232ff48c895c659b70e7d50d6598a"
+      }
+    ],
+    "out_sha256": "7037445ab4e907315b8196d516dd1f6d3fa0e6afd5c6e75f0e4d0e0cb6938734",
+    "duration_s": 0.13,
+    "lufs": -25.25,
+    "true_peak_dbtp": -2.64,
+    "clipping_samples": 0,
+    "spectral_flatness": 0.281,
+    "applied_gain_db": -3.69
+  },
+  {
+    "rel_out": "assets/audio/real/music/menu_horror_drone.ogg",
+    "kind": "loop",
+    "role": "Psychological dread main menu drone (replaces procedural menu_theme.tres)",
+    "source_ids": [
+      33796
+    ],
+    "sources": [
+      {
+        "id": 33796,
+        "name": "ambience03.wav",
+        "username": "yewbic",
+        "url": "https://freesound.org/people/yewbic/sounds/33796/",
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "source_sha256": "d7942814f01c6f7c77b28850e68681862180ba20f60df2506f3d1430f5ebc61e"
+      }
+    ],
+    "out_sha256": "9ed8fb470d98c538f1f8e60164907b6e22d52a13f201876c42b60673fd84f390",
+    "duration_s": 28.0,
+    "lufs": -21.13,
+    "true_peak_dbtp": -3.94,
+    "clipping_samples": 0,
+    "spectral_flatness": 0.026,
+    "applied_gain_db": -3.45
+  },
+  {
+    "rel_out": "assets/audio/real/music/tension_dark_drone.ogg",
+    "kind": "loop",
+    "role": "Stealth & chase low dark ambient tension drone",
+    "source_ids": [
+      155139
+    ],
+    "sources": [
+      {
+        "id": 155139,
+        "name": "Action music loop with dark ambient drones",
+        "username": "burning-mir",
+        "url": "https://freesound.org/people/burning-mir/sounds/155139/",
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "source_sha256": "3d162cf957b354e6c066e96ad662e45cbc52f7d1a43c2e7444d2d6b512215fe1"
+      }
+    ],
+    "out_sha256": "855fa22036a51203857387b0aa757dd84996407d3f8abb84874c8077bf6f320c",
+    "duration_s": 22.0,
+    "lufs": -20.25,
+    "true_peak_dbtp": -5.2,
+    "clipping_samples": 0,
+    "spectral_flatness": 0.213,
+    "applied_gain_db": -8.99
+  },
+  {
+    "rel_out": "assets/audio/real/gore/knife_stab.ogg",
+    "kind": "oneshot",
+    "role": "Visceral knife stab impact for capture / violence beats",
+    "source_ids": [
+      179222
+    ],
+    "sources": [
+      {
+        "id": 179222,
+        "name": "Knife Stab.wav",
+        "username": "Mixedupmoviestuff",
+        "url": "https://freesound.org/people/Mixedupmoviestuff/sounds/179222/",
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "source_sha256": "4be3d66ee83d17e91b64bb66055ac167cceddcc14bb694db0777919d4f83cbbf"
+      }
+    ],
+    "out_sha256": "49ca1d2ce10f0457590029b797d120d05e4bd831167295fea612e85313798cc8",
+    "duration_s": 0.398,
+    "lufs": -26.22,
+    "true_peak_dbtp": -4.85,
+    "clipping_samples": 0,
+    "spectral_flatness": 0.118,
+    "applied_gain_db": 0.23
+  },
+  {
+    "rel_out": "assets/audio/real/gore/flesh_gush.ogg",
+    "kind": "oneshot",
+    "role": "Wet gore slash / blood gush layer",
+    "source_ids": [
+      563315
+    ],
+    "sources": [
+      {
+        "id": 563315,
+        "name": "Gushing Flesh",
+        "username": "magnuswaker",
+        "url": "https://freesound.org/people/magnuswaker/sounds/563315/",
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "source_sha256": "a2a29284f1d46302b714906c03f9ebdff8f5f00a4b613f1efa52ab8a6a22e091"
+      }
+    ],
+    "out_sha256": "7509b8b3b488948622172a4cc146ecd85591592b0c2ce77e2f712c1599220fd3",
+    "duration_s": 0.696,
+    "lufs": -25.1,
+    "true_peak_dbtp": -3.92,
+    "clipping_samples": 0,
+    "spectral_flatness": 0.012,
+    "applied_gain_db": 3.27
+  },
+  {
+    "rel_out": "assets/audio/real/gore/bone_rip.ogg",
+    "kind": "oneshot",
+    "role": "Brutal bone crunch / body rip horror sting",
+    "source_ids": [
+      385965
+    ],
+    "sources": [
+      {
+        "id": 385965,
+        "name": "Long Wet Pepper Crunch with Rip.wav",
+        "username": "minituffy",
+        "url": "https://freesound.org/people/minituffy/sounds/385965/",
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "source_sha256": "1aa5fccb370db8361d2900c4cdefd65d0b6adc6720cbc79d2afec2b22436fc8f"
+      }
+    ],
+    "out_sha256": "e35735bf3923ed5ce41eab8b71616bc86945fe7ae6fccda08df6a782da5ed4bb",
+    "duration_s": 1.75,
+    "lufs": -29.39,
+    "true_peak_dbtp": -3.84,
+    "clipping_samples": 0,
+    "spectral_flatness": 0.169,
+    "applied_gain_db": -0.86
+  },
+  {
+    "rel_out": "assets/audio/real/gore/meat_splosh.ogg",
+    "kind": "oneshot",
+    "role": "Heavy gore thud / corpse impact",
+    "source_ids": [
+      528834
+    ],
+    "sources": [
+      {
+        "id": 528834,
+        "name": "Meaty Splosh",
+        "username": "magnuswaker",
+        "url": "https://freesound.org/people/magnuswaker/sounds/528834/",
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "source_sha256": "3c422c8ae1feb1fa27dd43383d3a08b5ba30af20f622c5fd6a4d7f0387053e3c"
+      }
+    ],
+    "out_sha256": "264fa2d6a9b80cb1d3362c99bdd0b9101c77720e8d67131632c78ac8451b8b84",
+    "duration_s": 1.03,
+    "lufs": -24.62,
+    "true_peak_dbtp": -2.57,
+    "clipping_samples": 0,
+    "spectral_flatness": 0.19,
+    "applied_gain_db": 3.59
+  },
+  {
+    "rel_out": "assets/audio/real/gore/body_drag_dirt.ogg",
+    "kind": "oneshot",
+    "role": "Heavy body dragged on dirt / courtyard floor",
+    "source_ids": [
+      380699
+    ],
+    "sources": [
+      {
+        "id": 380699,
+        "name": "heavy duty canvas bag dragged across dirt.wav",
+        "username": "vckhaze",
+        "url": "https://freesound.org/people/vckhaze/sounds/380699/",
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "source_sha256": "b213b45e641fab10339a1d7cc80cabdad6f5936c5e684ae8f129b7139bdb8c34"
+      }
+    ],
+    "out_sha256": "19e4f7f12b92aacaefcad468f85ec1bc8d8e142b5e8ebded737d43e03f4fc994",
+    "duration_s": 3.2,
+    "lufs": -36.15,
+    "true_peak_dbtp": -3.77,
+    "clipping_samples": 0,
+    "spectral_flatness": 0.07,
+    "applied_gain_db": -3.3
+  },
+  {
+    "rel_out": "assets/audio/real/gore/metal_drag.ogg",
+    "kind": "oneshot",
+    "role": "Heavy blade / metal scrape drag across concrete",
+    "source_ids": [
+      453347
+    ],
+    "sources": [
+      {
+        "id": 453347,
+        "name": "metal piece heavy drag on floor.flac",
+        "username": "kyles",
+        "url": "https://freesound.org/people/kyles/sounds/453347/",
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "source_sha256": "2317409e6ae210d0d39a84b3ba12cd78fb190d60148f373e82c2981b08b6bb00"
+      }
+    ],
+    "out_sha256": "e12f44293f89a9a36efb884f19f2f37da9b95643107f03bd8ad02ec1e5f0a587",
+    "duration_s": 1.678,
+    "lufs": -20.81,
+    "true_peak_dbtp": -3.36,
+    "clipping_samples": 0,
+    "spectral_flatness": 0.106,
+    "applied_gain_db": -3.9
+  },
+  {
+    "rel_out": "assets/audio/real/ambience/district_dog_bark.ogg",
+    "kind": "oneshot",
+    "role": "Distant stray dog bark across dark compound walls (non-storm)",
+    "source_ids": [
+      828526
+    ],
+    "sources": [
+      {
+        "id": 828526,
+        "name": "ANMLDog_Distant Dog Bark, Resediential Area, _JW Audio",
+        "username": "JW_Audio",
+        "url": "https://freesound.org/people/JW_Audio/sounds/828526/",
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "source_sha256": "121446be33beb767215d7f288c27b964940054f7179ce3a4dde201c6593f43ce"
+      }
+    ],
+    "out_sha256": "ef533b8648d18d96f3e7031a72373633e42349af0f530c025d715ad0480136b1",
+    "duration_s": 0.915,
+    "lufs": -19.86,
+    "true_peak_dbtp": -3.95,
+    "clipping_samples": 0,
+    "spectral_flatness": 0.001,
+    "applied_gain_db": 4.27
+  },
+  {
+    "rel_out": "assets/audio/real/ambience/district_dogs_rural.ogg",
+    "kind": "oneshot",
+    "role": "Multiple distant rural dogs barking in fields (non-storm)",
+    "source_ids": [
+      581478
+    ],
+    "sources": [
+      {
+        "id": 581478,
+        "name": "Dogs Barking in Distance_Rural.wav",
+        "username": "rvandemark",
+        "url": "https://freesound.org/people/rvandemark/sounds/581478/",
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "source_sha256": "9289f0bc8ffd96b4e8468e429536c1824096c286caeed3703c4deeb8ddc437dc"
+      }
+    ],
+    "out_sha256": "bb751a2e00e6d7d318f8e22de78526614e9907ba37233e168b768e5fd738aa35",
+    "duration_s": 2.5,
+    "lufs": -30.21,
+    "true_peak_dbtp": -9.69,
+    "clipping_samples": 0,
+    "spectral_flatness": 0.128,
+    "applied_gain_db": 16.05
+  },
+  {
+    "rel_out": "assets/audio/real/ambience/district_wind_tonal.ogg",
+    "kind": "loop",
+    "role": "Eerie tonal alley wind howl bed (non-storm dry/corridor bed)",
+    "source_ids": [
+      397091
+    ],
+    "sources": [
+      {
+        "id": 397091,
+        "name": "Soft Tonal Wind_01",
+        "username": "janbezouska",
+        "url": "https://freesound.org/people/janbezouska/sounds/397091/",
+        "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "source_sha256": "971ce293f60ecb445456066d4dda80f0bf2456c88ca2bfb4bf783abdf310f2de"
+      }
+    ],
+    "out_sha256": "b1db810ccdc11b2a3968c0585f2d4bafb8b293aae0b0ccb97cb9ef8adf960e04",
+    "duration_s": 28.0,
+    "lufs": -22.0,
+    "true_peak_dbtp": -5.76,
+    "clipping_samples": 0,
+    "spectral_flatness": 0.017,
+    "applied_gain_db": 21.35
+  }
+]

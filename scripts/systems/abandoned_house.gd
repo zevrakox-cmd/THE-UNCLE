@@ -18,6 +18,8 @@ const LAMP_PREFIXES := ["foco", "lampara"]
 ## low pieces that still get a (box) collider: furniture, not rubbish
 const LOW_SOLID := ["silla", "tele", "cesta", "caja", "radio", "monitor"]
 const FLOORLIKE := ["piso", "patio", "casa", "escal", "pisina", "muro", "carretera", "acera", "banqueta", "rampa"]
+const FOLIAGE_PREFIXES := ["arbol", "planta", "pasto", "grass", "flor"]
+const FOLIAGE_SHADER := preload("res://assets/shaders/foliage_wind.gdshader")
 
 var ready_ok: bool = false
 var patio_aabb: AABB = AABB()
@@ -71,12 +73,16 @@ func build() -> bool:
 			elif nm == "casa":
 				house_aabb = wb
 	for n in to_free:
+		if n is Node3D:
+			(n as Node3D).visible = false
 		n.free()
+	var foliage_mat_cache := {}
 	for mi in keep:
 		var nm := String(mi.name).to_lower()
 		# low clutter (rubbish piles, bottles, papers: measured stuck on Basura_023) is walked over: visual only
 		var cb: AABB = _rel_xf(mi, inst) * mi.mesh.get_aabb()
 		var low_clutter: bool = cb.size.y < 0.5 and not _starts(nm, FLOORLIKE)
+		var is_foliage: bool = _starts(nm, FOLIAGE_PREFIXES)
 		if not _starts(nm, NO_COLLISION) and not low_clutter:
 			mi.create_trimesh_collision()
 		elif low_clutter and _starts(nm, LOW_SOLID) and cb.size.y >= 0.2:
@@ -96,29 +102,132 @@ func build() -> bool:
 					for s in c.get_children():
 						if s is CollisionShape3D and (s as CollisionShape3D).shape is ConcavePolygonShape3D:
 							((s as CollisionShape3D).shape as ConcavePolygonShape3D).backface_collision = true
-		if _starts(nm, LAMP_PREFIXES) and lamps.size() < 14:
+		if is_foliage or low_clutter:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if is_foliage:
+			for surf in mi.mesh.get_surface_count():
+				var cur_mat := mi.get_active_material(surf)
+				var wind_mat := _to_wind_material(cur_mat, foliage_mat_cache)
+				if wind_mat != null and wind_mat != cur_mat:
+					mi.set_surface_override_material(surf, wind_mat)
+			mi.visibility_range_end = 38.0 if (nm.begins_with("arbol") or nm.begins_with("planta")) else 24.0
+			mi.visibility_range_end_margin = 4.0
+			mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		elif low_clutter and _starts(nm, ["pasto", "grass", "papel", "bolante", "basura", "telara"]):
+			mi.visibility_range_end = 26.0
+			mi.visibility_range_end_margin = 4.0
+			mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		if _starts(nm, LAMP_PREFIXES) and lamps.size() < 10:
 			var wb2: AABB = _rel_xf(mi, inst) * mi.mesh.get_aabb()
 			var l := OmniLight3D.new()
 			l.light_color = Color(1.0, 0.78, 0.5)
 			l.light_energy = 0.9
-			l.omni_range = 7.0
+			l.omni_range = 5.2
 			l.shadow_enabled = false
+			l.distance_fade_enabled = true
+			l.distance_fade_begin = 14.0
+			l.distance_fade_length = 4.0
 			add_child(l)
 			l.position = wb2.get_center() + Vector3(0, -0.2, 0)
 			lamps.append(l)
+	var mm_hidden := _build_clutter_multimeshes(inst, keep)
 	kept_meshes = keep.size()
 	baked_meshes = keep
 	# precomputed light (corners, under furniture, doorways): swaps in the baked meshes, see baked_light.gd
 	var bl := {}
 	for mi in keep:
+		if mm_hidden.has(mi):
+			continue
 		var k := BakedLight.mesh_key(mi, "cap/" + String(mi.name))
 		if k != "":
 			bl[k] = mi
 	BakedLight.apply("captive", bl)
+	(load("res://scripts/systems/lightmap_setup.gd") as GDScript).call("apply_captive", self)
 	_build_patio_walls()
 	_build_stair_ramps()
 	ready_ok = true
 	return true
+
+
+func _to_wind_material(mat: Material, cache: Dictionary) -> Material:
+	if not (mat is BaseMaterial3D):
+		return mat
+	var bm := mat as BaseMaterial3D
+	var is_cutout := (
+		bm.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		or bm.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
+		or bm.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+		or bm.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA
+	)
+	if not is_cutout:
+		return mat
+	var id := bm.get_instance_id()
+	if cache.has(id):
+		return cache[id]
+	var sm := ShaderMaterial.new()
+	sm.shader = FOLIAGE_SHADER
+	sm.set_shader_parameter("albedo_tex", bm.albedo_texture)
+	sm.set_shader_parameter("has_albedo_tex", bm.albedo_texture != null)
+	sm.set_shader_parameter("albedo_color", bm.albedo_color)
+	sm.set_shader_parameter("use_vertex_color", bm.vertex_color_use_as_albedo)
+	sm.set_shader_parameter("uv_scale", bm.uv1_scale)
+	sm.set_shader_parameter("uv_offset", bm.uv1_offset)
+	sm.set_shader_parameter("roughness_v", clampf(bm.roughness, 0.35, 0.98))
+	sm.set_shader_parameter("alpha_cut", bm.alpha_scissor_threshold if bm.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR else 0.42)
+	cache[id] = sm
+	return sm
+
+
+func _build_clutter_multimeshes(inst: Node3D, keep: Array[MeshInstance3D]) -> Dictionary:
+	var groups := {}
+	for mi in keep:
+		if not is_instance_valid(mi) or mi.mesh == null or mi.mesh.get_surface_count() != 1:
+			continue
+		var nm := String(mi.name).to_lower()
+		if not _starts(nm, ["pasto", "grass", "planta", "flor", "papel", "bolante", "telara", "basura"]):
+			continue
+		if _starts(nm, LAMP_PREFIXES) or _starts(nm, LOW_SOLID) or _starts(nm, FLOORLIKE):
+			continue
+		# Never absorb a mesh that already owns a collider child
+		var has_col := false
+		for ch in mi.get_children():
+			if ch is CollisionObject3D:
+				has_col = true
+				break
+		if has_col:
+			continue
+		var mat := mi.get_active_material(0)
+		var gkey := "%d:%d" % [mi.mesh.get_instance_id(), mat.get_instance_id() if mat != null else 0]
+		if not groups.has(gkey):
+			groups[gkey] = []
+		(groups[gkey] as Array).append(mi)
+	var hidden := {}
+	for gkey in groups:
+		var list: Array = groups[gkey]
+		if list.size() < 3:
+			continue
+		var rep := list[0] as MeshInstance3D
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = rep.mesh
+		mm.instance_count = list.size()
+		for i in list.size():
+			var src := list[i] as MeshInstance3D
+			mm.set_instance_transform(i, _rel_xf(src, inst))
+			src.visible = false
+			src.set_meta("static_batch_exclude", true)
+			hidden[src] = true
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "ClutterMM_" + String(rep.name)
+		mmi.multimesh = mm
+		mmi.material_override = rep.get_active_material(0)
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mmi.visibility_range_end = rep.visibility_range_end if rep.visibility_range_end > 0.0 else 30.0
+		mmi.visibility_range_end_margin = 4.0
+		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		mmi.set_meta("static_batch_exclude", true)
+		inst.add_child(mmi)
+	return hidden
 
 
 ## Invisible walls around the patio so the player can never walk off the plot.

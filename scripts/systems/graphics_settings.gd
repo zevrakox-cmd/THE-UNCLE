@@ -21,8 +21,10 @@ const SCALES := [50, 60, 70, 80, 90, 100]
 ## it, so High / Ultra are sharp and stable and only keep a hint of the style.
 const PSX_LEVELS := ["Strong", "Medium", "Light", "Minimal"]
 const PSX_RES_FACTOR := [0.5, 0.7, 0.85, 1.0]
-const PSX_SNAP := [Vector2(640, 360), Vector2(960, 540), Vector2(1920, 1080), Vector2(3840, 2160)]
-const PSX_AFFINE := [0.12, 0.05, 0.0, 0.0]
+# vertex snap / affine warp made books, cups and furniture visibly "move" as the view turned: only the Low (retro) preset
+# keeps them; Medium and up hold every vertex still (0,0 = no snapping).
+const PSX_SNAP := [Vector2(640, 360), Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
+const PSX_AFFINE := [0.12, 0.0, 0.0, 0.0]
 const PSX_POST := [1.0, 0.6, 0.3, 0.12]   # dither / grain / pixel grid of the post pass
 const PRESET_VALUES := {
 	0: {"shadows": 1, "aa": 0, "tex": 0, "scale": 3, "psx": 0},
@@ -150,25 +152,55 @@ static func reset_to_defaults(tree: SceneTree) -> void:
 	apply_all(tree)
 
 
+static func _effective_tier() -> int:
+	var pr := int(d.get("preset", 2))
+	return pr if (pr >= 0 and pr <= 3) else psx_level()
+
+
+static func current_tier() -> int:
+	load_cfg()
+	return _effective_tier()
+
+
 static func apply_all(tree: SceneTree) -> void:
 	load_cfg()
 	_apply_window()
 	if tree == null:
 		return
+	var t := _effective_tier()
 	var vp := tree.root
 	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][clampi(int(d["aa"]), 0, 2)]
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+	# PC Forward+ Ultra: temporal AA (the clean, film-like edge of modern games); never on the PSX-strong looks
+	var fplus := RenderingServer.get_current_rendering_method() == "forward_plus"
+	vp.use_taa = fplus and t == 3
 	vp.anisotropic_filtering_level = [Viewport.ANISOTROPY_DISABLED, Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_16X][clampi(int(d["tex"]), 0, 2)]
 	var sh := int(d["shadows"])
-	var atlas: Array = [1024, 1024, 2048] if is_mobile() else [1024, 2048, 4096]   # a 4096 depth map is 64 MB: too much for phones
-	vp.positional_shadow_atlas_size = int(atlas[clampi(sh, 0, 2)])
-	RenderingServer.directional_shadow_atlas_set_size(int(atlas[clampi(sh, 0, 2)]), true)
-	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW if sh < 2 else RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
-	RenderingServer.positional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_LOW if sh < 2 else RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
+	var atlas_table: Array = [512, 1024, 2048, 2048] if is_mobile() else [1024, 2048, 4096, 4096]
+	var atlas_sz := 512 if sh == 0 else int(atlas_table[t])
+	vp.positional_shadow_atlas_size = atlas_sz
+	RenderingServer.directional_shadow_atlas_set_size(atlas_sz, true)
+	var filter_q := RenderingServer.SHADOW_QUALITY_HARD
+	if sh > 0 and t == 1:
+		filter_q = RenderingServer.SHADOW_QUALITY_SOFT_LOW
+	elif sh == 1 and t >= 2:
+		filter_q = RenderingServer.SHADOW_QUALITY_SOFT_LOW
+	elif sh >= 2 and t == 2:
+		filter_q = RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM
+	elif sh >= 2 and t >= 3:
+		filter_q = RenderingServer.SHADOW_QUALITY_SOFT_HIGH
+	RenderingServer.directional_soft_shadow_filter_set_quality(filter_q)
+	RenderingServer.positional_soft_shadow_filter_set_quality(filter_q)
 	apply_lights(tree)
 	apply_texture_filter(tree)
 	apply_scale(tree)
 	apply_display_look(tree)
+	var atm := load("res://scripts/systems/atmosphere.gd") as GDScript
+	if atm != null:
+		atm.call("refresh", tree)
+	var lm := load("res://scripts/systems/lightmap_setup.gd") as GDScript
+	if lm != null:
+		lm.call("refresh_tree", tree)
 
 
 static func apply_scale(tree: SceneTree) -> void:
@@ -180,10 +212,20 @@ static func apply_scale(tree: SceneTree) -> void:
 	# PSX: render the 3D view at low resolution and upscale with NEAREST (Godot 4.7) so pixels stay crisp blocks,
 	# while the UI stays full resolution. Off: native resolution, bilinear.
 	var lv := psx_level() if psx else 3
+	var tier := _effective_tier()
 	tree.root.scaling_3d_mode = Viewport.SCALING_3D_MODE_NEAREST if (psx and lv == 0) else Viewport.SCALING_3D_MODE_BILINEAR
 	tree.root.scaling_3d_scale = minf(1.0, (float(PSX_RES_FACTOR[lv]) if psx else 1.0) * render_scale())
-	RenderingServer.global_shader_parameter_set("psx_snap_res", PSX_SNAP[lv] if psx else Vector2(3840, 2160))
+	# PC Forward+: below native resolution use AMD FSR 1 (sharp upscale) instead of bilinear - the "free" fps of big games
+	if RenderingServer.get_current_rendering_method() == "forward_plus" and not (psx and lv == 0) and tree.root.scaling_3d_scale < 0.99:
+		tree.root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
+		tree.root.fsr_sharpness = 0.35
+	# mesh LOD: the imported meshes carry automatic LODs; lower presets switch to them sooner (fewer triangles)
+	tree.root.mesh_lod_threshold = [4.0, 2.0, 1.0, 0.5][tier]
+	RenderingServer.global_shader_parameter_set("psx_snap_res", PSX_SNAP[lv] if psx else Vector2.ZERO)
 	RenderingServer.global_shader_parameter_set("psx_affine", float(PSX_AFFINE[lv]) if psx else 0.0)
+	var pm := load("res://scripts/fx/psx_materials.gd") as GDScript
+	if pm != null:
+		pm.call("set_pbr_enabled", tier >= 2)
 	# the post pass (dither / grain / pixel grid): base values remembered once, then scaled by the level
 	for n in tree.root.find_children("*", "CanvasLayer", true, false):
 		var sc := n.get_script() as Script
@@ -193,13 +235,27 @@ static func apply_scale(tree: SceneTree) -> void:
 			var mk: String = "psx_base_" + String(k)
 			if not n.has_meta(mk):
 				n.set_meta(mk, float(n.get(k)))
-			n.set(k, float(n.get_meta(mk)) * float(PSX_POST[lv]))
+			var base_v := float(n.get_meta(mk))
+			if k == "dither_strength":
+				n.set(k, base_v * [1.0, 0.55, 0.12, 0.04][lv])
+			elif k == "grain_strength":
+				n.set(k, maxf(base_v, 0.032) * [1.0, 0.7, 0.6, 0.72][lv])
+			elif k == "wobble_strength":
+				n.set(k, base_v if lv == 0 else 0.0)   # the screen wobble also read as things moving
+			else:
+				n.set(k, base_v * float(PSX_POST[lv]))
+		n.set("chromatic_aberration", [0.0, 0.0007, 0.0016, 0.0022][lv])
+		n.set("quantize_mix", [1.0, 0.55, 0.0, 0.0][lv])
 
 static func apply_texture_filter(tree: SceneTree) -> void:
-	# Anisotropy only works when the material enables anisotropic mipmaps.
-	# Retain nearest texels so selecting 4x/16x does not blur PSX character art.
-	var filtered := int(d.get("tex", 0)) > 0
-	var mode := BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS_ANISOTROPIC if filtered else BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+	load_cfg()
+	var t := _effective_tier()
+	var tex_opt := int(d.get("tex", 0))
+	var mode := BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+	if tex_opt > 0 and t >= 2:
+		mode = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	elif tex_opt > 0 and t == 1:
+		mode = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var seen := {}
 	for node in tree.root.find_children("*", "GeometryInstance3D", true, false):
 		var geometry := node as GeometryInstance3D
@@ -219,35 +275,81 @@ static func apply_texture_filter(tree: SceneTree) -> void:
 				material.texture_filter = mode
 
 
-## Shadow quality "Off" switches every light's shadow off; the original flag is remembered so it can come back.
+static func _is_flashlight(l: Light3D) -> bool:
+	if not (l is SpotLight3D):
+		return false
+	var nm := String(l.name).to_lower()
+	if nm.contains("flashlight") or nm.contains("torch"):
+		return true
+	return l.is_inside_tree() and String(l.get_path()).to_lower().contains("flashlight")
+
+
+static func _light_shadow_priority(l: Light3D) -> int:
+	if _is_flashlight(l):
+		return 0
+	var nm := String(l.name).to_lower()
+	if nm == "sunlight":
+		return 1
+	if nm.contains("lightning"):
+		return 2
+	if nm.contains("cellarbulb"):
+		return 3
+	if l is SpotLight3D:
+		return 4
+	return 5
+
+
+## Shadow quality and per-tier shadowed-light budget. PC High/Ultra allow capped shadowed lights; Low/Medium and
+## Compatibility (mobile) stay shadow-free except the player's torch on High.
 static func apply_lights(tree: SceneTree) -> void:
 	load_cfg()
+	if tree == null or tree.root == null:
+		return
 	var off := int(d["shadows"]) == 0
+	var t := _effective_tier()
+	var compat := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	if is_mobile() or compat:
+		mobile_light_budget(tree.root)
+		return
+	var candidates: Array[Light3D] = []
 	for n in tree.root.find_children("*", "Light3D", true, false):
 		var l := n as Light3D
 		if not l.has_meta("gs_shadow_orig"):
 			l.set_meta("gs_shadow_orig", l.shadow_enabled)
-		# (a budgeted light - PerfTuner / the phone budget - keeps its decision: it was re-enabled here before)
-		l.shadow_enabled = false if off else bool(l.get_meta("gs_shadow_orig"))
-	if is_mobile():
-		mobile_light_budget(tree.root)
+		if off or t < 2:
+			l.shadow_enabled = false
+		else:
+			var wants := bool(l.get_meta("gs_shadow_orig")) and not bool(l.get_meta("atm_indoor_off", false))
+			if wants:
+				candidates.append(l)
+			else:
+				l.shadow_enabled = false
+	if not off and t >= 2:
+		candidates.sort_custom(func(a: Light3D, b: Light3D) -> bool: return _light_shadow_priority(a) < _light_shadow_priority(b))
+		var budget := 3 if t == 2 else 5
+		for i in candidates.size():
+			candidates[i].shadow_enabled = i < budget
 
 
-## Phones: GL Compatibility renders every omni shadow as six extra views and the sun as cascades - with ~12 shadowed
-## lights in view at the start that was the most likely cause of the POCO C75 crash. Only spot shadows (the torch, a
-## few story spots) stay; omni and directional shadows go, from the first frame, and stay off (meta updated).
+## Phones / GL Compatibility: zero shadows on Low/Medium, only the player's torch keeps shadows on High+,
+## and disable sky reflection cubemap re-renders.
 static func mobile_light_budget(root: Node) -> int:
 	var n_off := 0
 	if root == null:
 		return 0
+	load_cfg()
+	var t := _effective_tier()
+	var allow_torch := t >= 2 and int(d.get("shadows", 1)) > 0
 	for n in root.find_children("*", "Light3D", true, false):
 		var l := n as Light3D
-		if l is SpotLight3D:
-			continue
-		if l.shadow_enabled:
+		if not l.has_meta("gs_shadow_orig"):
+			l.set_meta("gs_shadow_orig", l.shadow_enabled)
+		var keep := allow_torch and _is_flashlight(l) and bool(l.get_meta("gs_shadow_orig"))
+		if l.shadow_enabled and not keep:
 			l.shadow_enabled = false
 			n_off += 1
-		l.set_meta("gs_shadow_orig", false)
+		elif keep:
+			l.shadow_enabled = true
 	# the night sky shader animates: its reflection cubemap was re-rendered every frame
 	for we in root.find_children("*", "WorldEnvironment", true, false):
 		var env := (we as WorldEnvironment).environment

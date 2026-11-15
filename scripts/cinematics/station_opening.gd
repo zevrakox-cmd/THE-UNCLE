@@ -40,6 +40,7 @@ var _paid := false
 var _read_chacha := false
 var _busy := false
 var _sfx: Array[AudioStreamPlayer3D] = []
+var _mat_cache: Dictionary = {}
 
 
 func setup(director: Node, intro_node: Node, player_node: CharacterBody3D) -> void:
@@ -107,7 +108,27 @@ func _build_station() -> void:
 			if lb.size.length() > 0.45 and not nm.begins_with("lamp") and not nm.begins_with("carpet"):
 				mi.create_trimesh_collision()
 		for d in drop:
+			if d is Node3D:
+				(d as Node3D).visible = false
 			d.queue_free()
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null or not mi.visible:
+			continue
+		var nm := String(mi.name).to_lower()
+		if nm.begins_with("management_008"):
+			continue
+		var sz: Vector3 = mi.mesh.get_aabb().size * mi.global_transform.basis.get_scale()
+		var max_ax := maxf(sz.x, maxf(sz.y, sz.z))
+		if max_ax < 1.2:
+			mi.visibility_range_end = 65.0
+			mi.visibility_range_end_margin = 8.0
+			mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		elif max_ax < 3.0:
+			mi.visibility_range_end = 110.0
+			mi.visibility_range_end_margin = 12.0
+			mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	(load("res://scripts/systems/static_geometry_batcher.gd") as GDScript).call("build_sync", root, 24.0, ["management_008"])
 	_bounds(root)
 
 
@@ -118,17 +139,20 @@ func _fix_material(mi: MeshInstance3D) -> void:
 		var m := mi.get_active_material(s) as StandardMaterial3D
 		if m == null:
 			continue
-		var d := m.duplicate() as StandardMaterial3D
-		d.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 		var glass := String(mi.name).to_lower().begins_with("glass") or m.resource_name.to_lower().contains("glass")
-		if d.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA and not glass:
-			d.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-			d.alpha_scissor_threshold = 0.5
-		if glass:
-			d.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			d.albedo_color = Color(0.55, 0.6, 0.62, 0.28)
-			d.cull_mode = BaseMaterial3D.CULL_DISABLED
-		mi.set_surface_override_material(s, d)
+		var key := "%d:%s" % [m.get_instance_id(), str(glass)]
+		if not _mat_cache.has(key):
+			var d := m.duplicate() as StandardMaterial3D
+			d.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+			if d.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA and not glass:
+				d.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+				d.alpha_scissor_threshold = 0.5
+			if glass:
+				d.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				d.albedo_color = Color(0.55, 0.6, 0.62, 0.28)
+				d.cull_mode = BaseMaterial3D.CULL_DISABLED
+			_mat_cache[key] = d
+		mi.set_surface_override_material(s, _mat_cache[key])
 
 
 ## Invisible walls round the lot (the road side included) and one solid floor under all of it: the forest and the road
@@ -144,6 +168,15 @@ func _bounds(root: Node3D) -> void:
 	floor_b.add_child(fcs)
 	root.add_child(floor_b)
 	floor_b.position = Vector3(r.position.x + r.size.x * 0.5, -0.2, r.position.y + r.size.y * 0.5)
+	var wide := StaticBody3D.new()   # and a wide one under everything round it: nothing to fall through, anywhere
+	wide.name = "StationWideFloor"
+	var wcs := CollisionShape3D.new()
+	var wbs := BoxShape3D.new()
+	wbs.size = Vector3(220.0, 0.4, 220.0)
+	wcs.shape = wbs
+	wide.add_child(wcs)
+	root.add_child(wide)
+	wide.position = Vector3(r.position.x + r.size.x * 0.5, -0.45, r.position.y + r.size.y * 0.5)
 	var walls := [
 		[Vector3(r.position.x + r.size.x * 0.5, 2.0, r.position.y), Vector3(r.size.x, 4.0, 0.4)],
 		[Vector3(r.position.x + r.size.x * 0.5, 2.0, r.end.y), Vector3(r.size.x, 4.0, 0.4)],
@@ -164,8 +197,9 @@ func _bounds(root: Node3D) -> void:
 func _lights_and_sound() -> void:
 	# canopy: three cold tube lights (no shadows: phone budget), the shop: two warm ones
 	for z in [-2.0, 4.0, 9.6]:
-		_omni(Vector3(4.0, 6.0, z), Color(0.86, 0.93, 1.0), 1.5, 11.0)
-	_omni(Vector3(5.0, 3.6, -17.4), Color(1.0, 0.93, 0.8), 1.1, 8.0)
+		_omni(Vector3(4.0, 6.0, z), Color(0.86, 0.93, 1.0), 2.4, 12.5)
+		_tube(Vector3(4.0, 5.93, z), z == 4.0)
+	_omni(Vector3(5.0, 3.6, -17.4), Color(1.0, 0.93, 0.8), 1.6, 9.0)
 	_omni(Vector3(5.0, 3.6, -23.0), Color(1.0, 0.93, 0.8), 0.8, 7.0)
 	_loop3d("res://assets/audio/amb_electric_hum.tres", Vector3(4.0, 6.0, 4.0), -14.0, 4.0)      # the canopy tubes
 	_loop3d("res://assets/audio/amb_fridge_drone.tres", Vector3(6.3, 0.8, -24.0), -16.0, 2.5)    # the shop fridge
@@ -196,12 +230,66 @@ func _lights_and_sound() -> void:
 		m.global_position = w(Vector3(4.0, 5.7, z2))
 
 
+## A fluorescent tube under the canopy: a glowing strip you see from the road. One of them is dying - it stutters and
+## buzzes, and its light stutters with it (the station's one honest warning).
+var _dying: Array = []   # [tube material, light]
+
+func _tube(p: Vector3, dying: bool) -> void:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.14, 0.05, 1.5)
+	mi.mesh = bm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.92, 0.96, 1.0)
+	m.emission_enabled = true
+	m.emission = Color(0.86, 0.93, 1.0)
+	m.emission_energy_multiplier = 3.2
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("psx_disable", true)
+	add_child(mi)
+	mi.global_transform = Transform3D(frame.basis, w(p))
+	if dying:
+		var l := get_children().filter(func(c): return c is OmniLight3D).back() as OmniLight3D
+		_dying = [m, l, l.light_energy if l != null else 2.4]
+		_loop3d("res://assets/audio/amb_electric_hum.tres", p, -9.0, 3.0)
+		var t := Timer.new()
+		t.wait_time = 2.0
+		t.autostart = true
+		add_child(t)
+		t.timeout.connect(_flicker_tick.bind(t))
+
+
+func _flicker_tick(t: Timer) -> void:
+	if _dying.is_empty():
+		return
+	var m := _dying[0] as StandardMaterial3D
+	var l := _dying[1] as OmniLight3D
+	var base: float = _dying[2]
+	t.wait_time = randf_range(1.5, 6.0)
+	var tw := create_tween()
+	for k in randi_range(2, 6):
+		var off := randf() < 0.6
+		tw.tween_callback(func() -> void:
+			m.emission_energy_multiplier = 0.15 if off else 3.2
+			if l != null:
+				l.light_energy = base * (0.05 if off else 1.0))
+		tw.tween_interval(randf_range(0.03, 0.14))
+	tw.tween_callback(func() -> void:
+		m.emission_energy_multiplier = 3.2
+		if l != null:
+			l.light_energy = base)
+
+
 func _omni(p: Vector3, c: Color, e: float, r: float) -> void:
 	var l := OmniLight3D.new()
 	l.light_color = c
 	l.light_energy = e
 	l.omni_range = r
 	l.shadow_enabled = false
+	l.name = "StationLight"
+	l.set_meta("exterior_light", true)   # perf_tuner: keep its reach and show it from the road (it is the station's beacon)
+	l.set_meta("atm_tamed", true)
 	add_child(l)
 	l.global_position = w(p)
 
@@ -404,7 +492,7 @@ func _phone() -> void:
 	on_foot.connect(func() -> void:
 		if phone != null and is_instance_valid(phone):
 			phone.set("available", true), CONNECT_ONE_SHOT)
-	phone.call("add_note", "Why I'm going", "Abu's younger brother. Ten years since I saw him - not since Abu's funeral. Chachi died last winter and he never answered anyone. Then last week he called me himself: 'Come home, beta. The family should be together.' Dadi's old house in Gulshan Enclave. One night. I owe Abu that much.")
+	phone.call("add_note", "Why I'm going", "Abu's younger brother. I haven't seen him since Abu's funeral, ten years ago. Chachi died last winter and he never answered anyone. Then last week he called me himself: 'Come home, beta. The family should be together.' His place on Briar Lane, Gulshan Enclave. Dadi's old house is out in the forest. One night. I owe Abu that much.\n\n— Noor-ul-Arafat Lashary Baloch")
 	# navigation: the whole drive, pump to driveway, in world space
 	var route: PackedVector3Array = intro.get("_route")
 	var path := (intro.get("path_follow") as Node3D).get_parent() as Node3D
@@ -534,7 +622,7 @@ func _interactables() -> void:
 func _begin() -> void:
 	sqd.call("set_objective", "Fill the tank")
 	await get_tree().create_timer(1.6).timeout
-	_say("aarav_station_fill", "Arham", "Almost there. Chacha's house is just past the forest.", 3.2)
+	_say("aarav_station_fill", "Noor", "Nearly there. Chachu's place is just past the forest.", 3.2)
 
 
 func _say(stem: String, speaker: String, text: String, secs: float) -> float:
@@ -574,19 +662,19 @@ func _messages() -> void:
 	if phone == null:
 		sqd.call("set_objective", "Pay inside the shop")
 		return
-	phone.call("push_message", "chacha", "Chacha Nadeem", "Beta, your room is ready. Just like when you were small.", true)
+	phone.call("push_message", "chacha", "Chachu Nadeem", "Beta, your room is ready. Just like when you were small.", true)
 	await get_tree().create_timer(0.6).timeout
-	phone.call("push_message", "chacha", "Chacha Nadeem", "Fill up at the station before the forest. It is paid. Then come straight. Don't stop on the forest road.", false)
-	phone.call("push_message", "chacha", "Chacha Nadeem", "I will wait at the window.", false)
+	phone.call("push_message", "chacha", "Chachu Nadeem", "Fill up at the station before the forest. It is paid. Then come straight. Don't stop on the forest road.", false)
+	phone.call("push_message", "chacha", "Chachu Nadeem", "I will wait at the window.", false)
 	await get_tree().create_timer(2.5).timeout
-	phone.call("push_message", "ammi", "Ammi", "Did you reach? Your Chacha called me this evening. He sounded happy, beta. First time since Chachi passed.", true)
+	phone.call("push_message", "ammi", "Ammi", "Did you reach? I called your Chachu on Sunday. He called again this evening. He sounded happy, beta. First time since Chachi passed.", true)
 	phone.call("push_message", "ammi", "Ammi", "Be kind to him. He has nobody left. And call me when you get there.", false)
 	await get_tree().create_timer(2.5).timeout
 	phone.call("push_message", "news", "Dawn News Alert", "Gulshan Enclave: a third resident reported missing. Police ask residents to stay indoors after dark.", true)
 	if phone.has_method("offer_replies"):
 		var ra: Array[String] = ["Reached the petrol pump. Almost there.", "Don't worry Ammi, I'll call you."]
 		phone.call("offer_replies", "ammi", ra)
-		var rc: Array[String] = ["On my way, Chacha.", "Thank you Chacha, see you soon."]
+		var rc: Array[String] = ["On my way, Chachu.", "Thank you Chachu, see you soon."]
 		phone.call("offer_replies", "chacha", rc)
 	if not _read_chacha:
 		sqd.call("set_objective", "Check your phone")
@@ -599,7 +687,7 @@ func _on_thread_read(thread_id: String) -> void:
 				return
 			if phone != null and bool(phone.call("is_open")):
 				await phone.closed
-			_say("aarav_station_phone", "Arham", "Ammi worries too much.", 2.0))
+			_say("aarav_station_phone", "Noor", "Ammi worries too much.", 2.0))
 	if thread_id == "chacha" and not _read_chacha:
 		_read_chacha = true
 		if not _paid:
@@ -619,7 +707,7 @@ func _on_replied(thread_id: String, _choice: int, _text: String) -> void:
 		phone.call("show_typing", "chacha", 0.8)
 		await get_tree().create_timer(0.9).timeout
 		if is_instance_valid(phone):
-			phone.call("push_message", "chacha", "Chacha Nadeem", "I know, beta. I can see the road from here.", true)
+			phone.call("push_message", "chacha", "Chachu Nadeem", "I know, beta. I can see the road from here.", true)
 
 
 # ---- 3. the attendant -----------------------------------------------------------------------------------------------
@@ -634,12 +722,12 @@ func _on_pay() -> void:
 	if a != null:
 		a.call("look_at_world", func() -> Vector3: return player.global_position + Vector3(0, 1.55, 0) if is_instance_valid(player) else Vector3.ZERO)
 	var lines := [
-		["station_attendant_1", "Attendant", "Forty litres? ...Where are you headed this late, beta?", 3.6],
-		["aarav_station_reply", "Arham", "Gulshan Enclave. My Chacha's house. Nadeem.", 3.0],
-		["station_attendant_2", "Attendant", "Nadeem sahib... So you are the nephew. He said you would come tonight.", 4.4],
-		["station_attendant_3", "Attendant", "He fills up here every Thursday. Two cold drinks, always. For the family, he says.", 5.0],
-		["station_attendant_4", "Attendant", "He lives alone, beta. ...It's paid. He paid for your petrol this morning. Go straight there. Don't stop in the forest.", 7.0],
-		["aarav_station_after", "Arham", "He paid this morning? How did he know I'd stop here?", 3.4],
+		["station_attendant_1", "Attendant", "Forty litres? ...Where you headed at this hour, beta?", 3.6],
+		["aarav_station_reply", "Noor", "Gulshan Enclave. My Chachu's place. Nadeem.", 3.0],
+		["station_attendant_2", "Attendant", "Nadeem sahib... Ah. You're the nephew. Said you'd be coming tonight.", 4.4],
+		["station_attendant_3", "Attendant", "Every Thursday, he fills up here. Always two cold drinks. For the family, he says.", 5.0],
+		["station_attendant_4", "Attendant", "He lives alone, beta. ...No, it's paid. Paid for your petrol this morning. Go straight there. Don't stop in the forest.", 7.0],
+		["aarav_station_after", "Noor", "He paid this morning? How'd he know I was stopping here?", 3.4],
 	]
 	for l in lines:
 		var talking := String(l[1]) == "Attendant"

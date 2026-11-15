@@ -77,6 +77,8 @@ var _leaves_player: AudioStreamPlayer = null
 
 # Per-event tuning snapshot
 var _active_density: float = 0.0  # snow/fog density override
+var _wetness: float = 0.0
+var _wet_sent: float = -1.0
 
 # Winter detection: Time.get_datetime_dict_from_system().month in {12,1,2}
 func _is_winter() -> bool:
@@ -103,9 +105,16 @@ func _ready() -> void:
 	_poll_acc = POLL_INTERVAL_S * 0.5
 
 func _process(delta: float) -> void:
+	# The monsoon storm (scripts/world/storm.gd) owns rain, thunder, wind, lightning and the
+	# wet_asphalt parameter while it runs. This legacy system must stay silent then, or two rain
+	# beds and two thunder sets play over each other (the "stuck / doubled" audio report).
+	if Engine.get_meta("storm_active", false):
+		_end_current(true)
+		return
 	# Night over -> fade everything out and stop.
 	if Night and Night.survived:
 		_end_current(false)
+		_update_wetness(delta, 0.0)
 		return
 	# Count down the current event.
 	if _current != WeatherType.NONE:
@@ -114,6 +123,12 @@ func _process(delta: float) -> void:
 			_end_current(true)
 		else:
 			_tick_active(delta)
+	var want_wet := 0.0
+	if _current == WeatherType.LIGHT_RAIN:
+		want_wet = 0.60
+	elif _current == WeatherType.HEAVY_RAIN:
+		want_wet = 1.0
+	_update_wetness(delta, want_wet)
 	# Poll for the next event.
 	_poll_acc -= delta
 	if _poll_acc <= 0.0:
@@ -195,6 +210,14 @@ func _end_current(restart_poll: bool) -> void:
 	_time_left = 0.0
 	if restart_poll:
 		_poll_acc = POLL_INTERVAL_S
+
+
+func _update_wetness(delta: float, target: float) -> void:
+	var rate := 0.12 if target > _wetness else 0.04
+	_wetness = move_toward(_wetness, target, delta * rate)
+	if absf(_wetness - _wet_sent) > 0.005:
+		_wet_sent = _wetness
+		RenderingServer.global_shader_parameter_set("wet_asphalt", _wetness)
 
 func _tick_active(delta: float) -> void:
 	match _current:

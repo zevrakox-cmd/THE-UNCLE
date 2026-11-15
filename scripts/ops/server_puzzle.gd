@@ -48,7 +48,7 @@ const POOL_LOCAL := [
 	{"kind": "code",     "code": "CEG",       "hint": "the keys are a chord.",                "reward_tape": "extra_piano"},
 	{"kind": "code",     "code": "1962",      "hint": "oldest first.",                       "reward_tape": "extra_photos"},
 	{"kind": "code",     "code": "55555",     "hint": "five clicks, fast as a heartbeat.",   "reward_tape": "extra_switches"},
-	{"kind": "sequence", "code": "kitchen->study->attic", "hint": "the route Ravi took that night.", "reward_tape": "extra_route"},
+	{"kind": "sequence", "code": "kitchen->study->attic", "hint": "the route Nadeem took that night.", "reward_tape": "extra_route"},
 ]
 
 # --- Runtime state ---------------------------------------------------------

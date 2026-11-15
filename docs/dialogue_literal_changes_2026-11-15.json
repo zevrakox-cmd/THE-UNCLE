@@ -1,0 +1,320 @@
+[
+ {
+  "file": "scripts/cinematics/intro_director.gd",
+  "line": 184,
+  "old": "Ten years. I haven't seen Chacha since Abu's funeral.",
+  "new": "Ten years. Haven't seen Chacha since Abu's funeral."
+ },
+ {
+  "file": "scripts/cinematics/intro_director.gd",
+  "line": 185,
+  "old": "Then last week he called me himself. 'Come home, beta.'",
+  "new": "Then he calls me himself, last week. 'Come home, beta.'"
+ },
+ {
+  "file": "scripts/cinematics/intro_director.gd",
+  "line": 186,
+  "old": "The fuel light... There's a petrol pump before the forest. I'll fill up there.",
+  "new": "Fuel light's on... There's a petrol pump before the forest. I'll fill up there."
+ },
+ {
+  "file": "scripts/cinematics/intro_director.gd",
+  "line": 924,
+  "old": "Newsreader: \"...Police continue searching for two residents who went missing near Gulshan Enclave earlier this week. Residents are advised to avoid isolated roads after dark...\"",
+  "new": "Newsreader: \"...City FM news. Police are still searching for two residents reported missing near Gulshan Enclave earlier this week. Residents are advised to avoid isolated roads after dark...\""
+ },
+ {
+  "file": "scripts/cinematics/station_opening.gd",
+  "line": 537,
+  "old": "Almost there. Chacha's house is just past the forest.",
+  "new": "Nearly there. Chacha's place is just past the forest."
+ },
+ {
+  "file": "scripts/cinematics/station_opening.gd",
+  "line": 637,
+  "old": "Forty litres? ...Where are you headed this late, beta?",
+  "new": "Forty litres? ...Where you headed at this hour, beta?"
+ },
+ {
+  "file": "scripts/cinematics/station_opening.gd",
+  "line": 638,
+  "old": "Gulshan Enclave. My Chacha's house. Nadeem.",
+  "new": "Gulshan Enclave. My Chacha's place. Nadeem."
+ },
+ {
+  "file": "scripts/cinematics/station_opening.gd",
+  "line": 639,
+  "old": "Nadeem sahib... So you are the nephew. He said you would come tonight.",
+  "new": "Nadeem sahib... Ah. You're the nephew. Said you'd be coming tonight."
+ },
+ {
+  "file": "scripts/cinematics/station_opening.gd",
+  "line": 640,
+  "old": "He fills up here every Thursday. Two cold drinks, always. For the family, he says.",
+  "new": "Every Thursday, he fills up here. Always two cold drinks. For the family, he says."
+ },
+ {
+  "file": "scripts/cinematics/station_opening.gd",
+  "line": 641,
+  "old": "He lives alone, beta. ...It's paid. He paid for your petrol this morning. Go straight there. Don't stop in the forest.",
+  "new": "He lives alone, beta. ...No, it's paid. Paid for your petrol this morning. Go straight there. Don't stop in the forest."
+ },
+ {
+  "file": "scripts/cinematics/station_opening.gd",
+  "line": 642,
+  "old": "He paid this morning? How did he know I'd stop here?",
+  "new": "He paid this morning? How'd he know I was stopping here?"
+ },
+ {
+  "file": "scripts/systems/captive_chapter.gd",
+  "line": 420,
+  "old": "My head... This isn't Chacha's house. Boarded windows. Dust. He brought me somewhere else.",
+  "new": "My head... This isn't Chacha's house. Windows boarded up. All this dust. He's taken me somewhere else."
+ },
+ {
+  "file": "scripts/systems/captive_chapter.gd",
+  "line": 603,
+  "old": "It's open. Run. Don't look back. Just run.",
+  "new": "It's open. Run. Don't look back. Keep running."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 617,
+  "old": "Coming... one moment, beta. Don't go away.",
+  "new": "Coming... give me a moment, beta. Don't go away."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 625,
+  "old": "Arham. You came. You look so much like your father. Come in, come in. Leave the bag by the door.",
+  "new": "Arham. You came. So much like your father. Come in, come in. Leave your bag by the door."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 626,
+  "old": "Sorry I'm late, Chacha. Every street here looks the same in the dark. Even your house was hard to find.",
+  "new": "Sorry I'm late, Chacha. These streets all look the same at night. Took me ages to find your house."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 634,
+  "old": "Shoes by the mat. The table is set. I cooked for two... I always cook for two.",
+  "new": "Shoes by the mat, beta. Table's ready. Cooked for two... I always cook for two."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 929,
+  "old": "Eat. Eat, beta. You're thin. Your mother called last Sunday. She sounded tired. She worries too much.",
+  "new": "Eat, beta. Eat. Look how thin you are. Your mother rang last Sunday. Sounded tired. She worries too much."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 930,
+  "old": "She's fine, Chacha. Just busy. She sends her love.",
+  "new": "She's fine, Chacha. Just busy, you know. Sends her love."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 933,
+  "old": "Good. Good. The mutton is from the cold room. Dadi's recipe. Nothing is wasted in this house.",
+  "new": "Good. Good. Mutton's from the cold room. Dadi's recipe. We don't waste anything in this house."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 935,
+  "old": "It is quiet on Briar Lane. Nobody asks questions here. I like that. People should stay where they belong.",
+  "new": "Quiet here on Briar Lane. Nobody asks questions. I like that. People ought to stay where they belong."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 936,
+  "old": "Take your time. When you are done, stand up. Your room is ready upstairs. You will sleep well. Everyone sleeps well here.",
+  "new": "No hurry. When you're done, get up. Your room's ready upstairs. You'll sleep well. Everyone sleeps well here."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 1264,
+  "old": "Sit. Let's see if the world has ended yet.",
+  "new": "Sit. Let's see if the world's ended yet."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 1280,
+  "old": "City Police advise residents of Gulshan Enclave to lock all doors after dark. Two residents have been missing since Tuesday. A third report was filed this evening. Anyone with information is asked to come forward.",
+  "new": "City Police are urging Gulshan Enclave residents to lock all doors after dark. Two residents have been missing since Tuesday. A third report came in this evening. Anyone with information is asked to come forward."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 1281,
+  "old": "Missing. People go missing everywhere. They wander off. They always come back... or they don't.",
+  "new": "Missing. People go missing everywhere. Wander off. They always come back... or they don't."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 1282,
+  "old": "I'm going up. My knees. Lock the front door before you sleep, Arham. And whatever you hear tonight... the house is old. It talks.",
+  "new": "I'm going up. These knees... Lock the front door before bed, Arham. Whatever you hear tonight... it's an old house. It talks."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 1499,
+  "old": "Half past eleven. I barely touched the meat. It tasted sweet. Something from the fridge, then sleep.",
+  "new": "Half past eleven. Hardly touched that meat. Tasted sweet. I'll get something from the fridge. Then sleep."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 1763,
+  "old": "Good evening. Sub-Inspector Farhan Ali, Colony Patrol. Sorry for the hour.",
+  "new": "Evening. Sub-Inspector Farhan Ali, Colony Patrol. Sorry it's so late."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 1764,
+  "old": "We are going house to house on Briar Lane. Have you seen or heard anything strange tonight? Anything at all?",
+  "new": "We're checking the houses on Briar Lane. Seen or heard anything unusual tonight? Anything at all?"
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 1765,
+  "old": "No, officer. I only arrived tonight. I'm here to see my uncle. Nadeem.",
+  "new": "No, officer. Got here tonight. I'm visiting my uncle. Nadeem."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 1766,
+  "old": "Nadeem. Yes. Is he with you right now? ... Never mind. Keep the doors deadbolted. If something feels wrong, you call the precinct. Not your uncle. Us.",
+  "new": "Nadeem. Right. Is he here with you? ... Leave it. Keep your doors deadbolted. Anything feels wrong, call the precinct. Not your uncle. Call us."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 1768,
+  "old": "Lock it, son. Right now.",
+  "new": "Lock it, son. Now."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 1860,
+  "old": "Chacha? You scared me. I thought you were asleep.",
+  "new": "Chacha? You scared me. Weren't you asleep?"
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 1863,
+  "old": "I don't sleep much. The house makes sounds when the weather turns. When it is hungry. Go to bed, Arham. Don't wander in the dark.",
+  "new": "Don't sleep much. House makes noises when the weather turns. When it's hungry. Go to bed, Arham. Don't wander in the dark."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 2002,
+  "old": "The power is out. Totally black. My flashlight... it was on the bedside table.",
+  "new": "Power's out. Can't see a thing. My flashlight... I left it on the bedside table."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 2011,
+  "old": "The power is out. Totally black. My flashlight... it was on the bedside table.",
+  "new": "Power's out. Can't see a thing. My flashlight... I left it on the bedside table."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 2038,
+  "old": "Got it. Okay. Okay.",
+  "new": "Got it. Okay... okay."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 2133,
+  "old": "Dead. The whole colony must be out.",
+  "new": "Nothing. Must be the whole colony."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 2165,
+  "old": "There is someone standing at the gate. In the rain. Not moving. Just looking at the house.",
+  "new": "Someone's at the gate. In the rain. Just standing there... watching the house."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 2221,
+  "old": "Chacha? The bed is empty... and cold. Like nobody has slept here in years.",
+  "new": "Chacha? Empty... the bed's cold. Doesn't look like anyone's slept here in years."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 2242,
+  "old": "Something just broke downstairs. Something heavy.",
+  "new": "What was that? Downstairs. Something heavy just broke."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 2257,
+  "old": "Chained. From the outside. Chacha locked me in...",
+  "new": "It's chained. From outside. Chacha's locked me in..."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 2272,
+  "old": "The latch is loose. I can fit through. Quietly. Don't make a sound.",
+  "new": "Loose latch. I can get through. Quietly now. Don't make a sound."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 2390,
+  "old": "That is blood. Someone was dragged through here. Toward the garden.",
+  "new": "That's blood. Someone's been dragged through here. Towards the garden."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 2488,
+  "old": "There you are, beta. Where would you go? This is your family's house. Stay.",
+  "new": "There you are, beta. Where would you go? It's your family's house. Stay."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 2592,
+  "old": "A brass key. The tag says Cellar.",
+  "new": "A brass key. Says Cellar on the tag."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 2611,
+  "old": "The key turns. The air down here is cold... and it smells of iron.",
+  "new": "It's turning. God, it's cold down here... smells like iron."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 2668,
+  "old": "Shoes. A school ID card. A boy... fourteen.",
+  "new": "Shoes. A school ID. A boy... fourteen."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 2670,
+  "old": "A woman's bangle. A bus pass. Gulshan Enclave. All of them.",
+  "new": "A woman's bangle. A bus pass. Gulshan Enclave. Every one of them."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 2672,
+  "old": "And under them... a photo of me. From Mum's album.",
+  "new": "And underneath... that's me. A photo from Mum's album."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 2713,
+  "old": "His shotgun. Two shells. That is all he left down here. It will not kill him... but it might stop him.",
+  "new": "His shotgun. Two shells. That's all he's left down here. It won't kill him... might stop him."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 2727,
+  "old": "Bolt cutters. Heavy. The gate chain... I can break it.",
+  "new": "Bolt cutters. Heavy ones. The gate chain... I can cut through it."
+ },
+ {
+  "file": "scripts/systems/story_quest_director.gd",
+  "line": 2758,
+  "old": "It's open. Run. Don't look back. Just run.",
+  "new": "It's open. Run. Don't look back. Keep running."
+ }
+]

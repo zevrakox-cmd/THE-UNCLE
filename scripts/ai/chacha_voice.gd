@@ -27,6 +27,8 @@ var _near_t := 0.0
 var _last_stem := ""
 var _was_staggered := false
 var _catches_seen := 0
+var _pending_memory_taunt: String = ""
+var _memory_wait: float = 0.0
 
 
 func setup(g: Node3D, director: Node) -> void:
@@ -76,7 +78,12 @@ func _process(delta: float) -> void:
 	var catches := int(sqd.get("_captive_catches"))
 	if catches > _catches_seen:
 		_catches_seen = catches
-		get_tree().create_timer(9.0).timeout.connect(func() -> void: _say(["night"], true))
+		var chapter: Node = sqd.get("captive")
+		var memory: Node = chapter.get("memory") if is_instance_valid(chapter) else null
+		_pending_memory_taunt = String(memory.get("last_taunt")) if is_instance_valid(memory) else ""
+		_memory_wait = 9.0
+		if _pending_memory_taunt == "":
+			get_tree().create_timer(9.0, false).timeout.connect(func() -> void: _say(["night"], true))
 	if st != _last_state:
 		_last_state = st
 		match st:
@@ -92,6 +99,14 @@ func _process(delta: float) -> void:
 			_near_t = -14.0
 	else:
 		_near_t = maxf(_near_t - delta, 0.0) if _near_t > 0.0 else minf(_near_t + delta, 0.0)
+	_memory_wait = maxf(0.0, _memory_wait - delta)
+	if _pending_memory_taunt != "" and _memory_wait <= 0.0 and _cool <= 0.0 and not _voice.playing and dist < 14.0 and st in [PATROL, SEARCH]:
+		var entry: Dictionary = _text.get(_pending_memory_taunt, {})
+		if not entry.is_empty():
+			var source: String = String(entry.get("en", ""))
+			sqd.call("show_subtitle", "Chachu Nadeem", source, 3.2)
+			_cool = 12.0
+		_pending_memory_taunt = ""
 	# to himself, now and then, while he walks the house
 	if st == PATROL and _patrol_t <= 0.0:
 		_say(["patrol", "laugh", "search"])
@@ -113,7 +128,7 @@ func _say(groups: Array, force := false) -> void:
 	if not ResourceLoader.exists(path):
 		path = _path("en", stem)
 	_voice.stream = load(path)
-	_voice.pitch_scale = randf_range(0.96, 1.02)
+	_voice.pitch_scale = 1.0
 	_voice.play()
 	print("[ChachaVoice] %s (%s)" % [stem, lang])
 	_last_stem = stem
@@ -122,7 +137,7 @@ func _say(groups: Array, force := false) -> void:
 	var player := sqd.get("player") as Node3D
 	if player != null and guest.global_position.distance_to(player.global_position) < 14.0 and I18N.sub_lang() != "off":
 		var line: String = String((_text[stem] as Dictionary).get("ur" if I18N.sub_lang() == "ur" else "en", ""))
-		sqd.call("_show_subtitle_raw", I18N.speaker("Uncle Nadeem"), line, 2.6)
+		sqd.call("_show_subtitle_raw", I18N.speaker("Chachu Nadeem"), line, 2.6)
 
 
 func _path(lang: String, stem: String) -> String:

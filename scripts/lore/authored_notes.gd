@@ -13,7 +13,7 @@ const PLACEMENTS := {
 	# captive-house notes: EscapeHouse moves every stage-26 note to a random surface each game
 	"missing-boy-diary": [26, Vector3(366.2, 1.0, -130.8), Vector3.ZERO],
 	"bus-pass-note": [26, Vector3(366.4, 1.0, -130.8), Vector3.ZERO],
-	"chacha-room-list": [26, Vector3(366.6, 1.0, -130.8), Vector3.ZERO],
+	"chachu-room-list": [26, Vector3(366.6, 1.0, -130.8), Vector3.ZERO],
 	"family-photo-back": [26, Vector3(366.8, 1.0, -130.8), Vector3.ZERO],
 }
 var _director: Node

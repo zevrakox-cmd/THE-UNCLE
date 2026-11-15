@@ -87,7 +87,7 @@ func _process(delta: float) -> void:
 			_steps_left -= 1
 			_step_t = randf_range(0.5, 0.75)
 	var chasing := false
-	for g in get_tree().get_nodes_in_group("guest"):
+	for g in Game.cached_group("guest"):
 		if "state" in g and int(g.get("state")) == 2:
 			chasing = true
 	var k := _intensity() * (0.25 if chasing else 1.0)

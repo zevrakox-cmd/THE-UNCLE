@@ -134,7 +134,7 @@ func _page_brightness() -> void:
 	apply.call(cur)
 	var slider := HSlider.new()
 	slider.min_value = 0.5
-	slider.max_value = 1.8
+	slider.max_value = 1.5
 	slider.step = 0.02
 	slider.value = cur
 	slider.custom_minimum_size = Vector2(420, 28)

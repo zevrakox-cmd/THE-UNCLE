@@ -140,6 +140,27 @@ func _cabin() -> void:
 	glow.shadow_enabled = false
 	add_child(glow)
 	glow.position = sw.position + Vector3(0, 0.12, 0.05)
+	# the dashboard clock: green LED digits in the middle of the dash (Noor glances at it when the engine stops)
+	var clock := Label3D.new()
+	clock.name = "DashClock"
+	clock.text = "8:45"
+	clock.font_size = 40
+	clock.pixel_size = 0.00045
+	clock.visible = false   # shown only while Noor glances at it (intro_director _dash_look)
+	clock.modulate = Color(0.45, 1.0, 0.55)
+	clock.outline_size = 0
+	clock.shaded = false
+	clock.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	clock.no_depth_test = false
+	clock.set_meta("psx_disable", true)
+	add_child(clock)
+	clock.position = Vector3(0.0, sw.position.y + 0.16, sw.position.z)
+	var cg := OmniLight3D.new()
+	cg.light_color = Color(0.4, 1.0, 0.5)
+	cg.light_energy = 0.05
+	cg.omni_range = 0.35
+	cg.shadow_enabled = false
+	clock.add_child(cg)
 
 
 func set_speed_kmh(v: float) -> void:

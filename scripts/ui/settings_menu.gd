@@ -18,6 +18,7 @@ const ACTION_NAMES := {
 	"ui_up": "Move forward", "ui_down": "Move back", "ui_left": "Move left", "ui_right": "Move right",
 	"sprint": "Sprint", "crouch": "Crouch", "interact": "Interact", "flashlight": "Flashlight",
 	"throw": "Throw item", "drop": "Drop item", "jump": "Jump",
+	"hold_breath": "Hold breath (hiding)", "quick_turn": "Quick turn", "lean_left": "Lean left", "lean_right": "Lean right",
 }
 
 var _tab: int = 0
@@ -79,7 +80,7 @@ func _build() -> void:
 	var title := UI.label("SETTINGS", 26 if phone else 40, UI.BONE, true)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
-	var back_top := UI.button("BACK", 18, false)
+	var back_top := UI.button("BACK", int(18 * _dp), false)
 	back_top.custom_minimum_size.y = _row_h
 	back_top.pressed.connect(close_menu)
 	head.add_child(back_top)
@@ -119,14 +120,14 @@ func _build() -> void:
 	root.add_child(UI.divider())
 	var foot := HBoxContainer.new()
 	root.add_child(foot)
-	var reset := UI.button("RESET TO DEFAULTS", 16)
+	var reset := UI.button("RESET TO DEFAULTS", int(16 * _dp))
 	reset.custom_minimum_size.y = _row_h
 	reset.pressed.connect(_on_reset)
 	foot.add_child(reset)
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(sp)
-	var done := UI.button("DONE", 20, false)
+	var done := UI.button("DONE", int(20 * _dp), false)
 	done.custom_minimum_size.y = _row_h
 	done.pressed.connect(close_menu)
 	foot.add_child(done)
@@ -148,7 +149,7 @@ func _fill() -> void:
 		_tab_buttons[i].add_theme_color_override("font_color", UI.BLOOD_HI if active else UI.DIM)
 	var a := _a11y()
 	if a == null:
-		_content.add_child(UI.label("Settings service unavailable.", 16, UI.DIM))
+		_content.add_child(UI.label("Settings service unavailable.", int(16 * _dp), UI.DIM))
 		return
 	_pass_touch.call_deferred()
 	match _tab:
@@ -221,7 +222,7 @@ func _brightness_calibration(slider: HSlider) -> void:
 	symbol.rotation = PI / 4.0
 	symbol.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(symbol)
-	var hint := UI.label("Adjust until the symbol is barely visible", 13, UI.DIM)
+	var hint := UI.label("Adjust until the symbol is barely visible", int(13 * _dp), UI.DIM)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.custom_minimum_size.x = 240
 	hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -242,6 +243,8 @@ func _tab_audio(a: Node) -> void:
 
 
 func _tab_gameplay(a: Node) -> void:
+	if not GFX.is_mobile():
+		_slider("Mouse sensitivity", "Camera look speed.", a.mouse_look_sensitivity * 100.0, 25.0, 250.0, func(v): _put(a, "mouse_look_sensitivity", v / 100.0), "%")
 	_toggle("Invert look (Y)", "", a.invert_y_axis, func(v): _put(a, "invert_y_axis", v))
 	_toggle("Toggle sprint", "Press once instead of holding.", a.sprint_toggle, func(v): _put(a, "sprint_toggle", v))
 	_toggle("Toggle crouch", "Press once instead of holding.", a.crouch_toggle, func(v): _put(a, "crouch_toggle", v))
@@ -262,28 +265,35 @@ func _tab_access(a: Node) -> void:
 
 
 func _tab_controls(a: Node) -> void:
+	if GFX.is_mobile() or bool(get_meta("qa_touch", false)):
+		_toggle("Large buttons", "Larger touch targets.", a.large_buttons, func(v): _put(a, "large_buttons", v))
+		_toggle("Haptics", "Vibration feedback.", a.haptic_enabled, func(v): _put(a, "haptic_enabled", v))
+		_slider("Touch sensitivity", "Camera look speed.", a.touch_look_sensitivity * 100.0, 25.0, 250.0, func(v): _put(a, "touch_look_sensitivity", v / 100.0), "%")
+		_toggle("Gyro look", "Rotate the phone to fine-tune your aim.", a.gyro_look, func(v): _put(a, "gyro_look", v))
+		_option("Controls layout", ["Right-handed", "Left-handed"], 1 if Prefs.get_bool("touch_left_handed") else 0, func(i): Prefs.set_pref("touch_left_handed", i == 1))
+		return
+	_content.add_child(UI.label("Q/E lean when not throwing or interacting. Double-tap back to turn around.", int(14.0 * _dp), UI.DIM))
 	_option("Controls layout", ["Right-handed", "Left-handed"], 1 if Prefs.get_bool("touch_left_handed") else 0,
 		func(i): Prefs.set_pref("touch_left_handed", i == 1), "Touch screens: which thumb gets the buttons.")
-	_content.add_child(UI.label("Click a binding, then press the new key. Esc cancels.", 14, UI.DIM))
+	_content.add_child(UI.label("Click a binding, then press the new key. Esc cancels.", int(14 * _dp), UI.DIM))
 	var remapped: Dictionary = a.remapped_keys if a.get("remapped_keys") != null else {}
 	for action in ACTION_NAMES.keys():
 		if not remapped.has(action):
 			continue
 		var row := _row()
 		row.add_child(_row_label(ACTION_NAMES[action], ""))
-		var b := UI.button(_key_text(a, action), 16, false)
+		var b := UI.button(_key_text(a, action), int(16 * _dp), false)
 		b.custom_minimum_size = Vector2(220, _row_h)
 		b.pressed.connect(_begin_wait.bind(action, b))
 		row.add_child(b)
 
 
 func _tab_language(a: Node) -> void:
-	_content.add_child(UI.label("Menus and objectives change the next time a menu or scene opens. Voices and subtitles change at once.", 14, UI.DIM))
+	_content.add_child(UI.label("Menus and objectives change the next time a menu or scene opens. Voices and subtitles change at once.", int(14 * _dp), UI.DIM))
 	var langs := ["en", "ur"]
 	_option("UI language", ["English", "Urdu"], maxi(0, langs.find(a.ui_language)), func(i): _put(a, "ui_language", langs[i]))
 	_option("Voice language", ["English", "Urdu"], maxi(0, langs.find(a.voice_language)), func(i): _put(a, "voice_language", langs[i]))
-	var sets := ["original", "deepgram"]
-	_option("English voices", ["Original", "Deepgram"], maxi(0, sets.find(a.voice_set)), func(i): _put(a, "voice_set", sets[i]), "Compare voice sets; each line falls back to the original if missing.")
+	_content.add_child(UI.label("English voice cast: directed recordings.", int(14 * _dp), UI.DIM))
 	var subs := ["en", "ur", "off"]
 	_option("Subtitles", ["English", "Urdu", "Off"], maxi(0, subs.find(a.subtitle_language)), func(i): _put(a, "subtitle_language", subs[i]))
 
@@ -305,9 +315,9 @@ func _row_label(title: String, desc: String) -> VBoxContainer:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_theme_constant_override("separation", 0)
 	var shown := I18N.t(title)
-	v.add_child(UI.label(shown if I18N.is_ur_ui() else shown.to_upper(), 17, UI.BONE))
+	v.add_child(UI.label(shown if I18N.is_ur_ui() else shown.to_upper(), int(17 * _dp), UI.BONE))
 	if desc != "":
-		var description := UI.label(desc, 13, UI.DIM)
+		var description := UI.label(desc, int(13 * _dp), UI.DIM)
 		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		description.custom_minimum_size.x = LABEL_W
 		v.add_child(description)
@@ -317,7 +327,7 @@ func _row_label(title: String, desc: String) -> VBoxContainer:
 func _toggle(title: String, desc: String, value: bool, cb: Callable) -> void:
 	var row := _row()
 	row.add_child(_row_label(title, desc))
-	var b := UI.button("", 17, false)
+	var b := UI.button("", int(17 * _dp), false)
 	b.custom_minimum_size = Vector2(120, _row_h)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.text = I18N.t("ON") if value else I18N.t("OFF")
@@ -344,7 +354,7 @@ func _slider(title: String, desc: String, value: float, lo: float, hi: float, cb
 	s.add_theme_stylebox_override("grabber_area", UI.flat(UI.BLOOD, Color(0, 0, 0, 0), 0, Vector2(0, 2)))
 	s.add_theme_stylebox_override("grabber_area_highlight", UI.flat(UI.BLOOD_HI, Color(0, 0, 0, 0), 0, Vector2(0, 2)))
 	row.add_child(s)
-	var val := UI.label("%d%s" % [int(s.value), unit], 16, UI.BONE)
+	var val := UI.label("%d%s" % [int(s.value), unit], int(16 * _dp), UI.BONE)
 	val.custom_minimum_size = Vector2(64, 0)
 	val.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(val)
@@ -358,7 +368,7 @@ func _option(title: String, options: Array, current: int, cb: Callable, desc: St
 	var row := _row()
 	row.add_child(_row_label(title, desc))
 	var idx := current
-	var b := UI.button("", 17, false)
+	var b := UI.button("", int(17 * _dp), false)
 	b.custom_minimum_size = Vector2(220, _row_h)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	b.text = "< %s >" % I18N.t(String(options[clampi(idx, 0, options.size() - 1)])).to_upper()
@@ -416,6 +426,13 @@ func _cancel_wait() -> void:
 
 func _input(event: InputEvent) -> void:
 	if not visible:
+		return
+	if event.is_action_pressed("ui_cancel") and not event.is_echo():
+		if _wait_action != "":
+			_cancel_wait()
+		else:
+			close_menu()
+		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.physical_keycode == KEY_ESCAPE:

@@ -2,6 +2,9 @@ extends RefCounted
 ## Original UVs and skinning are retained. Overrides are per-instance, so
 ## normal Nadeem, transformed Nadeem and Arham never recolour one another.
 static func apply(root: Node, texture_path: String) -> void:
+	if "Uncle_Nadeem" in texture_path:
+		for rig: Node in root.find_children("*", "Skeleton3D", true, false):
+			preload("res://scripts/characters/uncle_posture.gd").install(rig as Skeleton3D)
 	if not ResourceLoader.exists(texture_path):
 		return
 	var texture := load(texture_path) as Texture2D

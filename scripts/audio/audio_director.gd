@@ -22,6 +22,9 @@ func setup(story_director: Node) -> void:
 	uncle_actor = story_director.get("uncle_actor") as Node3D
 	cellar_world = story_director.get("cellar_world") as Node3D
 	call_deferred("_create_tv_source")
+	var night_audio: Node = (preload("res://scripts/audio/night_audio.gd") as GDScript).new()
+	add_child(night_audio)
+	night_audio.call("setup", story_director)
 
 
 func _create_tv_source() -> void:
