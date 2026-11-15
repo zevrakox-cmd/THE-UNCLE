@@ -212,6 +212,7 @@ func _build_house_inner() -> void:
 	house.position = HOUSE_OFFSET
 	house.build()
 	(load("res://scripts/systems/perf_tuner.gd") as GDScript).call("apply", house)
+	get_tree().create_timer(1.0).timeout.connect(house.fill_pool_with_rain)   # after the physics space has the plot
 
 
 func _show_door() -> void:

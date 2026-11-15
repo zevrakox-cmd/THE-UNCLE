@@ -12,7 +12,7 @@ Status: [x] done (seen in a screenshot/run) · [~] done in code, not yet seen ·
 - [~] Station: visible fluorescent tubes under the canopy, one dying (flicker + buzz); forest right up behind the shop (clearing 42 -> 24 m); wide solid floor so nothing falls off
 - [~] Station scare: while filling / walking to the shop, the moment Noor looks at the tree line a close strike shows Chachu standing there for the flash; the next flash shows only trees (placement confirmed in the log; not seen on screen yet)
 - [ ] Car texture issues (developer's sentence was cut off - ask)
-- [ ] Colony entrance: empty world / black sheet visible (Codex report) - layered tree lines / roofs to hide the edge
+- [x] Colony edge: checked from the street east / west / south - tree lines and roofs fade into the fog, no black sheet (looks2 high)
 
 ## Chachu's house (Briar Lane)
 - [~] Telephone and other small props no longer "slide" (PS1 vertex snap off for props < 0.9 m)
@@ -25,7 +25,7 @@ Status: [x] done (seen in a screenshot/run) · [~] done in code, not yet seen ·
 - [~] Street lamps lit, one flickering
 - [x] Police car arrives, Farhan gets out and walks to the door
 - [~] Police car drives away after Farhan gets back in
-- [ ] **Blackout: "someone standing outside the door" - check the figure is intended and placed well**
+- [x] Blackout gate figure: intended (real Chachu model, ground-snapped, cold street light); the unused capsule silhouette code was removed
 - [~] Chachu near his room: the hallway-figure scare now always vanishes with the torch stutter + a sting (no plain blink-out)
 - [~] Cellar key on the side table: real key model + glint, sitting on the table top
 - [~] Leftovers: the fridge opens and the bowl is seen on the shelf before it is taken
@@ -109,4 +109,5 @@ Full play-through on every batch; real-phone test; manual play of all four endin
 - [~] Storm sky: closed dark deck, fast low scud layer, no stars, horizon melts into the fog; clouds 2.75x faster
 - [~] Headlights dipped onto the road, longer reach; Compatibility exposure up
 - [ ] Phone (Compatibility) drive still too dark; low ground fog + fog cards; road-edge markings (Phase A lighting pass)
+- [x] Captive pool holds dark rainwater with rain rings (rain_pond.gdshader), placed from the raycast floor
 - Plan for everyone: docs/AAA_PLAN.md (reference game Resident Evil 7, weak points, workflow, goal)

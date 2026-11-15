@@ -24,6 +24,7 @@ const FOLIAGE_SHADER := preload("res://assets/shaders/foliage_wind.gdshader")
 var ready_ok: bool = false
 var patio_aabb: AABB = AABB()
 var house_aabb: AABB = AABB()
+var _pool_meshes: Array[MeshInstance3D] = []
 var lamps: Array[OmniLight3D] = []
 var kept_meshes: int = 0
 var reachable: Array[Vector3] = []    # world-space floor points
@@ -72,6 +73,8 @@ func build() -> bool:
 				patio_aabb = wb
 			elif nm == "casa":
 				house_aabb = wb
+			elif nm.begins_with("pisina"):
+				_pool_meshes.append(mi)
 	for n in to_free:
 		if n is Node3D:
 			(n as Node3D).visible = false
@@ -477,3 +480,49 @@ func roomy(cells: Array[Vector3]) -> Array[Vector3]:
 		if ok:
 			out.append(c)
 	return out
+
+
+
+## The empty pool has been taking the monsoon all night: a body of dark rainwater in its deep end, rings opening all
+## over it (assets/shaders/rain_pond.gdshader). Placed from the pool shell's real floor (raycast), never floating.
+func fill_pool_with_rain() -> void:
+	if _pool_meshes.is_empty() or not is_inside_tree():
+		return
+	var ab := AABB()
+	var first := true
+	for mi in _pool_meshes:
+		if not is_instance_valid(mi):
+			continue
+		var w := mi.global_transform * mi.get_aabb()
+		ab = w if first else ab.merge(w)
+		first = false
+	if first or ab.size.x < 2.0 or ab.size.z < 2.0:
+		return
+	var space := get_world_3d().direct_space_state
+	# the deepest floor point on a coarse grid = the deep end; water fills to 0.55 m above it
+	var deepest := INF
+	var steps := 8
+	for i in steps + 1:
+		for j in steps + 1:
+			var x := ab.position.x + ab.size.x * (0.1 + 0.8 * float(i) / steps)
+			var z := ab.position.z + ab.size.z * (0.1 + 0.8 * float(j) / steps)
+			var h := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, ab.end.y + 1.0, z), Vector3(x, ab.position.y - 1.0, z), 1))
+			if not h.is_empty():
+				deepest = minf(deepest, float(h["position"].y))
+	if deepest == INF or deepest > ab.end.y - 0.6:
+		return   # no real basin found
+	var level := minf(deepest + 0.95, ab.end.y - 0.45)   # a deep end holding most of a metre of rain
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(ab.size.x - 0.1, ab.size.z - 0.1)   # the pool walls hide the edges (it sits inside the basin)
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://assets/shaders/rain_pond.gdshader")
+	plane.material = mat
+	var water := MeshInstance3D.new()
+	water.name = "PoolRainwater"
+	water.mesh = plane
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	water.set_meta("psx_disable", true)
+	water.set_meta("static_batch_exclude", true)
+	add_child(water)
+	water.global_position = Vector3(ab.get_center().x, level, ab.get_center().z)
+	print("[AbandonedHouse] pool rainwater at y=%.2f (floor %.2f) box=%s meshes=%d" % [level, deepest, str(ab), _pool_meshes.size()])

@@ -110,7 +110,6 @@ var guest_stalker: Node3D = null
 var flashlight_world_mesh: Node3D = null
 var cellar_key_world_mesh: Node3D = null
 var bolt_cutters_world_mesh: Node3D = null
-var window_silhouette_mesh: Node3D = null
 var storm_lightning_light: DirectionalLight3D = null
 var _end_screen: Control = null
 
@@ -4793,23 +4792,6 @@ func _create_bolt_cutters_mesh() -> Node3D:
 	mi.material_override = mat
 	root_bc.add_child(mi)
 	return root_bc
-
-
-func _create_silhouette_mesh() -> Node3D:
-	var root_s := Node3D.new()
-	root_s.name = "WindowSilhouetteMesh"
-	var mi := MeshInstance3D.new()
-	var cap := CapsuleMesh.new()
-	cap.radius = 0.35
-	cap.height = 1.85
-	mi.mesh = cap
-	mi.position = Vector3(0, 0.92, 0)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.02, 0.02, 0.03)
-	mat.roughness = 0.9
-	mi.material_override = mat
-	root_s.add_child(mi)
-	return root_s
 
 
 func _build_alpha_ending_screen() -> void:

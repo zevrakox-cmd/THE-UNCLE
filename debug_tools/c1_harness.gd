@@ -4829,6 +4829,10 @@ func run_looks2() -> void:
 		break
 	await get_tree().create_timer(0.07).timeout
 	await shot("bolt")
+	# the colony's edges: looking out along the street both ways and over the back gardens
+	await _place_and_shot(Vector3(5.0, 1.6, 22.0), Vector3(60.0, 1.8, 22.0), "edge_east", 10)
+	await _place_and_shot(Vector3(5.0, 1.6, 22.0), Vector3(-50.0, 1.8, 22.0), "edge_west", 10)
+	await _place_and_shot(Vector3(5.0, 1.6, 22.0), Vector3(5.0, 1.8, 80.0), "edge_south", 10)
 	await _place_and_shot(Vector3(5.6, 0.65, -4.0), Vector3(8.0, 1.2, -7.0), "living", 10)
 	sqd.call("_ensure_captive")
 	var cap: Node = sqd.get("captive")
