@@ -18,6 +18,17 @@ const S := 1.31                 # raw 4.73 m long -> 6.2 units (x 0.72 by the ow
 const LIFT := 0.77              # raw bottom is at y = -0.77
 
 var _kmh := 0.0
+var _glass_mats: Array[ShaderMaterial] = []
+var _glass_parts: Array = []          # [MeshInstance3D, surface, ShaderMaterial]
+# wipers (two real blades; the glass shader clears behind them with the same phase)
+const CAR_M := 0.72                   # owners scale the car by 0.72: one car unit = 0.72 m
+const WIPE_LO := 0.12
+const WIPE_HI := 2.55
+var _wipers: Array[Node3D] = []
+var _wphase := 0.0
+var _wipers_on := false
+var _last_pos := Vector3.INF
+var _self_kmh := 0.0
 
 
 func _ready() -> void:
@@ -42,12 +53,22 @@ func _ready() -> void:
 	_steering_pivot(parts.get("Steering"))
 	_door_pivot(parts.get("L_Door_Front"))           # the raw left front door is the driver's door after the mirror
 	_cabin()
+	_setup_glass_frames()
+	# the GPU rain (rain_fx.gd) dies on the body: a particle collider the size of the car, so no drop ever reaches the
+	# cabin even while it drives under the falling rain (the heightfield alone lagged behind a moving roof)
+	var pc := GPUParticlesCollisionBox3D.new()
+	pc.name = "RainShield"
+	pc.size = Vector3(2.4, 1.95, 6.1)
+	pc.position = Vector3(0, 0.98, 0)
+	add_child(pc)
 
 
 func _materials(raw: Node3D) -> void:
 	var body := StandardMaterial3D.new()
 	body.albedo_texture = load(TEX)
-	body.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+	# blocky texels only on the Low (PS1) preset
+	var t_low := int((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("current_tier")) <= 0
+	body.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS if t_low else BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	body.roughness = 0.55
 	body.metallic_specular = 0.6
 	if ResourceLoader.exists(EMI):
@@ -56,18 +77,25 @@ func _materials(raw: Node3D) -> void:
 		body.emission = Color(1, 0.95, 0.8)
 		body.emission_energy_multiplier = 1.6
 		body.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY   # ADD (the default) made the whole body glow white
-	var glass := StandardMaterial3D.new()
-	glass.albedo_color = Color(0.1, 0.12, 0.14, 0.32)
-	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass.roughness = 0.08
-	glass.metallic_specular = 0.9
-	glass.cull_mode = BaseMaterial3D.CULL_DISABLED   # seen from the cabin too
+	# wet glass (assets/shaders/rain_glass.gdshader): one material per glass mesh, because the water's axes live in each
+	# mesh's own frame (the doors are separate meshes)
+	# PC Medium+: the refracting glass; phones and Low: the cheap alpha glass (same water, same wipers)
+	var pc_glass := RenderingServer.get_current_rendering_method() == "forward_plus" 		and int((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("current_tier")) >= 1
+	var glass_shader := load("res://assets/shaders/rain_glass_pc.gdshader" if pc_glass else "res://assets/shaders/rain_glass.gdshader") as Shader
 	for n in raw.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		for s in mi.mesh.get_surface_count():
 			var src := mi.mesh.surface_get_material(s)
 			var is_glass := src != null and src.resource_name.to_lower().contains("window")
-			mi.set_surface_override_material(s, glass if is_glass else body)
+			if not is_glass:
+				mi.set_surface_override_material(s, body)
+				continue
+			var glass := ShaderMaterial.new()
+			glass.shader = glass_shader
+			glass.set_shader_parameter("wetness", _glass_wetness())
+			mi.set_surface_override_material(s, glass)
+			_glass_mats.append(glass)
+			_glass_parts.append([mi, s, glass])
 
 
 func _reparent_keep(n: Node3D, to: Node3D) -> void:
@@ -165,4 +193,166 @@ func _cabin() -> void:
 
 func set_speed_kmh(v: float) -> void:
 	_kmh = v
-	pass
+	var on := v > 1.0 and bool(Engine.get_meta("storm_active", false))
+	if on != _wipers_on:
+		print("[Wagon] wipers %s (blades=%d)" % ["on" if on else "off", _wipers.size()])
+	_wipers_on = on
+	for g in _glass_mats:
+		g.set_shader_parameter("speed", clampf(v / 90.0, 0.0, 1.0))
+		g.set_shader_parameter("wetness", _glass_wetness())
+
+
+func _glass_wetness() -> float:
+	if not bool(Engine.get_meta("storm_active", false)):
+		return 0.25   # dew and old drops even without the storm
+	return clampf(0.45 + float(Engine.get_meta("storm_intensity", 0.75)) * 0.55, 0.0, 1.0)
+
+
+## Axes for the water (world up, car forward/right, metres) in each glass mesh's own frame; then the windscreen, found
+## from the glass faces that look forward at the front of the car, and two wiper blades on its base.
+func _setup_glass_frames() -> void:
+	var inv_root := global_transform.affine_inverse()
+	var ws_pts: Array[Vector3] = []
+	var ws_n := Vector3.ZERO
+	var ws_owner: MeshInstance3D = null
+	for part in _glass_parts:
+		var mi: MeshInstance3D = part[0]
+		var mat: ShaderMaterial = part[2]
+		var rel: Transform3D = inv_root * mi.global_transform        # mesh -> car
+		var ib := rel.basis.inverse()                                  # car -> mesh
+		mat.set_shader_parameter("up_o", (ib * Vector3.UP).normalized())
+		mat.set_shader_parameter("fwd_o", (ib * Vector3.BACK).normalized())   # the car faces +Z
+		mat.set_shader_parameter("right_o", (ib * Vector3.RIGHT).normalized())
+		mat.set_shader_parameter("units_per_m", (ib * Vector3.UP).length() / CAR_M)
+		mat.set_shader_parameter("ws_center", Vector3(0, 0, -1.0e6))   # no windscreen on this mesh unless found below
+		var arr := mi.mesh.surface_get_arrays(int(part[1]))
+		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		if vs.size() != ns.size():
+			continue
+		var zsum := 0.0
+		for v in vs:
+			zsum += (rel * v).z
+		var zmid := zsum / maxf(1.0, float(vs.size()))
+		for i in vs.size():
+			var vc := rel * vs[i]
+			var nc := (rel.basis * ns[i]).normalized()
+			if absf(nc.z) > 0.35 and absf(nc.y) > 0.15 and vc.z > zmid + 0.4:
+				ws_pts.append(vc)
+				ws_n += nc if nc.z > 0.0 else -nc
+				ws_owner = mi
+	print("[Wagon] windscreen points=%d" % ws_pts.size())
+	if ws_pts.size() < 3 or ws_owner == null:
+		return
+	var c := Vector3.ZERO
+	var xmin := INF
+	var xmax := -INF
+	for v in ws_pts:
+		c += v
+		xmin = minf(xmin, v.x)
+		xmax = maxf(xmax, v.x)
+	c /= float(ws_pts.size())
+	var nrm := ws_n.normalized()
+	var up_pane := (Vector3.UP - nrm * Vector3.UP.dot(nrm)).normalized()
+	var right := Vector3.RIGHT
+	var bottom := INF
+	var top := -INF
+	for v in ws_pts:
+		bottom = minf(bottom, (v - c).dot(up_pane))
+		top = maxf(top, (v - c).dot(up_pane))
+	var w := xmax - xmin
+	var blade := minf(w * 0.46, (top - bottom) * 0.92)
+	var cx := (xmin + xmax) * 0.5
+	var base := c + up_pane * (bottom + 0.04)
+	var pa := base + right * (cx - w * 0.30 - base.x)
+	var pb := base + right * (cx + w * 0.16 - base.x)
+	# the shader of the mesh that holds the windscreen gets the wiper frame, in that mesh's own space
+	var to_mesh: Transform3D = (inv_root * ws_owner.global_transform).affine_inverse()
+	for part in _glass_parts:
+		if part[0] != ws_owner:
+			continue
+		var mat: ShaderMaterial = part[2]
+		mat.set_shader_parameter("ws_center", to_mesh * c)
+		mat.set_shader_parameter("ws_up", (to_mesh.basis * up_pane).normalized())
+		mat.set_shader_parameter("right_o", (to_mesh.basis * right).normalized())
+		mat.set_shader_parameter("pivot_a", to_mesh * pa)
+		mat.set_shader_parameter("pivot_b", to_mesh * pb)
+		mat.set_shader_parameter("blade_len", blade * (to_mesh.basis * Vector3.RIGHT).length())
+		mat.set_shader_parameter("sweep_lo", WIPE_LO)
+		mat.set_shader_parameter("sweep_hi", WIPE_HI)
+	# the blades: a black steel arm and a rubber strip lying on the glass, pivoting in the pane plane
+	var steel := StandardMaterial3D.new()
+	steel.albedo_color = Color(0.03, 0.03, 0.035)
+	steel.roughness = 0.45
+	steel.metallic = 0.6
+	var rubber := StandardMaterial3D.new()
+	rubber.albedo_color = Color(0.015, 0.015, 0.015)
+	rubber.roughness = 0.9
+	for pv: Vector3 in [pa, pb]:
+		var piv := Node3D.new()
+		piv.name = "Wiper"
+		add_child(piv)
+		piv.set_meta("frame", [right, up_pane, nrm])
+		piv.position = pv + nrm * 0.02
+		var arm := MeshInstance3D.new()
+		var am := BoxMesh.new()
+		am.size = Vector3(blade * 0.98, 0.02, 0.018)
+		arm.mesh = am
+		arm.material_override = steel
+		arm.position = Vector3(blade * 0.49, 0, 0.012)
+		piv.add_child(arm)
+		var strip := MeshInstance3D.new()
+		var sm := BoxMesh.new()
+		sm.size = Vector3(blade * 0.8, 0.012, 0.012)
+		strip.mesh = sm
+		strip.material_override = rubber
+		strip.position = Vector3(blade * 0.56, 0, -0.002)
+		piv.add_child(strip)
+		var hub := MeshInstance3D.new()
+		var hm := CylinderMesh.new()
+		hm.top_radius = 0.022
+		hm.bottom_radius = 0.026
+		hm.height = 0.03
+		hub.mesh = hm
+		hub.material_override = steel
+		hub.rotation = Vector3(PI * 0.5, 0, 0)
+		piv.add_child(hub)
+		_wipers.append(piv)
+	_set_wiper_angle(WIPE_LO)
+
+
+func _set_wiper_angle(a: float) -> void:
+	for piv in _wipers:
+		var f: Array = piv.get_meta("frame")
+		var r: Vector3 = f[0]
+		var u: Vector3 = f[1]
+		var nn: Vector3 = f[2]
+		var dirv := r * cos(a) + u * sin(a)
+		piv.transform.basis = Basis(dirv, nn.cross(dirv), nn)
+
+
+func _process(delta: float) -> void:
+	if _wipers.is_empty():
+		return
+	# the car measures its own speed (not every driver of it calls set_speed_kmh): wipers run whenever it moves in the rain
+	var p := global_position
+	if delta > 0.0 and _last_pos != Vector3.INF:
+		var kmh := p.distance_to(_last_pos) / delta * 3.6
+		_self_kmh = lerpf(_self_kmh, kmh, clampf(delta * 3.0, 0.0, 1.0))
+	_last_pos = p
+	var moving := maxf(_kmh, _self_kmh) > 3.0
+	_wipers_on = moving and bool(Engine.get_meta("storm_active", false))
+	if moving and _kmh < 1.0:
+		for g in _glass_mats:
+			g.set_shader_parameter("speed", clampf(_self_kmh / 90.0, 0.0, 1.0))
+	var period := 1.4 if maxf(_kmh, _self_kmh) > 40.0 else 1.9
+	if _wipers_on or _wphase > 0.0:
+		_wphase += delta / period
+		if _wphase >= 1.0:
+			_wphase = fmod(_wphase, 1.0) if _wipers_on else 0.0   # engine off: they finish the stroke and rest
+		_set_wiper_angle(WIPE_LO + (WIPE_HI - WIPE_LO) * (0.5 - 0.5 * cos(TAU * _wphase)))
+	var on := 1.0 if (_wipers_on or _wphase > 0.0) else 0.0
+	for g in _glass_mats:
+		g.set_shader_parameter("wiper_phase", _wphase)
+		g.set_shader_parameter("wiper_period", period)
+		g.set_shader_parameter("wipers_on", on)

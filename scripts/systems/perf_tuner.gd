@@ -74,6 +74,7 @@ static func apply(root: Node) -> Dictionary:
 			stats.shadows_off += 1
 	if gs != null and root.get_tree() != null:
 		gs.call("apply_lights", root.get_tree())
+	var vs := float((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("view_scale"))
 	for n in root.find_children("*", "GeometryInstance3D", true, false):
 		var gi := n as GeometryInstance3D
 		if gi is MeshInstance3D and (gi as MeshInstance3D).mesh == null:
@@ -88,11 +89,13 @@ static func apply(root: Node) -> Dictionary:
 				gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				stats.casters_off += 1
 			if gi.visibility_range_end == 0.0:
-				gi.visibility_range_end = SMALL_RANGE
-				gi.visibility_range_end_margin = 2.0
+				gi.visibility_range_end = SMALL_RANGE * vs
+				gi.visibility_range_end_margin = 3.0
+				gi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF   # dither out, no pop
 				stats.props_culled += 1
 		elif size < MID_PROP and gi.visibility_range_end == 0.0:
-			gi.visibility_range_end = MID_RANGE
-			gi.visibility_range_end_margin = 4.0
+			gi.visibility_range_end = MID_RANGE * vs
+			gi.visibility_range_end_margin = 6.0
+			gi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 			stats.props_culled += 1
 	return stats

@@ -110,12 +110,15 @@ func build() -> bool:
 				var wind_mat := _to_wind_material(cur_mat, foliage_mat_cache)
 				if wind_mat != null and wind_mat != cur_mat:
 					mi.set_surface_override_material(surf, wind_mat)
-			mi.visibility_range_end = 38.0 if (nm.begins_with("arbol") or nm.begins_with("planta")) else 24.0
-			mi.visibility_range_end_margin = 4.0
+			# trees were cut at 38 m inside an 82 m fog: they visibly appeared out of nothing. Trees now outlast the fog
+			# (captive fog end 82 m x view_scale); low plants fade at a distance where they are a few pixels tall.
+			var vs := float((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("view_scale"))
+			mi.visibility_range_end = (90.0 * vs) if nm.begins_with("arbol") else (40.0 * vs if nm.begins_with("planta") else 30.0 * vs)
+			mi.visibility_range_end_margin = 10.0
 			mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		elif low_clutter and _starts(nm, ["pasto", "grass", "papel", "bolante", "basura", "telara"]):
-			mi.visibility_range_end = 26.0
-			mi.visibility_range_end_margin = 4.0
+			mi.visibility_range_end = 26.0 * float((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("view_scale"))
+			mi.visibility_range_end_margin = 6.0
 			mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		if _starts(nm, LAMP_PREFIXES) and lamps.size() < 10:
 			var wb2: AABB = _rel_xf(mi, inst) * mi.mesh.get_aabb()

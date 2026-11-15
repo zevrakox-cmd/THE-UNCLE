@@ -15,6 +15,7 @@ extends Node
 
 const SKY_SHADER := "res://assets/shaders/night_sky_real.gdshader"
 const GS := "res://scripts/systems/graphics_settings.gd"
+var _view_scale := -1.0   # graphics_settings.view_scale(), read once
 const MOON_DIR := Vector3(0.369, 0.62, 0.69)
 
 ## per area: depth fog begin / end, height-fog density, volumetric density, fog colour, sky cloud cover
@@ -226,8 +227,11 @@ func _process(delta: float) -> void:
 		_sync_moonlight(indoor_now)
 	var target: Dictionary = ZONES[zone]
 	var k := clampf(delta * 0.6, 0.0, 1.0)
+	if _view_scale <= 0.0:
+		_view_scale = float((load(GS) as GDScript).call("view_scale"))
 	for key in ["begin", "end", "hfog", "vol", "clouds", "exp"]:
-		_cur[key] = lerpf(float(_cur.get(key, target[key])), float(target[key]), k)
+		var tv: float = float(target[key]) * (_view_scale if key == "end" else 1.0)
+		_cur[key] = lerpf(float(_cur.get(key, tv)), tv, k)
 	_cur["col"] = (_cur.get("col", target["col"]) as Color).lerp(target["col"], k)
 	# depth fog only while nobody else (weather event, an ending) has taken it over
 	var ours := env.fog_light_color.is_equal_approx(_our_fog) or env.fog_light_color.r < 0.12
@@ -236,7 +240,12 @@ func _process(delta: float) -> void:
 		env.fog_light_color = _our_fog
 		env.fog_depth_begin = float(_cur["begin"])
 		env.fog_depth_end = float(_cur["end"])
-	env.tonemap_exposure = float(_cur["exp"]) * (1.0 if fplus else 0.92)
+	env.tonemap_exposure = float(_cur["exp"]) * (1.0 if fplus else 1.12)   # Compatibility read near-black on the road
+	# a faint sky / moon fill outdoors so the wet road reads as dark grey, not black (Compatibility has no volumetric
+	# fog or GI to lift it); indoors the rooms keep their own low ambient
+	if not fplus:
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_energy = lerpf(0.45, 0.12, _indoor)
 	var ground := _ground_y()
 	env.fog_height = ground + 1.2
 	# Compatibility fogs in sRGB space: the same density reads much thicker (and darker) there
@@ -247,6 +256,8 @@ func _process(delta: float) -> void:
 	if mat != null:
 		var storm_on := bool(Engine.get_meta("storm_active", false))
 		mat.set_shader_parameter("cloud_cover", maxf(float(_cur["clouds"]), 0.93) if storm_on else float(_cur["clouds"]))
+		mat.set_shader_parameter("storm", 1.0 if storm_on else 0.0)
+		mat.set_shader_parameter("fog_col", env.fog_light_color)
 	_tick_fx()
 
 

@@ -7513,6 +7513,11 @@ func _tick_dynamic_music_layers(delta: float) -> void:
 		var p: AudioStreamPlayer = _dyn_music_players.get(id)
 		if p:
 			p.volume_db = next_v
+			# A layer at -80 dB is still decoded every frame: pause it while inaudible (phones: 3 fewer Vorbis
+			# decoders most of the night). It resumes where it stopped, so the loop never restarts audibly.
+			var silent := next_v < -70.0 and target_d < -70.0
+			if p.stream_paused != silent:
+				p.stream_paused = silent
 
 
 # ---------------------------------------------------------------------------

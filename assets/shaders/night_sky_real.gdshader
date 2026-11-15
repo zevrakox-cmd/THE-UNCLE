@@ -12,7 +12,9 @@ uniform vec3 moon_dir = vec3(0.369, 0.60, 0.70);
 uniform vec3 pollution_dir = vec3(-0.8, 0.0, 0.6);      // where the city glow sits (Karachi)
 uniform float pollution = 1.0;
 uniform float cloud_cover : hint_range(0.0, 1.0) = 0.5;
-uniform vec2 wind = vec2(0.0011, 0.0004);   // slow drift (it raced across the sky before)
+uniform vec2 wind = vec2(0.0030, 0.0011);   // visible drift (x2.75 of the over-slowed value); x1.8 more in the storm
+uniform float storm : hint_range(0.0, 1.0) = 0.0;   // atmosphere.gd: 1 while storm.gd runs - a dark, heavy, low sky
+uniform vec3 fog_col : source_color = vec3(0.04, 0.05, 0.075);   // the scene's fog colour: the horizon melts into it
 uniform int quality : hint_range(0, 3) = 2;
 uniform float brightness = 1.0;
 uniform float lightning = 0.0;   // storm.gd: 0..1 while a bolt lights the clouds from inside
@@ -130,12 +132,12 @@ void sky() {
 			float band = exp(-bd * bd * 22.0);
 			float dust = fbm3(d * 7.0, 4);
 			float glow = band * (0.55 + 0.45 * fbm3(d * 18.0, 3)) * (1.0 - 0.8 * smoothstep(0.42, 0.66, dust));
-			col += vec3(0.030, 0.034, 0.046) * glow * above * glare;
+			col += vec3(0.030, 0.034, 0.046) * glow * above * glare * (1.0 - storm);
 			stars += star_layer(d, 900.0, 0.85 * band, 0.42) * 0.5 * band;
 		}
-		col += stars * above * glare * 0.9;
+		col += stars * above * glare * 0.9 * (1.0 - storm);   // nothing shines through a closed storm deck
 	} else {
-		col += vec3(0.6) * step(0.9975, hash13(floor(d * 260.0))) * above;   // cheap stars (Low / cubemap)
+		col += vec3(0.6) * step(0.9975, hash13(floor(d * 260.0))) * above * (1.0 - storm);   // cheap stars (Low / cubemap)
 	}
 
 	// ---- the moon
@@ -160,8 +162,9 @@ void sky() {
 	}
 
 	// ---- clouds: a plane overhead, lit by the moon (silver edges toward it), warmer near the city glow
+	vec2 wnd = wind * (1.0 + storm * 0.8);
 	if (h > 0.0 && cloud_cover > 0.01) {
-		vec2 p = d.xz / (h + 0.06) * 0.55 + wind * TIME * 60.0;
+		vec2 p = d.xz / (h + 0.06) * 0.55 + wnd * TIME * 60.0;
 		int oct = cheap ? 2 : (quality >= 3 ? 6 : (quality == 2 ? 5 : 3));
 		float c = fbm2(p, oct);
 		float thr = 1.0 - cloud_cover;
@@ -169,12 +172,24 @@ void sky() {
 		dens *= smoothstep(0.0, 0.10, h);
 		float thick = smoothstep(thr * 0.75 + 0.1, thr * 0.75 + 0.5, c);
 		float silver = pow(max(md, 0.0), 6.0) * 0.55 + pow(max(md, 0.0), 60.0) * 1.6;
-		vec3 dark = vec3(0.010, 0.012, 0.018);
-		vec3 lit = MOONLIGHT * (0.075 + silver * (1.0 - thick * 0.6)) + SODIUM * pollution * lp * exp(-hp * 5.0) * 0.6;
+		// storm: the deck closes (cover > 0.9), the moon only bleeds through thin spots, the undersides are near black
+		dens = mix(dens, max(dens, 0.82 + 0.18 * smoothstep(0.2, 0.7, c)), storm);
+		thick = mix(thick, max(thick, 0.55 + 0.45 * smoothstep(0.3, 0.8, c)), storm);
+		silver *= 1.0 - storm * 0.85;
+		vec3 dark = vec3(0.010, 0.012, 0.018) * (1.0 - storm * 0.45);
+		vec3 lit = MOONLIGHT * (0.075 + silver * (1.0 - thick * 0.6)) * (1.0 - storm * 0.6) + SODIUM * pollution * lp * exp(-hp * 5.0) * 0.6;
 		vec3 cloud = mix(lit, dark + lit * 0.25, thick);
-		col = mix(col, cloud, dens * 0.95);
-		// lightning: the cloud deck lights up from within, brightest where it is thick
-		col += vec3(0.42, 0.48, 0.62) * lightning * (0.25 + dens * (0.6 + thick * 0.8)) * smoothstep(0.0, 0.25, h);
+		col = mix(col, cloud, dens * mix(0.95, 1.0, storm));
+		// the low scud: ragged dark fragments under the deck, driven about 2.5x faster in another direction
+		float scud = 0.0;
+		if (storm > 0.01 && !cheap) {
+			vec2 q = d.xz / (h + 0.03) * 1.15 + vec2(wnd.x * 2.6, -wnd.y * 1.4) * TIME * 60.0 + 13.7;
+			float sc = fbm2(q, quality >= 2 ? 4 : 3);
+			scud = smoothstep(0.48, 0.72, sc) * smoothstep(0.0, 0.08, h) * storm;
+			col = mix(col, vec3(0.006, 0.007, 0.010), scud * 0.85);
+		}
+		// lightning: the deck lights up from within, brightest where it is thick; the scud stays a silhouette
+		col += vec3(0.42, 0.48, 0.62) * lightning * (0.25 + dens * (0.6 + thick * 0.8)) * smoothstep(0.0, 0.25, h) * (1.0 - scud * 0.8);
 	}
 	if (h > 0.0) {
 		col += vec3(0.05, 0.06, 0.085) * lightning;
@@ -184,7 +199,11 @@ void sky() {
 	if (h < 0.0) {
 		col = mix(HORIZON * 0.55, vec3(0.006, 0.008, 0.012), smoothstep(0.0, 0.12, -h));
 	}
-	col *= brightness;
+	// in the storm the sky is never brighter than the lit road: dimmer overall, and the horizon melts into the fog colour
+	// so the fogged tree lines and the sky meet without a bright seam
+	col *= brightness * (1.0 - storm * 0.45);
+	float band = 1.0 - smoothstep(-0.02, mix(0.10, 0.22, storm), h);
+	col = mix(col, fog_col, band * mix(0.6, 0.95, storm));
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
 	// Compatibility shades in sRGB space: the sky is authored in linear light, convert it (else the clouds vanish
 	// into black and only the brightest stars survive as harsh dots)

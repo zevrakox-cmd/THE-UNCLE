@@ -20,7 +20,7 @@ const SCALES := [50, 60, 70, 80, 90, 100]
 ## PSX strength: Low keeps the full PS1 look (half-res 3D, hard vertex snap, warped textures); every step up keeps less of
 ## it, so High / Ultra are sharp and stable and only keep a hint of the style.
 const PSX_LEVELS := ["Strong", "Medium", "Light", "Minimal"]
-const PSX_RES_FACTOR := [0.5, 0.7, 0.85, 1.0]
+const PSX_RES_FACTOR := [0.5, 1.0, 1.0, 1.0]   # the low-res PS1 look is the Low preset only: Medium and up render native
 # vertex snap / affine warp made books, cups and furniture visibly "move" as the view turned: only the Low (retro) preset
 # keeps them; Medium and up hold every vertex still (0,0 = no snapping).
 const PSX_SNAP := [Vector2(640, 360), Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
@@ -157,6 +157,12 @@ static func _effective_tier() -> int:
 	return pr if (pr >= 0 and pr <= 3) else psx_level()
 
 
+## How far the world reaches per tier (fog end and every distance cull scale with it, so nothing pops in
+## inside the fog): Low 1.0 .. Ultra 1.5.
+static func view_scale() -> float:
+	return [1.0, 1.15, 1.35, 1.5][clampi(current_tier(), 0, 3)]
+
+
 static func current_tier() -> int:
 	load_cfg()
 	return _effective_tier()
@@ -247,15 +253,45 @@ static func apply_scale(tree: SceneTree) -> void:
 		n.set("chromatic_aberration", [0.0, 0.0007, 0.0016, 0.0022][lv])
 		n.set("quantize_mix", [1.0, 0.55, 0.0, 0.0][lv])
 
+static var _filter_mode := -1
+
+
+static func _on_node_added_filter(n: Node) -> void:
+	if _filter_mode < 0 or not (n is GeometryInstance3D):
+		return
+	_filter_node.call_deferred(n)   # their scripts assign materials right after adding them
+
+
+static func _filter_node(n: Node) -> void:
+	if not is_instance_valid(n) or _filter_mode == BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS:
+		return
+	var g := n as GeometryInstance3D
+	var mats: Array = [g.material_override]
+	if g is MeshInstance3D and (g as MeshInstance3D).mesh != null:
+		var mi := g as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			mats.append(mi.get_surface_override_material(i))
+			mats.append(mi.mesh.surface_get_material(i))
+	for m in mats:
+		if m is BaseMaterial3D and (m as BaseMaterial3D).texture_filter <= BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS_ANISOTROPIC 				and (m as BaseMaterial3D).texture_filter != BaseMaterial3D.TEXTURE_FILTER_LINEAR 				and (m as BaseMaterial3D).texture_filter != BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS:
+			(m as BaseMaterial3D).texture_filter = _filter_mode
+
+
 static func apply_texture_filter(tree: SceneTree) -> void:
 	load_cfg()
 	var t := _effective_tier()
 	var tex_opt := int(d.get("tex", 0))
+	# blocky PS1 texels only on Low (or when the player asks for them on Medium); smooth filtering everywhere else
 	var mode := BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
-	if tex_opt > 0 and t >= 2:
+	if t >= 2:
 		mode = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	elif tex_opt > 0 and t == 1:
+	elif t == 1 and tex_opt == 0:
 		mode = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_filter_mode = mode
+	# meshes built later (the car, the captive house, props) set their own NEAREST filter: follow the tier for them too
+	var cb := Callable(load("res://scripts/systems/graphics_settings.gd"), "_on_node_added_filter")
+	if not tree.node_added.is_connected(cb):
+		tree.node_added.connect(cb)
 	var seen := {}
 	for node in tree.root.find_children("*", "GeometryInstance3D", true, false):
 		var geometry := node as GeometryInstance3D

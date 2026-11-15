@@ -4758,7 +4758,34 @@ func run_looks2() -> void:
 			break
 	await get_tree().create_timer(5.0).timeout
 	await shot("drive_a")
-	await get_tree().create_timer(7.0).timeout
+	# inside the cabin (no rain may fall in here; wipers and water on the windscreen) and the car from the front
+	var eye: Node3D = null
+	for e in get_tree().root.find_children("DriverEye", "Node3D", true, false):
+		if (e as Node3D).is_visible_in_tree():
+			eye = e
+	say("cabin eye=%s" % (str(eye.get_path()) if eye != null else "none"))
+	if eye != null:
+		var prev := get_viewport().get_camera_3d()
+		var cc := Camera3D.new()
+		cc.fov = 70.0
+		eye.add_child(cc)
+		cc.current = true
+		await get_tree().create_timer(1.5).timeout
+		await shot("drive_cabin")
+		var car := eye.get_parent() as Node3D
+		while car != null and not car.has_method("set_speed_kmh"):
+			car = car.get_parent() as Node3D
+		if car != null:
+			cc.top_level = true
+			var fwd := car.global_transform.basis.z.normalized()
+			cc.global_position = car.global_position + fwd * 4.2 + Vector3(0, 1.7, 0)
+			cc.look_at(car.global_position + Vector3(0, 1.0, 0), Vector3.UP)
+			await get_tree().create_timer(0.6).timeout
+			await shot("drive_car_front")
+		cc.queue_free()
+		if prev != null:
+			prev.current = true
+	await get_tree().create_timer(4.0).timeout
 	await shot("drive_b")
 	var idir: Node = null
 	for nd in get_tree().root.find_children("*", "Node3D", true, false):

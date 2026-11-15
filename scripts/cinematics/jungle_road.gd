@@ -52,6 +52,7 @@ func build(route: PackedVector3Array, end_s: float) -> void:
 	_load_tree_parts()
 	_scatter()
 	_add_sign()
+	_build_mist()
 
 
 func _tangent(i: int) -> Vector3:
@@ -316,9 +317,10 @@ func _emit_chunk(ti: int, list: Array, chunk_i: int) -> void:
 	inst.name = "Forest_%d_%d" % [chunk_i, ti]
 	inst.multimesh = mm
 	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	inst.visibility_range_end = VIS_END
-	inst.visibility_range_end_margin = 20.0
-	inst.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+	# road fog (atmosphere.gd) ends at 95 m x view_scale: chunks stay drawn beyond it and dither out, never pop
+	inst.visibility_range_end = VIS_END * float((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("view_scale"))
+	inst.visibility_range_end_margin = 25.0
+	inst.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	add_child(inst)
 
 
@@ -358,3 +360,49 @@ func _add_sign() -> void:
 	lab.position = board.position - t * 0.06
 	lab.basis = Basis.looking_at(t, Vector3.UP)
 	add_child(lab)
+
+
+
+## Low mist in the tree lines on both sides and lying across the road ahead (and behind), one MultiMesh of soft cards
+## (assets/shaders/ground_mist.gdshader). It gives the night road its depth and hides the far edge on every renderer.
+func _build_mist() -> void:
+	var xforms: Array[Transform3D] = []
+	var i := 6
+	while i < int(_end_s) - 4:
+		var p := _route[i]
+		var t := _tangent(i)
+		var l := _left(t)
+		var yaw := atan2(t.x, t.z)
+		for side in [-1.0, 1.0]:
+			var d := ROAD_HALF + _rng.randf_range(1.5, SHOULDER + 3.0)
+			var w := _rng.randf_range(10.0, 16.0)
+			var h := _rng.randf_range(1.6, 2.6)
+			var c: Vector3 = p + l * d * float(side) + t * _rng.randf_range(-3.0, 3.0)
+			# a card parallel to the road, standing on the ground
+			var b := Basis(Vector3.UP, yaw + PI * 0.5).scaled(Vector3(w, h, 1.0))
+			xforms.append(Transform3D(b, Vector3(c.x, GROUND_Y + h * 0.5 - 0.05, c.z)))
+		# every ~27 m a thin sheet lying across the road: the mist "ahead" that the headlights cut into
+		if i % 27 == 0:
+			var hw := _half_at(i) * 2.0 + 10.0
+			var b2 := Basis(Vector3.UP, yaw).scaled(Vector3(hw, 1.3, 1.0))
+			xforms.append(Transform3D(b2, Vector3(p.x, GROUND_Y + 0.6, p.z)))
+		i += 9
+	if xforms.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	var q := QuadMesh.new()
+	q.size = Vector2(1, 1)
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://assets/shaders/ground_mist.gdshader")
+	q.material = mat
+	mm.mesh = q
+	mm.instance_count = xforms.size()
+	for k in xforms.size():
+		mm.set_instance_transform(k, xforms[k])
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "RoadMist"
+	mi.multimesh = mm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("psx_disable", true)
+	add_child(mi)

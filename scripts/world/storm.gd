@@ -43,6 +43,8 @@ var _puddles: Array[Decal] = []
 var _puddle_at := Vector3.INF
 var _wet_done: Dictionary = {}
 var _sky_mat: ShaderMaterial = null
+var _gutter_scan_at := Vector3.INF
+var _gutter_wait := 3.0
 
 
 static func strike(tree: SceneTree, close: bool = true) -> void:
@@ -125,6 +127,10 @@ func _process(delta: float) -> void:
 		return
 	_follow.global_position = cam.global_position
 	_rain.set("density", clampf(0.35 + _intensity() * 0.65, 0.0, 1.0))
+	_gutter_wait -= delta
+	if _gutter_wait <= 0.0 and (_gutter_scan_at == Vector3.INF or _gutter_scan_at.distance_to(cam.global_position) > 90.0):
+		_gutter_scan_at = cam.global_position
+		_scan_gutters(cam.global_position)
 	_check -= delta
 	if _check <= 0.0:
 		_check = 0.35
@@ -162,6 +168,7 @@ func _update_area(cam: Camera3D) -> void:
 	if a == _area and not _beds.is_empty() and _area != "":
 		return
 	_area = a
+	Engine.set_meta("storm_area", a)
 	var mix: Dictionary = MIX[a]
 	for id in _beds:
 		var target: float = float(mix.get(id, -80.0))
@@ -170,8 +177,13 @@ func _update_area(cam: Camera3D) -> void:
 		var ap: AudioStreamPlayer = _beds[id]
 		if _tweens.has(id) and (_tweens[id] as Tween).is_valid():
 			(_tweens[id] as Tween).kill()
+		# silent beds are paused (a -80 dB loop still costs a Vorbis decoder: matters on phones)
+		if target > -79.0:
+			ap.stream_paused = false
 		var tw := create_tween()
 		tw.tween_property(ap, "volume_db", target, 0.9 if a != "car" else 0.3)
+		if target <= -79.0:
+			tw.tween_callback(func() -> void: ap.stream_paused = true)
 		_tweens[id] = tw
 
 
@@ -210,9 +222,13 @@ func _strike(close: bool) -> void:
 	get_tree().create_timer(delay).timeout.connect(_thunder_sound.bind(close))
 	if cam != null and close and where == "outside":
 		_shake(cam)
+	# the bolt itself, for strikes in front of the sky (not seen from the cellar; through a window it still shows)
+	if cam != null and where != "cellar" and (close or randf() < 0.45):
+		_bolt(cam, az, close)
 
 
 func _set_sky_flash(v: float) -> void:
+	Engine.set_meta("storm_flash", v)
 	if _sky_mat != null and is_instance_valid(_sky_mat):
 		_sky_mat.set_shader_parameter("lightning", v)
 
@@ -277,8 +293,16 @@ func _on_node_added(n: Node) -> void:
 
 
 func _wet_pass(root: Node) -> void:
+	var kerbs: Array[MeshInstance3D] = []
 	for m in root.find_children("*", "MeshInstance3D", true, false):
 		_wet_node(m)
+		var nm := String(m.name).to_lower()
+		for k in GUTTER_KEYS:
+			if nm.contains(k):
+				kerbs.append(m)
+				break
+	_build_gutters(kerbs)
+	_gutter_scan_at = Vector3.INF   # the geometric kerb scan runs from _process once the camera is placed
 
 
 func _wet_node(n) -> void:
@@ -396,3 +420,225 @@ class ItemSfxShim:
 
 func _intensity() -> float:
 	return float(Engine.get_meta("storm_intensity", 0.75))
+
+
+
+# ---- the visible bolt ------------------------------------------------------------------------------------------------
+## A jagged, branching channel from the cloud base to the ground, built once per strike (midpoint displacement) as
+## camera-facing ribbons; it flickers with the return strokes and is gone in ~0.4 s. Drawn past the fog (no fog on it).
+func _bolt(cam: Camera3D, az: float, close: bool) -> void:
+	var dist := randf_range(70.0, 110.0) if close else randf_range(130.0, 190.0)
+	var dir := Vector3(cos(az), 0.0, sin(az))
+	# keep it in front of the viewer half of the time (a bolt behind you is only light)
+	var fwd := -cam.global_transform.basis.z
+	fwd.y = 0.0
+	if fwd.length() > 0.1 and randf() < 0.6:
+		dir = (fwd.normalized() + Vector3(randf_range(-0.6, 0.6), 0, randf_range(-0.6, 0.6))).normalized()
+	var base := cam.global_position + dir * dist
+	var top := Vector3(base.x, cam.global_position.y + (95.0 if close else 130.0), base.z)
+	var ground := Vector3(base.x + randf_range(-12, 12), cam.global_position.y - 4.0, base.z + randf_range(-12, 12))
+	var main := _jag(top, ground, 7, (top - ground).length() * 0.09)
+	var paths: Array = [[main, 1.0]]
+	for k in randi_range(2, 4):   # branches off the upper two thirds
+		var at := randi_range(4, int(main.size() * 0.65))
+		var a: Vector3 = main[at]
+		var b := a + Vector3(randf_range(-30, 30), -randf_range(18, 45), randf_range(-30, 30))
+		paths.append([_jag(a, b, 5, 6.0), 0.45])
+	var mesh := ImmediateMesh.new()
+	var to_cam := (cam.global_position - base).normalized()
+	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	for pth in paths:
+		var pts: Array = pth[0]
+		var w: float = (1.6 if close else 2.4) * float(pth[1])
+		for i in pts.size() - 1:
+			var p0: Vector3 = pts[i]
+			var p1: Vector3 = pts[i + 1]
+			var side := (p1 - p0).cross(to_cam).normalized() * w * 0.5
+			mesh.surface_add_vertex(p0 - side); mesh.surface_add_vertex(p0 + side); mesh.surface_add_vertex(p1 + side)
+			mesh.surface_add_vertex(p0 - side); mesh.surface_add_vertex(p1 + side); mesh.surface_add_vertex(p1 - side)
+	mesh.surface_end()
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(0.86, 0.9, 1.0)
+	mat.disable_fog = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var mi := MeshInstance3D.new()
+	mi.name = "Bolt"
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("psx_disable", true)
+	mi.top_level = true
+	add_child(mi)
+	mi.global_transform = Transform3D.IDENTITY
+	mi.extra_cull_margin = 400.0
+	var tw := create_tween()
+	for a2 in [1.0, 0.15, 0.9, 0.05, 0.7, 0.0]:
+		tw.tween_property(mat, "albedo_color:a", a2, 0.05)
+	tw.tween_callback(mi.queue_free)
+
+
+func _jag(a: Vector3, b: Vector3, depth: int, amp: float) -> Array:
+	var pts: Array = [a, b]
+	for d in depth:
+		var nxt: Array = [pts[0]]
+		for i in pts.size() - 1:
+			var p0: Vector3 = pts[i]
+			var p1: Vector3 = pts[i + 1]
+			var mid := (p0 + p1) * 0.5 + Vector3(randf_range(-amp, amp), randf_range(-amp, amp) * 0.4, randf_range(-amp, amp))
+			nxt.append(mid)
+			nxt.append(p1)
+		pts = nxt
+		amp *= 0.55
+	return pts
+
+
+
+# ---- running water along the kerbs ------------------------------------------------------------------------------------
+const GUTTER_KEYS := ["curb", "kerb", "sidewalk", "acera", "banqueta", "bordillo", "footpath"]
+const GUTTER_W := 0.32
+
+
+## For every long kerb / sidewalk piece: find which long edge meets the lower road (raycasts just outside each edge) and
+## lay a thin strip of flowing water there (assets/shaders/gutter_water.gdshader), slightly above the asphalt.
+func _build_gutters(kerbs: Array[MeshInstance3D]) -> void:
+	var space := get_world_3d().direct_space_state if get_world_3d() != null else null
+	if space == null:
+		return
+	var shader := load("res://assets/shaders/gutter_water.gdshader") as Shader
+	var made := 0
+	for mi in kerbs:
+		if not is_instance_valid(mi) or not mi.is_visible_in_tree():
+			continue
+		var ab := mi.global_transform * mi.get_aabb()
+		var along_x := ab.size.x >= ab.size.z
+		var length := ab.size.x if along_x else ab.size.z
+		var width := ab.size.z if along_x else ab.size.x
+		if length < 4.0 or width > 4.0 or ab.size.y > 1.0:
+			continue
+		var c := ab.get_center()
+		var across := Vector3(0, 0, 1) if along_x else Vector3(1, 0, 0)
+		var best_y := INF
+		var best_side := 0.0
+		for side in [-1.0, 1.0]:
+			var probe: Vector3 = c + across * (width * 0.5 + 0.25) * float(side)
+			var q := PhysicsRayQueryParameters3D.create(Vector3(probe.x, ab.end.y + 1.0, probe.z), Vector3(probe.x, ab.position.y - 2.0, probe.z), 1)
+			var h := space.intersect_ray(q)
+			if not h.is_empty() and float(h["position"].y) < ab.end.y - 0.04 and float(h["position"].y) < best_y:
+				best_y = float(h["position"].y)
+				best_side = side
+		if best_side == 0.0:
+			continue   # no lower road beside it: not a kerb on a street
+		var pos := c + across * (width * 0.5 + GUTTER_W * 0.5) * best_side
+		pos.y = best_y + 0.012
+		var plane := PlaneMesh.new()
+		plane.size = Vector2(length, GUTTER_W) if along_x else Vector2(GUTTER_W, length)
+		var mat := ShaderMaterial.new()
+		mat.shader = shader
+		mat.set_shader_parameter("length_m", length)
+		mat.set_shader_parameter("flow_speed", randf_range(0.4, 0.75) * (1.0 if randf() < 0.5 else -1.0))
+		plane.material = mat
+		var g := MeshInstance3D.new()
+		g.name = "GutterWater"
+		g.mesh = plane
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		g.set_meta("psx_disable", true)
+		g.set_meta("static_batch_exclude", true)
+		add_child(g)
+		g.global_position = pos
+		if not along_x:
+			# PlaneMesh UV.x runs along its X size: turn it so the flow runs along the kerb
+			plane.size = Vector2(length, GUTTER_W)
+			g.rotation.y = PI * 0.5
+		made += 1
+	if made > 0:
+		print("[Storm] gutters: %d water strips" % made)
+
+
+
+## Kerbs found by shape: a grid of down-rays (1 m) around the camera; wherever the ground steps down 8-30 cm between two
+## neighbours, that is a kerb with the road on the low side. Consecutive kerb cells become one water strip.
+func _scan_gutters(center: Vector3) -> void:
+	var space := get_world_3d().direct_space_state if get_world_3d() != null else null
+	if space == null:
+		return
+	const R := 60
+	var h := {}
+	var pl := get_tree().get_first_node_in_group("player")
+	var ex: Array[RID] = []
+	if pl is CollisionObject3D:
+		ex.append((pl as CollisionObject3D).get_rid())
+	for i in range(-R, R + 1):
+		for j in range(-R, R + 1):
+			var x := floorf(center.x) + float(i)
+			var z := floorf(center.z) + float(j)
+			var q := PhysicsRayQueryParameters3D.create(Vector3(x, center.y + 6.0, z), Vector3(x, center.y - 6.0, z), 1)
+			q.exclude = ex
+			var r := space.intersect_ray(q)
+			if not r.is_empty():
+				# only open sky above (a kerb under a carport is dry)
+				var up := PhysicsRayQueryParameters3D.create(Vector3(x, float(r["position"].y) + 0.3, z), Vector3(x, center.y + 30.0, z), 1)
+				up.exclude = ex
+				if space.intersect_ray(up).is_empty():
+					h[Vector2i(i, j)] = float(r["position"].y)
+	# edges between x-neighbours run along z, edges between z-neighbours run along x
+	var runs := []
+	for axis in [0, 1]:
+		for a in range(-R, R):
+			var cur := []
+			for b in range(-R, R + 1):
+				var k0 := Vector2i(a, b) if axis == 0 else Vector2i(b, a)
+				var k1 := k0 + (Vector2i(1, 0) if axis == 0 else Vector2i(0, 1))
+				var side := 0
+				if h.has(k0) and h.has(k1):
+					var dy: float = h[k1] - h[k0]
+					if absf(dy) > 0.08 and absf(dy) < 0.30:
+						side = 1 if dy < 0.0 else -1    # +1: the road is on the k1 side
+				if side != 0 and (cur.is_empty() or cur[0] == side):
+					if cur.is_empty():
+						cur = [side, b, b, minf(h[k0], h[k1])]
+					else:
+						cur[2] = b
+						cur[3] = minf(cur[3], minf(h[k0], h[k1]))
+				else:
+					if not cur.is_empty() and cur[2] - cur[1] >= 3:
+						runs.append([axis, a] + cur)
+					cur = []
+					if side != 0:
+						cur = [side, b, b, minf(h[k0], h[k1])]
+			if not cur.is_empty() and cur[2] - cur[1] >= 3:
+				runs.append([axis, a] + cur)
+	var shader := load("res://assets/shaders/gutter_water.gdshader") as Shader
+	var made := 0
+	for rn in runs:
+		var axis: int = rn[0]
+		var a: int = rn[1]
+		var side: int = rn[2]
+		var b0: int = rn[3]
+		var b1: int = rn[4]
+		var y: float = rn[5]
+		var length := float(b1 - b0 + 1)
+		var mid_b := (float(b0) + float(b1)) * 0.5
+		# the kerb face sits halfway between the two neighbour cells; the water lies against it on the road side
+		var edge := float(a) + 0.5 + float(side) * (GUTTER_W * 0.5 + 0.02)
+		var pos := Vector3(floorf(center.x) + (edge if axis == 0 else mid_b), y + 0.012, floorf(center.z) + (mid_b if axis == 0 else edge))
+		var plane := PlaneMesh.new()
+		plane.size = Vector2(length, GUTTER_W)
+		var mat := ShaderMaterial.new()
+		mat.shader = shader
+		mat.set_shader_parameter("length_m", length)
+		mat.set_shader_parameter("flow_speed", randf_range(0.4, 0.75) * (1.0 if randf() < 0.5 else -1.0))
+		plane.material = mat
+		var g := MeshInstance3D.new()
+		g.name = "GutterWater"
+		g.mesh = plane
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		g.set_meta("psx_disable", true)
+		g.set_meta("static_batch_exclude", true)
+		add_child(g)
+		g.global_position = pos
+		if axis == 0:
+			g.rotation.y = PI * 0.5   # an edge between x-neighbours runs along z
+		made += 1
+	print("[Storm] kerb scan: %d gutter strips" % made)

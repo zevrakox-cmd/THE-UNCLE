@@ -187,7 +187,8 @@ static func _commit_batches(root: Node3D, collected: Dictionary, apply_outer_fad
 		var cnt := maxi(int(info.get("count", 1)), 1)
 		var avg_center := (info.get("center_sum", Vector3.ZERO) as Vector3) / float(cnt)
 		if apply_outer_fade and bool(info.get("is_outer", false)) and not is_flat and not COLONY_NEAR_AABB.has_point(avg_center):
-			batch.visibility_range_end = 135.0
+			# past the colony fog (105 m x view_scale), so far roofs dissolve inside the fog instead of popping
+			batch.visibility_range_end = 125.0 * float((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("view_scale")) + 15.0
 			batch.visibility_range_end_margin = 15.0
 			batch.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		container.add_child(batch)

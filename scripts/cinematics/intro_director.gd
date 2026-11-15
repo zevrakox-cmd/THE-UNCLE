@@ -100,7 +100,23 @@ func _ready() -> void:
 	var dup := get_node_or_null("PSXEffects")
 	if dup != null and get_parent() != null and get_parent().get_node_or_null("PSXEffects") != null:
 		dup.queue_free()
-	car_camera.far = 260.0   # the fog is opaque by ~105 m; the default 4000 m drew the whole colony
+	# the fog is opaque by ~95-140 m (x view_scale per tier); the default 4000 m drew the whole colony
+	var vs := float((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("view_scale"))
+	car_camera.far = 260.0 * vs
+	# low beams: dipped 4 degrees onto the road (they pointed level, so the road ahead stayed dark), longer and stronger,
+	# with a softer falloff so the wet asphalt catches them out to ~40 m
+	if car_headlights != null:
+		for hl in car_headlights.get_children():
+			if hl is SpotLight3D and not hl.has_meta("beam_tuned"):
+				var sl := hl as SpotLight3D
+				sl.set_meta("beam_tuned", true)
+				sl.rotate_object_local(Vector3.RIGHT, deg_to_rad(-4.0))
+				# Compatibility lights in sRGB: the same energy reads much weaker there
+				sl.light_energy = 7.5 if RenderingServer.get_current_rendering_method() == "forward_plus" else 18.0
+				sl.spot_range = 62.0
+				sl.spot_attenuation = 0.85
+				sl.spot_angle = 38.0
+				sl.light_specular = 1.0   # the wet road's gloss shows the beams
 	_build_ui()
 	_load_audio_assets()
 	_setup_audio_players()

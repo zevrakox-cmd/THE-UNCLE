@@ -14,8 +14,11 @@ const SETTLE := 2.5        # seconds after the house is built before the probes 
 
 
 static func enabled() -> bool:
+	# real reflections are an Ultra-only luxury (developer: phones and lower tiers use cheap wet gloss instead)
+	if OS.has_feature("mobile") or RenderingServer.get_current_rendering_method() != "forward_plus":
+		return false
 	var gs := load("res://scripts/systems/graphics_settings.gd") as GDScript
-	return int(gs.call("psx_level")) >= 2
+	return int(gs.call("current_tier")) >= 3
 
 
 static func place(parent: Node3D, floor_points: Array[Vector3]) -> int:

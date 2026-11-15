@@ -97,4 +97,16 @@ Full play-through on every batch; real-phone test; manual play of all four endin
 - [ ] Collision audit of every area (Argon brief, task 8)
 - [ ] Station "figure in the tree line in a flash" + colony edge (Argon brief, tasks 6-7)
 - [~] Audio stutter / duplicates: legacy weather.gd silenced under the storm, thunder and random-event sounds preloaded, per-frame tree search removed, captive crickets lowered in the rain (map: docs/SFX_UNIQUE_MAP.md)
+- [ ] **Decide:** the "Urdu" voice slot is spoken Hindi (Hindi Deepgram voices); captions stay in Urdu. OK, or re-voice in real Urdu (ElevenLabs/Gemini)?
+- [~] Phone audio load: silent music layers and silent storm beds are now paused (no Vorbis decode at -80 dB)
+- [x] Rain no longer falls inside the house or the car (PC: GPU particles + camera heightfield + a car collider; phones: CPU columns with up-ray cover test + rain-only roof shells) - seen in looks2 high + medium/compat
+- [x] Realistic rain look: thin motion-blurred streaks (rain_drop.gdshader) + far rain curtain (rain_curtain.gdshader); no more white bars - seen
+- [x] Car glass: refracting water drops on PC (rain_glass_pc.gdshader), cheap alpha drops on phones, drips run down / up the windscreen at speed - seen (PC)
+- [x] Wipers: two real blades, the glass clears behind them and refills - seen (PC)
+- [~] Reflections: probes + SSR only on PC Ultra; phones and lower tiers use wet gloss only
+- [~] No pixelation above Low: native resolution + smooth texture filtering on Medium+ (PS1 look stays on Low)
+- [~] Draw distance per tier (view_scale): fog end, tree/prop culls fade (FADE_SELF) beyond the fog; captive trees were cut at 38 m
+- [~] Storm sky: closed dark deck, fast low scud layer, no stars, horizon melts into the fog; clouds 2.75x faster
+- [~] Headlights dipped onto the road, longer reach; Compatibility exposure up
+- [ ] Phone (Compatibility) drive still too dark; low ground fog + fog cards; road-edge markings (Phase A lighting pass)
 - Plan for everyone: docs/AAA_PLAN.md (reference game Resident Evil 7, weak points, workflow, goal)
