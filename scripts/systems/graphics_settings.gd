@@ -260,6 +260,9 @@ static func _on_node_added_filter(n: Node) -> void:
 	if _filter_mode < 0 or not (n is GeometryInstance3D):
 		return
 	_filter_node.call_deferred(n)   # their scripts assign materials right after adding them
+	# some (the station, set dressing) rebuild their materials a little later: a second pass after a second
+	if n.is_inside_tree():
+		n.get_tree().create_timer(1.0).timeout.connect(_filter_node.bind(n))
 
 
 static func _filter_node(n: Node) -> void:

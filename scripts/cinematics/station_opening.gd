@@ -192,6 +192,7 @@ func _bounds(root: Node3D) -> void:
 		b.add_child(cs)
 		root.add_child(b)
 		b.position = wl[0]
+		b.add_to_group("station_bounds")   # invisible: sight lines ignore them
 
 
 func _lights_and_sound() -> void:
@@ -642,10 +643,14 @@ func _on_pump() -> void:
 	if flow != null:
 		flow.pitch_scale = 1.35
 	var t := 0.0
+	var seen := false
 	while t < 5.5:
 		await get_tree().process_frame
 		t += get_process_delta_time()
 		_pump_label.text = "%05.2f L" % (40.0 * clampf(t / 5.5, 0.0, 1.0))
+		if not seen and t > 2.6:
+			seen = true
+			_figure_in_the_flash()
 	for p in [motor, flow]:
 		if p != null and is_instance_valid(p):
 			p.stop()
@@ -826,3 +831,80 @@ func shut_down() -> void:
 			p.stop()
 	if _attendant != null and is_instance_valid(_attendant):
 		_attendant.queue_free()
+
+
+
+# ---- the figure in the tree line ---------------------------------------------------------------------------------------
+## While the tank fills: lightning, and for the length of the flash a man stands in the tree line, looking at the car.
+## The next flash, two seconds later, shows only trees. No sting, no line: the player is left unsure what he saw.
+## (It is Chachu - the same model - which the night later makes sense of.)
+func _figure_in_the_flash() -> void:
+	# wait (up to 40 s, through the fill and the walk to the shop) for a moment he actually looks at the tree line
+	var spot := Vector3.INF
+	var cam: Camera3D = null
+	var waited := 0.0
+	while spot == Vector3.INF and waited < 40.0:
+		await get_tree().create_timer(0.25).timeout
+		waited += 0.25
+		cam = get_viewport().get_camera_3d()
+		if cam != null:
+			spot = _treeline_spot(cam)
+	if spot == Vector3.INF:
+		print("[Station] no clear view of the tree line for the figure")
+		return
+	# the real Chachu actor, borrowed for the flash and put back (as jumpscare_fx.gd does)
+	var fig: Node3D = sqd.get("uncle_actor") as Node3D if sqd != null else null
+	if fig == null or not is_instance_valid(fig):
+		print("[Station] no uncle actor to place")
+		return
+	var prev_xf := fig.global_transform
+	var prev_vis := fig.visible
+	fig.global_position = spot + Vector3(0, 0.02, 0)
+	var to := cam.global_position - spot
+	fig.rotation.y = atan2(-to.z, to.x)   # the rig faces +X at yaw 0
+	fig.visible = false
+	fig.set_meta("treeline_figure", true)
+	print("[Station] figure in the tree line at %s (%.0f m)" % [str(spot.snapped(Vector3.ONE * 0.1)), to.length()])
+	var storm_s := load("res://scripts/world/storm.gd")
+	storm_s.call("strike", get_tree(), true)
+	await get_tree().create_timer(0.04).timeout
+	if is_instance_valid(fig):
+		fig.visible = true
+	await get_tree().create_timer(0.42).timeout   # as long as the return strokes light the trees
+	if is_instance_valid(fig):
+		fig.visible = prev_vis
+		fig.global_transform = prev_xf
+		fig.remove_meta("treeline_figure")
+	await get_tree().create_timer(2.0).timeout
+	storm_s.call("strike", get_tree(), false)     # the same trees again: nobody
+
+
+
+func _treeline_spot(cam: Camera3D) -> Vector3:
+	var inv := frame.affine_inverse()
+	var fwd := -cam.global_transform.basis.z
+	fwd.y = 0.0
+	if fwd.length() < 0.1:
+		return Vector3.INF
+	fwd = fwd.normalized()
+	var space := get_world_3d().direct_space_state
+	var ex: Array[RID] = []
+	if player != null:
+		ex.append(player.get_rid())
+	for bw in get_tree().get_nodes_in_group("station_bounds"):
+		ex.append((bw as CollisionObject3D).get_rid())
+	for a in [0.0, 10.0, -10.0, 20.0, -20.0]:   # inside his view
+		var d := fwd.rotated(Vector3.UP, deg_to_rad(float(a)))
+		var cand := cam.global_position + d * randf_range(24.0, 34.0)
+		var lp := inv * cand
+		if KEEP_RECT.grow(2.0).has_point(Vector2(lp.x, lp.z)):
+			continue
+		var g := space.intersect_ray(PhysicsRayQueryParameters3D.create(cand + Vector3(0, 20, 0), cand - Vector3(0, 20, 0), 1))
+		if g.is_empty():
+			continue
+		cand = g["position"]
+		var los := PhysicsRayQueryParameters3D.create(cam.global_position, cand + Vector3(0, 1.5, 0), 1)
+		los.exclude = ex
+		if space.intersect_ray(los).is_empty():
+			return cand
+	return Vector3.INF

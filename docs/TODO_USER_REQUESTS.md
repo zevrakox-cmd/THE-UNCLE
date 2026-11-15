@@ -10,7 +10,7 @@ Status: [x] done (seen in a screenshot/run) · [~] done in code, not yet seen ·
 - [~] Dashboard clock only when Noor glances at it (it floated on screen during the drive)
 - [~] No camera jump when leaving the car
 - [~] Station: visible fluorescent tubes under the canopy, one dying (flicker + buzz); forest right up behind the shop (clearing 42 -> 24 m); wide solid floor so nothing falls off
-- [ ] Station: a "scary" pass (fog, sound, a figure in the tree line?) after the screenshots
+- [~] Station scare: while filling / walking to the shop, the moment Noor looks at the tree line a close strike shows Chachu standing there for the flash; the next flash shows only trees (placement confirmed in the log; not seen on screen yet)
 - [ ] Car texture issues (developer's sentence was cut off - ask)
 - [ ] Colony entrance: empty world / black sheet visible (Codex report) - layered tree lines / roofs to hide the edge
 
@@ -95,7 +95,7 @@ Full play-through on every batch; real-phone test; manual play of all four endin
 - [~] Interaction: aiming at the table beside a key / cup still picks it up (doors still need the crosshair)
 - [~] HUD: quieter objective (dims to 50%), pencil cue + pulse on a new objective
 - [ ] Collision audit of every area (Argon brief, task 8)
-- [ ] Station "figure in the tree line in a flash" + colony edge (Argon brief, tasks 6-7)
+- [~] Station figure (see above) · [ ] colony edge still to check
 - [~] Audio stutter / duplicates: legacy weather.gd silenced under the storm, thunder and random-event sounds preloaded, per-frame tree search removed, captive crickets lowered in the rain (map: docs/SFX_UNIQUE_MAP.md)
 - [x] Decided by the developer: the "Urdu" voice slot stays spoken Hindi; captions stay in Urdu
 - [~] Phone audio load: silent music layers and silent storm beds are now paused (no Vorbis decode at -80 dB)

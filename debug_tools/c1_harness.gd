@@ -15,6 +15,8 @@ var _checkpoint_captured: Dictionary = {}
 var _checkpoint_observed: Dictionary = {}
 
 func _process(_delta: float) -> void:
+	if _mode == "station":
+		_process_figure_watch()
 	if _mode != "full" or not "checkpoint-capture" in OS.get_cmdline_user_args() or not is_instance_valid(sqd):
 		return
 	var stage := int(sqd.get("current_stage"))
@@ -439,6 +441,13 @@ func run_p0language() -> void:
 				say("FAILED: P0 gate ui=%s subtitles=%s got=%s" % [ui_language, subtitle_language, gate])
 			say("P0 ui=%s subtitles=%s pickup=%s gate=%s" % [ui_language, subtitle_language, pickup, gate])
 	_finish()
+
+func _process_figure_watch() -> void:
+	var f: Node3D = sqd.get("uncle_actor") as Node3D if is_instance_valid(sqd) else null
+	if f != null and f.has_meta("treeline_figure") and f.is_visible_in_tree() and not has_meta("fig_shot"):
+		set_meta("fig_shot", true)
+		shot("station_figure")
+
 
 func say(s: String) -> void:
 	print("[C1] ", s)
