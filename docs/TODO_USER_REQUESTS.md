@@ -84,8 +84,8 @@ Full play-through on every batch; real-phone test; manual play of all four endin
 - [~] Storm the whole game (storm.gd): rain everywhere (road, station, Briar Lane, captive house), ripples, puddles (PC),
       wet glossy roads, storm clouds, lightning that lights the sky and the rooms through windows, near / far thunder,
       muffled inside / in the car / in the cellar, window rattle; blackout = the storm's peak. 18 CC0 Freesound recordings
-- [ ] Running water in the gutters, rain on the windshield, a visible bolt (Argon brief: docs/prompts/ARGON_STORM_VISUALS_NEXT.md)
-- [ ] Rain-aware dialogue + re-voicing (Hydrogen brief: docs/prompts/HYDROGEN_STORM_AUDIO_VOICE.md)
+- [x] Visible lightning bolt (seen) · rain on the windshield (seen) · [~] gutter water found by a kerb scan (placed, too subtle to judge at night)
+- [~] Rain-aware dialogue: radio flood warning, Noor 'roads into rivers', Farhan 'drip on your doorstep' - re-voiced EN + Hindi slot (QA pass), Urdu captions; not heard in game yet
 - [~] No reused sounds: menu set (menu_*), inventory set (ui_*), phone set (unlock / lock / key tap), notification tone +
       double buzz, prompt tick removed, objective pencil cue. Full audit: Hydrogen (docs/SFX_UNIQUE_MAP.md)
 - [~] Phone like a real handset: "SAMTONG" (parody) on the bezel, "Zang 4G" network, "Messages - now" banner header,
@@ -97,7 +97,7 @@ Full play-through on every batch; real-phone test; manual play of all four endin
 - [ ] Collision audit of every area (Argon brief, task 8)
 - [ ] Station "figure in the tree line in a flash" + colony edge (Argon brief, tasks 6-7)
 - [~] Audio stutter / duplicates: legacy weather.gd silenced under the storm, thunder and random-event sounds preloaded, per-frame tree search removed, captive crickets lowered in the rain (map: docs/SFX_UNIQUE_MAP.md)
-- [ ] **Decide:** the "Urdu" voice slot is spoken Hindi (Hindi Deepgram voices); captions stay in Urdu. OK, or re-voice in real Urdu (ElevenLabs/Gemini)?
+- [x] Decided by the developer: the "Urdu" voice slot stays spoken Hindi; captions stay in Urdu
 - [~] Phone audio load: silent music layers and silent storm beds are now paused (no Vorbis decode at -80 dB)
 - [x] Rain no longer falls inside the house or the car (PC: GPU particles + camera heightfield + a car collider; phones: CPU columns with up-ray cover test + rain-only roof shells) - seen in looks2 high + medium/compat
 - [x] Realistic rain look: thin motion-blurred streaks (rain_drop.gdshader) + far rain curtain (rain_curtain.gdshader); no more white bars - seen

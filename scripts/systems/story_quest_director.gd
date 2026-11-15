@@ -647,7 +647,7 @@ func _porch_greeting_sequence() -> void:
 	_talk_cam_on(_uncle_head_pos)
 	_uncle_act_gesture("nod")
 	await _say("res://assets/audio/voice/uncle_door_greeting_n2.wav", "Chachu Nadeem", "Noor. You came. So much like your father. Come in, come in. Leave your bag by the door.", 5.5)
-	await _say("res://assets/audio/voice/aarav_door_reply.wav", "Noor", "Sorry I'm late, Chachu. These streets all look the same at night. Took me ages to find your house.", 4.5)
+	await _say("res://assets/audio/voice/aarav_door_reply.wav", "Noor", "Sorry I'm late, Chachu. The rain turned the roads into rivers, and these streets all look the same at night.", 4.5)
 	_talk_cam_off()
 	# If the player already walked in (foyer trigger advanced the stage) the Uncle is already leading
 	# them to dinner; do not rewind the stage or start a second walk.
@@ -1923,7 +1923,7 @@ func _on_open_door_for_police() -> void:
 func _police_dialogue_sequence() -> void:
 	await get_tree().create_timer(0.8).timeout
 	_talk_cam_on(_officer_head_pos, 56.0)
-	await _say("res://assets/audio/voice/police_farhan_greet.wav", "Sub-Inspector Farhan Ali", "Evening. Sub-Inspector Farhan Ali, Colony Patrol. Sorry it's so late.", 5.0)
+	await _say("res://assets/audio/voice/police_farhan_greet.wav", "Sub-Inspector Farhan Ali", "Evening. Sub-Inspector Farhan Ali, Colony Patrol. Sorry to drip all over your doorstep this late.", 5.0)
 	await _say("res://assets/audio/voice/police_farhan_ask.wav", "Sub-Inspector Farhan Ali", "We're checking the houses on Briar Lane. Seen or heard anything unusual tonight? Anything at all?", 6.2)
 	await _say("res://assets/audio/voice/aarav_police_reply.wav", "Noor", "No, officer. Got here tonight. I'm visiting my uncle. Nadeem.", 4.2)
 	await _say("res://assets/audio/voice/police_farhan_warn.wav", "Sub-Inspector Farhan Ali", "Nadeem. Right. Is he here with you? ... Leave it. Keep your doors deadbolted. Anything feels wrong, call the precinct. Not your uncle. Call us.", 6.8)

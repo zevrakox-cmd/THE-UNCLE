@@ -166,9 +166,9 @@
       "mood_label": "polite_tired",
       "breath_note": "light_rain_breath",
       "device_fx": "none",
-      "en": "Sorry I'm late, Chachu. These streets all look the same at night. Took me ages to find your house.",
-      "hi_spoken": "माफ़ करना चाचू, देर हो गई। रात को ये सारी गलियाँ एक जैसी लगती हैं।",
-      "ur_caption": "معاف کیجیے گا چاچو، دیر ہو گئی۔ اندھیرے میں ساری گلیاں ایک جیسی لگتی ہیں۔ آپ کا گھر ڈھونڈنے میں بھی مشکل ہوئی۔",
+      "en": "Sorry I'm late, Chachu. The rain turned the roads into rivers, and these streets all look the same at night.",
+      "hi_spoken": "देर हो गई, चाचू, माफ़ करना। बारिश ने सड़कों को नदी बना दिया, और रात में ये सारी गलियाँ एक जैसी लगती हैं।",
+      "ur_caption": "دیر ہو گئی، چاچو، معاف کرنا۔ بارش نے سڑکوں کو دریا بنا دیا، اور رات میں یہ ساری گلیاں ایک جیسی لگتی ہیں۔",
       "direction": "quiet, natural, understated; a real person in this scene"
     },
     {
@@ -426,9 +426,9 @@
       "mood_label": "cop_patrol_caution",
       "breath_note": "none",
       "device_fx": "none",
-      "en": "Evening. Sub-Inspector Farhan Ali, Colony Patrol. Sorry it's so late.",
-      "hi_spoken": "शाम बख़ैर। सब-इंस्पेक्टर फ़रहान अली, कॉलोनी पेट्रोल। इतनी देर से आने के लिए माफ़ी चाहता हूँ।",
-      "ur_caption": "السلام علیکم۔ میں سب انسپکٹر فرحان علی ہوں، کالونی پیٹرول سے۔ اس وقت زحمت دینے کی معذرت۔",
+      "en": "Evening. Sub-Inspector Farhan Ali, Colony Patrol. Sorry to drip all over your doorstep this late.",
+      "hi_spoken": "नमस्ते। सब-इंस्पेक्टर फ़रहान अली, कॉलोनी पेट्रोल। इतनी रात को आपकी दहलीज़ भिगोने के लिए माफ़ी।",
+      "ur_caption": "السلام علیکم۔ سب انسپکٹر فرحان علی، کالونی پیٹرول۔ اتنی رات کو آپ کی دہلیز گیلی کرنے پر معذرت۔",
       "direction": "quiet, natural, understated; a real person in this scene"
     },
     {
@@ -452,9 +452,9 @@
       "mood_label": "calm_fm_news",
       "breath_note": "none",
       "device_fx": "car_radio",
-      "en": "City FM news. Police are still searching for two residents reported missing near Gulshan Enclave earlier this week. Residents are advised to avoid isolated roads after dark.",
-      "hi_spoken": "सिटी एफ़एम न्यूज़। गुलशन एन्क्लेव के क़रीब लापता दो लोगों की तलाश जारी है। अंधेरा होने के बाद सुनसान रास्तों से बचें।",
-      "ur_caption": "سٹی ایف ایم کی خبریں۔ پولیس اس ہفتے کے شروع میں گلشن انکلیو کے قریب لاپتا ہونے والے دو رہائشیوں کی تلاش جاری رکھے ہوئے ہے۔ رہائشیوں کو ہدایت کی گئی ہے کہ اندھیرا ہونے کے بعد سنسان راستوں سے گریز کریں۔",
+      "en": "City FM news. The Met Office warns of heavy monsoon rain through the night; low-lying roads may flood. Police are still searching for two residents missing near Gulshan Enclave. Avoid isolated roads after dark.",
+      "hi_spoken": "सिटी एफ़एम न्यूज़। मौसम विभाग ने पूरी रात तेज़ मानसूनी बारिश की चेतावनी दी है; निचली सड़कों पर पानी भर सकता है। गुलशन एन्क्लेव के पास से लापता दो लोगों की तलाश अब भी जारी है। अंधेरे के बाद सुनसान सड़कों से बचें।",
+      "ur_caption": "سٹی ایف ایم نیوز۔ محکمہ موسمیات نے پوری رات تیز مون سون بارش کی وارننگ دی ہے؛ نشیبی سڑکوں پر پانی بھر سکتا ہے۔ گلشن انکلیو کے قریب سے لاپتہ دو افراد کی تلاش اب بھی جاری ہے۔ اندھیرے کے بعد سنسان سڑکوں سے گریز کریں۔",
       "direction": "real FM newsreader; relaxed fictional City FM ident, then clear sober bulletin"
     },
     {

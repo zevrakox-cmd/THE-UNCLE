@@ -454,12 +454,16 @@ def main() -> None:
     parser.add_argument("--speakers", nargs="*", help="Optional subset of speakers to process")
     parser.add_argument("--langs", nargs="*", default=["en", "ur"])
     parser.add_argument("--skip-asr", action="store_true", help="Skip Deepgram Nova-3 ASR check")
+    parser.add_argument("--stems", nargs="*", help="Optional subset of stems to render")
     args = parser.parse_args()
 
     jobs = collect_jobs()
     if args.speakers:
         wanted = set(args.speakers)
         jobs = [j for j in jobs if j["speaker"] in wanted]
+    if args.stems:
+        wanted_stems = set(args.stems)
+        jobs = [j for j in jobs if j["stem"] in wanted_stems]
 
     PROD_STAGE.mkdir(parents=True, exist_ok=True)
     REPORT_JSON.parent.mkdir(parents=True, exist_ok=True)

@@ -1101,9 +1101,9 @@ func _play_radio_bulletin() -> void:
 			_audio_voice.stream = radio_voice
 			_audio_voice.volume_db = 0.0
 			_audio_voice.play()
-		_set_subtitle(I18N.sub_str("Newsreader: \"...City FM news. Police are still searching for two residents reported missing near Gulshan Enclave earlier this week. Residents are advised to avoid isolated roads after dark...\""), 13.4)
+		_set_subtitle(I18N.sub_str("Newsreader: \"...City FM news. The Met Office warns of heavy monsoon rain through the night; low-lying roads may flood. Police are still searching for two residents missing near Gulshan Enclave. Avoid isolated roads after dark...\""), 17.2)
 
-		get_tree().create_timer(13.6).timeout.connect(func() -> void:
+		get_tree().create_timer(17.4).timeout.connect(func() -> void:
 			if _current_state == State.BEAT1_DRIVE or _current_state == State.BEAT2_PARK:
 				var aarav_voice: AudioStream = null
 				var av_path := I18N.voice_path("res://assets/audio/voice/aarav_comforting.mp3")

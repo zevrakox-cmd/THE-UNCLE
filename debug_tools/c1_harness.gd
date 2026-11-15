@@ -4814,6 +4814,12 @@ func run_looks2() -> void:
 		await _place_and_shot(bp + Vector3(0, 1.4, 0) + (Vector3(6.0, 0, 3.0)), bp + Vector3(0, 0.2, 0), "bilal", 14)
 	await _place_and_shot(Vector3(5.0, 1.6, 22.0), Vector3(5.0, 3.0, 0.0), "street", 12)
 	await _place_and_shot(Vector3(5.0, 1.6, 26.0), Vector3(5.0, 1.6, 26.0) + Vector3(0.369, 0.45, 0.69) * 50.0, "sky", 12)
+	# a forced close strike: the visible bolt
+	for st2 in get_tree().root.find_children("Storm", "Node3D", true, false):
+		st2.call("_strike", true)
+		break
+	await get_tree().create_timer(0.07).timeout
+	await shot("bolt")
 	await _place_and_shot(Vector3(5.6, 0.65, -4.0), Vector3(8.0, 1.2, -7.0), "living", 10)
 	sqd.call("_ensure_captive")
 	var cap: Node = sqd.get("captive")
