@@ -92,7 +92,7 @@ func _ready() -> void:
 	var lib := anim.get_animation_library("")
 	if lib.has_animation("mixamo_com"):
 		lib.remove_animation("mixamo_com")
-	for clip in ["idle", "walk", "talk", "sit_down", "sit", "stand_up", "open_door"]:
+	for clip in ["idle", "walk", "talk", "sit_down", "sit", "stand_up", "open_door", "pick_up", "run", "hit", "crouch_idle"]:
 		var a := load("res://assets/animations/retargeted/officer_%s.tres" % clip) as Animation
 		if lib.has_animation(clip):
 			lib.remove_animation(clip)

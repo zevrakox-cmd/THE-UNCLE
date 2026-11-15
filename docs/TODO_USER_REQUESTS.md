@@ -58,8 +58,8 @@ Status: [x] done (seen in a screenshot/run) · [~] done in code, not yet seen ·
 - [~] Police ending: Farhan's patrol car pulls up outside the gate, "Get in!", Noor rides away, Chachu at the bars too late
 
 ## Characters & animation
-- [ ] Chachu and attendant shoulders / flipped hands (rig check front + side)
-- [ ] More animations for Chachu and the attendant (supplied animation library)
+- [x] Chachu and attendant rig check, front + side at idle: shoulders normal, hands not flipped (looks2 rig shots)
+- [~] Attendant: all 12 retargeted clips loaded; he reaches for the till (pick_up) before talking. Chachu already uses the full uncle_* set
 - [ ] Chachu improvements (face / clothes)
 
 ## Others' work in flight

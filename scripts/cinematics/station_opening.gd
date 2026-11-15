@@ -738,7 +738,14 @@ func _on_pay() -> void:
 		var talking := String(l[1]) == "Attendant"
 		if a != null:
 			a.call("set_speaking", talking)
-			a.call("play", "talk" if talking else "idle", 0.3)
+			if String(l[0]) == "station_attendant_1":
+				# he reaches for the till to ring up forty litres, then talks
+				a.call("play", "pick_up", 0.25)
+				get_tree().create_timer(1.3).timeout.connect(func() -> void:
+					if is_instance_valid(a):
+						a.call("play", "talk", 0.3))
+			else:
+				a.call("play", "talk" if talking else "idle", 0.3)
 		var secs := _say(String(l[0]), String(l[1]), String(l[2]), float(l[3]))
 		await get_tree().create_timer(maxf(secs, float(l[3])) + 0.35).timeout
 	if a != null:
