@@ -183,3 +183,41 @@ These are **generated dialogue**, not CC0 recordings. One fixed Gemini stock voi
 Five unused character-formant placeholders (`voice_mother`, `voice_grandmother`, `voice_aarav`, `voice_stranger`, `voice_house`) have no gameplay callers in the checked scripts. No invented speech was added for them. Composed music is excluded. Approved wordless humming is recorded SFX. The extra car rev/stop/rolling/gear/close assets are staged in the horror manifest; only existing drive/start/open call sites were rewired in this pass.
 
 Main dialogue/bark replacements, tests and limitations: [VOICE_HORROR_WORK_REPORT.md](VOICE_HORROR_WORK_REPORT.md). Subjective listening review: `evidence/voice_rewrite/index.html`. This table establishes source routing and provenance, not final listening approval.
+
+
+---
+
+## 2026-11-16 Sound Overhaul Additions (`Audio 0 to 100`)
+
+### World Ambience & Room Tones (`assets/audio/ambience/`, `assets/audio/storm/`)
+
+| Moment / Room | Cue / Asset Path | Bus | Mode & Level | Source |
+|---|---|---|---|---|
+| Storm window/door draft | `assets/audio/storm/wind_door_whistle_loop.ogg` | `Ambient` | Loop `23 s`, `-26 LUFS` | Freesound `#503677` [CC0] |
+| Storm shutters | `assets/audio/storm/shutter_rattle_01..03.ogg` | `Ambient` | 3D pool `±4%`, `-20 LUFS` | Freesound `#648771` [CC0] |
+| Storm branches | `assets/audio/storm/branch_knock_01..03.ogg` | `Ambient` | 3D pool `±4%`, `-20 LUFS` | Freesound `#635282` [CC0] |
+| House room tones | `assets/audio/ambience/house/tone_{kitchen,hall,upstairs,bedroom,bathroom,cellar}.ogg` | `Ambient` | Distinct colored mono loops, `-26 LUFS` | Synthesized / CC0 filtered noise |
+| House aging plumbing / wood | `assets/audio/ambience/house/{pipe_groan,wood_settle}_01..03.ogg` | `Ambient` | 3D pool `±4%`, `-20 LUFS` | Freesound `#648946`, `#95264` [CC0] |
+| Cellar dampness & drips | `assets/audio/ambience/cellar/cellar_{damp,resonance}_loop.ogg`, `cellar_drip_01..04.ogg` | `Ambient` | Dual loops + 3D pool, `-26 / -20 LUFS` | Freesound `#553080`, `#818888` [CC0] |
+| Captive house (dry storm) | `assets/audio/ambience/captive/captive_{wind_moan,creak_bed,insects_dead}_loop.ogg`, `crow_distant_01..03.ogg`, `gate_chain_rattle_01..03.ogg` | `Ambient` | Zero rain; dry wind/insects + 3D chains/crows | Freesound `#95264`, `#813114`, `#567169`, `#345070`, `#508386` [CC0] |
+| Dead forest outside | `assets/audio/ambience/forest/forest_dead_branches_loop.ogg`, `forest_twigs_01..03.ogg`, `owl_distant_01..02.ogg` | `Ambient` | Branch wind loop + 3D twig/owl pools | Freesound `#452570`, `#95264`, `#735744`, `#454842` [CC0] |
+| Petrol station | `assets/audio/ambience/station/station_{canopy_hum,tube_buzz,pump_hum}_loop.ogg`, `station_traffic_pass_01..02.ogg`, `station_door_bell.ogg` | `Ambient` / `SFX` | Hum beds + distant pass-by + bell | Freesound `#733737`, `#871465`, `#324665`, `#577505`, `#879804` [CC0] |
+
+### Footsteps, Body Foley, Scares, Monster Vocals & Vehicles
+
+| System | Cue / Asset Path | Bus | Level / Target |
+|---|---|---|---|
+| Player footsteps (10 surfaces) | `assets/audio/footsteps/{wood,wood_upstairs,tile,carpet,concrete,cellar_stone,grass,gravel,mud,wet_tile}/{step_01..06,crouch_01..03,run_01..03}.ogg` | `SFX` | Mono, `<= 0.34 s`, `-18 LUFS`, `<= -2 dBTP` |
+| Landing & Stairs | `assets/audio/footsteps/landing/land_01..04.ogg`, `stairs/stair_01..06.ogg` | `SFX` | Mono, `-18 LUFS` |
+| Chachu (stalker + monster drag) | `assets/audio/footsteps/chacha/{wood,tile,stone,gravel}/step_01..06.ogg`, `chacha/drag/step_01..04.ogg` | `SFX` | 3D + `hunter_menace` (`+4 dB`, `-15%` stride) |
+| Noor's body | `assets/audio/real/body/{breath_calm,breath_scared,breath_exhausted}_01..03.ogg`, `breath_{hold,release}.ogg`, `heart_{calm,anxious,frantic}_loop.ogg`, `cloth_crouch_01..03.ogg`, `hand_on_door_01..02.ogg`, `stumble_01..02.ogg` | `SFX` | Mono, `-20..-18 LUFS` |
+| Designed Scares (+ `_soft`) | `assets/audio/real/scares/{scare_a,scare_b,scare_c,cellar_blow}_01..03[_soft].ogg` | `SFX` | Normal `-14 LUFS` (`< 2 s` tail); `_soft` `-20 LUFS` |
+| Doppelganger 3D Vocals (12) | `assets/audio/real/monster/monster_{idle_breath,click_breath,search_growl,spot,chase_scream}_01..02.ogg`, `monster_lose_hiss_01.ogg`, `monster_catch_shift_01.ogg` | `SFX` | Mono 3D, `-18 LUFS` |
+| Escape & Intro Vehicles | `assets/audio/real/horror/{car_start_escape,car_start,car_idle_loop,car_gravel_loop,car_rev_away,wiper_swish}.ogg` | `SFX` | `-22..-14.6 LUFS`, `<= -2 dBTP` |
+
+### Music & Dialogue (`assets/audio/music/`, `assets/audio/voice_final/`)
+
+- **Adaptive 4-Stem Tension System (`audio_director.gd`):** `assets/audio/music/adaptive/stem_{drone,pulse,strings,percussion}.ogg` (matched `90 BPM / 32.0 s` seamless loops, `2.0 s` cross-fades driven by `hunter_menace` & chase state, toggled via `audio_mix.json` `adaptive_music.enabled`).
+- **Uncle 5-Note Motif (`D4-F4-E4-Bb3-A3`):** `assets/audio/music/motif_uncle_{warm,broken,ending}.ogg`.
+- **Ending Themes A–E (non-looping, end on silence):** `assets/audio/music/endings/ending_{a..e}.ogg` (`64–72 s`).
+- **Dialogue Completeness & Stealth Whispers:** `aarav_cellar_key_v3` & `aarav_hungry_v3` Urdu fills, all `23` `escape_house.gd` `EMPTY_LINES` (`46` EN/UR `esc_*` files + `en_dg` mirror), `11` weak Chachu barks re-voiced via Gemini TTS (`Orus`), and `10` `<stem>_whisper.ogg` stealth takes (`voice_envelopes.json` rebuilt across `824` clips).

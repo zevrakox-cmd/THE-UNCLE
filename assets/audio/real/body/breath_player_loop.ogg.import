@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/breath_player_loop.ogg-181a4475543d8fb0ff14ee
 
 [params]
 
-loop=true
+loop=false
 loop_offset=0.0
 bpm=0
 beat_count=0

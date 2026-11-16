@@ -1,0 +1,26 @@
+{
+  "total_files": 1617,
+  "total_bytes": 74096965,
+  "total_mb": 74.1,
+  "by_ext_count": {
+    ".tres": 145,
+    ".ogg": 1375,
+    ".mp3": 87,
+    ".wav": 10
+  },
+  "by_ext_mb": {
+    ".tres": 17.86,
+    ".ogg": 53.04,
+    ".mp3": 3.08,
+    ".wav": 0.12
+  },
+  "used_count": 1562,
+  "unused_count": 55,
+  "unused_mb": 2.76,
+  "duplicate_count": 230,
+  "unused_and_duplicate_count": 2,
+  "unused_and_duplicate_mb": 0.04,
+  "broken_count": 284,
+  "mono_in_stereo_count": 1,
+  "sample_rate_gt_44100_count": 0
+}

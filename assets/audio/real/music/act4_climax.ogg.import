@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/act4_climax.ogg-e0931a0f82671410e5d5ed41615c1
 
 [params]
 
-loop=false
+loop=true
 loop_offset=0
 bpm=0
 beat_count=0

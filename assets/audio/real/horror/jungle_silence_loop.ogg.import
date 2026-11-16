@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/jungle_silence_loop.ogg-efd05874d863c7481f153
 
 [params]
 
-loop=false
+loop=true
 loop_offset=0
 bpm=0
 beat_count=0

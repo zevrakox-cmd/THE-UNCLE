@@ -10,10 +10,10 @@
     "url": "https://freesound.org/people/blankie.rest/sounds/859607/",
     "license": "http://creativecommons.org/publicdomain/zero/1.0/",
     "source_sha256": "704aefc057e2772ed671f8d34c8ed1fcf2051fa08b674a1b045789a1597300ca",
-    "out_sha256": "96b0de18060abc356bedecece1dccaac8e1f1514de539a397241e8cae93db457",
+    "out_sha256": "67f2b8acd18a4654af5fd57e5ab46fcc07878553cf9f6047620971e2ab96bc1e",
     "duration_s": 42.0,
-    "lufs": -22.47,
-    "true_peak_dbtp": -3.45,
+    "lufs": -22.4,
+    "true_peak_dbtp": -3.6,
     "clipping_samples": 0
   },
   {
@@ -27,10 +27,10 @@
     "url": "https://freesound.org/people/Magmi.Soundtracks/sounds/507741/",
     "license": "http://creativecommons.org/publicdomain/zero/1.0/",
     "source_sha256": "19197a1b793eb593716f3472f53c50dbece7e43eda864d94a143179ab2ce5c1b",
-    "out_sha256": "48d8e7a9ef10b0f5301548b180d8f6019d5beedd599270c40f4834fbf26aa3d8",
+    "out_sha256": "f8a0c598e0e979631c215575213e0050d6069f89e540cfe29d5dd3e61304adec",
     "duration_s": 48.0,
-    "lufs": -23.02,
-    "true_peak_dbtp": -2.82,
+    "lufs": -22.3,
+    "true_peak_dbtp": -3.3,
     "clipping_samples": 0
   },
   {
@@ -44,10 +44,10 @@
     "url": "https://freesound.org/people/awrmacd/sounds/387223/",
     "license": "http://creativecommons.org/publicdomain/zero/1.0/",
     "source_sha256": "1f12a92ab74a73238c6cf7108d8304beadd208b6636797471a9e9eb5e105ca4a",
-    "out_sha256": "becd6e5449b110921de365cd2aba651c30baf9d0d39e4954c0dd6fb6563bac65",
+    "out_sha256": "318646917bbb232ae0e0d642145b639b017a225053755a4a5107d5277f116743",
     "duration_s": 48.0,
-    "lufs": -22.85,
-    "true_peak_dbtp": -4.1,
+    "lufs": -23.1,
+    "true_peak_dbtp": -4.6,
     "clipping_samples": 0
   },
   {
@@ -61,10 +61,10 @@
     "url": "https://freesound.org/people/awrmacd/sounds/387221/",
     "license": "http://creativecommons.org/publicdomain/zero/1.0/",
     "source_sha256": "f9847347999decd7345ae4fa6ece7e820f62797a3a8e839c1d7991b1acf64795",
-    "out_sha256": "f9ee0380f6f088dc7dbd4b654e56e2a8a1b089e5d349bd40174f6a9f4e07bd4b",
+    "out_sha256": "815f38fbaaa5dae2352761aa360f021106d9eb9f2dc70158d5e5d4b772f4fb68",
     "duration_s": 48.0,
-    "lufs": -20.2,
-    "true_peak_dbtp": -3.19,
+    "lufs": -22.1,
+    "true_peak_dbtp": -5.3,
     "clipping_samples": 0
   },
   {
@@ -78,10 +78,10 @@
     "url": "https://freesound.org/people/awrmacd/sounds/387222/",
     "license": "http://creativecommons.org/publicdomain/zero/1.0/",
     "source_sha256": "19360276f1a186cae39a146ba6e2bc9441669be1c35cba3911345c05ddc22eae",
-    "out_sha256": "69c2f02aa320dd41358f551db70a10e3163d689e4b3576d1b2a14d95281662e6",
+    "out_sha256": "bfb8b015c7f7d20854594852071c0e46fe7dea64a2e456a00512a63a80749a77",
     "duration_s": 48.0,
-    "lufs": -23.77,
-    "true_peak_dbtp": -4.14,
+    "lufs": -22.1,
+    "true_peak_dbtp": -3.4,
     "clipping_samples": 0
   },
   {
@@ -95,10 +95,10 @@
     "url": "https://freesound.org/people/szegvari/sounds/547381/",
     "license": "http://creativecommons.org/publicdomain/zero/1.0/",
     "source_sha256": "45b9622cdec0dba7328f17ae0a2852de6011355b741e2bccee2a7172d2f3527d",
-    "out_sha256": "5059aafe0e744c373dc2ea125c46160b6a11782a3d3b2f2f67df8d419cc3a882",
+    "out_sha256": "b61196401af53ac18129dfb94b120e885888cc09ddfb237458acb09c38d5b91d",
     "duration_s": 36.0,
-    "lufs": -20.0,
-    "true_peak_dbtp": -4.33,
+    "lufs": -22.1,
+    "true_peak_dbtp": -5.4,
     "clipping_samples": 0
   },
   {
@@ -112,10 +112,10 @@
     "url": "https://freesound.org/people/NotMeat2020/sounds/844461/",
     "license": "http://creativecommons.org/publicdomain/zero/1.0/",
     "source_sha256": "13aad6bafc5f6014c2f2bff6c042024ee975f3a018f961aec9c47cd7e1eead70",
-    "out_sha256": "c089716ff9e5028a1e5ffa161a4df0102c54bf049b47214255f24f486a8ae015",
+    "out_sha256": "25830b2f5d6822e4744f3466fe5b5b2fe779421366242a873d342c2408dbe088",
     "duration_s": 30.52,
-    "lufs": -21.01,
-    "true_peak_dbtp": -5.37,
+    "lufs": -21.1,
+    "true_peak_dbtp": -5.7,
     "clipping_samples": 0
   },
   {
@@ -129,10 +129,10 @@
     "url": "https://freesound.org/people/CVLTIV8R/sounds/813038/",
     "license": "http://creativecommons.org/publicdomain/zero/1.0/",
     "source_sha256": "c661e9c246120aa75def7a20969f4f9dada2fdeaa799b78f840591897f52a2cb",
-    "out_sha256": "b4a3f04c3663611dd3551d654862c67896b4f48d7199a01804703504e6f15b59",
+    "out_sha256": "62f54c4f716ee543ba053e5b1a8ac3468b55554b2a02d9232aebf7e76452afb7",
     "duration_s": 32.49,
-    "lufs": -20.44,
-    "true_peak_dbtp": -3.66,
+    "lufs": -22.0,
+    "true_peak_dbtp": -4.9,
     "clipping_samples": 0
   },
   {
@@ -146,10 +146,10 @@
     "url": "https://freesound.org/people/NotMeat2020/sounds/844459/",
     "license": "http://creativecommons.org/publicdomain/zero/1.0/",
     "source_sha256": "f34c15d1256ae414060347faa909a95dca4f4bde2962cb4f66144ae582a66365",
-    "out_sha256": "8c2b080f5cc4910f90bd8d5aa603a9d7c0b4484cf5c708a8282c4d94753585fb",
+    "out_sha256": "7d0e2427c0711a3c5741f54c563b31ac4116b28d690bb46bc654adc762e73667",
     "duration_s": 32.52,
-    "lufs": -20.47,
-    "true_peak_dbtp": -5.8,
+    "lufs": -22.1,
+    "true_peak_dbtp": -7.2,
     "clipping_samples": 0
   },
   {
@@ -163,10 +163,10 @@
     "url": "https://freesound.org/people/laffik/sounds/700511/",
     "license": "http://creativecommons.org/publicdomain/zero/1.0/",
     "source_sha256": "305d4c6d232e05a0049a2da1b21d616f0d5871bae6d700a72df924fc0b2c6040",
-    "out_sha256": "56977b42ce839df4869cdad62173873a8246fd9dd10688b880e8b05b31c3e5b5",
+    "out_sha256": "4f38cee2abe07dd9a981651f3fea95ff6d5db264ca9cef5f831b225b6c0ce215",
     "duration_s": 30.0,
-    "lufs": -22.29,
-    "true_peak_dbtp": -3.58,
+    "lufs": -22.9,
+    "true_peak_dbtp": -4.6,
     "clipping_samples": 0
   },
   {
@@ -180,10 +180,10 @@
     "url": "https://freesound.org/people/Magmi.Soundtracks/sounds/448216/",
     "license": "http://creativecommons.org/publicdomain/zero/1.0/",
     "source_sha256": "ca683b221ab61e51cf9059e613c811a63927a4a994db26d9a72a4e89ae666899",
-    "out_sha256": "3b3eb2d30447dfe8a9269b2a7a1aebb136116abc04dfd4bb8e19c1b589d94d90",
+    "out_sha256": "aca74a7871eacc93cc8283e111b23756c0ba12c6c729bf1be334af705b801d30",
     "duration_s": 36.0,
-    "lufs": -20.53,
-    "true_peak_dbtp": -5.32,
+    "lufs": -21.0,
+    "true_peak_dbtp": -5.1,
     "clipping_samples": 0
   },
   {
@@ -197,10 +197,10 @@
     "url": "https://freesound.org/people/Victor_Natas/sounds/642313/",
     "license": "http://creativecommons.org/publicdomain/zero/1.0/",
     "source_sha256": "d342e0a8c0babaf31ff70a76690459e468e123703801129096704e490920ea34",
-    "out_sha256": "4649d4c01b61d7ef72d93e931486f4d02a6fddb66b50cc3139087a03b2a313a6",
+    "out_sha256": "a43d5ad39a863d67d72cf8e68b2ae43815096d3b5a37bc09c1e36e59dc08af98",
     "duration_s": 36.0,
-    "lufs": -19.06,
-    "true_peak_dbtp": -2.83,
+    "lufs": -22.1,
+    "true_peak_dbtp": -5.1,
     "clipping_samples": 0
   },
   {
@@ -214,10 +214,10 @@
     "url": "https://freesound.org/people/OverlookHotelRecords/sounds/271945/",
     "license": "http://creativecommons.org/publicdomain/zero/1.0/",
     "source_sha256": "4ec56e90b237aef675a2fa21a91bb801d4c40aa4973e99efc534592e56d81efa",
-    "out_sha256": "e5d4c9b380ceb941e865de4540a08bda6bc3595a41b62917e958240f1275bbbe",
+    "out_sha256": "ce9d303508d5fbf3557ca0326105c209d813b8b974acc92f32b66080212db39b",
     "duration_s": 1.47,
-    "lufs": -20.97,
-    "true_peak_dbtp": -4.06,
+    "lufs": -20.9,
+    "true_peak_dbtp": -4.2,
     "clipping_samples": 0
   },
   {
@@ -231,10 +231,10 @@
     "url": "https://freesound.org/people/laffik/sounds/700512/",
     "license": "http://creativecommons.org/publicdomain/zero/1.0/",
     "source_sha256": "1e447ee1fc72ef9492aec98af861fa968af3d3687e733c80214afd200e09dbb4",
-    "out_sha256": "679e250a4496426d094e0234c7a68a481b1e4848d14890e31777891008f8035f",
+    "out_sha256": "c88dc4ab801113bcc8e3236d9530fd5f2235f2497c3df357b3d148942793b00a",
     "duration_s": 30.0,
-    "lufs": -21.19,
-    "true_peak_dbtp": -5.73,
+    "lufs": -21.7,
+    "true_peak_dbtp": -5.7,
     "clipping_samples": 0
   },
   {
@@ -248,10 +248,10 @@
     "url": "https://freesound.org/people/xkeril/sounds/685680/",
     "license": "http://creativecommons.org/publicdomain/zero/1.0/",
     "source_sha256": "614d5b31baba8a25d8f0f62bab34a81b7a3ad96c812e37823e6a9a08e4cc984b",
-    "out_sha256": "bdd68c081fff9d8e1d3ef20b5c2e64e43fca9f435f364c3e308b53e1ccbe03af",
+    "out_sha256": "aae9a15ca9a496d992fc7ca27f639658d303f27f483c2888be8074aa96623b1e",
     "duration_s": 16.09,
-    "lufs": -21.98,
-    "true_peak_dbtp": -9.45,
+    "lufs": -21.9,
+    "true_peak_dbtp": -9.3,
     "clipping_samples": 0
   },
   {
@@ -265,10 +265,10 @@
     "url": "https://freesound.org/people/ThomEvans/sounds/437475/",
     "license": "http://creativecommons.org/publicdomain/zero/1.0/",
     "source_sha256": "ae643ae8bbc126ba5f3cf040063569e1d80f0325810d91025c92cd2e5146b44a",
-    "out_sha256": "81cb8ef7cc208a63c018678ddbc5ff57f5ac516dd8630de051ccd5402c771093",
+    "out_sha256": "94dfdbbb6b674875fe504a9592d0de76eba75884c10799cf38ebde71086a612d",
     "duration_s": 32.0,
-    "lufs": -20.48,
-    "true_peak_dbtp": -5.45,
+    "lufs": -22.0,
+    "true_peak_dbtp": -6.8,
     "clipping_samples": 0
   }
 ]

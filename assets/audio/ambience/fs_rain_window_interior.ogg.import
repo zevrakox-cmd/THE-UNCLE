@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/fs_rain_window_interior.ogg-1ca345fb55fe96d60
 
 [params]
 
-loop=true
+loop=false
 loop_offset=0
 bpm=0
 beat_count=0

@@ -20,6 +20,12 @@ def main():
         supplied = pathlib.Path(r'C:/Users/error/.gemini/antigravity/scratch/pakistan-property-documentary-render/.venv/Scripts/ffmpeg.exe')
         ffmpeg = str(supplied) if supplied.is_file() else None
     if not ffmpeg:
+        try:
+            import imageio_ffmpeg
+            ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+        except Exception:
+            ffmpeg = None
+    if not ffmpeg:
         raise SystemExit('ffmpeg is required to decode the supplied WAV/MP3 recordings')
     clips = {}
     rejected = []

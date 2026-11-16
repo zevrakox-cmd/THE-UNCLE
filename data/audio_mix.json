@@ -1,25 +1,62 @@
 {
-  "_about": "THE UNCLE mix, in dB. Targets: master peaks <= -6 dBFS, overall around -16..-18 LUFS. Calm play has no music: the beds are the soundtrack. Read by scripts/audio/audio_mix.gd.",
+  "_about": "THE UNCLE mix, in dB. File targets in docs/AUDIO_MIX_RULES.md (-16 LUFS dialogue, -26 LUFS ambience, -22 LUFS music, -18 LUFS footsteps/doors, -20 LUFS foley, -14 LUFS impacts). Read by scripts/audio/audio_mix.gd.",
   "beds": {
     "outside": {
-      "crickets": -15,
-      "wind": -17,
-      "rain": -11,
+      "crickets": -14,
+      "wind": -16,
+      "rain": -10,
       "rain_in": -80
     },
     "inside": {
-      "crickets": -31,
-      "wind": -27,
+      "crickets": -32,
+      "wind": -26,
       "rain": -28,
-      "rain_in": -20
+      "rain_in": -19
     },
     "cellar": {
       "crickets": -80,
-      "wind": -36,
-      "rain": -34,
+      "wind": -38,
+      "rain": -36,
       "rain_in": -80
     },
-    "duck_during_dialogue": -9
+    "duck_during_dialogue": -7
+  },
+  "ducking": {
+    "enabled": true,
+    "db": -7.0,
+    "attack_s": 0.15,
+    "release_s": 0.60
+  },
+  "silence": {
+    "depth_db": -52.0,
+    "fade_down_s": 0.55,
+    "fade_up_s": 1.35
+  },
+  "accessibility": {
+    "gentle_scares": false,
+    "gentle_stinger_cap_db": -6.0
+  },
+  "mobile": {
+    "music_trim_db": -3.0,
+    "presence_boost_hz": 380.0,
+    "presence_boost_db": 4.0,
+    "sub_trim_hz": 160.0,
+    "sub_trim_db": -4.0,
+    "master_compressor": {
+      "threshold_db": -16.0,
+      "ratio": 2.5,
+      "attack_us": 12.0,
+      "release_ms": 140.0,
+      "gain_db": 1.5
+    }
+  },
+  "adaptive_music": {
+    "enabled": true,
+    "fade_s": 2.0,
+    "drone_db": -22.0,
+    "pulse_db": -20.0,
+    "strings_db": -19.0,
+    "percussion_db": -16.0
   },
   "footsteps": {
     "walk": -17,
@@ -51,15 +88,16 @@
     "dog": -18
   },
   "sting": {
-    "punch": -5,
-    "metal": -8,
-    "wood": -6
+    "punch": -16,
+    "metal": -18,
+    "wood": -17,
+    "max_above_ambient_db": 6.0,
+    "gentle_cap_db": -6.0
   },
-  "_measured": "2026-11-11 movie capture after chain fix: footsteps loudest100ms -21.5, sting peak -0.3 (limiter), beds raised +13 dB to reach ~-31 RMS outside. 2026-11-15 horror headroom trim: lowered rain/outside beds -5..-7 dB, deepened dialogue duck -9 dB, pulled sting -3..-5 dB off limiter ceiling, trimmed horror drone/forest -2..-3 dB.",
   "horror": {
-    "forest": -28,
-    "forest_inside": -48,
-    "drone": -31,
-    "event": -24
+    "forest": -26,
+    "forest_inside": -44,
+    "drone": -29,
+    "event": -22
   }
 }

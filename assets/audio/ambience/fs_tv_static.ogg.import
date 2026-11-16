@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/fs_tv_static.ogg-e508d7202cd9930a1043f0ab0d38
 
 [params]
 
-loop=true
+loop=false
 loop_offset=0
 bpm=0
 beat_count=0

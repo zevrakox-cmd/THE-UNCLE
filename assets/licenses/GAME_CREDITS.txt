@@ -247,3 +247,271 @@ Freesound #642877 "closet locked.ogg" by Kneeling — CC0 1.0 (https://freesound
 Freesound #806850 "Wooden Drawer 12" by inner_most_garden — CC0 1.0 (https://freesound.org/people/inner_most_garden/sounds/806850/)
 Freesound #834027 "Footsteps On Tile" by IENBA — CC0 1.0 (https://freesound.org/people/IENBA/sounds/834027/)
 Freesound #872227 "Soft Impact - Pillow Hit" by KoimeMatsuchiya — CC0 1.0 (https://freesound.org/people/KoimeMatsuchiya/sounds/872227/)
+
+Argon Playtest Art Batch (16 Nov 2026 — Part 2, CC0 1.0)
+---------------------------------------------------------
+  Character Sleep & Scare Textures (assets/characters/): ambientCG Fabric081C (CC0 1.0, Lennart Demes) + in-house UV texture variants
+  Draped Pakistani Razai Quilt (assets/props/bedding/): ambientCG Fabric081C (CC0 1.0) + in-house CC0 mesh & razai print
+  House Textures (assets/textures/house/sofa_fabric/, curtain_closed.png, roof/): ambientCG Fabric081C, RoofingTiles002, RoofingTiles012A (CC0 1.0, Lennart Demes)
+  Washroom Laundry Props (assets/props/laundry/): ambientCG Fabric081C, Fabric066 (CC0 1.0, Lennart Demes) + in-house CC0 meshes
+  Modular Stair Balustrade (assets/props/rail/): ambientCG Wood051 (CC0 1.0, Lennart Demes) + in-house CC0 1 m rail mesh
+
+# Part 3 World Soundscape Additions (2026-11-16)
+assets/audio/storm/wind_door_whistle_loop.ogg — Freesound #503677 "Drafty door cracks - whistling wind" by RavenWolfProds — https://freesound.org/people/RavenWolfProds/sounds/503677/ — CC0 1.0
+assets/audio/storm/shutter_rattle_01.ogg — Freesound #648771 "Wood rattling.m4a" by caroblue — https://freesound.org/people/caroblue/sounds/648771/ — CC0 1.0
+assets/audio/storm/shutter_rattle_02.ogg — Freesound #648771 "Wood rattling.m4a" by caroblue — https://freesound.org/people/caroblue/sounds/648771/ — CC0 1.0
+assets/audio/storm/shutter_rattle_03.ogg — Freesound #648771 "Wood rattling.m4a" by caroblue — https://freesound.org/people/caroblue/sounds/648771/ — CC0 1.0
+assets/audio/storm/branch_knock_01.ogg — Freesound #635282 "soft knocks on door" by DrFahrts — https://freesound.org/people/DrFahrts/sounds/635282/ — CC0 1.0
+assets/audio/storm/branch_knock_02.ogg — Freesound #635282 "soft knocks on door" by DrFahrts — https://freesound.org/people/DrFahrts/sounds/635282/ — CC0 1.0
+assets/audio/storm/branch_knock_03.ogg — Freesound #635282 "soft knocks on door" by DrFahrts — https://freesound.org/people/DrFahrts/sounds/635282/ — CC0 1.0
+assets/audio/ambience/house/tone_kitchen.ogg — Freesound #411914 "Laundry Room Ambience" by moviebuffgavin — https://freesound.org/people/moviebuffgavin/sounds/411914/ — CC0 1.0
+assets/audio/ambience/house/tone_bathroom.ogg — Freesound #411914 "Laundry Room Ambience" by moviebuffgavin — https://freesound.org/people/moviebuffgavin/sounds/411914/ — CC0 1.0
+assets/audio/ambience/house/tone_cellar.ogg — Freesound #411914 "Laundry Room Ambience" by moviebuffgavin — https://freesound.org/people/moviebuffgavin/sounds/411914/ — CC0 1.0
+assets/audio/ambience/house/pipe_groan_01.ogg — Freesound #648946 "Ambiance_Water_Pipe_Short_Loop_Stereo.wav" by Nox_Sound — https://freesound.org/people/Nox_Sound/sounds/648946/ — CC0 1.0
+assets/audio/ambience/house/pipe_groan_02.ogg — Freesound #648946 "Ambiance_Water_Pipe_Short_Loop_Stereo.wav" by Nox_Sound — https://freesound.org/people/Nox_Sound/sounds/648946/ — CC0 1.0
+assets/audio/ambience/house/pipe_groan_03.ogg — Freesound #648946 "Ambiance_Water_Pipe_Short_Loop_Stereo.wav" by Nox_Sound — https://freesound.org/people/Nox_Sound/sounds/648946/ — CC0 1.0
+assets/audio/ambience/house/wood_settle_01.ogg — Freesound #95264 "tree_creak_06.wav" by Department64 — https://freesound.org/people/Department64/sounds/95264/ — CC0 1.0
+assets/audio/ambience/house/wood_settle_02.ogg — Freesound #95264 "tree_creak_06.wav" by Department64 — https://freesound.org/people/Department64/sounds/95264/ — CC0 1.0
+assets/audio/ambience/house/wood_settle_03.ogg — Freesound #95264 "tree_creak_06.wav" by Department64 — https://freesound.org/people/Department64/sounds/95264/ — CC0 1.0
+assets/audio/ambience/cellar/cellar_damp_loop.ogg — Freesound #553080 "Ambiance_Atmosphere_Cave_Loop_Stereo.ogg" by Nox_Sound — https://freesound.org/people/Nox_Sound/sounds/553080/ — CC0 1.0
+assets/audio/ambience/cellar/cellar_resonance_loop.ogg — Freesound #553080 "Ambiance_Atmosphere_Cave_Loop_Stereo.ogg" by Nox_Sound — https://freesound.org/people/Nox_Sound/sounds/553080/ — CC0 1.0
+assets/audio/ambience/cellar/cellar_drip_01.ogg — Freesound #818888 "cave dripping water" by mentos987 — https://freesound.org/people/mentos987/sounds/818888/ — CC0 1.0
+assets/audio/ambience/cellar/cellar_drip_02.ogg — Freesound #818888 "cave dripping water" by mentos987 — https://freesound.org/people/mentos987/sounds/818888/ — CC0 1.0
+assets/audio/ambience/cellar/cellar_drip_03.ogg — Freesound #818888 "cave dripping water" by mentos987 — https://freesound.org/people/mentos987/sounds/818888/ — CC0 1.0
+assets/audio/ambience/cellar/cellar_drip_04.ogg — Freesound #818888 "cave dripping water" by mentos987 — https://freesound.org/people/mentos987/sounds/818888/ — CC0 1.0
+assets/audio/ambience/captive/captive_creak_bed_loop.ogg — Freesound #95264 "tree_creak_06.wav" by Department64 — https://freesound.org/people/Department64/sounds/95264/ — CC0 1.0
+assets/audio/ambience/captive/crow_distant_01.ogg — Freesound #813114 "Crow Call" by qubodup — https://freesound.org/people/qubodup/sounds/813114/ — CC0 1.0
+assets/audio/ambience/captive/crow_distant_02.ogg — Freesound #567169 "Crows in a park.WAV" by ugloshlayf — https://freesound.org/people/ugloshlayf/sounds/567169/ — CC0 1.0
+assets/audio/ambience/captive/crow_distant_03.ogg — Freesound #567169 "Crows in a park.WAV" by ugloshlayf — https://freesound.org/people/ugloshlayf/sounds/567169/ — CC0 1.0
+assets/audio/ambience/captive/gate_chain_rattle_01.ogg — Freesound #345070 "CHAIN & LOCK ON FENCE SOUND.wav" by metrostock99 — https://freesound.org/people/metrostock99/sounds/345070/ — CC0 1.0
+assets/audio/ambience/captive/gate_chain_rattle_02.ogg — Freesound #345070 "CHAIN & LOCK ON FENCE SOUND.wav" by metrostock99 — https://freesound.org/people/metrostock99/sounds/345070/ — CC0 1.0
+assets/audio/ambience/captive/gate_chain_rattle_03.ogg — Freesound #508386 "chains shaking.mp3" by Pr3tzelz — https://freesound.org/people/Pr3tzelz/sounds/508386/ — CC0 1.0
+assets/audio/ambience/forest/forest_twigs_01.ogg — Freesound #452570 "branch breaking forest twig snap crunch.wav" by kyles — https://freesound.org/people/kyles/sounds/452570/ — CC0 1.0
+assets/audio/ambience/forest/forest_twigs_02.ogg — Freesound #95264 "tree_creak_06.wav" by Department64 — https://freesound.org/people/Department64/sounds/95264/ — CC0 1.0
+assets/audio/ambience/forest/forest_twigs_03.ogg — Freesound #95264 "tree_creak_06.wav" by Department64 — https://freesound.org/people/Department64/sounds/95264/ — CC0 1.0
+assets/audio/ambience/forest/owl_distant_01.ogg — Freesound #735744 "Bird - Tawny owl, female" by Vrymaa — https://freesound.org/people/Vrymaa/sounds/735744/ — CC0 1.0
+assets/audio/ambience/forest/owl_distant_02.ogg — Freesound #454842 "HOOT.wav" by thegoosington — https://freesound.org/people/thegoosington/sounds/454842/ — CC0 1.0
+assets/audio/ambience/station/station_canopy_hum_loop.ogg — Freesound #733737 "60Hz electrical mains hum" by chungus43A — https://freesound.org/people/chungus43A/sounds/733737/ — CC0 1.0
+assets/audio/ambience/station/station_tube_buzz_loop.ogg — Freesound #871465 "ELECBuzz_Neon Fluorescent Light Hum with Pops and Crackles" by harrisonlace — https://freesound.org/people/harrisonlace/sounds/871465/ — CC0 1.0
+assets/audio/ambience/station/station_pump_hum_loop.ogg — Freesound #324665 "Electric machine engine large air-conditioner hum noise" by kentspublicdomain — https://freesound.org/people/kentspublicdomain/sounds/324665/ — CC0 1.0
+assets/audio/ambience/station/station_traffic_pass_01.ogg — Freesound #577505 "car pass gravel road far blyth 21 6 12.flac" by TRP — https://freesound.org/people/TRP/sounds/577505/ — CC0 1.0
+assets/audio/ambience/station/station_traffic_pass_02.ogg — Freesound #577505 "car pass gravel road far blyth 21 6 12.flac" by TRP — https://freesound.org/people/TRP/sounds/577505/ — CC0 1.0
+assets/audio/ambience/station/station_door_bell.ogg — Freesound #879804 "Shop Door Chime" by Qvantor — https://freesound.org/people/Qvantor/sounds/879804/ — CC0 1.0
+
+# Part 4 Footsteps & Body Foley (2026-11-16)
+assets/audio/footsteps/wood_upstairs/step_01.ogg — Freesound #455398 "old wooden staircase walking.wav" by videofueralle — https://freesound.org/people/videofueralle/sounds/455398/ — CC0 1.0
+assets/audio/footsteps/wood_upstairs/step_02.ogg — Freesound #455398 "old wooden staircase walking.wav" by videofueralle — https://freesound.org/people/videofueralle/sounds/455398/ — CC0 1.0
+assets/audio/footsteps/wood_upstairs/step_03.ogg — Freesound #455398 "old wooden staircase walking.wav" by videofueralle — https://freesound.org/people/videofueralle/sounds/455398/ — CC0 1.0
+assets/audio/footsteps/wood_upstairs/step_04.ogg — Freesound #455398 "old wooden staircase walking.wav" by videofueralle — https://freesound.org/people/videofueralle/sounds/455398/ — CC0 1.0
+assets/audio/footsteps/wood_upstairs/step_05.ogg — Freesound #455398 "old wooden staircase walking.wav" by videofueralle — https://freesound.org/people/videofueralle/sounds/455398/ — CC0 1.0
+assets/audio/footsteps/wood_upstairs/step_06.ogg — Freesound #455398 "old wooden staircase walking.wav" by videofueralle — https://freesound.org/people/videofueralle/sounds/455398/ — CC0 1.0
+assets/audio/footsteps/wood_upstairs/crouch_01.ogg — Freesound #455398 "old wooden staircase walking.wav" by videofueralle — https://freesound.org/people/videofueralle/sounds/455398/ — CC0 1.0
+assets/audio/footsteps/wood_upstairs/run_01.ogg — Freesound #455398 "old wooden staircase walking.wav" by videofueralle — https://freesound.org/people/videofueralle/sounds/455398/ — CC0 1.0
+assets/audio/footsteps/wood_upstairs/crouch_02.ogg — Freesound #455398 "old wooden staircase walking.wav" by videofueralle — https://freesound.org/people/videofueralle/sounds/455398/ — CC0 1.0
+assets/audio/footsteps/wood_upstairs/run_02.ogg — Freesound #455398 "old wooden staircase walking.wav" by videofueralle — https://freesound.org/people/videofueralle/sounds/455398/ — CC0 1.0
+assets/audio/footsteps/wood_upstairs/crouch_03.ogg — Freesound #455398 "old wooden staircase walking.wav" by videofueralle — https://freesound.org/people/videofueralle/sounds/455398/ — CC0 1.0
+assets/audio/footsteps/wood_upstairs/run_03.ogg — Freesound #455398 "old wooden staircase walking.wav" by videofueralle — https://freesound.org/people/videofueralle/sounds/455398/ — CC0 1.0
+assets/audio/footsteps/cellar_stone/step_01.ogg — Freesound #757207 "Footsteps stone floor" by HenKonen — https://freesound.org/people/HenKonen/sounds/757207/ — CC0 1.0
+assets/audio/footsteps/cellar_stone/step_02.ogg — Freesound #757207 "Footsteps stone floor" by HenKonen — https://freesound.org/people/HenKonen/sounds/757207/ — CC0 1.0
+assets/audio/footsteps/cellar_stone/step_03.ogg — Freesound #757207 "Footsteps stone floor" by HenKonen — https://freesound.org/people/HenKonen/sounds/757207/ — CC0 1.0
+assets/audio/footsteps/cellar_stone/step_04.ogg — Freesound #757207 "Footsteps stone floor" by HenKonen — https://freesound.org/people/HenKonen/sounds/757207/ — CC0 1.0
+assets/audio/footsteps/cellar_stone/step_05.ogg — Freesound #757207 "Footsteps stone floor" by HenKonen — https://freesound.org/people/HenKonen/sounds/757207/ — CC0 1.0
+assets/audio/footsteps/cellar_stone/step_06.ogg — Freesound #757207 "Footsteps stone floor" by HenKonen — https://freesound.org/people/HenKonen/sounds/757207/ — CC0 1.0
+assets/audio/footsteps/cellar_stone/crouch_01.ogg — Freesound #757207 "Footsteps stone floor" by HenKonen — https://freesound.org/people/HenKonen/sounds/757207/ — CC0 1.0
+assets/audio/footsteps/cellar_stone/run_01.ogg — Freesound #757207 "Footsteps stone floor" by HenKonen — https://freesound.org/people/HenKonen/sounds/757207/ — CC0 1.0
+assets/audio/footsteps/cellar_stone/crouch_02.ogg — Freesound #757207 "Footsteps stone floor" by HenKonen — https://freesound.org/people/HenKonen/sounds/757207/ — CC0 1.0
+assets/audio/footsteps/cellar_stone/run_02.ogg — Freesound #757207 "Footsteps stone floor" by HenKonen — https://freesound.org/people/HenKonen/sounds/757207/ — CC0 1.0
+assets/audio/footsteps/cellar_stone/crouch_03.ogg — Freesound #757207 "Footsteps stone floor" by HenKonen — https://freesound.org/people/HenKonen/sounds/757207/ — CC0 1.0
+assets/audio/footsteps/cellar_stone/run_03.ogg — Freesound #757207 "Footsteps stone floor" by HenKonen — https://freesound.org/people/HenKonen/sounds/757207/ — CC0 1.0
+assets/audio/footsteps/gravel/step_01.ogg — Freesound #509253 "walking_in_gravel.wav" by C-V — https://freesound.org/people/C-V/sounds/509253/ — CC0 1.0
+assets/audio/footsteps/gravel/step_02.ogg — Freesound #509253 "walking_in_gravel.wav" by C-V — https://freesound.org/people/C-V/sounds/509253/ — CC0 1.0
+assets/audio/footsteps/gravel/step_03.ogg — Freesound #509253 "walking_in_gravel.wav" by C-V — https://freesound.org/people/C-V/sounds/509253/ — CC0 1.0
+assets/audio/footsteps/gravel/step_04.ogg — Freesound #509253 "walking_in_gravel.wav" by C-V — https://freesound.org/people/C-V/sounds/509253/ — CC0 1.0
+assets/audio/footsteps/gravel/step_05.ogg — Freesound #509253 "walking_in_gravel.wav" by C-V — https://freesound.org/people/C-V/sounds/509253/ — CC0 1.0
+assets/audio/footsteps/gravel/step_06.ogg — Freesound #509253 "walking_in_gravel.wav" by C-V — https://freesound.org/people/C-V/sounds/509253/ — CC0 1.0
+assets/audio/footsteps/gravel/crouch_01.ogg — Freesound #509253 "walking_in_gravel.wav" by C-V — https://freesound.org/people/C-V/sounds/509253/ — CC0 1.0
+assets/audio/footsteps/gravel/run_01.ogg — Freesound #509253 "walking_in_gravel.wav" by C-V — https://freesound.org/people/C-V/sounds/509253/ — CC0 1.0
+assets/audio/footsteps/gravel/crouch_02.ogg — Freesound #509253 "walking_in_gravel.wav" by C-V — https://freesound.org/people/C-V/sounds/509253/ — CC0 1.0
+assets/audio/footsteps/gravel/run_02.ogg — Freesound #509253 "walking_in_gravel.wav" by C-V — https://freesound.org/people/C-V/sounds/509253/ — CC0 1.0
+assets/audio/footsteps/gravel/crouch_03.ogg — Freesound #509253 "walking_in_gravel.wav" by C-V — https://freesound.org/people/C-V/sounds/509253/ — CC0 1.0
+assets/audio/footsteps/gravel/run_03.ogg — Freesound #509253 "walking_in_gravel.wav" by C-V — https://freesound.org/people/C-V/sounds/509253/ — CC0 1.0
+assets/audio/footsteps/mud/step_01.ogg — Freesound #730197 "mudsteps" by saha213131 — https://freesound.org/people/saha213131/sounds/730197/ — CC0 1.0
+assets/audio/footsteps/mud/step_02.ogg — Freesound #730197 "mudsteps" by saha213131 — https://freesound.org/people/saha213131/sounds/730197/ — CC0 1.0
+assets/audio/footsteps/mud/step_03.ogg — Freesound #730197 "mudsteps" by saha213131 — https://freesound.org/people/saha213131/sounds/730197/ — CC0 1.0
+assets/audio/footsteps/mud/step_04.ogg — Freesound #730197 "mudsteps" by saha213131 — https://freesound.org/people/saha213131/sounds/730197/ — CC0 1.0
+assets/audio/footsteps/mud/step_05.ogg — Freesound #730197 "mudsteps" by saha213131 — https://freesound.org/people/saha213131/sounds/730197/ — CC0 1.0
+assets/audio/footsteps/mud/step_06.ogg — Freesound #730197 "mudsteps" by saha213131 — https://freesound.org/people/saha213131/sounds/730197/ — CC0 1.0
+assets/audio/footsteps/mud/crouch_01.ogg — Freesound #730197 "mudsteps" by saha213131 — https://freesound.org/people/saha213131/sounds/730197/ — CC0 1.0
+assets/audio/footsteps/mud/run_01.ogg — Freesound #730197 "mudsteps" by saha213131 — https://freesound.org/people/saha213131/sounds/730197/ — CC0 1.0
+assets/audio/footsteps/mud/crouch_02.ogg — Freesound #730197 "mudsteps" by saha213131 — https://freesound.org/people/saha213131/sounds/730197/ — CC0 1.0
+assets/audio/footsteps/mud/run_02.ogg — Freesound #730197 "mudsteps" by saha213131 — https://freesound.org/people/saha213131/sounds/730197/ — CC0 1.0
+assets/audio/footsteps/mud/crouch_03.ogg — Freesound #730197 "mudsteps" by saha213131 — https://freesound.org/people/saha213131/sounds/730197/ — CC0 1.0
+assets/audio/footsteps/mud/run_03.ogg — Freesound #730197 "mudsteps" by saha213131 — https://freesound.org/people/saha213131/sounds/730197/ — CC0 1.0
+assets/audio/footsteps/wet_tile/step_01.ogg — Freesound #555868 "Footsteps_Mountain_Boots_Tile_Mono.wav" by Nox_Sound — https://freesound.org/people/Nox_Sound/sounds/555868/ — CC0 1.0
+assets/audio/footsteps/wet_tile/step_02.ogg — Freesound #555868 "Footsteps_Mountain_Boots_Tile_Mono.wav" by Nox_Sound — https://freesound.org/people/Nox_Sound/sounds/555868/ — CC0 1.0
+assets/audio/footsteps/wet_tile/step_03.ogg — Freesound #555868 "Footsteps_Mountain_Boots_Tile_Mono.wav" by Nox_Sound — https://freesound.org/people/Nox_Sound/sounds/555868/ — CC0 1.0
+assets/audio/footsteps/wet_tile/step_04.ogg — Freesound #555868 "Footsteps_Mountain_Boots_Tile_Mono.wav" by Nox_Sound — https://freesound.org/people/Nox_Sound/sounds/555868/ — CC0 1.0
+assets/audio/footsteps/wet_tile/step_05.ogg — Freesound #555868 "Footsteps_Mountain_Boots_Tile_Mono.wav" by Nox_Sound — https://freesound.org/people/Nox_Sound/sounds/555868/ — CC0 1.0
+assets/audio/footsteps/wet_tile/step_06.ogg — Freesound #555868 "Footsteps_Mountain_Boots_Tile_Mono.wav" by Nox_Sound — https://freesound.org/people/Nox_Sound/sounds/555868/ — CC0 1.0
+assets/audio/footsteps/wet_tile/crouch_01.ogg — Freesound #555868 "Footsteps_Mountain_Boots_Tile_Mono.wav" by Nox_Sound — https://freesound.org/people/Nox_Sound/sounds/555868/ — CC0 1.0
+assets/audio/footsteps/wet_tile/run_01.ogg — Freesound #555868 "Footsteps_Mountain_Boots_Tile_Mono.wav" by Nox_Sound — https://freesound.org/people/Nox_Sound/sounds/555868/ — CC0 1.0
+assets/audio/footsteps/wet_tile/crouch_02.ogg — Freesound #555868 "Footsteps_Mountain_Boots_Tile_Mono.wav" by Nox_Sound — https://freesound.org/people/Nox_Sound/sounds/555868/ — CC0 1.0
+assets/audio/footsteps/wet_tile/run_02.ogg — Freesound #555868 "Footsteps_Mountain_Boots_Tile_Mono.wav" by Nox_Sound — https://freesound.org/people/Nox_Sound/sounds/555868/ — CC0 1.0
+assets/audio/footsteps/wet_tile/crouch_03.ogg — Freesound #555868 "Footsteps_Mountain_Boots_Tile_Mono.wav" by Nox_Sound — https://freesound.org/people/Nox_Sound/sounds/555868/ — CC0 1.0
+assets/audio/footsteps/wet_tile/run_03.ogg — Freesound #555868 "Footsteps_Mountain_Boots_Tile_Mono.wav" by Nox_Sound — https://freesound.org/people/Nox_Sound/sounds/555868/ — CC0 1.0
+assets/audio/footsteps/landing/land_01.ogg — Freesound #558477 "Footsteps_Mountain_Boots_Rock_Jump_Sequence_Mono.wav" by Nox_Sound — https://freesound.org/people/Nox_Sound/sounds/558477/ — CC0 1.0
+assets/audio/footsteps/landing/land_02.ogg — Freesound #558477 "Footsteps_Mountain_Boots_Rock_Jump_Sequence_Mono.wav" by Nox_Sound — https://freesound.org/people/Nox_Sound/sounds/558477/ — CC0 1.0
+assets/audio/footsteps/landing/land_03.ogg — Freesound #558477 "Footsteps_Mountain_Boots_Rock_Jump_Sequence_Mono.wav" by Nox_Sound — https://freesound.org/people/Nox_Sound/sounds/558477/ — CC0 1.0
+assets/audio/footsteps/landing/land_04.ogg — Freesound #558477 "Footsteps_Mountain_Boots_Rock_Jump_Sequence_Mono.wav" by Nox_Sound — https://freesound.org/people/Nox_Sound/sounds/558477/ — CC0 1.0
+assets/audio/footsteps/stairs/stair_01.ogg — Freesound #455398 "old wooden staircase walking.wav" by videofueralle — https://freesound.org/people/videofueralle/sounds/455398/ — CC0 1.0
+assets/audio/footsteps/stairs/stair_02.ogg — Freesound #455398 "old wooden staircase walking.wav" by videofueralle — https://freesound.org/people/videofueralle/sounds/455398/ — CC0 1.0
+assets/audio/footsteps/stairs/stair_03.ogg — Freesound #455398 "old wooden staircase walking.wav" by videofueralle — https://freesound.org/people/videofueralle/sounds/455398/ — CC0 1.0
+assets/audio/footsteps/stairs/stair_04.ogg — Freesound #455398 "old wooden staircase walking.wav" by videofueralle — https://freesound.org/people/videofueralle/sounds/455398/ — CC0 1.0
+assets/audio/footsteps/stairs/stair_05.ogg — Freesound #455398 "old wooden staircase walking.wav" by videofueralle — https://freesound.org/people/videofueralle/sounds/455398/ — CC0 1.0
+assets/audio/footsteps/stairs/stair_06.ogg — Freesound #455398 "old wooden staircase walking.wav" by videofueralle — https://freesound.org/people/videofueralle/sounds/455398/ — CC0 1.0
+assets/audio/footsteps/chacha/wood/step_01.ogg — Freesound #406675 "Male dress shoes_heavy walk_grows distant.wav" by tlcolbe — https://freesound.org/people/tlcolbe/sounds/406675/ — CC0 1.0
+assets/audio/footsteps/chacha/wood/step_02.ogg — Freesound #406675 "Male dress shoes_heavy walk_grows distant.wav" by tlcolbe — https://freesound.org/people/tlcolbe/sounds/406675/ — CC0 1.0
+assets/audio/footsteps/chacha/wood/step_03.ogg — Freesound #406675 "Male dress shoes_heavy walk_grows distant.wav" by tlcolbe — https://freesound.org/people/tlcolbe/sounds/406675/ — CC0 1.0
+assets/audio/footsteps/chacha/wood/step_04.ogg — Freesound #406675 "Male dress shoes_heavy walk_grows distant.wav" by tlcolbe — https://freesound.org/people/tlcolbe/sounds/406675/ — CC0 1.0
+assets/audio/footsteps/chacha/wood/step_05.ogg — Freesound #406675 "Male dress shoes_heavy walk_grows distant.wav" by tlcolbe — https://freesound.org/people/tlcolbe/sounds/406675/ — CC0 1.0
+assets/audio/footsteps/chacha/wood/step_06.ogg — Freesound #406675 "Male dress shoes_heavy walk_grows distant.wav" by tlcolbe — https://freesound.org/people/tlcolbe/sounds/406675/ — CC0 1.0
+assets/audio/footsteps/chacha/tile/step_01.ogg — Freesound #405115 "WoodType_1_Footstep_MensDressShoe_.wav" by monte32 — https://freesound.org/people/monte32/sounds/405115/ — CC0 1.0
+assets/audio/footsteps/chacha/tile/step_02.ogg — Freesound #405115 "WoodType_1_Footstep_MensDressShoe_.wav" by monte32 — https://freesound.org/people/monte32/sounds/405115/ — CC0 1.0
+assets/audio/footsteps/chacha/tile/step_03.ogg — Freesound #405115 "WoodType_1_Footstep_MensDressShoe_.wav" by monte32 — https://freesound.org/people/monte32/sounds/405115/ — CC0 1.0
+assets/audio/footsteps/chacha/tile/step_04.ogg — Freesound #405115 "WoodType_1_Footstep_MensDressShoe_.wav" by monte32 — https://freesound.org/people/monte32/sounds/405115/ — CC0 1.0
+assets/audio/footsteps/chacha/tile/step_05.ogg — Freesound #405115 "WoodType_1_Footstep_MensDressShoe_.wav" by monte32 — https://freesound.org/people/monte32/sounds/405115/ — CC0 1.0
+assets/audio/footsteps/chacha/tile/step_06.ogg — Freesound #405115 "WoodType_1_Footstep_MensDressShoe_.wav" by monte32 — https://freesound.org/people/monte32/sounds/405115/ — CC0 1.0
+assets/audio/footsteps/chacha/stone/step_01.ogg — Freesound #757207 "Footsteps stone floor" by HenKonen — https://freesound.org/people/HenKonen/sounds/757207/ — CC0 1.0
+assets/audio/footsteps/chacha/stone/step_02.ogg — Freesound #757207 "Footsteps stone floor" by HenKonen — https://freesound.org/people/HenKonen/sounds/757207/ — CC0 1.0
+assets/audio/footsteps/chacha/stone/step_03.ogg — Freesound #757207 "Footsteps stone floor" by HenKonen — https://freesound.org/people/HenKonen/sounds/757207/ — CC0 1.0
+assets/audio/footsteps/chacha/stone/step_04.ogg — Freesound #757207 "Footsteps stone floor" by HenKonen — https://freesound.org/people/HenKonen/sounds/757207/ — CC0 1.0
+assets/audio/footsteps/chacha/stone/step_05.ogg — Freesound #757207 "Footsteps stone floor" by HenKonen — https://freesound.org/people/HenKonen/sounds/757207/ — CC0 1.0
+assets/audio/footsteps/chacha/stone/step_06.ogg — Freesound #757207 "Footsteps stone floor" by HenKonen — https://freesound.org/people/HenKonen/sounds/757207/ — CC0 1.0
+assets/audio/footsteps/chacha/gravel/step_01.ogg — Freesound #509253 "walking_in_gravel.wav" by C-V — https://freesound.org/people/C-V/sounds/509253/ — CC0 1.0
+assets/audio/footsteps/chacha/gravel/step_02.ogg — Freesound #509253 "walking_in_gravel.wav" by C-V — https://freesound.org/people/C-V/sounds/509253/ — CC0 1.0
+assets/audio/footsteps/chacha/gravel/step_03.ogg — Freesound #509253 "walking_in_gravel.wav" by C-V — https://freesound.org/people/C-V/sounds/509253/ — CC0 1.0
+assets/audio/footsteps/chacha/gravel/step_04.ogg — Freesound #509253 "walking_in_gravel.wav" by C-V — https://freesound.org/people/C-V/sounds/509253/ — CC0 1.0
+assets/audio/footsteps/chacha/gravel/step_05.ogg — Freesound #509253 "walking_in_gravel.wav" by C-V — https://freesound.org/people/C-V/sounds/509253/ — CC0 1.0
+assets/audio/footsteps/chacha/gravel/step_06.ogg — Freesound #509253 "walking_in_gravel.wav" by C-V — https://freesound.org/people/C-V/sounds/509253/ — CC0 1.0
+assets/audio/real/body/breath_scared_01.ogg — Freesound #554906 "Male_Breath_Scared_Frozen_Loop_Stereo.wav" by Nox_Sound — https://freesound.org/people/Nox_Sound/sounds/554906/ — CC0 1.0
+assets/audio/real/body/breath_scared_02.ogg — Freesound #554906 "Male_Breath_Scared_Frozen_Loop_Stereo.wav" by Nox_Sound — https://freesound.org/people/Nox_Sound/sounds/554906/ — CC0 1.0
+assets/audio/real/body/breath_scared_03.ogg — Freesound #554906 "Male_Breath_Scared_Frozen_Loop_Stereo.wav" by Nox_Sound — https://freesound.org/people/Nox_Sound/sounds/554906/ — CC0 1.0
+assets/audio/real/body/breath_exhausted_01.ogg — Freesound #757113 "Heavy Breathing" by jcdeegs123 — https://freesound.org/people/jcdeegs123/sounds/757113/ — CC0 1.0
+assets/audio/real/body/breath_exhausted_02.ogg — Freesound #757113 "Heavy Breathing" by jcdeegs123 — https://freesound.org/people/jcdeegs123/sounds/757113/ — CC0 1.0
+assets/audio/real/body/breath_exhausted_03.ogg — Freesound #757113 "Heavy Breathing" by jcdeegs123 — https://freesound.org/people/jcdeegs123/sounds/757113/ — CC0 1.0
+assets/audio/real/body/breath_calm_01.ogg — Freesound #554307 "Scared Male Heavy Breathing" by casiba842 — https://freesound.org/people/casiba842/sounds/554307/ — CC0 1.0
+assets/audio/real/body/breath_calm_02.ogg — Freesound #554307 "Scared Male Heavy Breathing" by casiba842 — https://freesound.org/people/casiba842/sounds/554307/ — CC0 1.0
+assets/audio/real/body/breath_calm_03.ogg — Freesound #554307 "Scared Male Heavy Breathing" by casiba842 — https://freesound.org/people/casiba842/sounds/554307/ — CC0 1.0
+assets/audio/real/body/breath_hold.ogg — Freesound #554906 "Male_Breath_Scared_Frozen_Loop_Stereo.wav" by Nox_Sound — https://freesound.org/people/Nox_Sound/sounds/554906/ — CC0 1.0
+assets/audio/real/body/breath_release.ogg — Freesound #757113 "Heavy Breathing" by jcdeegs123 — https://freesound.org/people/jcdeegs123/sounds/757113/ — CC0 1.0
+assets/audio/real/body/cloth_crouch_01.ogg — Freesound #494789 "Jacket/Cloth Rustle 3" by brandondelehoy — https://freesound.org/people/brandondelehoy/sounds/494789/ — CC0 1.0
+assets/audio/real/body/cloth_crouch_02.ogg — Freesound #789038 "Fabric_Foley_1" by Mediasaur — https://freesound.org/people/Mediasaur/sounds/789038/ — CC0 1.0
+assets/audio/real/body/hand_on_door_01.ogg — Freesound #635282 "soft knocks on door" by DrFahrts — https://freesound.org/people/DrFahrts/sounds/635282/ — CC0 1.0
+assets/audio/real/body/hand_on_door_02.ogg — Freesound #635282 "soft knocks on door" by DrFahrts — https://freesound.org/people/DrFahrts/sounds/635282/ — CC0 1.0
+assets/audio/real/body/stumble_01.ogg — Freesound #558477 "Footsteps_Mountain_Boots_Rock_Jump_Sequence_Mono.wav" by Nox_Sound — https://freesound.org/people/Nox_Sound/sounds/558477/ — CC0 1.0
+assets/audio/real/body/stumble_02.ogg — Freesound #558477 "Footsteps_Mountain_Boots_Rock_Jump_Sequence_Mono.wav" by Nox_Sound — https://freesound.org/people/Nox_Sound/sounds/558477/ — CC0 1.0
+- assets/audio/real/scares/scare_a_01.ogg: Freesound #671375 (FX Cinematic Impact.wav) by Johnnie_Holiday [CC0] + Freesound #735799 (goofy instrument string screech 1) by leochavolla [CC0] + Freesound #735800 (goofy instrument string screech 2) by leochavolla [CC0] (layered w/ sub-drop)
+- assets/audio/real/scares/scare_a_01_soft.ogg: Gentle-scares soft variant of assets/audio/real/scares/scare_a_01.ogg
+- assets/audio/real/scares/scare_a_02.ogg: Freesound #671375 (FX Cinematic Impact.wav) by Johnnie_Holiday [CC0] + Freesound #735799 (goofy instrument string screech 1) by leochavolla [CC0] + Freesound #735800 (goofy instrument string screech 2) by leochavolla [CC0] (layered w/ sub-drop)
+- assets/audio/real/scares/scare_a_02_soft.ogg: Gentle-scares soft variant of assets/audio/real/scares/scare_a_02.ogg
+- assets/audio/real/scares/scare_a_03.ogg: Freesound #671375 (FX Cinematic Impact.wav) by Johnnie_Holiday [CC0] + Freesound #735799 (goofy instrument string screech 1) by leochavolla [CC0] + Freesound #735800 (goofy instrument string screech 2) by leochavolla [CC0] (layered w/ sub-drop)
+- assets/audio/real/scares/scare_a_03_soft.ogg: Gentle-scares soft variant of assets/audio/real/scares/scare_a_03.ogg
+- assets/audio/real/scares/scare_b_01.ogg: Freesound #671375 (FX Cinematic Impact.wav) by Johnnie_Holiday [CC0] + Freesound #869757 (Dark Suspense Accent) by mikiko850 [CC0] + Freesound #320345 (Dino Hiss Dragon Roar) by 999999990 [CC0] + Freesound #555425 (Zombie Pain 6.wav) by tonsil5 [CC0] (heavy slam + sub-drop)
+- assets/audio/real/scares/scare_b_01_soft.ogg: Gentle-scares soft variant of assets/audio/real/scares/scare_b_01.ogg
+- assets/audio/real/scares/scare_b_02.ogg: Freesound #671375 (FX Cinematic Impact.wav) by Johnnie_Holiday [CC0] + Freesound #869757 (Dark Suspense Accent) by mikiko850 [CC0] + Freesound #320345 (Dino Hiss Dragon Roar) by 999999990 [CC0] + Freesound #555425 (Zombie Pain 6.wav) by tonsil5 [CC0] (heavy slam + sub-drop)
+- assets/audio/real/scares/scare_b_02_soft.ogg: Gentle-scares soft variant of assets/audio/real/scares/scare_b_02.ogg
+- assets/audio/real/scares/scare_b_03.ogg: Freesound #671375 (FX Cinematic Impact.wav) by Johnnie_Holiday [CC0] + Freesound #869757 (Dark Suspense Accent) by mikiko850 [CC0] + Freesound #320345 (Dino Hiss Dragon Roar) by 999999990 [CC0] + Freesound #555425 (Zombie Pain 6.wav) by tonsil5 [CC0] (heavy slam + sub-drop)
+- assets/audio/real/scares/scare_b_03_soft.ogg: Gentle-scares soft variant of assets/audio/real/scares/scare_b_03.ogg
+- assets/audio/real/scares/scare_c_01.ogg: Freesound #735800 (goofy instrument string screech 2) by leochavolla [CC0] (layered w/ CC0 glass_break + metal_impact + sub)
+- assets/audio/real/scares/scare_c_01_soft.ogg: Gentle-scares soft variant of assets/audio/real/scares/scare_c_01.ogg
+- assets/audio/real/scares/scare_c_02.ogg: Freesound #735800 (goofy instrument string screech 2) by leochavolla [CC0] (layered w/ CC0 glass_break + metal_impact + sub)
+- assets/audio/real/scares/scare_c_02_soft.ogg: Gentle-scares soft variant of assets/audio/real/scares/scare_c_02.ogg
+- assets/audio/real/scares/scare_c_03.ogg: Freesound #735800 (goofy instrument string screech 2) by leochavolla [CC0] (layered w/ CC0 glass_break + metal_impact + sub)
+- assets/audio/real/scares/scare_c_03_soft.ogg: Gentle-scares soft variant of assets/audio/real/scares/scare_c_03.ogg
+- assets/audio/real/scares/cellar_blow_01.ogg: Cellar breaker/pipe blow built from CC0 #871465 + #648946 + fear_metal_impact + sub
+- assets/audio/real/scares/cellar_blow_01_soft.ogg: Gentle-scares soft variant of assets/audio/real/scares/cellar_blow_01.ogg
+- assets/audio/real/scares/cellar_blow_02.ogg: Cellar breaker/pipe blow built from CC0 #871465 + #648946 + fear_metal_impact + sub
+- assets/audio/real/scares/cellar_blow_02_soft.ogg: Gentle-scares soft variant of assets/audio/real/scares/cellar_blow_02.ogg
+- assets/audio/real/scares/cellar_blow_03.ogg: Cellar breaker/pipe blow built from CC0 #871465 + #648946 + fear_metal_impact + sub
+- assets/audio/real/scares/cellar_blow_03_soft.ogg: Gentle-scares soft variant of assets/audio/real/scares/cellar_blow_03.ogg
+- assets/audio/real/monster/monster_idle_breath_01.ogg: Freesound #555425 (Zombie Pain 6.wav) by tonsil5 [CC0] (formant-shifted idle rasp)
+- assets/audio/real/monster/monster_idle_breath_02.ogg: Freesound #554906 (Male_Breath_Scared_Frozen_Loop_Stereo.wav) by Nox_Sound [CC0] (pitched cold idle rasp)
+- assets/audio/real/monster/monster_click_breath_01.ogg: Freesound #800277 (Insect Animal Growl Chitter) by SecureSubset [CC0] (wet throat click + cold breath)
+- assets/audio/real/monster/monster_click_breath_02.ogg: Freesound #800277 (Insect Animal Growl Chitter) by SecureSubset [CC0] (wet throat click + cold breath)
+- assets/audio/real/monster/monster_search_growl_01.ogg: Freesound #555425 (Zombie Pain 6.wav) by tonsil5 [CC0] (pitched -5st search growl)
+- assets/audio/real/monster/monster_search_growl_02.ogg: Freesound #320345 (Dino Hiss Dragon Roar) by 999999990 [CC0] + Freesound #555425 (Zombie Pain 6.wav) by tonsil5 [CC0] (pitched chest mutter)
+- assets/audio/real/monster/monster_spot_01.ogg: Freesound #320345 (Dino Hiss Dragon Roar) by 999999990 [CC0] + Freesound #725181 (Cat hissing) by egovind [CC0] (predatory spot snarl)
+- assets/audio/real/monster/monster_spot_02.ogg: Freesound #555425 (Zombie Pain 6.wav) by tonsil5 [CC0] + Freesound #320345 (Dino Hiss Dragon Roar) by 999999990 [CC0] (spot lunge bark)
+- assets/audio/real/monster/monster_chase_scream_01.ogg: Freesound #320345 (Dino Hiss Dragon Roar) by 999999990 [CC0] + Freesound #555425 (Zombie Pain 6.wav) by tonsil5 [CC0] (chase scream)
+- assets/audio/real/monster/monster_chase_scream_02.ogg: Freesound #320345 (Dino Hiss Dragon Roar) by 999999990 [CC0] + Freesound #735799 (goofy instrument string screech 1) by leochavolla [CC0] (chase shriek)
+- assets/audio/real/monster/monster_lose_hiss_01.ogg: Freesound #725181 (Cat hissing) by egovind [CC0] + Freesound #800277 (Insect Animal Growl Chitter) by SecureSubset [CC0] (pitched frustrated hiss)
+- assets/audio/real/monster/monster_catch_shift_01.ogg: Processed Orus uncle voice (uncle_catch_whisper.ogg) pitch/formant-fractured + CC0 #320345 growl
+
+- voice_final/{en,ur}/barks/* (11 takes): Generated with Gemini TTS (Orus)
+- assets/audio/real/horror/car_start_escape.ogg: Freesound #579213 (1970 VW Bug Engine Cranking 2.wav) by bowlingballout [CC0] + Freesound #579212 (1970 VW Bug Engine Cranking.wav) by bowlingballout [CC0] + Freesound #333320 (Auto Interior: Start, Shift & Accelerate) by producerdan [CC0] (timed grind 0.0s, grind 1.4s, catch 2.5s)
+- assets/audio/real/horror/car_gravel_loop.ogg: Freesound #718299 (atmo inside car on gravel road in marsabit) by Marschal [CC0] (10s seamless inside-cabin wet dirt/gravel loop)
+- assets/audio/real/horror/car_rev_away.ogg: Freesound #333320 (Auto Interior: Start, Shift & Accelerate) by producerdan [CC0] + Freesound #718299 (atmo inside car on gravel road in marsabit) by Marschal [CC0] (0->40 km/h inside cabin acceleration over gravel)
+- assets/audio/real/horror/wiper_swish.ogg: Freesound #180946 (windshield wipers.aiff) by jc144940 [CC0] + Freesound #833923 (Moderate Rain on the Car Windscreen Front Glass while Windscreen Wipers Moving) by bassimat [CC0] (interior windscreen wiper swish)
+- assets/audio/music/adaptive/stem_drone.ogg: Original Python modal synthesis (Part 7 adaptive calm drone, 90 BPM / 32s)
+- assets/audio/music/adaptive/stem_pulse.ogg: Original Python modal synthesis (Part 7 adaptive rising pulse, 90 BPM / 32s)
+- assets/audio/music/adaptive/stem_strings.ogg: Original Python modal synthesis (Part 7 adaptive dread strings, 90 BPM / 32s)
+- assets/audio/music/adaptive/stem_percussion.ogg: Original Python modal synthesis (Part 7 adaptive chase percussion, 90 BPM / 32s)
+- assets/audio/music/motif_uncle_warm.ogg: Original Python composition: Uncle 5-note motif (warm harmonium/piano)
+- assets/audio/music/motif_uncle_broken.ogg: Original Python composition: Uncle 5-note motif (detuned house evening mood)
+- assets/audio/music/motif_uncle_ending.ogg: Original Python composition: Uncle 5-note motif (broken ending mood)
+- assets/audio/music/endings/ending_a.ogg: Original Python composition: Ending A Gate theme (64s, fades to silence)
+- assets/audio/music/endings/ending_b.ogg: Original Python composition: Ending B Side Door theme (68s, fades to silence)
+- assets/audio/music/endings/ending_c.ogg: Original Python composition: Ending C Car theme (72s, fades to silence)
+- assets/audio/music/endings/ending_d.ogg: Original Python composition: Ending D Police theme (72s, fades to silence)
+- assets/audio/music/endings/ending_e.ogg: Original Python composition: Ending E Caught theme (64s, fades to silence)
+- assets/audio/voice_final/ur/aarav_uncle_room_empty_whisper.ogg: STFT breath-whisper variant of Noor Gemini TTS take
+- assets/audio/voice_final/en/aarav_blood_trail_whisper.ogg: STFT breath-whisper variant of Noor Gemini TTS take
+- assets/audio/voice_final/ur/aarav_blood_trail_whisper.ogg: STFT breath-whisper variant of Noor Gemini TTS take
+- assets/audio/voice_final/en/esc_the_screen_went_black_hide_just_hide_whisper.ogg: STFT breath-whisper variant of Noor Gemini TTS take
+- assets/audio/voice_final/ur/esc_the_screen_went_black_hide_just_hide_whisper.ogg: STFT breath-whisper variant of Noor Gemini TTS take
+- assets/audio/voice_final/ur/aarav_cellar_key_v3.ogg: Gemini TTS (Achird)
+- assets/audio/voice_final/ur/aarav_hungry_v3.ogg: Gemini TTS (Achird)
+- assets/audio/voice_final/en/aarav_wake_captive_v3_whisper.ogg: Gemini TTS (Achird)
+- assets/audio/voice_final/ur/aarav_wake_captive_v3_whisper.ogg: Gemini TTS (Achird)
+- assets/audio/voice_final/en/aarav_box_1_v3_whisper.ogg: Gemini TTS (Achird)
+- assets/audio/voice_final/ur/aarav_box_1_v3_whisper.ogg: Gemini TTS (Achird)
+- assets/audio/voice_final/en/aarav_uncle_room_empty_whisper.ogg: Gemini TTS (Achird)
+- assets/audio/voice_final/en/esc_old_clothes_mothballs_not_his_size_not.ogg: Deepgram Aura-2 (aura-2-orion-en) container line
+- assets/audio/voice_final/en/esc_empty_hangers_rattling.ogg: Deepgram Aura-2 (aura-2-orion-en) container line
+- assets/audio/voice_final/en/esc_moth_eaten_blankets.ogg: Deepgram Aura-2 (aura-2-orion-en) container line
+- assets/audio/voice_final/en/esc_old_papers_all_wet.ogg: Deepgram Aura-2 (aura-2-orion-en) container line
+- assets/audio/voice_final/en/esc_old_newspapers_and_rags.ogg: Deepgram Aura-2 (aura-2-orion-en) container line
+- assets/audio/voice_final/en/esc_broken_crockery_wrapped_in_paper.ogg: Deepgram Aura-2 (aura-2-orion-en) container line
+- assets/audio/voice_final/en/esc_rusted_tins_empty.ogg: Deepgram Aura-2 (aura-2-orion-en) container line
+- assets/audio/voice_final/en/esc_dirty_laundry_damp.ogg: Deepgram Aura-2 (aura-2-orion-en) container line
+- assets/audio/voice_final/en/esc_clothes_pegs_and_string.ogg: Deepgram Aura-2 (aura-2-orion-en) container line
+- assets/audio/voice_final/en/esc_a_grey_wet_sock_nothing_else.ogg: Deepgram Aura-2 (aura-2-orion-en) container line
+- assets/audio/voice_final/en/esc_empty_it_smells_of_mildew.ogg: Deepgram Aura-2 (aura-2-orion-en) container line
+- assets/audio/voice_final/en/esc_lint_nothing.ogg: Deepgram Aura-2 (aura-2-orion-en) container line
+- assets/audio/voice_final/en/esc_cleaning_bottles_all_empty.ogg: Deepgram Aura-2 (aura-2-orion-en) container line
+- assets/audio/voice_final/en/esc_old_batteries_leaking.ogg: Deepgram Aura-2 (aura-2-orion-en) container line
+- assets/audio/voice_final/en/esc_chipped_plates.ogg: Deepgram Aura-2 (aura-2-orion-en) container line
+- assets/audio/voice_final/en/esc_candle_stubs_and_matches_all_used.ogg: Deepgram Aura-2 (aura-2-orion-en) container line
+- assets/audio/voice_final/en/esc_bent_nails_nothing_useful.ogg: Deepgram Aura-2 (aura-2-orion-en) container line
+- assets/audio/voice_final/en/esc_old_receipts.ogg: Deepgram Aura-2 (aura-2-orion-en) container line
+- assets/audio/voice_final/en/esc_nothing_but_dust.ogg: Deepgram Aura-2 (aura-2-orion-en) container line
+- assets/audio/voice_final/ur/esc_a_blackened_tray_nothing_else.ogg: Gemini 3.1 TTS (Achird) Pakistani Urdu container line
+- assets/audio/voice_final/ur/esc_old_clothes_mothballs_not_his_size_not.ogg: Gemini 3.1 TTS (Achird) Pakistani Urdu container line
+- assets/audio/voice_final/ur/esc_empty_hangers_rattling.ogg: Gemini TTS (Achird, gemini-3.8-flash-lite-tts) Pakistani Urdu container line
+- assets/audio/voice_final/ur/esc_moth_eaten_blankets.ogg: Gemini TTS (Achird, gemini-3.8-flash-lite-tts) Pakistani Urdu container line
+- assets/audio/voice_final/ur/esc_old_papers_all_wet.ogg: Gemini TTS (Achird, gemini-3.8-flash-lite-tts) Pakistani Urdu container line
+- assets/audio/voice_final/ur/esc_old_newspapers_and_rags.ogg: Gemini TTS (Achird, gemini-3.8-flash-lite-tts) Pakistani Urdu container line
+- assets/audio/voice_final/ur/esc_broken_crockery_wrapped_in_paper.ogg: Gemini TTS (Achird, gemini-3.8-flash-lite-tts) Pakistani Urdu container line
+- assets/audio/voice_final/ur/esc_rusted_tins_empty.ogg: Gemini TTS (Achird, gemini-3.8-flash-lite-tts) Pakistani Urdu container line
+- assets/audio/voice_final/ur/esc_dirty_laundry_damp.ogg: Gemini TTS (Achird, gemini-3.8-flash-lite-tts) Pakistani Urdu container line
+- assets/audio/voice_final/ur/esc_clothes_pegs_and_string.ogg: Gemini TTS (Achird, gemini-3.8-flash-lite-tts) Pakistani Urdu container line
+- assets/audio/voice_final/ur/esc_a_grey_wet_sock_nothing_else.ogg: Gemini TTS (Achird, gemini-3.8-flash-lite-tts) Pakistani Urdu container line
+- assets/audio/voice_final/ur/esc_empty_it_smells_of_mildew.ogg: Gemini TTS (Achird, gemini-3.8-flash-lite-tts) Pakistani Urdu container line
+- assets/audio/voice_final/ur/esc_lint_nothing.ogg: Gemini TTS (Achird, gemini-3.8-flash-lite-tts) Pakistani Urdu container line
+- assets/audio/voice_final/ur/esc_cleaning_bottles_all_empty.ogg: Gemini TTS (Achird, gemini-3.8-flash-lite-tts) Pakistani Urdu container line
+- assets/audio/voice_final/ur/esc_old_batteries_leaking.ogg: Gemini TTS (Achird, gemini-3.8-flash-lite-tts) Pakistani Urdu container line
+- assets/audio/voice_final/ur/esc_chipped_plates.ogg: Gemini TTS (Achird, gemini-3.8-flash-lite-tts) Pakistani Urdu container line
+- assets/audio/voice_final/ur/esc_candle_stubs_and_matches_all_used.ogg: Gemini TTS (Achird, gemini-3.8-flash-lite-tts) Pakistani Urdu container line
+- assets/audio/voice_final/ur/esc_bent_nails_nothing_useful.ogg: Gemini TTS (Achird, gemini-3.8-flash-lite-tts) Pakistani Urdu container line
+- assets/audio/voice_final/ur/esc_old_receipts.ogg: Gemini TTS (Achird, gemini-3.8-flash-lite-tts) Pakistani Urdu container line
+- assets/audio/voice_final/ur/esc_nothing_but_dust.ogg: Gemini TTS (Achird, gemini-3.8-flash-lite-tts) Pakistani Urdu container line

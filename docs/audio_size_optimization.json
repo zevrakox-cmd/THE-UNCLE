@@ -1,0 +1,52 @@
+{
+  "before_bytes": 76900573,
+  "before_mb": 76.9,
+  "after_bytes": 74064638,
+  "after_mb": 74.06,
+  "saved_mb": 2.84,
+  "deleted_unused_duplicates": [],
+  "import_loop_true_set": 0,
+  "import_loop_false_set": 0,
+  "actions": {
+    "skip": {
+      "count": 160,
+      "saved_bytes": 0
+    },
+    "loop_trim_37s": {
+      "count": 4,
+      "saved_bytes": 768901
+    },
+    "loop_trim_43s": {
+      "count": 2,
+      "saved_bytes": 593785
+    },
+    "keep_ogg": {
+      "count": 522,
+      "saved_bytes": 0
+    },
+    "ogg_opt": {
+      "count": 826,
+      "saved_bytes": 171009
+    },
+    "loop_trim_31s": {
+      "count": 3,
+      "saved_bytes": 642773
+    },
+    "keep_mp3": {
+      "count": 87,
+      "saved_bytes": 0
+    },
+    "loop_trim_29s": {
+      "count": 2,
+      "saved_bytes": 390409
+    },
+    "loop_trim_41s": {
+      "count": 1,
+      "saved_bytes": 269058
+    },
+    "keep_small_ui_wav": {
+      "count": 10,
+      "saved_bytes": 0
+    }
+  }
+}

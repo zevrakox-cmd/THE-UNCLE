@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/fs_alt_engine_idle_outside.ogg-e235e656a94c1e
 
 [params]
 
-loop=true
+loop=false
 loop_offset=0
 bpm=0
 beat_count=0

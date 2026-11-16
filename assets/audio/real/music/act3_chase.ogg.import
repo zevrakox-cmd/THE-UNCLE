@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/act3_chase.ogg-b3b85873c2299f5acca0f2dde8d41f
 
 [params]
 
-loop=false
+loop=true
 loop_offset=0
 bpm=0
 beat_count=0

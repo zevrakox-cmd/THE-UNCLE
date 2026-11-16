@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/fs_fridge_hum.ogg-b792616809382481fcc8656d8f0
 
 [params]
 
-loop=true
+loop=false
 loop_offset=0
 bpm=0
 beat_count=0

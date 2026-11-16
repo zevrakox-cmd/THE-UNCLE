@@ -1,0 +1,11 @@
+[
+  {
+    "path": "assets/audio/voice_final/en_dg/nadeem_diary_read.ogg",
+    "role": "dialogue",
+    "old_lufs": -17.8,
+    "old_tp": -1.9,
+    "target_lufs": -16.0,
+    "max_tp": -1.0,
+    "applied": false
+  }
+]

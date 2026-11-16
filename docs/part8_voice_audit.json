@@ -1,0 +1,234 @@
+{
+  "v2_total": 133,
+  "v2_missing_en": [
+    {
+      "stem": "bark_where_1",
+      "speaker": "Uncle Nadeem",
+      "en": "Noor... where are you?"
+    },
+    {
+      "stem": "bark_where_2",
+      "speaker": "Uncle Nadeem",
+      "en": "Beta... come out. Chachu isn't angry."
+    },
+    {
+      "stem": "bark_know",
+      "speaker": "Uncle Nadeem",
+      "en": "I know you're in here."
+    },
+    {
+      "stem": "bark_house",
+      "speaker": "Uncle Nadeem",
+      "en": "This house tells me everything, beta."
+    },
+    {
+      "stem": "bark_hide",
+      "speaker": "Uncle Nadeem",
+      "en": "Hide, then. I have all night."
+    },
+    {
+      "stem": "bark_see",
+      "speaker": "Uncle Nadeem",
+      "en": "I can see you!"
+    },
+    {
+      "stem": "bark_there",
+      "speaker": "Uncle Nadeem",
+      "en": "There you are!"
+    },
+    {
+      "stem": "bark_dontrun",
+      "speaker": "Uncle Nadeem",
+      "en": "Don't run from family!"
+    },
+    {
+      "stem": "bark_comeback",
+      "speaker": "Uncle Nadeem",
+      "en": "Come back here, Noor!"
+    },
+    {
+      "stem": "bark_hear",
+      "speaker": "Uncle Nadeem",
+      "en": "What was that? ...Noor?"
+    },
+    {
+      "stem": "bark_hear_2",
+      "speaker": "Uncle Nadeem",
+      "en": "I heard that."
+    },
+    {
+      "stem": "bark_breathing",
+      "speaker": "Uncle Nadeem",
+      "en": "I can hear you breathing..."
+    },
+    {
+      "stem": "bark_in_here",
+      "speaker": "Uncle Nadeem",
+      "en": "Are you in here? Hmm?"
+    },
+    {
+      "stem": "bark_laugh_1",
+      "speaker": "Uncle Nadeem",
+      "en": "Heh... heh heh heh..."
+    },
+    {
+      "stem": "bark_laugh_2",
+      "speaker": "Uncle Nadeem",
+      "en": "Ha... ha ha ha ha..."
+    },
+    {
+      "stem": "bark_hurt",
+      "speaker": "Uncle Nadeem",
+      "en": "Aagh! You... you shot your Chachu?!"
+    },
+    {
+      "stem": "bark_night",
+      "speaker": "Uncle Nadeem",
+      "en": "Another night together, beta."
+    },
+    {
+      "stem": "bark_lost",
+      "speaker": "Uncle Nadeem",
+      "en": "Hiding again... I'll find you."
+    }
+  ],
+  "v2_missing_ur": [
+    {
+      "stem": "bark_where_1",
+      "speaker": "Uncle Nadeem",
+      "ur": ""
+    },
+    {
+      "stem": "bark_where_2",
+      "speaker": "Uncle Nadeem",
+      "ur": ""
+    },
+    {
+      "stem": "bark_know",
+      "speaker": "Uncle Nadeem",
+      "ur": ""
+    },
+    {
+      "stem": "bark_house",
+      "speaker": "Uncle Nadeem",
+      "ur": ""
+    },
+    {
+      "stem": "bark_hide",
+      "speaker": "Uncle Nadeem",
+      "ur": ""
+    },
+    {
+      "stem": "bark_see",
+      "speaker": "Uncle Nadeem",
+      "ur": ""
+    },
+    {
+      "stem": "bark_there",
+      "speaker": "Uncle Nadeem",
+      "ur": ""
+    },
+    {
+      "stem": "bark_dontrun",
+      "speaker": "Uncle Nadeem",
+      "ur": ""
+    },
+    {
+      "stem": "bark_comeback",
+      "speaker": "Uncle Nadeem",
+      "ur": ""
+    },
+    {
+      "stem": "bark_hear",
+      "speaker": "Uncle Nadeem",
+      "ur": ""
+    },
+    {
+      "stem": "bark_hear_2",
+      "speaker": "Uncle Nadeem",
+      "ur": ""
+    },
+    {
+      "stem": "bark_breathing",
+      "speaker": "Uncle Nadeem",
+      "ur": ""
+    },
+    {
+      "stem": "bark_in_here",
+      "speaker": "Uncle Nadeem",
+      "ur": ""
+    },
+    {
+      "stem": "bark_laugh_1",
+      "speaker": "Uncle Nadeem",
+      "ur": ""
+    },
+    {
+      "stem": "bark_laugh_2",
+      "speaker": "Uncle Nadeem",
+      "ur": ""
+    },
+    {
+      "stem": "bark_hurt",
+      "speaker": "Uncle Nadeem",
+      "ur": ""
+    },
+    {
+      "stem": "bark_night",
+      "speaker": "Uncle Nadeem",
+      "ur": ""
+    },
+    {
+      "stem": "bark_lost",
+      "speaker": "Uncle Nadeem",
+      "ur": ""
+    }
+  ],
+  "v2_too_long_sample": [],
+  "v2_too_long_count": 0,
+  "v2_excess_silence_count": 0,
+  "script_ref_missing": [
+    [
+      "en",
+      "station_bounds"
+    ],
+    [
+      "ur",
+      "station_bounds"
+    ],
+    [
+      "en",
+      "station_frame"
+    ],
+    [
+      "ur",
+      "station_frame"
+    ],
+    [
+      "en",
+      "tv_static_burst"
+    ],
+    [
+      "ur",
+      "tv_static_burst"
+    ],
+    [
+      "en",
+      "tv_static_loop"
+    ],
+    [
+      "ur",
+      "tv_static_loop"
+    ],
+    [
+      "en",
+      "uncle_actor"
+    ],
+    [
+      "ur",
+      "uncle_actor"
+    ]
+  ],
+  "escape_lines_total": 20,
+  "escape_missing": []
+}

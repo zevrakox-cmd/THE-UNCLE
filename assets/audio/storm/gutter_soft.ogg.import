@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/gutter_soft.ogg-9eed229cdd51a5c351fcabc23ba52
 
 [params]
 
-loop=false
+loop=true
 loop_offset=0
 bpm=0
 beat_count=0

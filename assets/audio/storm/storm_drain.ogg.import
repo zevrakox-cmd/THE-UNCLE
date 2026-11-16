@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/storm_drain.ogg-3fb600c4e1aa0012d59fc22fe5786
 
 [params]
 
-loop=false
+loop=true
 loop_offset=0
 bpm=0
 beat_count=0

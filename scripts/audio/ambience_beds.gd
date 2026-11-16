@@ -1,37 +1,70 @@
 extends Node
-## Ambience beds: recorded loops that crossfade with where the player stands (outside / inside / cellar) and the
-## weather (rain from the blackout on). Calm play has no music: this IS the soundtrack, so levels are low and steady.
-##   var beds := AmbienceBeds.new(); add_child(beds); beds.setup(player); beds.set_rain(true)
-## Inside = there is a roof within 8 m above the player (one ray up), cellar = below y -1.
-## Sources (CC0): OpenGameArt crickets, Freesound field-recorded wind/rain and interior window rain.
-## Field-recorded wind/rain now use the processed CC0 library; see docs/ASSET_LICENSES.md.
+## Ambience beds: recorded loops that crossfade with where the player stands (outside / inside / cellar),
+## per-room colored tones in the Briar Lane house, cellar damp/resonance layers & 3D drips, and
+## storm house-detail 3D one-shots (branches knocking, shutter rattling, door-gap wind whistle).
+
+const AudioMix := preload("res://scripts/audio/audio_mix.gd")
 
 const LAYERS := {
 	"crickets": "res://assets/audio/ambience/crickets_night.ogg",
 	"wind": "res://assets/audio/real/ambience/wind_soft_loop.ogg",
 	"rain": "res://assets/audio/real/ambience/rain_outside_loop.ogg",
 	"rain_in": "res://assets/audio/ambience/fs_rain_window_interior.ogg",
+	"door_whistle": "res://assets/audio/storm/wind_door_whistle_loop.ogg",
+	"cellar_damp": "res://assets/audio/ambience/cellar/cellar_damp_loop.ogg",
+	"cellar_res": "res://assets/audio/ambience/cellar/cellar_resonance_loop.ogg",
 }
-## target dB per area for each layer; -80 = off
+
+const ROOM_TONES := {
+	"kitchen": "res://assets/audio/ambience/house/tone_kitchen.ogg",
+	"hall": "res://assets/audio/ambience/house/tone_hall.ogg",
+	"upstairs": "res://assets/audio/ambience/house/tone_upstairs.ogg",
+	"bedroom": "res://assets/audio/ambience/house/tone_bedroom.ogg",
+	"bathroom": "res://assets/audio/ambience/house/tone_bathroom.ogg",
+	"cellar": "res://assets/audio/ambience/house/tone_cellar.ogg",
+}
+
+const CELLAR_DRIPS := [
+	"res://assets/audio/ambience/cellar/cellar_drip_01.ogg",
+	"res://assets/audio/ambience/cellar/cellar_drip_02.ogg",
+	"res://assets/audio/ambience/cellar/cellar_drip_03.ogg",
+	"res://assets/audio/ambience/cellar/cellar_drip_04.ogg",
+]
+
+const STORM_DETAILS := [
+	"res://assets/audio/storm/branch_knock_01.ogg",
+	"res://assets/audio/storm/branch_knock_02.ogg",
+	"res://assets/audio/storm/branch_knock_03.ogg",
+	"res://assets/audio/storm/shutter_rattle_01.ogg",
+	"res://assets/audio/storm/shutter_rattle_02.ogg",
+	"res://assets/audio/storm/shutter_rattle_03.ogg",
+]
+
 const MIX := {
-	"outside": {"crickets": -10.0, "wind": -12.0, "rain": -4.0, "rain_in": -80.0},
-	"inside": {"crickets": -26.0, "wind": -22.0, "rain": -24.0, "rain_in": -14.0},
-	"cellar": {"crickets": -80.0, "wind": -34.0, "rain": -30.0, "rain_in": -80.0},
+	"outside": {"crickets": -14.0, "wind": -16.0, "rain": -10.0, "rain_in": -80.0, "door_whistle": -80.0, "cellar_damp": -80.0, "cellar_res": -80.0},
+	"inside": {"crickets": -32.0, "wind": -26.0, "rain": -28.0, "rain_in": -19.0, "door_whistle": -34.0, "cellar_damp": -80.0, "cellar_res": -80.0},
+	"cellar": {"crickets": -80.0, "wind": -38.0, "rain": -36.0, "rain_in": -80.0, "door_whistle": -80.0, "cellar_damp": -18.0, "cellar_res": -22.0},
 }
-const SOURCE_TRIM_DB := {"rain": -6.0}  # Recorded roof rain: preserve the existing outdoor-bed balance.
+const SOURCE_TRIM_DB := {"rain": -2.0}
 const FADE := 1.5
-const DUCK_DB := -6.0   # while a line of dialogue plays
-const AudioMix := preload("res://scripts/audio/audio_mix.gd")
+const DUCK_DB := -7.0
 
 var player: Node3D = null
 var rain_on := false
 var _players: Dictionary = {}
+var _room_players: Dictionary = {}
+var _detail_3d: AudioStreamPlayer3D = null
 var _area := ""
+var _room := ""
 var _check_t := 0.0
+var _detail_t := 12.0
+var _last_drip := -1
+var _last_storm_detail := -1
 var _duck := 0.0
 var _was_ducked := false
 var _tweens: Dictionary = {}
 var _insect_hush_db: float = 0.0
+var _silence_db: float = 0.0
 
 
 func set_insect_hush(db: float) -> void:
@@ -42,26 +75,66 @@ func set_insect_hush(db: float) -> void:
 	_update(true)
 
 
+func set_silence_attenuation(db_offset: float, fade_s: float = 0.5) -> void:
+	_silence_db = clampf(db_offset, -60.0, 0.0)
+	for id: String in _players:
+		var ap: AudioStreamPlayer = _players[id]
+		if is_instance_valid(ap):
+			_tween_player(id, ap, _target_for_layer(id), maxf(0.05, fade_s))
+	for rm: String in _room_players:
+		var rp: AudioStreamPlayer = _room_players[rm]
+		if is_instance_valid(rp):
+			_tween_player("room_" + rm, rp, _target_for_room(rm), maxf(0.05, fade_s))
+
+
+func _load_loop_stream(path: String) -> AudioStream:
+	if not ResourceLoader.exists(path):
+		return null
+	var s: AudioStream = load(path) as AudioStream
+	if s is AudioStreamMP3:
+		(s as AudioStreamMP3).loop = true
+	elif s is AudioStreamOggVorbis:
+		(s as AudioStreamOggVorbis).loop = true
+	return s
+
+
 func setup(p: Node3D) -> void:
 	player = p
 	name = "AmbienceBeds"
-	for id in LAYERS:
-		var path: String = LAYERS[id]
-		if not ResourceLoader.exists(path):
+	for id: String in LAYERS:
+		var s: AudioStream = _load_loop_stream(String(LAYERS[id]))
+		if s == null:
 			continue
-		var s: AudioStream = load(path)
-		if s is AudioStreamMP3:
-			(s as AudioStreamMP3).loop = true
-		elif s is AudioStreamOggVorbis:
-			(s as AudioStreamOggVorbis).loop = true
 		var ap := AudioStreamPlayer.new()
 		ap.name = "Bed_" + id
 		ap.bus = "Ambient"
 		ap.stream = s
 		ap.volume_db = -80.0
 		add_child(ap)
-		ap.play(randf() * 5.0)   # never start every layer on the same frame of its loop
+		ap.play(randf() * 7.0)
 		_players[id] = ap
+
+	for rm: String in ROOM_TONES:
+		var rs: AudioStream = _load_loop_stream(String(ROOM_TONES[rm]))
+		if rs == null:
+			continue
+		var rp := AudioStreamPlayer.new()
+		rp.name = "RoomTone_" + rm
+		rp.bus = "Ambient"
+		rp.stream = rs
+		rp.volume_db = -80.0
+		add_child(rp)
+		rp.play(randf() * 9.0)
+		_room_players[rm] = rp
+
+	_detail_3d = AudioStreamPlayer3D.new()
+	_detail_3d.name = "AmbienceDetail3D"
+	_detail_3d.bus = "Ambient"
+	_detail_3d.unit_size = 2.2
+	_detail_3d.max_distance = 22.0
+	_detail_3d.attenuation_filter_cutoff_hz = 3800.0
+	add_child(_detail_3d)
+
 	_update(true)
 
 
@@ -70,17 +143,67 @@ func set_rain(on: bool) -> void:
 	_update(true)
 
 
-## Dialogue ducks the beds a little so lines sit on top without the world going dead.
 func duck(seconds: float) -> void:
 	_duck = maxf(_duck, seconds)
 
 
 func _process(delta: float) -> void:
 	_check_t -= delta
+	_detail_t -= delta
 	_duck = maxf(_duck - delta, 0.0)
 	if _check_t <= 0.0:
 		_check_t = 0.4
 		_update(false)
+	if _detail_t <= 0.0:
+		_tick_detail_oneshot()
+
+
+func _tick_detail_oneshot() -> void:
+	if _silence_db < -12.0 or player == null or not player.is_inside_tree():
+		_detail_t = 4.0
+		return
+	if _detail_3d == null or _detail_3d.playing:
+		_detail_t = 2.5
+		return
+	var pos: Vector3 = player.global_position
+	if pos.x > 200.0:
+		_detail_t = 8.0
+		return
+	if _area == "cellar":
+		_detail_t = randf_range(4.5, 11.5)
+		var idx: int = randi() % CELLAR_DRIPS.size()
+		if idx == _last_drip:
+			idx = (idx + 1) % CELLAR_DRIPS.size()
+		_last_drip = idx
+		var path: String = CELLAR_DRIPS[idx]
+		if ResourceLoader.exists(path):
+			_detail_3d.stream = load(path) as AudioStream
+			_detail_3d.volume_db = AudioMix.db("beds.cellar_drip", -16.0)
+			_detail_3d.pitch_scale = randf_range(0.96, 1.04)
+			var ang: float = randf() * TAU
+			var dist: float = randf_range(2.0, 5.5)
+			_detail_3d.global_position = pos + Vector3(cos(ang) * dist, 1.6, sin(ang) * dist)
+			_detail_3d.play()
+		return
+
+	if bool(Engine.get_meta("storm_active", false)) and _area == "inside":
+		_detail_t = randf_range(12.0, 26.0)
+		var idx2: int = randi() % STORM_DETAILS.size()
+		if idx2 == _last_storm_detail:
+			idx2 = (idx2 + 1) % STORM_DETAILS.size()
+		_last_storm_detail = idx2
+		var spath: String = STORM_DETAILS[idx2]
+		if ResourceLoader.exists(spath):
+			_detail_3d.stream = load(spath) as AudioStream
+			_detail_3d.volume_db = AudioMix.db("beds.storm_detail", -20.0)
+			_detail_3d.pitch_scale = randf_range(0.96, 1.04)
+			var ang2: float = randf() * TAU
+			var dist2: float = randf_range(5.0, 10.5)
+			_detail_3d.global_position = pos + Vector3(cos(ang2) * dist2, 1.8, sin(ang2) * dist2)
+			_detail_3d.play()
+		return
+
+	_detail_t = 8.0
 
 
 func _current_area() -> String:
@@ -98,29 +221,88 @@ func _current_area() -> String:
 	return "outside" if w3d.direct_space_state.intersect_ray(q).is_empty() else "inside"
 
 
+func _current_room(area: String) -> String:
+	if player == null or not player.is_inside_tree():
+		return ""
+	var p: Vector3 = player.global_position
+	if p.x > 200.0 or area == "outside":
+		return ""
+	if area == "cellar" or p.y < -1.0:
+		return "cellar"
+	if p.y >= 2.2:
+		if p.x < 3.5 and p.z < -8.0:
+			return "bathroom"
+		if p.z >= -5.2:
+			return "bedroom"
+		if p.z > -8.5:
+			return "hall"
+		return "upstairs"
+	if p.z < -8.5:
+		return "kitchen"
+	return "hall"
+
+
+func _target_for_layer(id: String) -> float:
+	var area: String = _area if not _area.is_empty() else "inside"
+	var mix: Dictionary = MIX[area]
+	var in_captive: bool = player != null and is_instance_valid(player) and player.global_position.x > 200.0
+	var target: float = AudioMix.db("beds.%s.%s" % [area, id], float(mix.get(id, -80.0)))
+	if target > -79.0:
+		target += float(SOURCE_TRIM_DB.get(id, 0.0))
+	if id == "door_whistle":
+		var storm_on: bool = bool(Engine.get_meta("storm_active", false))
+		if in_captive or not storm_on or area != "inside" or (player != null and player.global_position.y >= 2.2):
+			target = -80.0
+	if (id == "cellar_damp" or id == "cellar_res") and (in_captive or area != "cellar"):
+		target = -80.0
+	if (id == "rain" or id == "rain_in") and (in_captive or not rain_on or bool(Engine.get_meta("storm_active", false))):
+		target = -80.0
+	if id == "crickets":
+		if in_captive:
+			target = -80.0
+		elif rain_on or bool(Engine.get_meta("storm_active", false)):
+			target -= 10.0
+		if target > -79.0:
+			target += _insect_hush_db
+	var bus_sidechain: bool = bool(Engine.get_meta("audio_director_sidechain_active", false))
+	if _duck > 0.0 and target > -79.0 and AudioMix.sidechain_duck_enabled() and not bus_sidechain:
+		target += AudioMix.sidechain_duck_db()
+	if target > -79.0 and _silence_db < -0.1:
+		target = maxf(-80.0, target + _silence_db)
+	return target
+
+
+func _target_for_room(rm: String) -> float:
+	if rm != _room or _room.is_empty():
+		return -80.0
+	var target: float = AudioMix.db("beds.room_tone", -26.0)
+	if _silence_db < -0.1:
+		target = maxf(-80.0, target + _silence_db)
+	return target
+
+
+func _tween_player(id: String, ap: AudioStreamPlayer, target: float, fade_s: float) -> void:
+	if _tweens.has(id) and is_instance_valid(_tweens[id]) and (_tweens[id] as Tween).is_valid():
+		(_tweens[id] as Tween).kill()
+	var tw := create_tween()
+	_tweens[id] = tw
+	tw.tween_property(ap, "volume_db", target, fade_s)
+
+
 func _update(force: bool) -> void:
 	var area := _current_area()
+	var room := _current_room(area)
 	var ducked := _duck > 0.0
-	if area == _area and not force and ducked == _was_ducked:
+	if area == _area and room == _room and not force and ducked == _was_ducked:
 		return
 	_area = area
+	_room = room
 	_was_ducked = ducked
-	var mix: Dictionary = MIX[area]
-	for id in _players:
-		var target: float = AudioMix.db("beds.%s.%s" % [area, id], float(mix.get(id, -80.0)))
-		if target > -79.0:
-			target += float(SOURCE_TRIM_DB.get(id, 0.0))
-		if (id == "rain" or id == "rain_in") and (not rain_on or bool(Engine.get_meta("storm_active", false))):   # the storm has its own beds
-			target = -80.0
-		if id == "crickets" and (rain_on or bool(Engine.get_meta("storm_active", false))):
-			target -= 10.0   # insects go quiet in the rain
-		if id == "crickets" and target > -79.0:
-			target += _insect_hush_db
-		if _duck > 0.0 and target > -79.0:
-			target += AudioMix.db("beds.duck_during_dialogue", DUCK_DB)
+	for id: String in _players:
 		var ap: AudioStreamPlayer = _players[id]
-		if _tweens.has(id) and is_instance_valid(_tweens[id]) and (_tweens[id] as Tween).is_valid():
-			(_tweens[id] as Tween).kill()
-		var tw := create_tween()
-		_tweens[id] = tw
-		tw.tween_property(ap, "volume_db", target, FADE)
+		if is_instance_valid(ap):
+			_tween_player(id, ap, _target_for_layer(id), FADE)
+	for rm: String in _room_players:
+		var rp: AudioStreamPlayer = _room_players[rm]
+		if is_instance_valid(rp):
+			_tween_player("room_" + rm, rp, _target_for_room(rm), FADE)

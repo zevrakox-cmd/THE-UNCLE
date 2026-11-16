@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/dyn_glass_choir.ogg-84b6d413d4c8949e61d37ede9
 
 [params]
 
-loop=false
+loop=true
 loop_offset=0
 bpm=0
 beat_count=0

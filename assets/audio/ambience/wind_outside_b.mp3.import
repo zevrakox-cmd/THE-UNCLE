@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/wind_outside_b.mp3-885567598679f48727b71d0c02
 
 [params]
 
-loop=false
+loop=true
 loop_offset=0
 bpm=0
 beat_count=0
