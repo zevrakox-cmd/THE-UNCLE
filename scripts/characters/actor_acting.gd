@@ -83,7 +83,9 @@ func _process(delta: float) -> void:
 	_fix_hands()
 	var standing := anim == null or not anim.is_playing() or String(anim.current_animation) in ["stand", "idle", ""]
 	var ew := 1.0 - exp(-6.0 * delta)
-	_talk_w = lerpf(_talk_w, 1.0 if speaking else 0.0, ew)
+	# talking gestures only while standing or seated: on top of a walk clip they threw the arm straight out sideways
+	# (frame capture of Chachu on the stairs, 16 Nov); the face still talks
+	_talk_w = lerpf(_talk_w, 1.0 if (speaking and standing) else 0.0, ew)
 	_stand_w = lerpf(_stand_w, 1.0 if (standing and anim != null and not authored_posture) else 0.0, ew)
 	_rest_w = lerpf(_rest_w, 1.0 if (standing and anim != null and authored_posture and not speaking) else 0.0, ew)
 	if _stand_w > 0.001:

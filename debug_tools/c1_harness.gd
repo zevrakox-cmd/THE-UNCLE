@@ -3703,6 +3703,51 @@ func _place_and_shot(pos: Vector3, look: Vector3, name: String, settle: int = 12
 		await get_tree().process_frame
 	await shot(name)
 
+## Motion capture for animation fixes (Claude cannot watch video): plays one scripted moment and saves frames at a fixed
+## rate, then tools/video/frames_at.py-style sheets are made from them with tools/video/sheet_dir.py.
+##   --args capture sofa | stairs | bed
+func _capture(tag: String, seconds: float, fps: float) -> void:
+	var dir := OUT + "capture_" + tag + "/"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
+	var n := int(seconds * fps)
+	for i in n:
+		await get_tree().create_timer(1.0 / fps).timeout
+		get_viewport().get_texture().get_image().save_png(ProjectSettings.globalize_path(dir + "f_%03d.png" % (i + 1)))
+	say("CAPTURE %s: %d frames at %.0f fps -> %s" % [tag, n, fps, dir])
+
+
+func run_capture() -> void:
+	var what := "sofa"
+	for w in ["sofa", "stairs", "bed"]:
+		if w in OS.get_cmdline_user_args():
+			what = w
+	await get_tree().create_timer(5.0).timeout
+	player.set_physics_process(false)
+	var a := sqd.uncle_actor as Node3D
+	a.visible = true
+	match what:
+		"sofa":
+			# from the dinner chair round to the sofa, sit, remote, turn to Noor, pat the cushion
+			a.global_position = sqd.UNCLE_SEAT_ROOT
+			sqd._uncle_is_seated = false
+			sqd._reset_uncle_skeletal_pose()
+			sqd._play_uncle_anim("guest_idle", 0.0)
+			_place_and_shot(Vector3(5.2, 0.65, -1.6), Vector3(7.2, 1.0, -4.5), "cap_sofa_start", 4)
+			sqd._tv_sequence()
+			await _capture("sofa", 22.0, 8.0)
+		"stairs":
+			a.global_position = sqd.UNCLE_STAIR_TOP
+			a.rotation_degrees = Vector3.ZERO
+			_place_and_shot(Vector3(6.6, 0.65, -6.65), Vector3(2.5, 1.9, -6.65), "cap_stairs_start", 4)
+			sqd._uncle_come_downstairs()
+			await _capture("stairs", 9.0, 10.0)
+		"bed":
+			sqd._uncle_place_in_bed()
+			_place_and_shot(Vector3(5.6, 4.0, -9.9), sqd.UNCLE_BED_LIE + Vector3(0.6, 0.1, 0), "cap_bed_start", 4)
+			await _capture("bed", 6.0, 4.0)
+	_finish()
+
+
 ## Round-2 features at a glance: sleeves on the arms, the sofa pat, Chachu asleep, the item inspection, the book note.
 func run_newlooks() -> void:
 	_shot_prefix = "new_"
