@@ -73,6 +73,7 @@ func _ready() -> void:
 	_fade.z_index = 500
 	add_child(_fade)
 	create_tween().tween_property(_fade, "color:a", 0.0, 1.2)
+	MadeInPakistan.splash(self)   # the launch card (once per launch)
 	resized.connect(_draw_art)
 	resized.connect(_fit_menu)
 	_draw_art()
@@ -287,6 +288,7 @@ func _build_column() -> void:
 	var by := UI.label("A game by ABDUL MUEED LASHARY   ·   v" + str(ProjectSettings.get_setting("application/config/version", "1.0")), 12, UI.DIM)
 	by.modulate.a = 0.6
 	col.add_child(by)
+	col.add_child(MadeInPakistan.badge(16.0))
 	_fit_menu()
 
 func _fit_menu() -> void:
@@ -385,7 +387,7 @@ func _build_overlays() -> void:
 	credit_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	credit_text.add_theme_constant_override("separation", 12)
 	credit_scroll.add_child(credit_text)
-	var lines := FileAccess.get_file_as_string("res://assets/licenses/GAME_CREDITS.txt").strip_edges().split("\n\n", false)
+	var lines := FileAccess.get_file_as_string("res://assets/licenses/GAME_CREDITS.txt").replace("\r\n", "\n").strip_edges().split("\n\n", false)
 	for t in lines:
 		var l := UI.label(t, 17, UI.DIM)
 		# Keep legal attributions verbatim alongside their Urdu translation.

@@ -226,7 +226,15 @@ func refresh_mix() -> void:
 
 
 # ---- lightning + thunder --------------------------------------------------------------------------------------------
+var _last_strike_s := -100.0
+
 func _strike(close: bool) -> void:
+	var calm_flash := bool(A11y.get("reduce_flashing"))
+	if calm_flash:
+		var now_s := Time.get_ticks_msec() / 1000.0
+		if now_s - _last_strike_s < 1.0:
+			return   # never two strikes within a second
+		_last_strike_s = now_s
 	var cam := _cam()
 	var where := _area if _area != "" else "outside"
 	# the bolt: somewhere in the sky; close ones nearly overhead
@@ -242,6 +250,12 @@ func _strike(close: bool) -> void:
 	# a real strike flickers: return strokes 40-120 ms apart
 	var pattern: Array = [[1.0, 0.05], [0.15, 0.06], [0.8, 0.07], [0.05, 0.09], [0.55, 0.06], [0.0, 0.35]] if close \
 		else [[0.6, 0.12], [0.2, 0.1], [0.45, 0.14], [0.0, 0.5]]
+	# Photosensitivity (polish plan K4; WCAG / game-accessibility guidance: no more than 3 flashes a second).
+	# "Reduce flashing": one soft swell and decay instead of the flickering return strokes, at 45 % of the brightness,
+	# and never two strikes closer than 1 s.
+	if calm_flash:
+		peak *= 0.45
+		pattern = [[0.7, 0.35], [0.0, 0.9]]
 	for step in pattern:
 		var e: float = float(step[0]) * peak
 		_flash_tw.tween_property(_flash, "light_energy", e, float(step[1]) * 0.5)
@@ -309,12 +323,9 @@ func _thunder_sound(close: bool) -> void:
 		ItemSfxShim.rattle(get_tree())
 
 
+## A close strike: a short rattle on the shared trauma shake (scripts/fx/camera_shake.gd).
 func _shake(cam: Camera3D) -> void:
-	var base := cam.h_offset
-	var tw := create_tween()
-	for k in 6:
-		tw.tween_property(cam, "h_offset", base + randf_range(-0.012, 0.012), 0.03)
-	tw.tween_property(cam, "h_offset", base, 0.05)
+	CameraShake.add(cam, 0.32)
 
 
 # ---- wet world -----------------------------------------------------------------------------------------------------

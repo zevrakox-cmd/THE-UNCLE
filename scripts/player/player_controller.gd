@@ -708,6 +708,82 @@ func _build_flashlight_hold() -> void:
 		library.remove_animation(VM_HOLD_CLIP)
 	library.add_animation(VM_HOLD_CLIP, hold)
 
+## Dust hanging in the torch beam (polish plan F1): a few dozen tiny motes in the air ahead of the torch, in world space
+## (they stay where they are while the beam sweeps across them), drifting, fading in and out. Hidden with the torch.
+## Off on the Low tier; fewer on phones (CPU particles: no GPU particle path on GL Compatibility).
+func _add_beam_dust() -> void:
+	var gfx: Script = preload("res://scripts/systems/graphics_settings.gd")
+	var cfg: Dictionary = gfx.load_cfg()
+	if int(cfg.get("preset", 2)) == 0:
+		return
+	var dust := CPUParticles3D.new()
+	dust.name = "BeamDust"
+	dust.amount = 26 if bool(gfx.call("is_mobile")) else 56
+	dust.lifetime = 6.0
+	dust.preprocess = 6.0
+	dust.local_coords = false
+	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	dust.emission_box_extents = Vector3(0.9, 0.7, 2.2)
+	dust.position = Vector3(0, 0, -2.8)
+	dust.direction = Vector3(0, 1, 0)
+	dust.spread = 180.0
+	dust.initial_velocity_min = 0.005
+	dust.initial_velocity_max = 0.03
+	dust.gravity = Vector3(0, -0.004, 0)
+	dust.damping_min = 0.01
+	dust.damping_max = 0.03
+	dust.scale_amount_min = 0.6
+	dust.scale_amount_max = 1.4
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(1, 0.96, 0.88, 0.0))
+	ramp.set_color(1, Color(1, 0.96, 0.88, 0.0))
+	ramp.add_point(0.25, Color(1, 0.96, 0.88, 0.5))
+	ramp.add_point(0.75, Color(1, 0.96, 0.88, 0.5))
+	dust.color_ramp = ramp
+	var q := QuadMesh.new()
+	q.size = Vector2(0.008, 0.008)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.vertex_color_use_as_albedo = true
+	m.albedo_color = Color(1, 1, 1, 0.55)
+	q.material = m
+	dust.mesh = q
+	dust.set_meta("psx_disable", true)
+	flashlight.add_child(dust)
+
+
+static var _cookie: Texture2D = null
+
+## The torch's light pattern, made once (128², grey). Radial profile: a bright core, a slight dip, the reflector ring at
+## ~0.55 of the radius, a soft fall-off to black at the rim; low-frequency smudges (a dusty lens) at a few percent.
+static func _torch_cookie() -> Texture2D:
+	if _cookie != null:
+		return _cookie
+	var n := 128
+	var img := Image.create(n, n, false, Image.FORMAT_L8)
+	var noise := FastNoiseLite.new()
+	noise.seed = 7
+	noise.frequency = 0.045
+	for y in n:
+		for x in n:
+			var dx := (float(x) + 0.5) / n * 2.0 - 1.0
+			var dy := (float(y) + 0.5) / n * 2.0 - 1.0
+			var r := sqrt(dx * dx + dy * dy)
+			var core := exp(-pow(r / 0.22, 2.0))
+			var ring := exp(-pow((r - 0.56) / 0.07, 2.0)) * 0.32
+			var dip := exp(-pow((r - 0.38) / 0.08, 2.0)) * 0.12
+			var body := 0.62 * (1.0 - smoothstep(0.55, 1.0, r))
+			var v := clampf(body + core * 0.38 + ring - dip, 0.0, 1.0)
+			v *= 1.0 - 0.07 * (noise.get_noise_2d(x, y) * 0.5 + 0.5)   # dust on the lens
+			img.set_pixel(x, y, Color(v, v, v))
+	img.generate_mipmaps()
+	_cookie = ImageTexture.create_from_image(img)
+	return _cookie
+
+
 func _setup_flashlight() -> void:
 	flashlight = SpotLight3D.new()
 	flashlight.name = "FlashlightSpot"
@@ -727,6 +803,10 @@ func _setup_flashlight() -> void:
 	flashlight.shadow_normal_bias = .6
 	# Moved slightly forward so beam originates cleanly in front of viewmodel
 	flashlight.position = Vector3(0.20, -0.20, -0.55)   # beam leaves the right hand
+	# the beam's pattern (polish plan D1): a hot core, the reflector's bright ring, a faint dark band and lens smudges -
+	# a real torch, not a clean disc. Projectors are a Forward+ / Mobile feature; phones (Compatibility) keep the cone.
+	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+		flashlight.light_projector = _torch_cookie()
 	camera.add_child(flashlight)
 	_spill = SpotLight3D.new()
 	_spill.name = "FlashlightSpill"
@@ -739,6 +819,7 @@ func _setup_flashlight() -> void:
 	_spill.shadow_enabled = false
 	flashlight.add_child(_spill)
 	_flashlight_base_energy = flashlight_energy
+	_add_beam_dust()
 
 	# Add the visible flashlight model attached to the viewmodel arm or camera
 	var fl_path := "res://assets/player/flashlight/FlashLight_001.glb"

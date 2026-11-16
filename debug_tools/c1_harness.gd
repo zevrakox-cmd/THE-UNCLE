@@ -46,7 +46,7 @@ func _ready() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		call("run_" + mode)
 		return
-	if mode in ["introshots", "junction", "introend", "station", "looks2"]:
+	if mode in ["introshots", "junction", "introend", "station", "looks2", "arrival"]:
 		Game.set("play_intro", true)
 	if mode == "looks2":   # quality tier for the screenshots: low / medium / high / ultra
 		var tiers := {"low": 0, "medium": 1, "high": 2, "ultra": 3}
@@ -5458,6 +5458,172 @@ func run_peek() -> void:
 				get_tree().quit()
 				return
 	say("PEEK no flash spot found")
+	get_tree().quit()
+
+
+## Getting out of the car at the house: the exit, the hand-over and 8 s after, frame times and camera jumps logged.
+func run_arrival() -> void:
+	_shot_prefix = "arr_"
+	var intro: Node = null
+	for i in 600:
+		await get_tree().process_frame
+		for n in get_tree().root.find_children("*", "Node", true, false):
+			if n.has_method("_seamless_exit"):
+				intro = n
+				break
+		if intro != null and i > 90:
+			break
+	if intro == null:
+		say("FAILED: no intro")
+		get_tree().quit(1)
+		return
+	await get_tree().create_timer(2.0).timeout
+	var st := get_tree().root.find_child("StationOpening", true, false)
+	if st != null and st.has_method("shut_down"):
+		st.call("shut_down")
+	player.set_physics_process(false)
+	player.visible = false
+	intro.set("_speed", 0.0)
+	# park exactly where the house's parked copy stands (in front of Chachu's house); the intro stops posing the car
+	var parked := house.find_child("CarModel", true, false) as Node3D
+	var croot := intro.get("car_root") as Node3D
+	var suv := intro.get("suv_model") as Node3D
+	intro.set_process(false)
+	intro.set("_speed", 0.0)
+	intro.set("_drive", 3)
+	croot.global_transform = parked.global_transform * suv.transform.affine_inverse()
+	var eye := suv.get_node_or_null("DriverEye") as Node3D
+	var ccam := intro.get("car_camera") as Camera3D
+	var cf := -croot.global_basis.z
+	cf.y = 0.0
+	ccam.global_transform = Transform3D(Basis.looking_at(cf.normalized(), Vector3.UP), eye.global_position if eye != null else croot.global_position + Vector3(0, 1.2, 0))
+	ccam.make_current()
+	say("ARR car at %s parked at %s" % [str(croot.global_position.snapped(Vector3.ONE * 0.01)), str(parked.global_position.snapped(Vector3.ONE * 0.01))])
+	await get_tree().create_timer(1.0).timeout
+	await shot("seated")
+	intro.call("_start_beat_3")
+	var t := 0.0
+	var next_shot := 0.3
+	var last_cam := Vector3.INF
+	var n := 0
+	while t < 14.0:
+		await get_tree().process_frame
+		var d := get_process_delta_time()
+		t += d
+		n += 1
+		var cam := get_viewport().get_camera_3d()
+		var cp := cam.global_position
+		var jump := 0.0 if last_cam == Vector3.INF else cp.distance_to(last_cam)
+		last_cam = cp
+		if d > 0.045 or jump > 0.12:
+			say("ARR t=%.2f frame=%.0f ms jump=%.2f m cam=%s (%s) phys=%s" % [t, d * 1000.0, jump, str(cp.snapped(Vector3.ONE * 0.01)), cam.name, str(player.is_physics_processing())])
+		if t >= next_shot:
+			next_shot += 0.45 if t < 6.0 else 1.5
+			await shot("t%04.1f" % t)
+	say("ARR done frames=%d player=%s" % [n, str(player.global_position.snapped(Vector3.ONE * 0.01))])
+	get_tree().quit()
+
+
+## Made in Pakistan: the waving flag, the car's dash flag, the end credits roll.
+func run_pkshots() -> void:
+	_shot_prefix = "pk_"
+	await get_tree().create_timer(4.0).timeout
+	player.set_physics_process(false)
+	var flag := MadeInPakistan.waving_flag(1.65, 1.1)
+	house.add_child(flag)
+	flag.global_position = player.global_position + Vector3(0, 1.6, -3.0)
+	look_at_point(flag.global_position)
+	await get_tree().create_timer(0.6).timeout
+	await shot("flag")
+	var car := house.find_child("CarModel", true, false) as Node3D
+	var df := car.find_child("DashFlag", true, false) as Node3D if car != null else null
+	if df != null:
+		var eye := car.find_child("DriverEye", true, false) as Node3D
+		var cam := Camera3D.new()
+		house.add_child(cam)
+		cam.global_position = eye.global_position
+		cam.look_at(df.global_position, Vector3.UP)
+		cam.make_current()
+		await get_tree().create_timer(0.5).timeout
+		await shot("dash_flag")
+		player.get_node("Head/Camera3D").call("make_current")
+	# the launch splash
+	var sl := CanvasLayer.new()
+	sl.layer = 130
+	house.add_child(sl)
+	var sc := Control.new()
+	sc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sl.add_child(sc)
+	MadeInPakistan.splash(sc)
+	await get_tree().create_timer(2.6).timeout
+	await shot("splash")
+	await get_tree().create_timer(3.0).timeout
+	sl.queue_free()
+	# the end credits, card by card, then the roll
+	var ec: GDScript = load("res://scripts/ui/end_credits.gd")
+	var c: Node = ec.new()
+	c.set("layer", 120)
+	house.add_child(c)
+	var t0 := Time.get_ticks_msec()
+	for mark in [[3.2, "credits_title"], [8.6, "credits_creator"], [14.6, "credits_pakistan"], [26.0, "credits_roll_a"], [42.0, "credits_roll_b"], [62.0, "credits_roll_c"], [80.0, "credits_roll_d"]]:
+		while (Time.get_ticks_msec() - t0) / 1000.0 < float(mark[0]):
+			await get_tree().process_frame
+		await shot(String(mark[1]))
+	get_tree().quit()
+
+
+## Polish batch 1: Chachu's head follows you, the torch beam (pattern + dust), the shared trauma shake.
+func run_polish1() -> void:
+	_shot_prefix = "pol_"
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	cap.set("active", true)
+	cap.call("_start_captive")
+	await get_tree().create_timer(3.0).timeout
+	var fade: ColorRect = sqd.get("_fade_rect")
+	if fade != null:
+		fade.color.a = 0.0
+	var g: Node3D = sqd.guest_stalker
+	g.set_physics_process(false)
+	player.set_physics_process(false)
+	player.call("equip_flashlight", true)
+	# outside on the open track by the car: Chachu 3 m off, facing along the track; the player off his left shoulder
+	var esc: Node = cap.get("escape")
+	var cs: Vector3 = esc.get("_car_spot")
+	var cdir: Vector3 = esc.get("_car_dir")
+	var side := Vector3(-cdir.z, 0, cdir.x)
+	var gpos := cs - cdir * 7.0
+	var a := cs - cdir * 12.0
+	g.global_position = gpos
+	g.visible = true
+	g.look_at(gpos + cdir, Vector3.UP)
+	var fwd := cdir
+	var ppos := gpos + cdir * 2.4 - side * 2.0
+	var hl := g.find_child("HeadLook", true, false)
+	say("POL headlook=%s guest=%s" % [str(hl != null), str(gpos)])
+	await _place_and_shot(ppos + Vector3(0, 0.6, 0), gpos + Vector3(0, 1.5, 0), "head_off", 6)
+	if hl != null:
+		hl.set("target", player.get_node("Head/Camera3D").global_position)
+		hl.set("want", 1.0)
+	await get_tree().create_timer(1.2).timeout
+	await _place_and_shot(ppos + Vector3(0, 0.6, 0), gpos + Vector3(0, 1.5, 0), "head_on", 6)
+	# the torch on a wall in the dark
+	g.visible = false
+	await _place_and_shot(a + Vector3(0, 0.6, 0), a + fwd * 3.0 + Vector3(0, 1.0, 0), "torch", 8)
+	await get_tree().create_timer(1.5).timeout
+	await shot("torch_dust")
+	# the shake
+	var cam := get_viewport().get_camera_3d()
+	CameraShake.add(player, 0.8)
+	var mx := 0.0
+	for i in 40:
+		await get_tree().process_frame
+		mx = maxf(mx, absf(cam.h_offset))
+	await get_tree().create_timer(1.5).timeout
+	say("POL shake max h_offset=%.4f after=%.4f roll=%.4f" % [mx, cam.h_offset, cam.rotation.z])
 	get_tree().quit()
 
 

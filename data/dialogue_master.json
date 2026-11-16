@@ -1,0 +1,3371 @@
+{
+ "version": "dialogue_master_1",
+ "count": 190,
+ "lines": [
+  {
+   "id": "cc_memory_car",
+   "speaker": "Chachu",
+   "en": "Not the car again, beta.",
+   "ur": "پھر گاڑی کی طرف، بیٹا؟",
+   "direction": "",
+   "kind": "bark",
+   "sources": [
+    "data/chacha_barks.json"
+   ],
+   "stem": "cc_memory_car",
+   "takes": {
+    "en": "assets/audio/voice_final/en/barks/cc_memory_car.ogg",
+    "ur": "assets/audio/voice_final/ur/barks/cc_memory_car.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "cc_memory_door",
+   "speaker": "Chachu",
+   "en": "That side door again? I know, beta.",
+   "ur": "پھر وہی پہلو والا دروازہ؟ مجھے پتا ہے، بیٹا۔",
+   "direction": "",
+   "kind": "bark",
+   "sources": [
+    "data/chacha_barks.json"
+   ],
+   "stem": "cc_memory_door",
+   "takes": {
+    "en": "assets/audio/voice_final/en/barks/cc_memory_door.ogg",
+    "ur": "assets/audio/voice_final/ur/barks/cc_memory_door.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "cc_memory_gate",
+   "speaker": "Chachu",
+   "en": "The gate is mine, Noor.",
+   "ur": "گیٹ میرے قبضے میں ہے، نور۔",
+   "direction": "",
+   "kind": "bark",
+   "sources": [
+    "data/chacha_barks.json"
+   ],
+   "stem": "cc_memory_gate",
+   "takes": {
+    "en": "assets/audio/voice_final/en/barks/cc_memory_gate.ogg",
+    "ur": "assets/audio/voice_final/ur/barks/cc_memory_gate.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "cc_memory_hide",
+   "speaker": "Chachu",
+   "en": "I remember where you hide.",
+   "ur": "تم کہاں چھپتے ہو، مجھے یاد ہے۔",
+   "direction": "",
+   "kind": "bark",
+   "sources": [
+    "data/chacha_barks.json"
+   ],
+   "stem": "cc_memory_hide",
+   "takes": {
+    "en": "assets/audio/voice_final/en/barks/cc_memory_hide.ogg",
+    "ur": "assets/audio/voice_final/ur/barks/cc_memory_hide.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "line_3f0694517b",
+   "speaker": "Phone",
+   "en": "Reached the petrol pump. Almost there.",
+   "ur": "پٹرول پمپ پہنچ گیا ہوں۔ بس پہنچنے والا ہوں۔",
+   "direction": "",
+   "kind": "phone_text",
+   "sources": [
+    "data/phone_replies.json/ammi[0]"
+   ],
+   "stem": "",
+   "takes": {},
+   "flags": []
+  },
+  {
+   "id": "line_f62a6b4601",
+   "speaker": "Phone",
+   "en": "Don't worry Ammi, I'll call you.",
+   "ur": "امی فکر نہ کریں، میں فون کر لوں گا۔",
+   "direction": "",
+   "kind": "phone_text",
+   "sources": [
+    "data/phone_replies.json/ammi[1]"
+   ],
+   "stem": "",
+   "takes": {},
+   "flags": []
+  },
+  {
+   "id": "line_8957f47c05",
+   "speaker": "Phone",
+   "en": "On my way, Chachu.",
+   "ur": "آ رہا ہوں چاچو۔",
+   "direction": "",
+   "kind": "phone_text",
+   "sources": [
+    "data/phone_replies.json/chacha[0]"
+   ],
+   "stem": "",
+   "takes": {},
+   "flags": []
+  },
+  {
+   "id": "line_d19cfcd1a0",
+   "speaker": "Phone",
+   "en": "Thank you Chachu, see you soon.",
+   "ur": "شکریہ چاچو، جلد ملتے ہیں۔",
+   "direction": "",
+   "kind": "phone_text",
+   "sources": [
+    "data/phone_replies.json/chacha[1]"
+   ],
+   "stem": "",
+   "takes": {},
+   "flags": []
+  },
+  {
+   "id": "aarav_arrive_1",
+   "speaker": "Noor",
+   "en": "Ten years. Haven't seen Chachu since Abu's funeral.",
+   "ur": "دس سال ہو گئے... ابو کے جنازے کے بعد سے چاچو سے ملا ہی نہیں۔",
+   "direction": "quiet, natural, understated; a real person in this scene",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "aarav_arrive_1",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_arrive_1.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_arrive_1.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_arrive_1.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_arrive_2",
+   "speaker": "Noor",
+   "en": "Then he calls me himself, last week. 'Come home, beta.'",
+   "ur": "پھر پچھلے ہفتے انہوں نے خود فون کیا... 'گھر آ جاؤ، بیٹا۔'",
+   "direction": "quiet, natural, understated; a real person in this scene",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "aarav_arrive_2",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_arrive_2.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_arrive_2.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_arrive_2.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_arrive_3",
+   "speaker": "Noor",
+   "en": "Fuel light's on... There's a petrol pump before the forest. I'll fill up there.",
+   "ur": "پٹرول کی لائٹ آن ہو گئی ہے... جنگل سے پہلے پمپ آتا ہے، وہیں سے ڈلوا لوں گا۔",
+   "direction": "quiet, natural, understated; a real person in this scene",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "aarav_arrive_3",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_arrive_3.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_arrive_3.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_arrive_3.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_blackout_wake",
+   "speaker": "Noor",
+   "en": "Power's out. Can't see a thing. My flashlight... I left it on the bedside table.",
+   "ur": "بجلی چلی گئی۔ بالکل اندھیرا ہے۔ میری ٹارچ... وہ تو بیڈ کے پاس میز پر رکھی تھی۔",
+   "direction": "quiet, natural, understated; a real person in this scene",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:2571",
+    "scripts/systems/story_quest_director.gd:2580"
+   ],
+   "stem": "aarav_blackout_wake",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_blackout_wake.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_blackout_wake.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_blackout_wake.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_blood_trail",
+   "speaker": "Noor",
+   "en": "That's blood. Someone's been dragged through here. Towards the garden.",
+   "ur": "یہ خون ہے... کسی کو گھسیٹا گیا ہے یہاں سے۔ باغ کی طرف۔",
+   "direction": "horrified, barely above a whisper, swallowing",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:3085"
+   ],
+   "stem": "aarav_blood_trail",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_blood_trail.ogg",
+    "en_whisper": "assets/audio/voice_final/en/aarav_blood_trail_whisper.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_blood_trail.ogg",
+    "en_dg_whisper": "assets/audio/voice_final/en_dg/aarav_blood_trail_whisper.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_blood_trail.ogg",
+    "ur_whisper": "assets/audio/voice_final/ur/aarav_blood_trail_whisper.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_box_1_v3",
+   "speaker": "Noor",
+   "en": "Shoes. A school ID. Bilal Ahmed... seventeen.",
+   "ur": "جوتے... اسکول کا آئی ڈی کارڈ۔ بلال احمد... سترہ سال کا۔",
+   "direction": "horrified, barely above a whisper, swallowing",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:3408"
+   ],
+   "stem": "aarav_box_1_v3",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_box_1_v3.ogg",
+    "en_whisper": "assets/audio/voice_final/en/aarav_box_1_v3_whisper.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_box_1_v3.ogg",
+    "en_dg_whisper": "assets/audio/voice_final/en_dg/aarav_box_1_v3_whisper.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_box_1_v3.ogg",
+    "ur_whisper": "assets/audio/voice_final/ur/aarav_box_1_v3_whisper.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_box_2_n2",
+   "speaker": "Noor",
+   "en": "A woman's bangle. A bus pass. Gulshan Enclave. Every one of them.",
+   "ur": "ایک عورت کی چوڑی... بس پاس... گلشن انکلیو۔ سب کے سب۔",
+   "direction": "horrified, barely above a whisper, swallowing",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:3410"
+   ],
+   "stem": "aarav_box_2_n2",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_box_2_n2.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_box_2_n2.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_box_2_n2.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_box_3",
+   "speaker": "Noor",
+   "en": "And underneath... that's me. A photo from Mum's album.",
+   "ur": "اور نیچے... یہ میری تصویر؟ امی کے البم والی...",
+   "direction": "horrified, barely above a whisper, swallowing",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:3412"
+   ],
+   "stem": "aarav_box_3",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_box_3.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_box_3.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_box_3.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_cellar_key_v3",
+   "speaker": "Noor",
+   "en": "A brass key. Says Cellar on the tag.",
+   "ur": "پیتل کی چابی۔ ٹیگ پر لکھا ہے: تہ خانہ۔",
+   "direction": "quiet, natural, understated; a real person in this scene",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:3325"
+   ],
+   "stem": "aarav_cellar_key_v3",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_cellar_key_v3.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_cellar_key_v3.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_cellar_key_v3.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_cellar_open",
+   "speaker": "Noor",
+   "en": "It's turning. God, it's cold down here... smells like iron.",
+   "ur": "کھل گیا۔ اف، نیچے کتنی ٹھنڈ ہے... عجیب زنگ اور لوہے کی بو آ رہی ہے۔",
+   "direction": "quiet, natural, understated; a real person in this scene",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:3346"
+   ],
+   "stem": "aarav_cellar_open",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_cellar_open.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_cellar_open.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_cellar_open.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_comforting",
+   "speaker": "Noor",
+   "en": "That's comforting.",
+   "ur": "ہاں، بڑی تسلی ہوئی۔",
+   "direction": "quiet, natural, understated; a real person in this scene",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "aarav_comforting",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_comforting.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_comforting.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_comforting.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_crash_react",
+   "speaker": "Noor",
+   "en": "What was that? Downstairs. Something heavy just broke.",
+   "ur": "یہ کیا تھا؟ نیچے... کوئی بھاری چیز گری ہے۔",
+   "direction": "quiet, natural, understated; a real person in this scene",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:2872"
+   ],
+   "stem": "aarav_crash_react",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_crash_react.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_crash_react.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_crash_react.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_cutters_found",
+   "speaker": "Noor",
+   "en": "Bolt cutters. Heavy ones. The gate chain... I can cut through it.",
+   "ur": "بولٹ کٹر۔ بھاری ہے۔ گیٹ کی زنجیر... میں توڑ سکتا ہوں۔",
+   "direction": "quiet, natural, understated; a real person in this scene",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:3469"
+   ],
+   "stem": "aarav_cutters_found",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_cutters_found.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_cutters_found.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_cutters_found.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_dinner_line1",
+   "speaker": "Noor",
+   "en": "She's fine, Chachu. Just busy, you know. Sends her love.",
+   "ur": "ٹھیک ہیں چاچو، بس کام میں مصروف رہتی ہیں۔ آپ کو سلام کہا ہے۔",
+   "direction": "welcoming and warm on the surface, unhurried",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:988"
+   ],
+   "stem": "aarav_dinner_line1",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_dinner_line1.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_dinner_line1.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_dinner_line1.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_door_reply",
+   "speaker": "Noor",
+   "en": "Sorry I'm late, Chachu. The rain turned the roads into rivers, and these streets all look the same at night.",
+   "ur": "معاف کیجیے گا چاچو، دیر ہو گئی۔ بارش نے سڑکیں دریا بنا دی ہیں، اور رات کو یہ ساری گلیاں ایک جیسی لگتی ہیں۔",
+   "direction": "quiet, natural, understated; a real person in this scene",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:655"
+   ],
+   "stem": "aarav_door_reply",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_door_reply.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_door_reply.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_door_reply.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_escape_success",
+   "speaker": "Noor",
+   "en": "It's open. Run. Don't look back. Keep running.",
+   "ur": "کھل گیا! بھاگ، نور! پیچھے مڑ کے مت دیکھنا، بس بھاگ!",
+   "direction": "running hard, breathless urgent whisper-shout, short breaths",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/captive_chapter.gd:647",
+    "scripts/systems/story_quest_director.gd:3500"
+   ],
+   "stem": "aarav_escape_success",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_escape_success.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_escape_success.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_escape_success.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_flashlight_found",
+   "speaker": "Noor",
+   "en": "Got it. Okay... okay.",
+   "ur": "مل گئی۔ ٹھیک ہے۔ ٹھیک ہے۔",
+   "direction": "quiet, natural, understated; a real person in this scene",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:2607"
+   ],
+   "stem": "aarav_flashlight_found",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_flashlight_found.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_flashlight_found.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_flashlight_found.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_front_door_chained",
+   "speaker": "Noor",
+   "en": "It's chained. From outside. Chachu's locked me in...",
+   "ur": "زنجیر لگی ہے... باہر سے۔ چاچو نے مجھے بند کر دیا...",
+   "direction": "quiet, natural, understated; a real person in this scene",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:2887"
+   ],
+   "stem": "aarav_front_door_chained",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_front_door_chained.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_front_door_chained.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_front_door_chained.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_hallway_startle_v3",
+   "speaker": "Noor",
+   "en": "Chachu? You scared me. Weren't you asleep?",
+   "ur": "چاچو؟ آپ نے تو ڈرا دیا... میں سمجھا آپ سو رہے ہیں۔",
+   "direction": "startled, a sharp breath first, then nervous laughter in the voice",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:2401"
+   ],
+   "stem": "aarav_hallway_startle_v3",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_hallway_startle_v3.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_hallway_startle_v3.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_hallway_startle_v3.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_hungry_v3",
+   "speaker": "Noor",
+   "en": "Half past eleven. Hardly touched that meat. Tasted sweet. I'll get something from the fridge. Then sleep.",
+   "ur": "ساڑھے گیارہ۔ میں نے گوشت کو ہاتھ بھی نہیں لگایا۔ اس کا ذائقہ میٹھا سا تھا۔ فریج سے کچھ لے کر، پھر سو جاؤں گا۔",
+   "direction": "sleepy, ordinary, a little bored",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:1773"
+   ],
+   "stem": "aarav_hungry_v3",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_hungry_v3.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_hungry_v3.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_hungry_v3.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_kitchen_window",
+   "speaker": "Noor",
+   "en": "Loose latch. I can get through. Quietly now. Don't make a sound.",
+   "ur": "کنڈی ڈھیلی ہے۔ میں نکل سکتا ہوں۔ آہستہ سے۔ کوئی آواز نہ آئے۔",
+   "direction": "hiding from the hunter, holding breath; close frightened whisper, no volume",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "aarav_kitchen_window",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_kitchen_window.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_kitchen_window.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_kitchen_window.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_light_switch_dead",
+   "speaker": "Noor",
+   "en": "Nothing. Must be the whole colony.",
+   "ur": "بند ہے۔ پوری کالونی کی بجلی گئی ہوگی۔",
+   "direction": "quiet, natural, understated; a real person in this scene",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:2739"
+   ],
+   "stem": "aarav_light_switch_dead",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_light_switch_dead.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_light_switch_dead.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_light_switch_dead.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_police_reply",
+   "speaker": "Noor",
+   "en": "No, officer. Got here tonight. I'm visiting my uncle. Nadeem.",
+   "ur": "نہیں سر، میں تو آج رات ہی آیا ہوں... اپنے چاچو سے ملنے، ندیم صاحب سے۔",
+   "direction": "quiet, natural, understated; a real person in this scene",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:2165"
+   ],
+   "stem": "aarav_police_reply",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_police_reply.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_police_reply.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_police_reply.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_police_thanks",
+   "speaker": "Noor",
+   "en": "Okay. Thank you, officer.",
+   "ur": "ٹھیک ہے، شکریہ سر۔",
+   "direction": "quiet, natural, understated; a real person in this scene",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:2167"
+   ],
+   "stem": "aarav_police_thanks",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_police_thanks.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_police_thanks.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_police_thanks.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_shotgun_found",
+   "speaker": "Noor",
+   "en": "His shotgun. Two shells. That's all he's left down here. It won't kill him... might stop him.",
+   "ur": "اس کی بندوق۔ دو کارتوس۔ بس اتنا ہی چھوڑا ہے اس نے یہاں۔ یہ اسے مارے گی نہیں... مگر شاید روک ضرور دے۔",
+   "direction": "quiet, natural, understated; a real person in this scene",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:3455"
+   ],
+   "stem": "aarav_shotgun_found",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_shotgun_found.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_shotgun_found.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_shotgun_found.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_station_after",
+   "speaker": "Noor",
+   "en": "He paid this morning? How'd he know I was stopping here?",
+   "ur": "صبح ہی پیسے دے دیے؟ چاچو کو کیسے پتا تھا میں یہاں رکوں گا؟",
+   "direction": "puzzled and uneasy, half to himself",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "aarav_station_after",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_station_after.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_station_after.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_station_after.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_station_fill",
+   "speaker": "Noor",
+   "en": "Nearly there. Chachu's place is just past the forest.",
+   "ur": "بس پہنچنے والا ہوں۔ چاچو کا گھر جنگل کے بالکل پار ہے۔",
+   "direction": "tired from the long drive, plain and polite",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/cinematics/station_opening.gd:626"
+   ],
+   "stem": "aarav_station_fill",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_station_fill.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_station_fill.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_station_fill.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_station_phone",
+   "speaker": "Noor",
+   "en": "Ammi worries too much.",
+   "ur": "امی بھی خواہ مخواہ اتنی فکر کرتی ہیں۔",
+   "direction": "fond and a little weary, half to himself",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/cinematics/station_opening.gd:695"
+   ],
+   "stem": "aarav_station_phone",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_station_phone.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_station_phone.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_station_phone.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_station_reply",
+   "speaker": "Noor",
+   "en": "Gulshan Enclave. My Chachu's place. Nadeem.",
+   "ur": "گلشن انکلیو... چاچو کے گھر جا رہا ہوں، ندیم صاحب۔",
+   "direction": "tired from the long drive, plain and polite",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "aarav_station_reply",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_station_reply.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_station_reply.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_station_reply.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_uncle_room_empty",
+   "speaker": "Noor",
+   "en": "Chachu? Empty... the bed's cold. Doesn't look like anyone's slept here in years.",
+   "ur": "چاچو؟ ...بستر خالی ہے، اور بالکل ٹھنڈا۔ جیسے برسوں سے کوئی سویا ہی نہ ہو۔",
+   "direction": "quiet, natural, understated; a real person in this scene",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:2844"
+   ],
+   "stem": "aarav_uncle_room_empty",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_uncle_room_empty.ogg",
+    "en_whisper": "assets/audio/voice_final/en/aarav_uncle_room_empty_whisper.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_uncle_room_empty.ogg",
+    "en_dg_whisper": "assets/audio/voice_final/en_dg/aarav_uncle_room_empty_whisper.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_uncle_room_empty.ogg",
+    "ur_whisper": "assets/audio/voice_final/ur/aarav_uncle_room_empty_whisper.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_wake_captive_v3",
+   "speaker": "Noor",
+   "en": "My head... This isn't Chachu's house. Windows boarded up. All this dust. He's taken me somewhere else.",
+   "ur": "اف، میرا سر... یہ چاچو کا گھر نہیں ہے۔ کھڑکیوں پہ تختے لگے ہیں... اتنی دھول۔ وہ مجھے کہاں لے آیا ہے؟",
+   "direction": "dazed and terrified, voice shaking, quiet so nobody hears",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/captive_chapter.gd:456"
+   ],
+   "stem": "aarav_wake_captive_v3",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_wake_captive_v3.ogg",
+    "en_whisper": "assets/audio/voice_final/en/aarav_wake_captive_v3_whisper.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_wake_captive_v3.ogg",
+    "en_dg_whisper": "assets/audio/voice_final/en_dg/aarav_wake_captive_v3_whisper.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_wake_captive_v3.ogg",
+    "ur_whisper": "assets/audio/voice_final/ur/aarav_wake_captive_v3_whisper.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_window_silhouette",
+   "speaker": "Noor",
+   "en": "Someone's at the gate. In the rain. Just standing there... watching the house.",
+   "ur": "گیٹ پہ کوئی کھڑا ہے... بارش میں۔ بالکل ساکت... گھر کو دیکھ رہا ہے۔",
+   "direction": "quiet, natural, understated; a real person in this scene",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "aarav_window_silhouette",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_window_silhouette.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_window_silhouette.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_window_silhouette.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "bark_breathing",
+   "speaker": "Uncle Nadeem",
+   "en": "I can hear you breathing...",
+   "ur": "مجھے تمہاری سانسیں سنائی دے رہی ہیں...",
+   "direction": "a close, slow whisper, savouring it",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "data/chacha_barks.json"
+   ],
+   "stem": "bark_breathing",
+   "takes": {
+    "en": "assets/audio/voice_final/en/barks/bark_breathing.ogg",
+    "ur": "assets/audio/voice_final/ur/barks/bark_breathing.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "bark_comeback",
+   "speaker": "Uncle Nadeem",
+   "en": "Come back here, Noor!",
+   "ur": "واپس آؤ، نور!",
+   "direction": "shouting hard, furious, breathless",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "data/chacha_barks.json"
+   ],
+   "stem": "bark_comeback",
+   "takes": {
+    "en": "assets/audio/voice_final/en/barks/bark_comeback.ogg",
+    "ur": "assets/audio/voice_final/ur/barks/bark_comeback.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "bark_dontrun",
+   "speaker": "Uncle Nadeem",
+   "en": "Don't run from family!",
+   "ur": "اپنوں سے مت بھاگو!",
+   "direction": "shouting while running, out of breath, angry",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "data/chacha_barks.json"
+   ],
+   "stem": "bark_dontrun",
+   "takes": {
+    "en": "assets/audio/voice_final/en/barks/bark_dontrun.ogg",
+    "ur": "assets/audio/voice_final/ur/barks/bark_dontrun.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "bark_hear",
+   "speaker": "Uncle Nadeem",
+   "en": "What was that? ...Noor?",
+   "ur": "یہ کیا تھا؟ ...نور؟",
+   "direction": "stopping, suspicious, then calling quietly",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "data/chacha_barks.json"
+   ],
+   "stem": "bark_hear",
+   "takes": {
+    "en": "assets/audio/voice_final/en/barks/bark_hear.ogg",
+    "ur": "assets/audio/voice_final/ur/barks/bark_hear.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "bark_hear_2",
+   "speaker": "Uncle Nadeem",
+   "en": "I heard that.",
+   "ur": "میں نے سن لیا۔",
+   "direction": "flat and cold, a slow smile at the end",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "data/chacha_barks.json"
+   ],
+   "stem": "bark_hear_2",
+   "takes": {
+    "en": "assets/audio/voice_final/en/barks/bark_hear_2.ogg",
+    "ur": "assets/audio/voice_final/ur/barks/bark_hear_2.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "bark_hide",
+   "speaker": "Uncle Nadeem",
+   "en": "Hide, then. I have all night.",
+   "ur": "چھپ جاؤ پھر۔ میرے پاس پوری رات ہے۔",
+   "direction": "amused, unhurried, a smile in the voice",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "data/chacha_barks.json"
+   ],
+   "stem": "bark_hide",
+   "takes": {
+    "en": "assets/audio/voice_final/en/barks/bark_hide.ogg",
+    "ur": "assets/audio/voice_final/ur/barks/bark_hide.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "bark_house",
+   "speaker": "Uncle Nadeem",
+   "en": "This house tells me everything, beta.",
+   "ur": "یہ گھر مجھے سب کچھ بتاتا ہے، بیٹا۔",
+   "direction": "calm and proud, speaking to himself while walking",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "data/chacha_barks.json"
+   ],
+   "stem": "bark_house",
+   "takes": {
+    "en": "assets/audio/voice_final/en/barks/bark_house.ogg",
+    "ur": "assets/audio/voice_final/ur/barks/bark_house.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "bark_hurt",
+   "speaker": "Uncle Nadeem",
+   "en": "Aagh! You... you shot your Chachu?!",
+   "ur": "آہ! تم نے... تم نے اپنے چاچو پر گولی چلائی؟!",
+   "direction": "a pained cry, then shocked fury, breathing hard",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "data/chacha_barks.json"
+   ],
+   "stem": "bark_hurt",
+   "takes": {
+    "en": "assets/audio/voice_final/en/barks/bark_hurt.ogg",
+    "ur": "assets/audio/voice_final/ur/barks/bark_hurt.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "bark_in_here",
+   "speaker": "Uncle Nadeem",
+   "en": "Are you in here? Hmm?",
+   "ur": "تم یہاں ہو؟ ہوں؟",
+   "direction": "playful, leaning close to a door, whispering",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "data/chacha_barks.json"
+   ],
+   "stem": "bark_in_here",
+   "takes": {
+    "en": "assets/audio/voice_final/en/barks/bark_in_here.ogg",
+    "ur": "assets/audio/voice_final/ur/barks/bark_in_here.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "bark_know",
+   "speaker": "Uncle Nadeem",
+   "en": "I know you're in here.",
+   "ur": "مجھے پتا ہے تم یہیں ہو۔",
+   "direction": "a low, certain murmur, almost a whisper",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "data/chacha_barks.json"
+   ],
+   "stem": "bark_know",
+   "takes": {
+    "en": "assets/audio/voice_final/en/barks/bark_know.ogg",
+    "ur": "assets/audio/voice_final/ur/barks/bark_know.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "bark_laugh_1",
+   "speaker": "Uncle Nadeem",
+   "en": "Heh... heh heh heh...",
+   "ur": "ہہ... ہہ ہہ ہہ...",
+   "direction": "a low, slow, wheezing old man's chuckle, quiet and creepy; laugh only, no words",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "data/chacha_barks.json"
+   ],
+   "stem": "bark_laugh_1",
+   "takes": {
+    "en": "assets/audio/voice_final/en/barks/bark_laugh_1.ogg",
+    "ur": "assets/audio/voice_final/ur/barks/bark_laugh_1.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "bark_laugh_2",
+   "speaker": "Uncle Nadeem",
+   "en": "Ha... ha ha ha ha...",
+   "ur": "ہا... ہا ہا ہا ہا...",
+   "direction": "a long, rising laugh that is not happy, ending in a sigh; laugh only, no words",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "data/chacha_barks.json"
+   ],
+   "stem": "bark_laugh_2",
+   "takes": {
+    "en": "assets/audio/voice_final/en/barks/bark_laugh_2.ogg",
+    "ur": "assets/audio/voice_final/ur/barks/bark_laugh_2.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "bark_lost",
+   "speaker": "Uncle Nadeem",
+   "en": "Hiding again... I'll find you.",
+   "ur": "پھر چھپ گئے... میں تمہیں ڈھونڈ لوں گا۔",
+   "direction": "disappointed, then a slow, certain promise",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "data/chacha_barks.json"
+   ],
+   "stem": "bark_lost",
+   "takes": {
+    "en": "assets/audio/voice_final/en/barks/bark_lost.ogg",
+    "ur": "assets/audio/voice_final/ur/barks/bark_lost.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "bark_night",
+   "speaker": "Uncle Nadeem",
+   "en": "Another night together, beta.",
+   "ur": "ایک اور رات ساتھ، بیٹا۔",
+   "direction": "tender and quiet, like a lullaby, deeply wrong",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "data/chacha_barks.json"
+   ],
+   "stem": "bark_night",
+   "takes": {
+    "en": "assets/audio/voice_final/en/barks/bark_night.ogg",
+    "ur": "assets/audio/voice_final/ur/barks/bark_night.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "bark_see",
+   "speaker": "Uncle Nadeem",
+   "en": "I can see you!",
+   "ur": "میں تمہیں دیکھ رہا ہوں!",
+   "direction": "sudden, loud and delighted, the voice cracking with excitement",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "data/chacha_barks.json"
+   ],
+   "stem": "bark_see",
+   "takes": {
+    "en": "assets/audio/voice_final/en/barks/bark_see.ogg",
+    "ur": "assets/audio/voice_final/ur/barks/bark_see.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "bark_there",
+   "speaker": "Uncle Nadeem",
+   "en": "There you are!",
+   "ur": "یہ رہے تم!",
+   "direction": "a sharp, gleeful shout",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "data/chacha_barks.json"
+   ],
+   "stem": "bark_there",
+   "takes": {
+    "en": "assets/audio/voice_final/en/barks/bark_there.ogg",
+    "ur": "assets/audio/voice_final/ur/barks/bark_there.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "bark_where_1",
+   "speaker": "Uncle Nadeem",
+   "en": "Noor... where are you?",
+   "ur": "نور... کہاں ہو تم؟",
+   "direction": "calling out softly in a slow sing-song, as if playing a children's game",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "data/chacha_barks.json"
+   ],
+   "stem": "bark_where_1",
+   "takes": {
+    "en": "assets/audio/voice_final/en/barks/bark_where_1.ogg",
+    "ur": "assets/audio/voice_final/ur/barks/bark_where_1.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "bark_where_2",
+   "speaker": "Uncle Nadeem",
+   "en": "Beta... come out. Chachu isn't angry.",
+   "ur": "بیٹا... باہر آ جاؤ۔ چاچو ناراض نہیں ہیں۔",
+   "direction": "sweet, coaxing and patient, which makes it frightening",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "data/chacha_barks.json"
+   ],
+   "stem": "bark_where_2",
+   "takes": {
+    "en": "assets/audio/voice_final/en/barks/bark_where_2.ogg",
+    "ur": "assets/audio/voice_final/ur/barks/bark_where_2.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "catch",
+   "speaker": "Uncle Nadeem",
+   "en": "There you are. Dinner's getting cold.",
+   "ur": "یہاں ہو تم۔ کھانا ٹھنڈا ہو رہا ہے۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "catch",
+   "takes": {
+    "en": "assets/audio/voice_final/en/catch.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/catch.ogg",
+    "ur": "assets/audio/voice_final/ur/catch.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "ending_a",
+   "speaker": "Uncle Nadeem",
+   "en": "Welcome home, Noor.",
+   "ur": "آ گئے گھر، نور۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "ending_a",
+   "takes": {
+    "en": "assets/audio/voice_final/en/ending_a.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/ending_a.ogg",
+    "ur": "assets/audio/voice_final/ur/ending_a.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "ending_b",
+   "speaker": "Uncle Nadeem",
+   "en": "You were never leaving.",
+   "ur": "تمہیں تو کبھی جانا ہی نہیں تھا۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "ending_b",
+   "takes": {
+    "en": "assets/audio/voice_final/en/ending_b.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/ending_b.ogg",
+    "ur": "assets/audio/voice_final/ur/ending_b.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "ending_c",
+   "speaker": "Uncle Nadeem",
+   "en": "Just come home.",
+   "ur": "بس گھر آ جاؤ۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "ending_c",
+   "takes": {
+    "en": "assets/audio/voice_final/en/ending_c.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/ending_c.ogg",
+    "ur": "assets/audio/voice_final/ur/ending_c.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "ending_d",
+   "speaker": "Uncle Nadeem",
+   "en": "There you are. Dinner's getting cold.",
+   "ur": "یہاں ہو تم۔ کھانا ٹھنڈا ہو رہا ہے۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "ending_d",
+   "takes": {
+    "en": "assets/audio/voice_final/en/ending_d.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/ending_d.ogg",
+    "ur": "assets/audio/voice_final/ur/ending_d.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "knock_warning",
+   "speaker": "Unknown Caller",
+   "en": "Don't open the door.",
+   "ur": "دروازہ مت کھولو۔",
+   "direction": "an unrecognized calm voice close to the receiver; almost whispering",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "knock_warning",
+   "takes": {
+    "en": "assets/audio/voice_final/en/knock_warning.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/knock_warning.ogg",
+    "ur": "assets/audio/voice_final/ur/knock_warning.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "landline_1",
+   "speaker": "Unknown Caller",
+   "en": "Shh. He's sleeping.",
+   "ur": "شش۔ وہ سو رہا ہے۔",
+   "direction": "an unrecognized calm voice close to the receiver; almost whispering",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "landline_1",
+   "takes": {
+    "en": "assets/audio/voice_final/en/landline_1.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/landline_1.ogg",
+    "ur": "assets/audio/voice_final/ur/landline_1.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "landline_2",
+   "speaker": "Unknown Caller",
+   "en": "He never locked it. You just never tried the handle.",
+   "ur": "اس نے کبھی تالا لگایا ہی نہیں۔ تم نے کبھی ہینڈل گھما کر دیکھا ہی نہیں۔",
+   "direction": "an unrecognized calm voice close to the receiver; almost whispering",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "landline_2",
+   "takes": {
+    "en": "assets/audio/voice_final/en/landline_2.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/landline_2.ogg",
+    "ur": "assets/audio/voice_final/ur/landline_2.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "landline_3",
+   "speaker": "Unknown Caller",
+   "en": "Go down. He kept your plate warm.",
+   "ur": "نیچے جاؤ۔ اس نے تمہاری پلیٹ گرم رکھی ہے۔",
+   "direction": "an unrecognized calm voice close to the receiver; almost whispering",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "landline_3",
+   "takes": {
+    "en": "assets/audio/voice_final/en/landline_3.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/landline_3.ogg",
+    "ur": "assets/audio/voice_final/ur/landline_3.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "police_farhan_ask",
+   "speaker": "Sub-Inspector Farhan Ali",
+   "en": "We're checking the houses on Briar Lane. Seen or heard anything unusual tonight? Anything at all?",
+   "ur": "ہم برائر لین کے ہر گھر میں پوچھ رہے ہیں۔ آج رات آپ نے کچھ عجیب دیکھا یا سنا؟ کچھ بھی؟",
+   "direction": "quiet, natural, understated; a real person in this scene",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:2164"
+   ],
+   "stem": "police_farhan_ask",
+   "takes": {
+    "en": "assets/audio/voice_final/en/police_farhan_ask.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/police_farhan_ask.ogg",
+    "ur": "assets/audio/voice_final/ur/police_farhan_ask.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "police_farhan_farewell",
+   "speaker": "Sub-Inspector Farhan Ali",
+   "en": "Lock it, son. Now.",
+   "ur": "کنڈی لگا لو بیٹا۔ ابھی۔",
+   "direction": "quiet, natural, understated; a real person in this scene",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:2168"
+   ],
+   "stem": "police_farhan_farewell",
+   "takes": {
+    "en": "assets/audio/voice_final/en/police_farhan_farewell.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/police_farhan_farewell.ogg",
+    "ur": "assets/audio/voice_final/ur/police_farhan_farewell.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "police_farhan_greet",
+   "speaker": "Sub-Inspector Farhan Ali",
+   "en": "Evening. Sub-Inspector Farhan Ali, Colony Patrol. Sorry to drip all over your doorstep this late.",
+   "ur": "السلام علیکم۔ سب انسپکٹر فرحان علی، کالونی پیٹرول۔ اتنی رات کو آپ کی دہلیز گیلی کرنے پر معذرت۔",
+   "direction": "quiet, natural, understated; a real person in this scene",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:2163"
+   ],
+   "stem": "police_farhan_greet",
+   "takes": {
+    "en": "assets/audio/voice_final/en/police_farhan_greet.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/police_farhan_greet.ogg",
+    "ur": "assets/audio/voice_final/ur/police_farhan_greet.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "police_farhan_warn",
+   "speaker": "Sub-Inspector Farhan Ali",
+   "en": "Nadeem. Right. Is he here with you? ... Leave it. Keep your doors deadbolted. Anything feels wrong, call the precinct. Not your uncle. Call us.",
+   "ur": "ندیم۔ اچھا۔ وہ ابھی آپ کے ساتھ ہیں؟ ...خیر۔ دروازوں کی کنڈی لگا کر رکھیں۔ کوئی بھی بات عجیب لگے تو سیدھا تھانے فون کیجیے گا۔ اپنے چاچو کو نہیں۔ ہمیں۔",
+   "direction": "quiet, natural, understated; a real person in this scene",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:2166"
+   ],
+   "stem": "police_farhan_warn",
+   "takes": {
+    "en": "assets/audio/voice_final/en/police_farhan_warn.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/police_farhan_warn.ogg",
+    "ur": "assets/audio/voice_final/ur/police_farhan_warn.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "radio_bulletin",
+   "speaker": "Radio Announcer",
+   "en": "City FM news. The Met Office warns of heavy monsoon rain through the night; low-lying roads may flood. Police are still searching for two residents missing near Gulshan Enclave. Avoid isolated roads after dark.",
+   "ur": "سٹی ایف ایم نیوز۔ محکمہ موسمیات نے پوری رات تیز مون سون بارش کی وارننگ دی ہے؛ نشیبی سڑکوں پر پانی بھر سکتا ہے۔ گلشن انکلیو کے قریب سے لاپتہ دو افراد کی تلاش اب بھی جاری ہے۔ اندھیرے کے بعد سنسان سڑکوں سے گریز کریں۔",
+   "direction": "real FM newsreader; relaxed fictional City FM ident, then clear sober bulletin",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "radio_bulletin",
+   "takes": {
+    "en": "assets/audio/voice_final/en/radio_bulletin.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/radio_bulletin.ogg",
+    "ur": "assets/audio/voice_final/ur/radio_bulletin.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "shh",
+   "speaker": "Uncle Nadeem",
+   "en": "Shh. He's sleeping.",
+   "ur": "شش۔ وہ سو رہا ہے۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "shh",
+   "takes": {
+    "en": "assets/audio/voice_final/en/shh.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/shh.ogg",
+    "ur": "assets/audio/voice_final/ur/shh.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "station_attendant_1",
+   "speaker": "Attendant",
+   "en": "Forty litres? ...Where you headed at this hour, beta?",
+   "ur": "چالیس لیٹر؟ ...اتنی رات کو کدھر جا رہے ہو، بیٹا؟",
+   "direction": "tired and kind, an ordinary night shift, unhurried",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "station_attendant_1",
+   "takes": {
+    "en": "assets/audio/voice_final/en/station_attendant_1.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/station_attendant_1.ogg",
+    "ur": "assets/audio/voice_final/ur/station_attendant_1.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "station_attendant_2",
+   "speaker": "Attendant",
+   "en": "Nadeem sahib... Ah. You're the nephew. Said you'd be coming tonight.",
+   "ur": "ندیم صاحب... اچھا، تو تم ہو ان کے بھتیجے۔ کہہ رہے تھے تم آج رات آؤ گے۔",
+   "direction": "a hesitant pause before the name, then quieter and uneasy",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "station_attendant_2",
+   "takes": {
+    "en": "assets/audio/voice_final/en/station_attendant_2.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/station_attendant_2.ogg",
+    "ur": "assets/audio/voice_final/ur/station_attendant_2.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "station_attendant_3",
+   "speaker": "Attendant",
+   "en": "Every Thursday, he fills up here. Always two cold drinks. For the family, he says.",
+   "ur": "ہر جمعرات یہیں سے پٹرول ڈلواتے ہیں... دو ٹھنڈی بوتلیں، ہمیشہ۔ کہتے ہیں گھر والوں کے لیے۔",
+   "direction": "tired and kind, an ordinary night shift, unhurried",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "station_attendant_3",
+   "takes": {
+    "en": "assets/audio/voice_final/en/station_attendant_3.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/station_attendant_3.ogg",
+    "ur": "assets/audio/voice_final/ur/station_attendant_3.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "station_attendant_4",
+   "speaker": "Attendant",
+   "en": "He lives alone, beta. ...No, it's paid. Paid for your petrol this morning. Go straight there. Don't stop in the forest.",
+   "ur": "وہ تو اکیلے رہتے ہیں، بیٹا۔ ...ارے، پیسے ہو چکے ہیں۔ تمہارے پٹرول کے پیسے وہ صبح ہی دے گئے تھے۔ سیدھا وہیں جانا... جنگل میں کہیں مت رکنا۔",
+   "direction": "lower voice, almost confiding, uneasy; a heavy pause before the second sentence, then a plain warning",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "station_attendant_4",
+   "takes": {
+    "en": "assets/audio/voice_final/en/station_attendant_4.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/station_attendant_4.ogg",
+    "ur": "assets/audio/voice_final/ur/station_attendant_4.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "tv_news_bulletin_n2",
+   "speaker": "TV Anchor",
+   "en": "City Police are urging Gulshan Enclave residents to lock all doors after dark. Two residents have been missing since Tuesday. A third report came in this evening. Anyone with information is asked to come forward.",
+   "ur": "سٹی پولیس نے گلشن انکلیو کے رہائشیوں کو ہدایت کی ہے کہ رات کے بعد تمام دروازے بند رکھیں۔ منگل سے دو افراد لاپتا ہیں، اور آج شام تیسری رپورٹ بھی درج کروائی گئی ہے۔ جس کے پاس کوئی معلومات ہوں وہ فوراً پولیس سے رابطہ کرے۔",
+   "direction": "real Pakistani TV anchor, neutral authority, measured urgency, no trailer voice",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:1435"
+   ],
+   "stem": "tv_news_bulletin_n2",
+   "takes": {
+    "en": "assets/audio/voice_final/en/tv_news_bulletin_n2.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/tv_news_bulletin_n2.ogg",
+    "ur": "assets/audio/voice_final/ur/tv_news_bulletin_n2.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "uncle_abduct",
+   "speaker": "Uncle Nadeem",
+   "en": "Shh. Sleep now, beta. Family stays.",
+   "ur": "شش... سو جاؤ بیٹا۔ گھر والے کہیں جایا نہیں کرتے۔",
+   "direction": "a close, slow, tender whisper that is deeply menacing",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/captive_chapter.gd:149",
+    "scripts/systems/captive_chapter.gd:279"
+   ],
+   "stem": "uncle_abduct",
+   "takes": {
+    "en": "assets/audio/voice_final/en/uncle_abduct.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/uncle_abduct.ogg",
+    "ur": "assets/audio/voice_final/ur/uncle_abduct.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "uncle_bedtime_n2",
+   "speaker": "Uncle Nadeem",
+   "en": "I'm going up. These knees... Lock the front door before bed, Noor. Whatever you hear tonight... it's an old house. It talks.",
+   "ur": "میں اوپر جا رہا ہوں۔ گھٹنے جواب دے گئے ہیں۔ سونے سے پہلے سامنے والا دروازہ بند کر لینا نور۔ اور رات کو جو بھی آواز آئے... گھر پرانا ہے، بولتا رہتا ہے۔",
+   "direction": "matter-of-fact and soft, with a pause before the darkest words",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:1442"
+   ],
+   "stem": "uncle_bedtime_n2",
+   "takes": {
+    "en": "assets/audio/voice_final/en/uncle_bedtime_n2.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/uncle_bedtime_n2.ogg",
+    "ur": "assets/audio/voice_final/ur/uncle_bedtime_n2.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "uncle_catch_whisper",
+   "speaker": "Uncle Nadeem",
+   "en": "I told you not to stay out here. Nobody is coming for you tonight.",
+   "ur": "کہا تھا نا میں نے، باہر مت جانا۔ آج رات کوئی نہیں آئے گا۔",
+   "direction": "a close, slow, tender whisper that is deeply menacing",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:3215"
+   ],
+   "stem": "uncle_catch_whisper",
+   "takes": {
+    "en": "assets/audio/voice_final/en/uncle_catch_whisper.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/uncle_catch_whisper.ogg",
+    "ur": "assets/audio/voice_final/ur/uncle_catch_whisper.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "uncle_dinner_finish",
+   "speaker": "Uncle Nadeem",
+   "en": "No hurry. When you're done, get up. Your room's ready upstairs. You'll sleep well. Everyone sleeps well here.",
+   "ur": "آرام سے کھاؤ۔ جب فارغ ہو جاؤ تو اٹھ جانا۔ تمہارا کمرہ اوپر تیار ہے۔ خوب گہری نیند آئے گی۔ یہاں سب کو آ جاتی ہے۔",
+   "direction": "welcoming and warm on the surface, unhurried",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:1000"
+   ],
+   "stem": "uncle_dinner_finish",
+   "takes": {
+    "en": "assets/audio/voice_final/en/uncle_dinner_finish.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/uncle_dinner_finish.ogg",
+    "ur": "assets/audio/voice_final/ur/uncle_dinner_finish.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "uncle_dinner_line1",
+   "speaker": "Uncle Nadeem",
+   "en": "Eat, beta. Eat. Look how thin you are. Your mother rang last Sunday. Sounded tired. She worries too much.",
+   "ur": "کھاؤ، کھاؤ بیٹا۔ کتنے دبلے ہو گئے ہو۔ پچھلے اتوار تمہاری امی کا فون آیا تھا، تھکی تھکی لگ رہی تھی۔ ہر وقت فکر کرتی رہتی ہے۔",
+   "direction": "welcoming and warm on the surface, unhurried",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:984"
+   ],
+   "stem": "uncle_dinner_line1",
+   "takes": {
+    "en": "assets/audio/voice_final/en/uncle_dinner_line1.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/uncle_dinner_line1.ogg",
+    "ur": "assets/audio/voice_final/ur/uncle_dinner_line1.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "uncle_dinner_line2",
+   "speaker": "Uncle Nadeem",
+   "en": "Good. Good. Mutton's from the cold room. Dadi's recipe. We don't waste anything in this house.",
+   "ur": "اچھا، اچھا۔ یہ گوشت کولڈ روم کا ہے۔ دادی کی ترکیب ہے۔ اس گھر میں کوئی چیز ضائع نہیں ہوتی۔",
+   "direction": "welcoming and warm on the surface, unhurried",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:991"
+   ],
+   "stem": "uncle_dinner_line2",
+   "takes": {
+    "en": "assets/audio/voice_final/en/uncle_dinner_line2.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/uncle_dinner_line2.ogg",
+    "ur": "assets/audio/voice_final/ur/uncle_dinner_line2.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "uncle_dinner_line3",
+   "speaker": "Uncle Nadeem",
+   "en": "Quiet here on Briar Lane. Nobody asks questions. I like that. People ought to stay where they belong.",
+   "ur": "برائر لین میں بڑی خاموشی رہتی ہے۔ یہاں کوئی سوال نہیں پوچھتا۔ مجھے یہی پسند ہے۔ لوگوں کو اپنی جگہ پر ہی رہنا چاہیے۔",
+   "direction": "welcoming and warm on the surface, unhurried",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:996"
+   ],
+   "stem": "uncle_dinner_line3",
+   "takes": {
+    "en": "assets/audio/voice_final/en/uncle_dinner_line3.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/uncle_dinner_line3.ogg",
+    "ur": "assets/audio/voice_final/ur/uncle_dinner_line3.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "uncle_dinner_ready",
+   "speaker": "Uncle Nadeem",
+   "en": "Shoes by the mat, beta. Table's ready. Cooked for two... I always cook for two.",
+   "ur": "جوتے چٹائی پر اتار دو۔ کھانا لگ گیا ہے۔ میں نے دو لوگوں کا بنایا ہے... میں ہمیشہ دو کا ہی بناتا ہوں۔",
+   "direction": "welcoming and warm on the surface, unhurried",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:663"
+   ],
+   "stem": "uncle_dinner_ready",
+   "takes": {
+    "en": "assets/audio/voice_final/en/uncle_dinner_ready.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/uncle_dinner_ready.ogg",
+    "ur": "assets/audio/voice_final/ur/uncle_dinner_ready.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "uncle_door_greeting_n2",
+   "speaker": "Uncle Nadeem",
+   "en": "Noor. You made it. Come inside, don't stand in the rain.",
+   "ur": "نور، آ گئے؟ اندر آؤ، باہر بہت بارش ہو رہی ہے۔",
+   "direction": "welcoming and warm on the surface, unhurried",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:654"
+   ],
+   "stem": "uncle_door_greeting_n2",
+   "takes": {
+    "en": "assets/audio/voice_final/en/uncle_door_greeting_n2.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/uncle_door_greeting_n2.ogg",
+    "ur": "assets/audio/voice_final/ur/uncle_door_greeting_n2.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "uncle_hallway_reply_n2",
+   "speaker": "Uncle Nadeem",
+   "en": "Don't sleep much. House makes noises when the weather turns. When it's hungry. Go to bed, Noor. Don't wander in the dark.",
+   "ur": "مجھے نیند کم آتی ہے۔ موسم بدلے تو گھر آوازیں نکالتا ہے۔ جب اسے بھوک لگتی ہے۔ جاؤ سو جاؤ نور۔ اندھیرے میں گھومنا نہیں۔",
+   "direction": "quiet, natural, understated; a real person in this scene",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:2404"
+   ],
+   "stem": "uncle_hallway_reply_n2",
+   "takes": {
+    "en": "assets/audio/voice_final/en/uncle_hallway_reply_n2.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/uncle_hallway_reply_n2.ogg",
+    "ur": "assets/audio/voice_final/ur/uncle_hallway_reply_n2.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "uncle_knock_response",
+   "speaker": "Uncle Nadeem",
+   "en": "Coming... give me a moment, beta. Don't go away.",
+   "ur": "آ رہا ہوں بیٹا... ایک منٹ رکو۔ کہیں جانا نہیں۔",
+   "direction": "quiet, natural, understated; a real person in this scene",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:645"
+   ],
+   "stem": "uncle_knock_response",
+   "takes": {
+    "en": "assets/audio/voice_final/en/uncle_knock_response.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/uncle_knock_response.ogg",
+    "ur": "assets/audio/voice_final/ur/uncle_knock_response.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "uncle_tv_line1",
+   "speaker": "Uncle Nadeem",
+   "en": "Sit. Let's see if the world's ended yet.",
+   "ur": "بیٹھو۔ دیکھتے ہیں دنیا ابھی ختم ہوئی یا نہیں۔",
+   "direction": "quiet, natural, understated; a real person in this scene",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:1432"
+   ],
+   "stem": "uncle_tv_line1",
+   "takes": {
+    "en": "assets/audio/voice_final/en/uncle_tv_line1.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/uncle_tv_line1.ogg",
+    "ur": "assets/audio/voice_final/ur/uncle_tv_line1.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "uncle_tv_react",
+   "speaker": "Uncle Nadeem",
+   "en": "Missing. People go missing everywhere. Wander off. They always come back... or they don't.",
+   "ur": "لاپتا۔ لوگ تو ہر جگہ لاپتا ہو جاتے ہیں۔ بھٹک جاتے ہیں۔ پھر لوٹ آتے ہیں... یا نہیں آتے۔",
+   "direction": "matter-of-fact and soft, with a pause before the darkest words",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json",
+    "scripts/systems/story_quest_director.gd:1438"
+   ],
+   "stem": "uncle_tv_react",
+   "takes": {
+    "en": "assets/audio/voice_final/en/uncle_tv_react.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/uncle_tv_react.ogg",
+    "ur": "assets/audio/voice_final/ur/uncle_tv_react.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "v2_chachu_didnt_eat",
+   "speaker": "Uncle Nadeem",
+   "en": "You didn't eat.",
+   "ur": "تم نے کھایا نہیں۔",
+   "direction": "Flat, heavy, unblinking disappointment.",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "v2_chachu_didnt_eat",
+   "takes": {
+    "en": "assets/audio/voice_final/en/v2_chachu_didnt_eat.ogg",
+    "ur": "assets/audio/voice_final/ur/v2_chachu_didnt_eat.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "v2_chachu_rage_noor",
+   "speaker": "Uncle Nadeem",
+   "en": "NOOR!",
+   "ur": "نور!",
+   "direction": "Heavy chest-voice bark; zero screech or monster distortion.",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "v2_chachu_rage_noor",
+   "takes": {
+    "en": "assets/audio/voice_final/en/v2_chachu_rage_noor.ogg",
+    "ur": "assets/audio/voice_final/ur/v2_chachu_rage_noor.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "v2_chachu_sit_with_me",
+   "speaker": "Uncle Nadeem",
+   "en": "Noor. Sit with me.",
+   "ur": "نور۔ میرے پاس بیٹھو۔",
+   "direction": "Warm host mask with subtle inescapable expectation.",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "v2_chachu_sit_with_me",
+   "takes": {
+    "en": "assets/audio/voice_final/en/v2_chachu_sit_with_me.ogg",
+    "ur": "assets/audio/voice_final/ur/v2_chachu_sit_with_me.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "v2_noor_hiding_whisper",
+   "speaker": "Noor",
+   "en": "Go past the stove, please, just walk past.",
+   "ur": "بس چولہے کے آگے سے نکل جاؤ... پلیز، بس نکل جاؤ...",
+   "direction": "Genuine close terrified whisper while hiding.",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "v2_noor_hiding_whisper",
+   "takes": {
+    "en": "assets/audio/voice_final/en/v2_noor_hiding_whisper.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/v2_noor_hiding_whisper.ogg",
+    "ur": "assets/audio/voice_final/ur/v2_noor_hiding_whisper.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "v2_porch_noor_knock",
+   "speaker": "Noor",
+   "en": "Chachu? It's Noor.",
+   "ur": "چاچو؟ ...میں نور ہوں۔",
+   "direction": "Tired nephew knocking from outside in the rain; polite, low.",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "v2_porch_noor_knock",
+   "takes": {
+    "en": "assets/audio/voice_final/en/v2_porch_noor_knock.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/v2_porch_noor_knock.ogg",
+    "ur": "assets/audio/voice_final/ur/v2_porch_noor_knock.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "vocal_counting",
+   "speaker": "Uncle Nadeem",
+   "en": "One. Two. Three.",
+   "ur": "ایک۔ دو۔ تین۔",
+   "direction": "quiet slow counting under the breath",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "vocal_counting",
+   "takes": {
+    "en": "assets/audio/voice_final/en/vocal_counting.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/vocal_counting.ogg",
+    "ur": "assets/audio/voice_final/ur/vocal_counting.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "vocal_hello_repeat",
+   "speaker": "Uncle Nadeem",
+   "en": "Hello? Hello?",
+   "ur": "ہیلو؟ ہیلو؟",
+   "direction": "two soft questioning whispers, patient pause",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "vocal_hello_repeat",
+   "takes": {
+    "en": "assets/audio/voice_final/en/vocal_hello_repeat.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/vocal_hello_repeat.ogg",
+    "ur": "assets/audio/voice_final/ur/vocal_hello_repeat.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "vocal_whisper_angry",
+   "speaker": "Uncle Nadeem",
+   "en": "Why did you leave me alone?",
+   "ur": "مجھے اکیلا چھوڑ کر کیوں گئے؟",
+   "direction": "restrained angry whisper, never a shout",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "vocal_whisper_angry",
+   "takes": {
+    "en": "assets/audio/voice_final/en/vocal_whisper_angry.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/vocal_whisper_angry.ogg",
+    "ur": "assets/audio/voice_final/ur/vocal_whisper_angry.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "vocal_whisper_fear",
+   "speaker": "Uncle Nadeem",
+   "en": "I heard something. Did you?",
+   "ur": "کوئی آواز آئی ہے۔ تم نے سنی؟",
+   "direction": "frightened conspiratorial whisper",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "vocal_whisper_fear",
+   "takes": {
+    "en": "assets/audio/voice_final/en/vocal_whisper_fear.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/vocal_whisper_fear.ogg",
+    "ur": "assets/audio/voice_final/ur/vocal_whisper_fear.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "vocal_whisper_joy",
+   "speaker": "Uncle Nadeem",
+   "en": "You came back. You came back.",
+   "ur": "تم واپس آ گئے۔ تم واپس آ گئے۔",
+   "direction": "relieved whisper, a small unsteady smile",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "vocal_whisper_joy",
+   "takes": {
+    "en": "assets/audio/voice_final/en/vocal_whisper_joy.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/vocal_whisper_joy.ogg",
+    "ur": "assets/audio/voice_final/ur/vocal_whisper_joy.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "vocal_whisper_miss",
+   "speaker": "Uncle Nadeem",
+   "en": "I miss you. Where are you?",
+   "ur": "تمہاری یاد آتی ہے۔ کہاں ہو؟",
+   "direction": "longing whisper, searching, softly wrong",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "vocal_whisper_miss",
+   "takes": {
+    "en": "assets/audio/voice_final/en/vocal_whisper_miss.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/vocal_whisper_miss.ogg",
+    "ur": "assets/audio/voice_final/ur/vocal_whisper_miss.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "vocal_whisper_sorry",
+   "speaker": "Uncle Nadeem",
+   "en": "I'm sorry. I didn't mean to scare you.",
+   "ur": "معاف کرنا۔ میرا تمہیں ڈرانے کا ارادہ نہیں تھا۔",
+   "direction": "apologetic close whisper, hesitant, quiet breath",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "vocal_whisper_sorry",
+   "takes": {
+    "en": "assets/audio/voice_final/en/vocal_whisper_sorry.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/vocal_whisper_sorry.ogg",
+    "ur": "assets/audio/voice_final/ur/vocal_whisper_sorry.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_alone",
+   "speaker": "Uncle Nadeem",
+   "en": "I'm so alone.",
+   "ur": "میں بہت اکیلا ہوں۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_alone",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_alone.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_alone.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_alone.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_cold",
+   "speaker": "Uncle Nadeem",
+   "en": "It's so cold in here.",
+   "ur": "یہاں بہت سردی ہے۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_cold",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_cold.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_cold.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_cold.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_come",
+   "speaker": "Uncle Nadeem",
+   "en": "Come here.",
+   "ur": "یہاں آؤ۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_come",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_come.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_come.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_come.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_dawn",
+   "speaker": "Uncle Nadeem",
+   "en": "Dawn is coming. We're safe.",
+   "ur": "صبح ہونے والی ہے۔ ہم محفوظ ہیں۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_dawn",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_dawn.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_dawn.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_dawn.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_died",
+   "speaker": "Uncle Nadeem",
+   "en": "I died waiting.",
+   "ur": "انتظار کرتے کرتے مر گیا۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_died",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_died.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_died.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_died.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_door_open",
+   "speaker": "Uncle Nadeem",
+   "en": "The door is open. Walk through.",
+   "ur": "دروازہ کھلا ہے۔ اندر آ جاؤ۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_door_open",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_door_open.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_door_open.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_door_open.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_food",
+   "speaker": "Uncle Nadeem",
+   "en": "The food is getting cold.",
+   "ur": "کھانا ٹھنڈا ہو رہا ہے۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_food",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_food.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_food.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_food.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_goodbye",
+   "speaker": "Uncle Nadeem",
+   "en": "Goodbye. For now. For always.",
+   "ur": "خدا حافظ۔ ابھی کے لیے۔ ہمیشہ کے لیے۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_goodbye",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_goodbye.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_goodbye.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_goodbye.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_grandma",
+   "speaker": "Uncle Nadeem",
+   "en": "Dadi's here. She says hello.",
+   "ur": "دادی یہاں ہیں۔ تمہیں سلام کہتی ہیں۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_grandma",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_grandma.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_grandma.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_grandma.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_guest_call",
+   "speaker": "Uncle Nadeem",
+   "en": "Noor...",
+   "ur": "نور...",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_guest_call",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_guest_call.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_guest_call.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_guest_call.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_guest_laugh",
+   "speaker": "Uncle Nadeem",
+   "en": "Hehe...",
+   "ur": "ہہ ہہ...",
+   "direction": "a brief brittle chuckle; no spoken words",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_guest_laugh",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_guest_laugh.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_guest_laugh.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_guest_laugh.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_guest_sigh",
+   "speaker": "Uncle Nadeem",
+   "en": "Haaaaaah.",
+   "ur": "ہاہ...",
+   "direction": "one low heavy sigh; no spoken words",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_guest_sigh",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_guest_sigh.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_guest_sigh.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_guest_sigh.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_guest_warning",
+   "speaker": "Uncle Nadeem",
+   "en": "don't open that",
+   "ur": "وہ مت کھولو۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_guest_warning",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_guest_warning.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_guest_warning.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_guest_warning.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_guest_whisper",
+   "speaker": "Uncle Nadeem",
+   "en": "wait...",
+   "ur": "رکو...",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_guest_whisper",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_guest_whisper.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_guest_whisper.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_guest_whisper.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_help",
+   "speaker": "Uncle Nadeem",
+   "en": "Help me.",
+   "ur": "میری مدد کرو۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_help",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_help.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_help.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_help.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_hungry",
+   "speaker": "Uncle Nadeem",
+   "en": "I'm so hungry.",
+   "ur": "مجھے بہت بھوک لگی ہے۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_hungry",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_hungry.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_hungry.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_hungry.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_leave",
+   "speaker": "Uncle Nadeem",
+   "en": "Leave.",
+   "ur": "چلے جاؤ۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_leave",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_leave.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_leave.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_leave.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_love",
+   "speaker": "Uncle Nadeem",
+   "en": "I love you.",
+   "ur": "مجھے تم سے پیار ہے۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_love",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_love.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_love.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_love.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_never",
+   "speaker": "Uncle Nadeem",
+   "en": "I never stopped loving you.",
+   "ur": "میں نے تم سے محبت کرنا کبھی نہیں چھوڑا۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_never",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_never.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_never.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_never.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_please",
+   "speaker": "Uncle Nadeem",
+   "en": "Please.",
+   "ur": "پلیز۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_please",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_please.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_please.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_please.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_promise",
+   "speaker": "Uncle Nadeem",
+   "en": "I promised I would stay.",
+   "ur": "میں نے وعدہ کیا تھا کہ رکوں گا۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_promise",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_promise.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_promise.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_promise.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_proud",
+   "speaker": "Uncle Nadeem",
+   "en": "I'm proud of you.",
+   "ur": "مجھے تم پر فخر ہے۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_proud",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_proud.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_proud.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_proud.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_remember",
+   "speaker": "Unknown Caller",
+   "en": "Do you remember the song?",
+   "ur": "تمہیں گانا یاد ہے؟",
+   "direction": "an unrecognized calm voice close to the receiver; almost whispering",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_remember",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_remember.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_remember.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_remember.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_sleep",
+   "speaker": "Uncle Nadeem",
+   "en": "You can sleep now. I'll watch.",
+   "ur": "اب تم سو سکتے ہو۔ میں دیکھتا رہوں گا۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_sleep",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_sleep.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_sleep.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_sleep.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_song",
+   "speaker": "Uncle Nadeem",
+   "en": "Do you remember the song?",
+   "ur": "تمہیں گانا یاد ہے؟",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_song",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_song.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_song.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_song.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_sorry",
+   "speaker": "Uncle Nadeem",
+   "en": "I'm sorry. For all of it.",
+   "ur": "مجھے معاف کر دو۔ ان سب باتوں کے لیے۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_sorry",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_sorry.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_sorry.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_sorry.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_stay",
+   "speaker": "Uncle Nadeem",
+   "en": "Stay.",
+   "ur": "رک جاؤ۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_stay",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_stay.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_stay.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_stay.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_table",
+   "speaker": "Uncle Nadeem",
+   "en": "The table is set.",
+   "ur": "میز لگی ہوئی ہے۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_table",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_table.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_table.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_table.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_tea",
+   "speaker": "Uncle Nadeem",
+   "en": "Tea's ready. Sweet, just how you like it.",
+   "ur": "چائے تیار ہے۔ میٹھی، جیسے تمہیں پسند ہے۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_tea",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_tea.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_tea.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_tea.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_thanks",
+   "speaker": "Uncle Nadeem",
+   "en": "Thank you.",
+   "ur": "شکریہ۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_thanks",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_thanks.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_thanks.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_thanks.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_thirsty",
+   "speaker": "Uncle Nadeem",
+   "en": "I'm so thirsty.",
+   "ur": "مجھے بہت پیاس لگی ہے۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_thirsty",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_thirsty.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_thirsty.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_thirsty.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_tired",
+   "speaker": "Uncle Nadeem",
+   "en": "I'm so tired.",
+   "ur": "میں بہت تھک گیا ہوں۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_tired",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_tired.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_tired.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_tired.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_wait",
+   "speaker": "Uncle Nadeem",
+   "en": "I waited for you.",
+   "ur": "میں نے تمہارا انتظار کیا۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_wait",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_wait.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_wait.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_wait.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_wait_long",
+   "speaker": "Uncle Nadeem",
+   "en": "I've been waiting. So long.",
+   "ur": "میں انتظار کرتا آیا ہوں۔ بہت دیر سے۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_wait_long",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_wait_long.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_wait_long.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_wait_long.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_watch",
+   "speaker": "Uncle Nadeem",
+   "en": "The watch is yours now.",
+   "ur": "اب گھڑی تمہاری ہے۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_watch",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_watch.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_watch.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_watch.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_welcome",
+   "speaker": "Uncle Nadeem",
+   "en": "Welcome home, Noor.",
+   "ur": "گھر آنے پر خوش آمدید، نور۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_welcome",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_welcome.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_welcome.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_welcome.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_why",
+   "speaker": "Uncle Nadeem",
+   "en": "Why did you leave?",
+   "ur": "تم چلے کیوں گئے؟",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_why",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_why.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_why.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_why.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "voice_young",
+   "speaker": "Uncle Nadeem",
+   "en": "When you were young, you loved this song.",
+   "ur": "بچپن میں تمہیں یہ گانا بہت پسند تھا۔",
+   "direction": "warm fatherly voice, softly wrong; patient and intimate",
+   "kind": "voiced",
+   "sources": [
+    "data/voice_v2_script.json"
+   ],
+   "stem": "voice_young",
+   "takes": {
+    "en": "assets/audio/voice_final/en/voice_young.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/voice_young.ogg",
+    "ur": "assets/audio/voice_final/ur/voice_young.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_captive_arrive",
+   "speaker": "Noor",
+   "en": "Quiet. He could be anywhere. Find a way out.",
+   "ur": "آواز نہیں... وہ کہیں بھی ہو سکتا ہے۔ کوئی راستہ ڈھونڈنا ہو گا۔",
+   "direction": "",
+   "kind": "voiced",
+   "sources": [
+    "scripts/systems/captive_chapter.gd:459"
+   ],
+   "stem": "aarav_captive_arrive",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_captive_arrive.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_captive_arrive.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_captive_arrive.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "line_eb66748e5b",
+   "speaker": "Noor",
+   "en": "The wheel nuts were loose. Tight now.",
+   "ur": "ٹائر کے نٹ ڈھیلے تھے... بس، اب کس دیے۔",
+   "direction": "",
+   "kind": "text",
+   "sources": [
+    "scripts/systems/escape_house.gd:1013"
+   ],
+   "stem": "esc_the_wheel_nuts_were_loose_tight_now",
+   "takes": {
+    "en": "assets/audio/voice_final/en/esc_the_wheel_nuts_were_loose_tight_now.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/esc_the_wheel_nuts_were_loose_tight_now.ogg",
+    "ur": "assets/audio/voice_final/ur/esc_the_wheel_nuts_were_loose_tight_now.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "line_db94b9173c",
+   "speaker": "Noor",
+   "en": "The battery clamp was off. Back on.",
+   "ur": "بیٹری کا ٹرمینل اترا ہوا تھا... چلو، لگ گیا۔",
+   "direction": "",
+   "kind": "text",
+   "sources": [
+    "scripts/systems/escape_house.gd:1018"
+   ],
+   "stem": "esc_the_battery_clamp_was_off_back_on",
+   "takes": {
+    "en": "assets/audio/voice_final/en/esc_the_battery_clamp_was_off_back_on.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/esc_the_battery_clamp_was_off_back_on.ogg",
+    "ur": "assets/audio/voice_final/ur/esc_the_battery_clamp_was_off_back_on.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "line_684a823312",
+   "speaker": "Noor",
+   "en": "Locked. My keys... he took my keys. They're somewhere in that house.",
+   "ur": "گاڑی لاک ہے... میری چابیاں! اس نے نکال لیں... یہیں گھر میں کہیں ہوں گی۔",
+   "direction": "",
+   "kind": "text",
+   "sources": [
+    "scripts/systems/escape_house.gd:1032"
+   ],
+   "stem": "esc_locked_my_keys_he_took_my_keys",
+   "takes": {
+    "en": "assets/audio/voice_final/en/esc_locked_my_keys_he_took_my_keys.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/esc_locked_my_keys_he_took_my_keys.ogg",
+    "ur": "assets/audio/voice_final/ur/esc_locked_my_keys_he_took_my_keys.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "line_59c1fe6fba",
+   "speaker": "Noor",
+   "en": "Come on... come on...",
+   "ur": "ہو جا... ہو جا، یار...",
+   "direction": "",
+   "kind": "text",
+   "sources": [
+    "scripts/systems/escape_house.gd:1122"
+   ],
+   "stem": "esc_come_on_come_on",
+   "takes": {
+    "en": "assets/audio/voice_final/en/esc_come_on_come_on.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/esc_come_on_come_on.ogg",
+    "ur": "assets/audio/voice_final/ur/esc_come_on_come_on.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "line_53e9ee2f47",
+   "speaker": "Noor",
+   "en": "GO. GO!",
+   "ur": "بھاگ! بھاگ!",
+   "direction": "",
+   "kind": "text",
+   "sources": [
+    "scripts/systems/escape_house.gd:1180"
+   ],
+   "stem": "esc_go_go",
+   "takes": {
+    "en": "assets/audio/voice_final/en/esc_go_go.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/esc_go_go.ogg",
+    "ur": "assets/audio/voice_final/ur/esc_go_go.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "line_3abee57488",
+   "speaker": "Noor",
+   "en": "A padlocked grille over the cellar stairs. Something down there smells of oil and rust.",
+   "ur": "تہہ خانے کی سیڑھیوں پہ جالی اور تالا لگا ہے... نیچے سے تیل اور زنگ کی بو آ رہی ہے۔",
+   "direction": "",
+   "kind": "text",
+   "sources": [
+    "scripts/systems/escape_house.gd:1462"
+   ],
+   "stem": "esc_a_padlocked_grille_over_the_cellar_stairs",
+   "takes": {
+    "en": "assets/audio/voice_final/en/esc_a_padlocked_grille_over_the_cellar_stairs.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/esc_a_padlocked_grille_over_the_cellar_stairs.ogg",
+    "ur": "assets/audio/voice_final/ur/esc_a_padlocked_grille_over_the_cellar_stairs.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "line_c4c00d2769",
+   "speaker": "Noor",
+   "en": "Boards nailed across the stairs. I need something to pry them off.",
+   "ur": "سیڑھیوں پہ تختے ٹھکے ہیں... اکھاڑنے کے لیے کوئی اوزار چاہیے۔",
+   "direction": "",
+   "kind": "text",
+   "sources": [
+    "scripts/systems/escape_house.gd:1496"
+   ],
+   "stem": "esc_boards_nailed_across_the_stairs_i_need",
+   "takes": {
+    "en": "assets/audio/voice_final/en/esc_boards_nailed_across_the_stairs_i_need.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/esc_boards_nailed_across_the_stairs_i_need.ogg",
+    "ur": "assets/audio/voice_final/ur/esc_boards_nailed_across_the_stairs_i_need.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "line_9d188b520b",
+   "speaker": "Noor",
+   "en": "Padlocked. Something long and heavy shifts inside.",
+   "ur": "تالا لگا ہے... اندر کوئی لمبی بھاری سی چیز سرک رہی ہے۔",
+   "direction": "",
+   "kind": "text",
+   "sources": [
+    "scripts/systems/escape_house.gd:1559"
+   ],
+   "stem": "esc_padlocked_something_long_and_heavy_shifts_inside",
+   "takes": {
+    "en": "assets/audio/voice_final/en/esc_padlocked_something_long_and_heavy_shifts_inside.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/esc_padlocked_something_long_and_heavy_shifts_inside.ogg",
+    "ur": "assets/audio/voice_final/ur/esc_padlocked_something_long_and_heavy_shifts_inside.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "line_5984210e14",
+   "speaker": "Noor",
+   "en": "Boards nailed across it. I need something to pry them off.",
+   "ur": "اس پر تختے ٹھکے ہیں... اکھاڑنے کے لیے کچھ چاہیے۔",
+   "direction": "",
+   "kind": "text",
+   "sources": [
+    "scripts/systems/escape_house.gd:2097"
+   ],
+   "stem": "esc_boards_nailed_across_it_i_need_something",
+   "takes": {
+    "en": "assets/audio/voice_final/en/esc_boards_nailed_across_it_i_need_something.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/esc_boards_nailed_across_it_i_need_something.ogg",
+    "ur": "assets/audio/voice_final/ur/esc_boards_nailed_across_it_i_need_something.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "line_fc7cff58cc",
+   "speaker": "Noor",
+   "en": "The hinge screws come out one by one...",
+   "ur": "قبضوں کے پیچ ایک ایک کر کے کھل رہے ہیں...",
+   "direction": "",
+   "kind": "text",
+   "sources": [
+    "scripts/systems/escape_house.gd:2109"
+   ],
+   "stem": "esc_the_hinge_screws_come_out_one_by",
+   "takes": {
+    "en": "assets/audio/voice_final/en/esc_the_hinge_screws_come_out_one_by.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/esc_the_hinge_screws_come_out_one_by.ogg",
+    "ur": "assets/audio/voice_final/ur/esc_the_hinge_screws_come_out_one_by.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "line_39ed10a397",
+   "speaker": "Noor",
+   "en": "The boards are off. The door is still locked - an old key, or the hinges.",
+   "ur": "تختے تو اتر گئے، پر دروازہ ابھی بھی بند ہے... پرانی چابی چاہیے، یا پھر قبضے۔",
+   "direction": "",
+   "kind": "text",
+   "sources": [
+    "scripts/systems/escape_house.gd:2113"
+   ],
+   "stem": "esc_the_boards_are_off_the_door_is",
+   "takes": {
+    "en": "assets/audio/voice_final/en/esc_the_boards_are_off_the_door_is.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/esc_the_boards_are_off_the_door_is.ogg",
+    "ur": "assets/audio/voice_final/ur/esc_the_boards_are_off_the_door_is.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "line_2e5c44bb96",
+   "speaker": "Noor",
+   "en": "I'm out... my car! He left it right there.",
+   "ur": "شکر، باہر آ گیا... میری گاڑی! اس نے یہیں کھڑی کر رکھی ہے۔",
+   "direction": "",
+   "kind": "text",
+   "sources": [
+    "scripts/systems/escape_house.gd:2174"
+   ],
+   "stem": "esc_i_m_out_my_car_he_left",
+   "takes": {
+    "en": "assets/audio/voice_final/en/esc_i_m_out_my_car_he_left.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/esc_i_m_out_my_car_he_left.ogg",
+    "ur": "assets/audio/voice_final/ur/esc_i_m_out_my_car_he_left.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "line_f73421d603",
+   "speaker": "Noor",
+   "en": "My phone! Two percent. No signal down here... Upstairs. By a window.",
+   "ur": "فون دو فیصد پہ ہے... نیچے سگنل ہی نہیں... اوپر، کسی کھڑکی کے پاس دیکھتا ہوں۔",
+   "direction": "",
+   "kind": "text",
+   "sources": [
+    "scripts/systems/escape_house.gd:2260"
+   ],
+   "stem": "esc_my_phone_two_percent_no_signal_down",
+   "takes": {
+    "en": "assets/audio/voice_final/en/esc_my_phone_two_percent_no_signal_down.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/esc_my_phone_two_percent_no_signal_down.ogg",
+    "ur": "assets/audio/voice_final/ur/esc_my_phone_two_percent_no_signal_down.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "line_bd4f72021b",
+   "speaker": "Noor",
+   "en": "The screen went black. Hide. Just hide until they come.",
+   "ur": "اسکرین بند ہو گئی... چھپ جا، بس چھپے رہو جب تک وہ آ نہ جائیں۔",
+   "direction": "",
+   "kind": "text",
+   "sources": [
+    "scripts/systems/escape_house.gd:2314"
+   ],
+   "stem": "esc_the_screen_went_black_hide_just_hide",
+   "takes": {
+    "en": "assets/audio/voice_final/en/esc_the_screen_went_black_hide_just_hide.ogg",
+    "en_whisper": "assets/audio/voice_final/en/esc_the_screen_went_black_hide_just_hide_whisper.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/esc_the_screen_went_black_hide_just_hide.ogg",
+    "en_dg_whisper": "assets/audio/voice_final/en_dg/esc_the_screen_went_black_hide_just_hide_whisper.ogg",
+    "ur": "assets/audio/voice_final/ur/esc_the_screen_went_black_hide_just_hide.ogg",
+    "ur_whisper": "assets/audio/voice_final/ur/esc_the_screen_went_black_hide_just_hide_whisper.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "line_899541dcd0",
+   "speaker": "Noor",
+   "en": "Lights. Red and blue. At the gate.",
+   "ur": "لال نیلی روشنیاں... گیٹ کے باہر۔",
+   "direction": "",
+   "kind": "text",
+   "sources": [
+    "scripts/systems/escape_house.gd:2351"
+   ],
+   "stem": "esc_lights_red_and_blue_at_the_gate",
+   "takes": {
+    "en": "assets/audio/voice_final/en/esc_lights_red_and_blue_at_the_gate.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/esc_lights_red_and_blue_at_the_gate.ogg",
+    "ur": "assets/audio/voice_final/ur/esc_lights_red_and_blue_at_the_gate.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "line_ad5ddbd12c",
+   "speaker": "Noor",
+   "en": "The cover is screwed shut. Four screws.",
+   "ur": "کور پیچوں سے بند ہے... چار پیچ لگے ہیں۔",
+   "direction": "",
+   "kind": "text",
+   "sources": [
+    "scripts/systems/escape_house.gd:2466"
+   ],
+   "stem": "esc_the_cover_is_screwed_shut_four_screws",
+   "takes": {
+    "en": "assets/audio/voice_final/en/esc_the_cover_is_screwed_shut_four_screws.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/esc_the_cover_is_screwed_shut_four_screws.ogg",
+    "ur": "assets/audio/voice_final/ur/esc_the_cover_is_screwed_shut_four_screws.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "line_9d8138de8e",
+   "speaker": "Noor",
+   "en": "The main breaker is down. Someone pulled it on purpose.",
+   "ur": "مین بریکر گرا ہوا ہے... کسی نے جان بوجھ کر بند کیا ہے۔",
+   "direction": "",
+   "kind": "text",
+   "sources": [
+    "scripts/systems/escape_house.gd:2473"
+   ],
+   "stem": "esc_the_main_breaker_is_down_someone_pulled",
+   "takes": {
+    "en": "assets/audio/voice_final/en/esc_the_main_breaker_is_down_someone_pulled.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/esc_the_main_breaker_is_down_someone_pulled.ogg",
+    "ur": "assets/audio/voice_final/ur/esc_the_main_breaker_is_down_someone_pulled.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "line_47a2894656",
+   "speaker": "Noor",
+   "en": "Power. The gate's winch motor should run now. He heard that.",
+   "ur": "بجلی آ گئی... اب گیٹ کی موٹر چل جانی چاہیے۔ ...اف، اس نے سن لیا!",
+   "direction": "",
+   "kind": "text",
+   "sources": [
+    "scripts/systems/escape_house.gd:2480"
+   ],
+   "stem": "esc_power_the_gate_s_winch_motor_should",
+   "takes": {
+    "en": "assets/audio/voice_final/en/esc_power_the_gate_s_winch_motor_should.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/esc_power_the_gate_s_winch_motor_should.ogg",
+    "ur": "assets/audio/voice_final/ur/esc_power_the_gate_s_winch_motor_should.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "line_71235216f6",
+   "speaker": "Noor",
+   "en": "The breaker is up. The power is on.",
+   "ur": "بریکر آن ہو گیا... لائٹ آ گئی۔",
+   "direction": "",
+   "kind": "text",
+   "sources": [
+    "scripts/systems/escape_house.gd:2482"
+   ],
+   "stem": "esc_the_breaker_is_up_the_power_is",
+   "takes": {
+    "en": "assets/audio/voice_final/en/esc_the_breaker_is_up_the_power_is.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/esc_the_breaker_is_up_the_power_is.ogg",
+    "ur": "assets/audio/voice_final/ur/esc_the_breaker_is_up_the_power_is.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "line_f4b0bb30ae",
+   "speaker": "Noor",
+   "en": "I can't carry any more.",
+   "ur": "بس، اس سے زیادہ نہیں اٹھا سکتا۔",
+   "direction": "",
+   "kind": "text",
+   "sources": [
+    "scripts/systems/escape_house.gd:743",
+    "scripts/systems/escape_house.gd:757"
+   ],
+   "stem": "esc_i_can_t_carry_any_more",
+   "takes": {
+    "en": "assets/audio/voice_final/en/esc_i_can_t_carry_any_more.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/esc_i_can_t_carry_any_more.ogg",
+    "ur": "assets/audio/voice_final/ur/esc_i_can_t_carry_any_more.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "line_44ff20c588",
+   "speaker": "Noor",
+   "en": "Still locked: %s.",
+   "ur": "اب بھی بند ہے: %s۔",
+   "direction": "",
+   "kind": "text",
+   "sources": [
+    "scripts/systems/escape_house.gd:878"
+   ],
+   "stem": "",
+   "takes": {},
+   "flags": [
+    "no_en_take",
+    "no_ur_take"
+   ]
+  },
+  {
+   "id": "uncle_sofa_pat",
+   "speaker": "Chachu Nadeem",
+   "en": "Come, beta. Sit here, next to me. The news is on.",
+   "ur": "آؤ بیٹا، ادھر بیٹھو میرے پاس... خبریں چل رہی ہیں۔",
+   "direction": "",
+   "kind": "voiced",
+   "sources": [
+    "scripts/systems/story_quest_director.gd:1421"
+   ],
+   "stem": "uncle_sofa_pat",
+   "takes": {
+    "en": "assets/audio/voice_final/en/uncle_sofa_pat.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/uncle_sofa_pat.ogg",
+    "ur": "assets/audio/voice_final/ur/uncle_sofa_pat.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_window_look",
+   "speaker": "Noor",
+   "en": "Someone's at the gate. In the rain. Just standing there... watching the house.",
+   "ur": "گیٹ پر کوئی کھڑا ہے۔ بارش میں۔ ہل بھی نہیں رہا۔ بس گھر کو دیکھ رہا ہے۔",
+   "direction": "",
+   "kind": "voiced",
+   "sources": [
+    "scripts/systems/story_quest_director.gd:2787"
+   ],
+   "stem": "aarav_window_look",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_window_look.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_window_look.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_window_look.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "aarav_kitchen_slide",
+   "speaker": "Noor",
+   "en": "It slides. Quietly now. Don't make a sound.",
+   "ur": "یہ سرک رہا ہے۔ اب آہستہ۔ کوئی آواز نہ ہو۔",
+   "direction": "",
+   "kind": "voiced",
+   "sources": [
+    "scripts/systems/story_quest_director.gd:2954"
+   ],
+   "stem": "aarav_kitchen_slide",
+   "takes": {
+    "en": "assets/audio/voice_final/en/aarav_kitchen_slide.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/aarav_kitchen_slide.ogg",
+    "ur": "assets/audio/voice_final/ur/aarav_kitchen_slide.ogg"
+   },
+   "flags": []
+  },
+  {
+   "id": "line_6ebefbcd87",
+   "speaker": "Narration",
+   "en": "You left the gate open and ran into the forest.",
+   "ur": "تم گیٹ کھلا چھوڑ کر جنگل میں بھاگے۔",
+   "direction": "",
+   "kind": "epilogue_text",
+   "sources": [
+    "scripts/systems/story_quest_director.gd:3525"
+   ],
+   "stem": "",
+   "takes": {},
+   "flags": []
+  },
+  {
+   "id": "line_2666c8f688",
+   "speaker": "Narration",
+   "en": "At first light, a milk van stopped for you on the main road.",
+   "ur": "صبح ہوتے ہی مرکزی سڑک پر دودھ کی ایک گاڑی تمہارے لیے رکی۔",
+   "direction": "",
+   "kind": "epilogue_text",
+   "sources": [
+    "scripts/systems/story_quest_director.gd:3526"
+   ],
+   "stem": "",
+   "takes": {},
+   "flags": []
+  },
+  {
+   "id": "line_c6defbfd0d",
+   "speaker": "Narration",
+   "en": "At the station, Farhan called your mother. She had been waiting beside her phone all night.",
+   "ur": "تھانے میں فرحان نے تمہاری امی کو فون کیا۔ وہ ساری رات فون کے پاس بیٹھی انتظار کرتی رہی تھیں۔",
+   "direction": "",
+   "kind": "epilogue_text",
+   "sources": [
+    "scripts/systems/story_quest_director.gd:3527"
+   ],
+   "stem": "",
+   "takes": {},
+   "flags": []
+  },
+  {
+   "id": "line_4a081b0027",
+   "speaker": "Narration",
+   "en": "You took the police back to Dadi's old house. The gate was chained again.",
+   "ur": "تم پولیس کو دادی کے پرانے گھر لے گئے۔ گیٹ پر پھر زنجیر لگی ہوئی تھی۔",
+   "direction": "",
+   "kind": "epilogue_text",
+   "sources": [
+    "scripts/systems/story_quest_director.gd:3528"
+   ],
+   "stem": "",
+   "takes": {},
+   "flags": []
+  },
+  {
+   "id": "line_9a22db2590",
+   "speaker": "Narration",
+   "en": "Upstairs, someone had laid a fourth place in the row of Polaroids.",
+   "ur": "اوپر کسی نے پولرائڈ تصویروں کی قطار میں چوتھی جگہ بھی بنا دی تھی۔",
+   "direction": "",
+   "kind": "epilogue_text",
+   "sources": [
+    "scripts/systems/story_quest_director.gd:3529"
+   ],
+   "stem": "",
+   "takes": {},
+   "flags": []
+  },
+  {
+   "id": "line_c8506c6119",
+   "speaker": "Narration",
+   "en": "You slipped through the side door and kept the house behind you.",
+   "ur": "تم پہلو والے دروازے سے نکلے اور گھر کو پیچھے چھوڑ دیا۔",
+   "direction": "",
+   "kind": "epilogue_text",
+   "sources": [
+    "scripts/systems/story_quest_director.gd:3532"
+   ],
+   "stem": "",
+   "takes": {},
+   "flags": []
+  },
+  {
+   "id": "line_987adb331c",
+   "speaker": "Narration",
+   "en": "The forest tore your clothes. You followed running water until you found the road.",
+   "ur": "جنگل نے تمہارے کپڑے چیر دیے۔ تم پانی کی آواز کے پیچھے چلتے رہے، یہاں تک کہ سڑک مل گئی۔",
+   "direction": "",
+   "kind": "epilogue_text",
+   "sources": [
+    "scripts/systems/story_quest_director.gd:3533"
+   ],
+   "stem": "",
+   "takes": {},
+   "flags": []
+  },
+  {
+   "id": "line_0ac75f3137",
+   "speaker": "Narration",
+   "en": "Farhan found you at dawn, barefoot and shaking, beside a drainage bridge.",
+   "ur": "صبح فرحان کو تم نالے کے پل کے پاس ملے، ننگے پاؤں، کانپتے ہوئے۔",
+   "direction": "",
+   "kind": "epilogue_text",
+   "sources": [
+    "scripts/systems/story_quest_director.gd:3534"
+   ],
+   "stem": "",
+   "takes": {},
+   "flags": []
+  },
+  {
+   "id": "line_276aba3fcd",
+   "speaker": "Narration",
+   "en": "The police searched Dadi's old house. The side door was boarded shut from the inside.",
+   "ur": "پولیس نے دادی کے پرانے گھر کی تلاشی لی۔ پہلو والا دروازہ اندر سے تختے لگا کر بند تھا۔",
+   "direction": "",
+   "kind": "epilogue_text",
+   "sources": [
+    "scripts/systems/story_quest_director.gd:3535"
+   ],
+   "stem": "",
+   "takes": {},
+   "flags": []
+  },
+  {
+   "id": "line_fe7e9045e3",
+   "speaker": "Narration",
+   "en": "There were fresh scratches beneath the boards. At the height of your hands.",
+   "ur": "تختوں کے نیچے تازہ خراشیں تھیں۔ عین تمہارے ہاتھوں کی اونچائی پر۔",
+   "direction": "",
+   "kind": "epilogue_text",
+   "sources": [
+    "scripts/systems/story_quest_director.gd:3536"
+   ],
+   "stem": "",
+   "takes": {},
+   "flags": []
+  },
+  {
+   "id": "line_d3e11e210e",
+   "speaker": "Narration",
+   "en": "The wooden gate broke across the bonnet. You kept your foot down.",
+   "ur": "لکڑی کا گیٹ ٹوٹ کر بونٹ پر گرا۔ تم نے ایکسیلیریٹر سے پاؤں نہیں اٹھایا۔",
+   "direction": "",
+   "kind": "epilogue_text",
+   "sources": [
+    "scripts/systems/story_quest_director.gd:3539"
+   ],
+   "stem": "",
+   "takes": {},
+   "flags": []
+  },
+  {
+   "id": "line_348cfc592d",
+   "speaker": "Narration",
+   "en": "You drove out of the forest on one repaired wheel and a dying battery.",
+   "ur": "ایک مرمت شدہ پہیے اور ختم ہوتی بیٹری کے سہارے تم گاڑی جنگل سے نکال لائے۔",
+   "direction": "",
+   "kind": "epilogue_text",
+   "sources": [
+    "scripts/systems/story_quest_director.gd:3540"
+   ],
+   "stem": "",
+   "takes": {},
+   "flags": []
+  },
+  {
+   "id": "line_1999978b9b",
+   "speaker": "Narration",
+   "en": "Farhan met you at the petrol station. Your mother answered his first call.",
+   "ur": "فرحان پٹرول پمپ پر تم سے ملا۔ تمہاری امی نے اس کی پہلی ہی کال اٹھا لی۔",
+   "direction": "",
+   "kind": "epilogue_text",
+   "sources": [
+    "scripts/systems/story_quest_director.gd:3541"
+   ],
+   "stem": "",
+   "takes": {},
+   "flags": []
+  },
+  {
+   "id": "line_80579f5f21",
+   "speaker": "Narration",
+   "en": "When the police reached Dadi's old house, the garage was empty.",
+   "ur": "جب پولیس دادی کے پرانے گھر پہنچی تو گیراج خالی تھا۔",
+   "direction": "",
+   "kind": "epilogue_text",
+   "sources": [
+    "scripts/systems/story_quest_director.gd:3542"
+   ],
+   "stem": "",
+   "takes": {},
+   "flags": []
+  },
+  {
+   "id": "line_cb96a4f60c",
+   "speaker": "Narration",
+   "en": "On the back seat of your car, under the glass, lay a photograph of you asleep.",
+   "ur": "تمہاری گاڑی کی پچھلی سیٹ پر، ٹوٹے شیشے کے نیچے، تمہارے سوتے ہوئے کی ایک تصویر پڑی تھی۔",
+   "direction": "",
+   "kind": "epilogue_text",
+   "sources": [
+    "scripts/systems/story_quest_director.gd:3543"
+   ],
+   "stem": "",
+   "takes": {},
+   "flags": []
+  },
+  {
+   "id": "line_2856b57bc7",
+   "speaker": "Narration",
+   "en": "He was not angry. He washed your face. He set a second plate.",
+   "ur": "وہ ناراض نہیں تھے۔ انہوں نے تمہارا منہ دھویا۔ دوسری پلیٹ لگا دی۔",
+   "direction": "",
+   "kind": "epilogue_text",
+   "sources": [
+    "scripts/systems/story_quest_director.gd:3546"
+   ],
+   "stem": "",
+   "takes": {},
+   "flags": []
+  },
+  {
+   "id": "line_f58a63ff2f",
+   "speaker": "Narration",
+   "en": "Morning reached the treetops. It never reached your room.",
+   "ur": "صبح درختوں کی چوٹیوں تک پہنچی۔ تمہارے کمرے تک کبھی نہیں پہنچی۔",
+   "direction": "",
+   "kind": "epilogue_text",
+   "sources": [
+    "scripts/systems/story_quest_director.gd:3547"
+   ],
+   "stem": "",
+   "takes": {},
+   "flags": []
+  },
+  {
+   "id": "line_73cd35c6b8",
+   "speaker": "Narration",
+   "en": "Your mother kept calling. In Dadi's old house, Chachu turned the phone face down.",
+   "ur": "تمہاری امی فون کرتی رہیں۔ دادی کے پرانے گھر میں چاچو نے فون الٹا رکھ دیا۔",
+   "direction": "",
+   "kind": "epilogue_text",
+   "sources": [
+    "scripts/systems/story_quest_director.gd:3548"
+   ],
+   "stem": "",
+   "takes": {},
+   "flags": []
+  },
+  {
+   "id": "line_cb8f4c7b84",
+   "speaker": "Narration",
+   "en": "The sirens came up the forest road at 4:40 in the morning.",
+   "ur": "صبح چار بج کر چالیس منٹ پر جنگل والی سڑک پر سائرن گونجے۔",
+   "direction": "",
+   "kind": "epilogue_text",
+   "sources": [
+    "scripts/systems/story_quest_director.gd:3552"
+   ],
+   "stem": "",
+   "takes": {},
+   "flags": []
+  },
+  {
+   "id": "line_8d3204177b",
+   "speaker": "Narration",
+   "en": "Sub-Inspector Farhan found you at the gate, your dead phone still in your hand.",
+   "ur": "سب انسپکٹر فرحان نے آپ کو گیٹ پر پایا، بند فون ابھی تک آپ کے ہاتھ میں تھا۔",
+   "direction": "",
+   "kind": "epilogue_text",
+   "sources": [
+    "scripts/systems/story_quest_director.gd:3553"
+   ],
+   "stem": "",
+   "takes": {},
+   "flags": []
+  },
+  {
+   "id": "line_9f798b6106",
+   "speaker": "Narration",
+   "en": "They searched the house until noon. Upstairs, they found the Polaroids. Four pins. Three faces.",
+   "ur": "دوپہر تک گھر کی تلاشی ہوتی رہی۔ اوپر انہیں پولرائیڈ تصویریں ملیں۔ چار پِن۔ تین چہرے۔",
+   "direction": "",
+   "kind": "epilogue_text",
+   "sources": [
+    "scripts/systems/story_quest_director.gd:3554"
+   ],
+   "stem": "",
+   "takes": {},
+   "flags": []
+  },
+  {
+   "id": "line_fe7040fb48",
+   "speaker": "Narration",
+   "en": "Chachu was never found.",
+   "ur": "چاچا کبھی نہیں ملے۔",
+   "direction": "",
+   "kind": "epilogue_text",
+   "sources": [
+    "scripts/systems/story_quest_director.gd:3555"
+   ],
+   "stem": "",
+   "takes": {},
+   "flags": []
+  },
+  {
+   "id": "line_15ceafc237",
+   "speaker": "Narration",
+   "en": "Your phone still buzzes sometimes, at 3:07. From a number that does not exist.",
+   "ur": "آپ کا فون اب بھی کبھی کبھی تین بج کر سات منٹ پر بجتا ہے۔ ایک ایسے نمبر سے جو موجود ہی نہیں۔",
+   "direction": "",
+   "kind": "epilogue_text",
+   "sources": [
+    "scripts/systems/story_quest_director.gd:3556"
+   ],
+   "stem": "",
+   "takes": {},
+   "flags": []
+  },
+  {
+   "id": "uncle_stairs_coming",
+   "speaker": "Chachu Nadeem",
+   "en": "I'm coming, I'm coming. These stairs are older than you, beta.",
+   "ur": "آ رہا ہوں، آ رہا ہوں... یہ سیڑھیاں تم سے بھی پرانی ہیں، بیٹا۔",
+   "direction": "",
+   "kind": "voiced",
+   "sources": [
+    "scripts/systems/story_quest_director.gd:680"
+   ],
+   "stem": "uncle_stairs_coming",
+   "takes": {
+    "en": "assets/audio/voice_final/en/uncle_stairs_coming.ogg",
+    "en_dg": "assets/audio/voice_final/en_dg/uncle_stairs_coming.ogg",
+    "ur": "assets/audio/voice_final/ur/uncle_stairs_coming.ogg"
+   },
+   "flags": []
+  }
+ ]
+}

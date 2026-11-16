@@ -183,6 +183,28 @@ func _cabin() -> void:
 	clock.set_meta("psx_disable", true)
 	add_child(clock)
 	clock.position = Vector3(0.0, sw.position.y + 0.16, sw.position.z)
+	# a little Pakistani flag on a stand in the middle of the dash (as in so many cars at home); it trembles with the
+	# engine. Car units: 1 = 0.72 m.
+	var stand := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.006
+	cyl.bottom_radius = 0.012
+	cyl.height = 0.3
+	stand.mesh = cyl
+	var sm := StandardMaterial3D.new()
+	sm.albedo_color = Color(0.75, 0.72, 0.62)
+	sm.metallic = 0.7
+	sm.roughness = 0.4
+	stand.material_override = sm
+	add_child(stand)
+	stand.position = Vector3(-0.12, sw.position.y + 0.2, sw.position.z + 0.32)
+	var flag := MadeInPakistan.waving_flag(0.3, 0.2)
+	flag.name = "DashFlag"
+	add_child(flag)
+	flag.position = stand.position + Vector3(0.15, 0.08, 0.0)
+	var fm := flag.material_override as ShaderMaterial
+	if fm != null:
+		fm.set_shader_parameter("wind", 0.12)
 	var cg := OmniLight3D.new()
 	cg.light_color = Color(0.4, 1.0, 0.5)
 	cg.light_energy = 0.05

@@ -2048,6 +2048,7 @@ var _chase_t: float = 0.0
 var _quiet_until: float = 0.0
 var _menace_ray_t: float = 0.0
 var _menace_seen: bool = false
+var _head_look: SkeletonModifier3D = null
 
 func _menace_gain_mult() -> float:
 	var diff: String = str(Game.selected_difficulty) if Game != null else "normal"
@@ -2070,6 +2071,11 @@ func _tick_menace(delta: float) -> void:
 	if _menace_ray_t <= 0.0:
 		_menace_ray_t = 0.2   # the line-of-sight ray 5 times a second, not every frame
 		_menace_seen = d < 6.0 and _has_clear_line_to_player()
+	if _head_look != null and is_instance_valid(_head_look):
+		# eyes on you while he sees you (and through a chase); a quick glance back when you are close and he isn't
+		var watch := _menace_seen or state == State.CHASE or (d < 3.0 and state != State.DORMANT)
+		_head_look.set("want", 1.0 if watch else 0.0)
+		_head_look.set("target", (player as Node3D).global_position + Vector3(0, 1.55, 0))
 	var gain := 20.0 if state == State.CHASE else (12.0 if _menace_seen else 0.0)
 	menace = clampf(menace + (gain * _menace_gain_mult() if gain > 0.0 else -5.0) * delta, 0.0, 100.0)
 	Engine.set_meta("hunter_menace", menace)
@@ -3031,6 +3037,10 @@ func _init_animation_bridge() -> void:
 		_model.add_child(face)
 		face.call("setup", _model, skeletons[0] as Skeleton3D, RAVI_TEXTURE_PATH)
 		face.set("expression", "stern")
+		# his head follows you while he can see you (polish plan H2; eased, limited, set in _tick_menace)
+		_head_look = (load("res://scripts/characters/head_look.gd") as GDScript).new() as SkeletonModifier3D
+		_head_look.name = "HeadLook"
+		(skeletons[0] as Skeleton3D).add_child(_head_look)
 
 func _load_enemy_clip(clip_name: String, glb_path: String) -> void:
 	if _anim_player == null or not ResourceLoader.exists(glb_path):

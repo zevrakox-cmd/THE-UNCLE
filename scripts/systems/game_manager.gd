@@ -3844,33 +3844,9 @@ func camera_shake_jumpscare(intensity: float = 0.08, duration: float = 0.4) -> v
 		return
 	if typeof(A11y) != TYPE_NIL and A11y != null and A11y.photosensitive:
 		intensity *= 0.6
-	_shake_orig_position = _shake_camera.position
-	_shake_orig_rotation = _shake_camera.rotation
-	_shake_valid = true
-	if _shake_tween and _shake_tween.is_valid():
-		_shake_tween.kill()
-	var rng := RandomNumberGenerator.new()
-	rng.randomize()
-	var base_pos := _shake_orig_position
-	var base_rot := _shake_orig_rotation
-	var steps := 14
-	var step_dur := duration / float(steps)
-	_shake_tween = create_tween()
-	for i in range(steps):
-		var ox: float = rng.randf_range(-intensity, intensity)
-		var oy: float = rng.randf_range(-intensity * 0.6, intensity * 0.6)
-		var oz: float = rng.randf_range(-intensity, intensity)
-		var roll: float = rng.randf_range(-intensity * 0.4, intensity * 0.4)
-		var pitch: float = rng.randf_range(-intensity * 0.3, intensity * 0.3)
-		var yaw: float = rng.randf_range(-intensity * 0.2, intensity * 0.2)
-		var target_pos := base_pos + Vector3(ox, oy, oz)
-		var target_rot := base_rot + Vector3(pitch, yaw, roll)
-		_shake_tween.tween_property(_shake_camera, "position", target_pos, step_dur)
-		_shake_tween.tween_property(_shake_camera, "rotation", target_rot, step_dur)
-	_shake_tween.tween_property(_shake_camera, "position", base_pos, step_dur)
-	_shake_tween.tween_property(_shake_camera, "rotation", base_rot, step_dur)
-	_shake_tween.tween_callback(func() -> void:
-		_shake_valid = false)
+	# the one shared trauma shake (scripts/fx/camera_shake.gd): the old position/rotation tween fought the head and
+	# the other two shakes. 0.08 (the default scare) ≈ trauma 0.9.
+	CameraShake.add(_shake_camera, clampf(intensity / 0.09, 0.15, 1.0))
 
 # --- JumpscareVariants bridge -------------------------------------------------
 ## Lazy handle to the 10 procedural jumpscare variants in

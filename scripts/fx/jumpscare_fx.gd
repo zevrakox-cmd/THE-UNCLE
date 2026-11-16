@@ -95,21 +95,12 @@ static func flash(host: Node, color: Color = Color(1, 1, 1), hold: float = 0.07)
 	tw.tween_callback(layer.queue_free)
 
 
-static func shake(player: Node, strength: float = 0.05, seconds: float = 0.45) -> void:
-	if player == null or _reduced():
+## The scare's camera hit: trauma on the one shared shake (scripts/fx/camera_shake.gd), scaled from the old roll
+## strength (0.05 rad ≈ a firm hit); `seconds` is kept for callers - the trauma decay sets the length now.
+static func shake(player: Node, strength: float = 0.05, _seconds: float = 0.45) -> void:
+	if player == null:
 		return
-	var a := _a11y()
-	if a != null and not bool(a.get("screen_shake_enabled")):
-		return
-	var head := player.get_node_or_null("Head") as Node3D
-	if head == null:
-		return
-	var tw := head.create_tween()
-	var steps := 9
-	for i in steps:
-		var k := 1.0 - float(i) / float(steps)
-		tw.tween_property(head, "rotation:z", randf_range(-strength, strength) * k, seconds / steps)
-	tw.tween_property(head, "rotation:z", 0.0, 0.05)
+	CameraShake.add(player, clampf(strength / 0.07, 0.2, 1.0))
 
 
 ## Uncle steps into view directly behind the player (facing them), the sting hits, he vanishes after `hold` seconds.

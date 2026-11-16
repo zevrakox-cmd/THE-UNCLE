@@ -76,6 +76,7 @@ func _build_station() -> void:
 	root.name = "PetrolStation"
 	add_child(root)
 	root.global_transform = frame
+	_flag_pole(root)
 	# (Gas_station_Props.fbx is the pack's loose showcase of the same props laid out round the origin - not used)
 	for f in ["Gas_station"]:
 		var ps := load(GS + f + ".fbx") as PackedScene
@@ -915,3 +916,28 @@ func _treeline_spot(cam: Camera3D) -> Vector3:
 		if space.intersect_ray(los).is_empty():
 			return cand
 	return Vector3.INF
+
+
+## A Pakistani flag on a pole at the forecourt's road corner, moving in the storm wind (the game's identity, developer
+## 16 Nov). Pack space: the road edge is z 19.6.
+func _flag_pole(root: Node3D) -> void:
+	var pole := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.045
+	cm.bottom_radius = 0.06
+	cm.height = 7.0
+	pole.mesh = cm
+	var pm := StandardMaterial3D.new()
+	pm.albedo_color = Color(0.78, 0.78, 0.76)
+	pm.metallic = 0.6
+	pm.roughness = 0.45
+	pole.material_override = pm
+	pole.set_meta("static_batch_exclude", true)   # a primitive mesh: the batcher only merges imported array meshes
+	root.add_child(pole)
+	pole.position = Vector3(-8.5, 3.5, 17.5)
+	var flag := MadeInPakistan.waving_flag(1.65, 1.1)
+	root.add_child(flag)
+	flag.position = Vector3(-8.5 + 0.84, 6.35, 17.5)
+	var mat := flag.material_override as ShaderMaterial
+	if mat != null:
+		mat.set_shader_parameter("wind", 1.6)   # the storm: it snaps more than a fair-weather flag

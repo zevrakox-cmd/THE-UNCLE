@@ -1393,8 +1393,8 @@ func _play_radio_bulletin() -> void:
 	get_tree().create_timer(0.4).timeout.connect(func() -> void:
 		var radio_voice: AudioStream = null
 		var rv_path := I18N.voice_path("res://assets/audio/voice/radio_bulletin.mp3")
-		if rv_path.ends_with(".mp3") and ResourceLoader.exists("res://assets/audio/voice_or/radio_bulletin.wav"):
-			rv_path = "res://assets/audio/voice_or/radio_bulletin.wav"   # re-voiced newsreader (tools/openrouter_tts.py --only radio_bulletin)
+		if rv_path.ends_with(".mp3") and ResourceLoader.exists("res://assets/audio/voice_or/radio_bulletin.ogg"):
+			rv_path = "res://assets/audio/voice_or/radio_bulletin.ogg"   # re-voiced newsreader (tools/openrouter_tts.py --only radio_bulletin)
 		if ResourceLoader.exists(rv_path):
 			radio_voice = load(rv_path) as AudioStream
 		elif ResourceLoader.exists("res://assets/audio/voice/radio_bulletin.wav"):
@@ -1504,8 +1504,9 @@ func _start_beat_3() -> void:
 ## frame (the parked copy of the car replaces the cinematic one at the same pose).
 var _gliding := false
 
-func _place_player_at_arrival() -> Vector3:
-	var player: Node3D = get_parent().get_node_or_null("Player") as Node3D
+## The car's axes at the driver's door: `side` points out of the door, `back` from the hinge (the door's front edge)
+## toward the door's own middle (the way the door leaf lies when shut), `hinge` the hinge point on the ground plane.
+func _door_frame() -> Dictionary:
 	var side := Vector3.ZERO
 	if _ldoor != null:
 		side = _ldoor.global_position - car_root.global_position
@@ -1514,14 +1515,43 @@ func _place_player_at_arrival() -> Vector3:
 	var fwd := -car_root.global_basis.z
 	fwd.y = 0.0
 	fwd = fwd.normalized()
-	var spot := car_root.global_position + side * 1.45 + fwd * 0.25   # beside the open door (as at the petrol station)
-	var space := player.get_world_3d().direct_space_state
-	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(spot + Vector3(0, 3, 0), spot - Vector3(0, 3, 0), 1))
-	var floor_y: float = (hit.position as Vector3).y if not hit.is_empty() else player.global_position.y
+	var hinge := _ldoor.global_position if _ldoor != null else car_root.global_position + side * 0.9 + fwd * 0.4
+	var back := -fwd
+	if _ldoor != null:
+		# the leaf's middle (closed) tells which way the door runs from its hinge
+		var bb := AABB()
+		var first := true
+		for n in _ldoor.find_children("*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			if mi.mesh == null:
+				continue
+			var wb := mi.global_transform * mi.mesh.get_aabb()
+			bb = wb if first else bb.merge(wb)
+			first = false
+		if not first:
+			var along := bb.get_center() - hinge
+			along -= side * along.dot(side)
+			along.y = 0.0
+			if along.length() > 0.1:
+				back = along.normalized()
+	return {"side": side, "back": back, "hinge": hinge, "fwd": fwd}
+
+
+## Stand the player on the ground at `spot`, facing the front door. `in_gap`: in the gap between the open door and the
+## body (the getting-out pose); otherwise clear of the door's swing, beside the car (skips, the black-overlay path).
+func _place_player_at_arrival(in_gap: bool = false) -> Vector3:
+	var player: Node3D = get_parent().get_node_or_null("Player") as Node3D
+	var f := _door_frame()
+	var side: Vector3 = f.side
+	var spot := _gap_spot(f) if in_gap else _aside_spot(f)
+	var floor_y := _ground_at(player, spot)
 	player.global_position = Vector3(spot.x, floor_y + 0.05, spot.z)
-	var door := Vector3(2.04, floor_y, -0.45)   # the front door
-	var to_door := door - player.global_position
-	player.rotation.y = atan2(-to_door.x, -to_door.z)
+	if in_gap:
+		player.rotation.y = atan2(-side.x, -side.z)   # looking out of the door (the way he climbs out)
+	else:
+		var door := Vector3(2.04, floor_y, -0.45)   # the front door
+		var to_door := door - player.global_position
+		player.rotation.y = atan2(-to_door.x, -to_door.z)
 	player.set("_pitch", -0.04)
 	var head := player.get_node_or_null("Head") as Node3D
 	if head != null:
@@ -1530,10 +1560,41 @@ func _place_player_at_arrival() -> Vector3:
 		player.call("reset_safe_spot")
 	return side
 
-## Developer, 16 Nov: getting out at the house must look like getting out at the petrol station (the car "popped" and
-## the player jumped forward). Same move: the door swings open, the view glides from the driver's eyes out through the
-## door to the player's own eyes beside it (1.6 s, a small lift, no swing round the car), the player stands still
-## meanwhile (no physics until the hand-over), then the door shuts behind him.
+
+## The walkable floor under `at`, near the car's own height. No floor there (the car was stopped on the edge of the
+## road, over a gap in the colliders): the car's own height - the body must never be dropped into nothing, fall, and be
+## snapped back (that read as a teleport).
+func _ground_at(player: Node3D, at: Vector3) -> float:
+	var cy := car_root.global_position.y
+	var space := player.get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(Vector3(at.x, cy + 2.5, at.z), Vector3(at.x, cy - 2.5, at.z), 1)
+	if player is CollisionObject3D:
+		q.exclude = [(player as CollisionObject3D).get_rid()]
+	var hit := space.intersect_ray(q)
+	return (hit.position as Vector3).y if not hit.is_empty() else cy
+
+
+## Between the open door and the body: 0.45 m out from the door line, 0.7 m back from the hinge (the open leaf stands at
+## ~62 degrees, so this is inside its wedge, not in the leaf).
+func _gap_spot(f: Dictionary) -> Vector3:
+	var hinge: Vector3 = f.hinge
+	return Vector3(hinge.x, car_root.global_position.y, hinge.z) + (f.side as Vector3) * 0.45 + (f.back as Vector3) * 0.7
+
+
+## Clear of the door's swing (it is ~1 m long): 1.15 m out from the door line, level with the middle of the door.
+func _aside_spot(f: Dictionary) -> Vector3:
+	var hinge: Vector3 = f.hinge
+	return Vector3(hinge.x, car_root.global_position.y, hinge.z) + (f.side as Vector3) * 1.15 + (f.back as Vector3) * 0.9
+
+
+## Developer, 16 Nov (second time): "he stands up through the roof, then teleports in front of the car, through the door".
+## Getting out is now one continuous move with the player's own body, no cut:
+##  1. the door swings open (already started by beat 3); the view turns to the opening
+##  2. out through the opening at seated height, the head ducked under the roof line (the camera never rises inside)
+##  3. up to standing height in the gap between the open door and the body - the hand-over to the player's own camera
+##     happens here, at the exact same transform
+##  4. the body steps back out of the door's swing, the door shuts beside him (the click), he turns to the house
+##  5. control: from exactly where he stands. The player has no physics until then, so nothing can push him.
 func _seamless_exit() -> void:
 	Engine.set_meta("storm_in_car", false)   # the door opens: the full downpour
 	var player: Node3D = get_parent().get_node_or_null("Player") as Node3D
@@ -1541,35 +1602,68 @@ func _seamless_exit() -> void:
 	player.set_physics_process(false)
 	player.set_process_input(false)
 	player.set("velocity", Vector3.ZERO)
-	_place_player_at_arrival()
+	var f := _door_frame()
+	_place_player_at_arrival(true)
 	_gliding = true
 	await get_tree().process_frame
+	await get_tree().create_timer(0.4).timeout   # the door most of the way open before he moves
 	var from := car_camera.global_transform
 	var to := cam_p.global_transform
-	var mid := from.origin.lerp(to.origin, 0.5) + Vector3(0, 0.2, 0)
+	var side: Vector3 = f.side
+	var hinge: Vector3 = f.hinge
+	# out through the opening: just past the door line, at the eye's own height less a duck, level with the gap
+	var s_eye := (from.origin - hinge).dot(side)
+	var out_pt := from.origin + side * (0.25 - s_eye) + Vector3(0, -0.12, 0)
+	out_pt += (f.back as Vector3) * ((to.origin - from.origin).dot(f.back as Vector3) * 0.5)
 	var q0 := from.basis.get_rotation_quaternion()
+	var q_out := Basis.looking_at((side + Vector3(0, -0.15, 0)).normalized(), Vector3.UP).get_rotation_quaternion()
 	var q1 := to.basis.get_rotation_quaternion()
 	var fov0 := car_camera.fov
 	var fov1 := cam_p.fov
 	var glide := create_tween()
 	glide.tween_method(func(k: float) -> void:
-		car_camera.global_transform = Transform3D(Basis(q0.slerp(q1, k)), from.origin.lerp(mid, k).lerp(mid.lerp(to.origin, k), k))
-		car_camera.fov = lerpf(fov0, fov1, k), 0.0, 1.0, 1.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	glide.tween_callback(func() -> void:
-		if is_instance_valid(cam_p):
-			cam_p.make_current())
-	glide.tween_callback(func() -> void:
-		if _ldoor != null:
-			var dc := create_tween()
-			dc.tween_property(_ldoor, "rotation_degrees:y", 0.0, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-			dc.tween_callback(func() -> void:
-				if _door_click:
-					_audio_sfx.stream = _door_click
-					_audio_sfx.volume_db = -6.0
-					_audio_sfx.pitch_scale = 0.8
-					_audio_sfx.play()))
-	glide.tween_interval(0.35)
-	glide.tween_callback(_finish_seamless)
+		var pos: Vector3
+		var q: Quaternion
+		if k < 0.55:
+			var u := smoothstep(0.0, 1.0, k / 0.55)
+			pos = from.origin.lerp(out_pt, u)
+			q = q0.slerp(q_out, u)
+		else:
+			var u2 := smoothstep(0.0, 1.0, (k - 0.55) / 0.45)
+			pos = out_pt.lerp(to.origin, u2)
+			q = q_out.slerp(q1, u2)
+		car_camera.global_transform = Transform3D(Basis(q), pos)
+		car_camera.fov = lerpf(fov0, fov1, k), 0.0, 1.0, 2.2)
+	await glide.finished
+	if is_instance_valid(cam_p):
+		car_camera.global_transform = cam_p.global_transform
+		cam_p.make_current()
+	# 4. a step back out of the door's swing (the camera rides on the body: no cut)
+	var aside := _aside_spot(f)
+	aside.y = _ground_at(player, aside) + 0.05
+	var floor_door := Vector3(2.04, player.global_position.y, -0.45)
+	var to_door := floor_door - aside
+	var yaw_end := player.rotation.y + wrapf(atan2(-to_door.x, -to_door.z) - player.rotation.y, -PI, PI)
+	var step := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	step.tween_property(player, "global_position", aside, 0.8)
+	step.tween_property(player, "rotation:y", lerpf(player.rotation.y, yaw_end, 0.35), 0.8)
+	await step.finished
+	if _ldoor != null:
+		var dc := create_tween()
+		dc.tween_property(_ldoor, "rotation_degrees:y", 0.0, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		dc.tween_callback(func() -> void:
+			if _door_click:
+				_audio_sfx.stream = _door_click
+				_audio_sfx.volume_db = -6.0
+				_audio_sfx.pitch_scale = 0.8
+				_audio_sfx.play())
+		await dc.finished
+	var turn := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	turn.tween_property(player, "rotation:y", yaw_end, 0.7)
+	await turn.finished
+	if player.has_method("reset_safe_spot"):
+		player.call("reset_safe_spot")
+	_finish_seamless()
 
 
 func _finish_seamless() -> void:

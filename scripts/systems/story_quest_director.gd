@@ -3693,6 +3693,8 @@ func _trigger_game_completion_ending() -> void:
 	await get_tree().create_timer(2.4).timeout
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_play_ending_theme()
+	# the credits: "A game by ABDUL MUEED LASHARY", Made in Pakistan, every licence credit (scripts/ui/end_credits.gd)
+	await EndCredits.present(self)
 	if _end_screen:
 		_end_screen.visible = true
 		var actions := _end_screen.find_children("*","Button",true,false)
