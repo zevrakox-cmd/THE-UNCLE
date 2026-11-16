@@ -129,6 +129,11 @@ static func restore(d: Node, state: Dictionary) -> bool:
 			proxy.set_meta("prompt", String(saved.prompt))
 			proxy.call("set_enabled", bool(saved.enabled))
 	d.call("set_objective", String(state.get("objective", "")))
+	# the window beat waits for Noor to look out: on a Continue between the torch and the look, put him back at the gate
+	var wl := d.get("window_look_interactable") as Node
+	if wl != null and bool(wl.get_meta("enabled", false)) and not bool(d.get("window_looked")):
+		d.set("_window_watch", true)
+		d.call("_window_figure_on")
 	if stage >= 8 and stage <= 12:
 		d.call("_appliances_restore")   # physical fridge/microwave doors, bowl, lamp, prompts
 	# Restore stable interaction boundaries for interrupted transient beats.

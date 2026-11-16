@@ -199,7 +199,7 @@ func _title_card() -> void:
 	var thoughts := [
 		[2.0, "aarav_arrive_1", "Ten years. Haven't seen Chachu since Abu's funeral."],
 		[5.5, "aarav_arrive_2", "Then he calls me himself, last week. 'Come home, beta.'"],
-		[5.5, "aarav_arrive_3", "Fuel light's on... There's a petrol pump before the forest. I'll fill up there."],
+		[5.5, "aarav_drive_start", "Fuel light's been on for ten kilometres. The pump before the forest... please be open."],   # Hydrogen 16 Nov (replaces aarav_arrive_3)
 	]
 	for th in thoughts:
 		await get_tree().create_timer(float(th[0])).timeout

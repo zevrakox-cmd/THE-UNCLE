@@ -1388,15 +1388,22 @@ func _tv_sequence() -> void:
 	if uncle_actor == null:
 		return
 	var y := uncle_actor.global_position.y
-	var back := Vector3(UNCLE_SEAT_ROOT.x, y, UNCLE_SEAT_ROOT.z + 1.0)   # step out sideways first: straight back runs through the chair
-	var route: Array = [back]
-	route.append_array(_plan_walk_path(back, REMOTE_SPOT))
-	await _uncle_walk_wait(route, -90.0)
-	await _uncle_take_remote()
-	var r2: Array = _plan_walk_path(Vector3(REMOTE_SPOT.x, y, REMOTE_SPOT.z), SOFA_STAND_SPOT)
-	await _uncle_walk_wait(r2, -90.0)
-	await _uncle_sit_on_sofa(true)
-	await _uncle_press_remote(_turn_on_tv_screen)
+	var near_sofa := Vector2(uncle_actor.global_position.x - SOFA_STAND_SPOT.x, uncle_actor.global_position.z - SOFA_STAND_SPOT.z).length() < 2.5
+	if near_sofa:
+		# a Continue in the middle of the evening: he is already by the sofa (no walk back round the dinner table)
+		_uncle_wait_by_sofa()
+		await _uncle_sit_on_sofa(true)
+		_turn_on_tv_screen()
+	else:
+		var back := Vector3(UNCLE_SEAT_ROOT.x, y, UNCLE_SEAT_ROOT.z + 1.0)   # step out sideways first: straight back runs through the chair
+		var route: Array = [back]
+		route.append_array(_plan_walk_path(back, REMOTE_SPOT))
+		await _uncle_walk_wait(route, -90.0)
+		await _uncle_take_remote()
+		var r2: Array = _plan_walk_path(Vector3(REMOTE_SPOT.x, y, REMOTE_SPOT.z), SOFA_STAND_SPOT)
+		await _uncle_walk_wait(r2, -90.0)
+		await _uncle_sit_on_sofa(true)
+		await _uncle_press_remote(_turn_on_tv_screen)
 	# the pat: he leans toward the empty cushion on his right (Noor's seat) and pats it twice
 	_sofa_turn_to_noor(true)
 	await _uncle_pat_cushion()
@@ -2753,7 +2760,7 @@ func _on_interact_window_look() -> void:
 	_window_figure_on()
 	get_tree().create_timer(1.6).timeout.connect(_trigger_lightning_flash)
 	get_tree().create_timer(2.4).timeout.connect(func() -> void:
-		_play_voice_line("res://assets/audio/voice/aarav_window_silhouette.wav", "Noor", "Someone's at the gate. In the rain. Just standing there... watching the house.", 3.5))
+		_play_voice_line("res://assets/audio/voice/aarav_window_look.wav", "Noor", "Someone's at the gate. In the rain. Just standing there... watching the house.", 3.5))
 	get_tree().create_timer(5.4).timeout.connect(_window_figure_off)
 	current_stage = StoryStage.CHECK_UNCLE_ROOM
 	set_objective("Find the cellar key - Chachu's room.")
