@@ -142,6 +142,35 @@ def check_voice_v2_production_report() -> None:
     assert not drifted, f"Voice identity drift detected: {drifted}"
 
 
+def check_hydrogen_nov16_batch() -> None:
+    import csv
+    csv_path = ROOT / "docs/HYDROGEN_LINES_2026-11-16.csv"
+    rep_path = ROOT / "docs/HYDROGEN_NOV16_REPORT.json"
+    i18n_path = ROOT / "data/i18n_ur.json"
+    assert csv_path.exists() and rep_path.exists() and i18n_path.exists()
+    rows = list(csv.DictReader(csv_path.open("r", encoding="utf8", newline="")))
+    assert len(rows) == 50, f"Expected 50 rows in Nov16 CSV, got {len(rows)}"
+    untranslated = [r["stem"] for r in rows if r["ur"].startswith("(translate")]
+    assert not untranslated, f"Untranslated Nov16 rows: {untranslated}"
+    i18n_strings = json.loads(i18n_path.read_text(encoding="utf8")).get("strings", {})
+    missing_sub = [r["stem"] for r in rows if r["where"] in ("escape chain (new)", "escape_house.gd") and r["en"] not in i18n_strings]
+    assert not missing_sub, f"Missing i18n_ur strings keys: {missing_sub}"
+
+    rep = json.loads(rep_path.read_text(encoding="utf8"))
+    assert int(rep["total_clips"]) == 100 and int(rep["passed"]) == 100, f"Nov16 report failures: {rep.get('warned')}"
+    for c in rep["clips"]:
+        ogg = ROOT / c["rel_out"]
+        assert ogg.exists(), f"Missing Nov16 voice {ogg}"
+        assert sha256(ogg) == c["sha256"], f"SHA mismatch on {c['rel_out']}"
+        if c["lang"] == "en" and (ROOT / "assets/audio/voice_final/en_dg").is_dir():
+            assert (ROOT / f"assets/audio/voice_final/en_dg/{c['stem']}.ogg").exists(), f"Missing en_dg mirror for {c['stem']}"
+        assert float(c["true_peak_dbtp"]) <= -1.0, f"Hot TP on {c['rel_out']}: {c['true_peak_dbtp']}"
+        assert int(c["clipping_samples"]) == 0, f"Clipping on {c['rel_out']}"
+        assert float(c["lead_silence_s"]) <= 0.15 and float(c["trail_silence_s"]) <= 0.15, f"Long silence on {c['rel_out']}"
+        if c["stem"] == "nadeem_diary_read":
+            assert 44.0 <= float(c["duration_s"]) <= 62.0 and c["voice"] == "Charon", f"Bad diary clip: {c}"
+
+
 def check_zonos3_stress_audition() -> None:
     summary_path = ASSETS_STAGE / "auditions/zonos3_stress_2026-11-15/summary.json"
     html_path = ROOT / "evidence/voice_v2/zonos3_stress_compare.html"
@@ -190,9 +219,10 @@ def main() -> None:
     check_real_music_manifest()
     check_voice_script_v2()
     check_voice_v2_production_report()
+    check_hydrogen_nov16_batch()
     check_zonos3_stress_audition()
     check_gdscript_wiring()
-    print("ALL 7 AUDIO & DIALOGUE V2 RULE SUITES PASSED (0 failures, 0 storm overlaps)")
+    print("ALL 8 AUDIO & DIALOGUE V2 RULE SUITES PASSED (0 failures, 0 storm overlaps)")
 
 
 if __name__ == "__main__":
