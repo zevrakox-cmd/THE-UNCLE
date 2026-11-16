@@ -8,7 +8,8 @@ extends Node
 
 const FRAMES := 2            # frames each batch stays on screen
 const PER_FRAME := 12        # materials added per batch: never hundreds of compiles in one frame (a Mali watchdog risk)
-const CAP := 36
+const CAP := 36              # phones (GL Compatibility): a short batch, the rest compiles as it is met
+const CAP_PC := 160          # PC: the whole scene (the captive house + forest is ~120 unique materials); ~27 frames
 
 var _sv: SubViewport = null
 var _n := 0
@@ -38,10 +39,15 @@ func build(root: Node) -> void:
 		if mi != null and mi.mesh != null:
 			for s in mi.mesh.get_surface_count():
 				_take(mi.get_active_material(s), mats, seen)
+		# the instanced forest / props (MultiMesh): the materials live on the mesh
+		var mmi := gi as MultiMeshInstance3D
+		if mmi != null and mmi.multimesh != null and mmi.multimesh.mesh != null:
+			for s2 in mmi.multimesh.mesh.get_surface_count():
+				_take(mmi.multimesh.mesh.surface_get_material(s2), mats, seen)
 		var cp := gi as CPUParticles3D
 		if cp != null and cp.mesh != null and cp.mesh.get_surface_count() > 0:
 			_take(cp.mesh.surface_get_material(0), mats, seen)
-		if mats.size() >= CAP:
+		if mats.size() >= (CAP if OS.has_feature("mobile") else CAP_PC):
 			break
 	if mats.is_empty():
 		queue_free()

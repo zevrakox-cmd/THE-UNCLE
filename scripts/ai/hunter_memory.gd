@@ -85,6 +85,10 @@ func on_night(night: int) -> void:
 		var s := n as Node3D
 		if s == null:
 			continue
+		s.remove_meta("hunter_suspects")   # tonight's suspicions start over (the learned one is set below)
+		s.remove_meta("hunter_checked_at")
+		if "uses_tonight" in s:
+			s.set("uses_tonight", 0)
 		var remembered := fav_hide != "" and String(s.name) == fav_hide
 		if remembered:
 			s.set_meta("hunter_remembers", true)

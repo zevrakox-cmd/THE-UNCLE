@@ -5390,6 +5390,77 @@ func run_escdrive() -> void:
 	get_tree().quit()
 
 
+## Hiding views (closet louvres, under the bed, held breath) and the figure in the lightning, in the captive house.
+func run_peek() -> void:
+	_shot_prefix = "peek_"
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	cap.set("active", true)
+	cap.call("_start_captive")
+	await get_tree().create_timer(3.0).timeout
+	var fade: ColorRect = sqd.get("_fade_rect")
+	if fade != null:
+		fade.color.a = 0.0
+	sqd.guest_stalker.set_physics_process(false)
+	sqd.guest_stalker.global_position += Vector3(0, -50, 0)
+	player.set_physics_process(true)
+	var done := {}
+	for n in get_tree().get_nodes_in_group("hiding_spot"):
+		if not n.has_method("enter_hide"):
+			continue
+		var kind := "bed" if float(n.get("eye_height")) < 0.5 else "closet"
+		if done.has(kind):
+			continue
+		done[kind] = true
+		var sp: Vector3 = n.call("get_search_point")
+		player.global_position = sp + Vector3(0, 0.1, 0)
+		await get_tree().create_timer(0.3).timeout
+		n.call("enter_hide", player)
+		await get_tree().create_timer(1.2).timeout
+		await shot(kind)
+		player.set("holding_breath", true)
+		Input.action_press("hold_breath")
+		await get_tree().create_timer(1.0).timeout
+		await shot(kind + "_breath")
+		Input.action_release("hold_breath")
+		say("PEEK %s uses=%d suspects=%s" % [kind, int(n.get("uses_tonight")), str(n.has_meta("hunter_suspects"))])
+		n.call("exit_hide")
+		await get_tree().create_timer(0.8).timeout
+		n.call("enter_hide", player)
+		say("PEEK %s second use: suspects=%s" % [kind, str(n.has_meta("hunter_suspects"))])
+		n.call("exit_hide")
+		await get_tree().create_timer(0.8).timeout
+	# the lightning figure: stand in a long room, force the timer
+	var esc: Node = cap.get("escape")
+	var cells: Array = (cap.get("house") as Node).get("reachable")
+	var tried := 0
+	for c in cells:
+		tried += 1
+		if tried % 37 != 0:
+			continue
+		player.global_position = (c as Vector3) + Vector3(0, 0.1, 0)
+		for yaw in [0.0, 1.57, 3.14, 4.71]:
+			player.rotation.y = yaw
+			await get_tree().process_frame
+			var cam := get_viewport().get_camera_3d()
+			var spot: Vector3 = esc.call("_flash_spot", cam)
+			if spot != Vector3.INF:
+				esc.set("_fig_t", -1.0)
+				esc.call("_flash_figure", spot, cam)
+				await get_tree().create_timer(0.2).timeout
+				await shot("flash_figure")
+				await get_tree().create_timer(2.3).timeout
+				await shot("flash_empty")
+				say("PEEK flash figure at %s" % str(spot))
+				get_tree().quit()
+				return
+	say("PEEK no flash spot found")
+	get_tree().quit()
+
+
 func run_escape() -> void:
 	_shot_prefix = "esc_"
 	await get_tree().create_timer(4.0).timeout

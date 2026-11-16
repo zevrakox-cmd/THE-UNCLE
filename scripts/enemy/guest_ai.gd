@@ -1485,17 +1485,29 @@ func _build_spot_queue(around: Vector3) -> void:
 	for n in get_tree().get_nodes_in_group("hiding_spot"):
 		if n is Node3D and around.distance_to((n as Node3D).global_position) <= SPOT_SEARCH_RADIUS and not in_safe_zone((n as Node3D).global_position):
 			spots.append(n)
-	# remembered hiding places first (HunterMemory), even a little farther away
+	# remembered hiding places first (HunterMemory between nights; this night: a place used twice), even a little
+	# farther away
 	for n in get_tree().get_nodes_in_group("hiding_spot"):
-		if n is Node3D and n.has_meta("hunter_remembers") and not spots.has(n) and around.distance_to((n as Node3D).global_position) <= SPOT_SEARCH_RADIUS * 2.0 and not in_safe_zone((n as Node3D).global_position):
+		if n is Node3D and _spot_suspected(n) and not spots.has(n) and around.distance_to((n as Node3D).global_position) <= SPOT_SEARCH_RADIUS * 2.0 and not in_safe_zone((n as Node3D).global_position):
 			spots.append(n)
+	# a place he opened in the last two minutes and found empty: he leaves it alone (unless he has learned it)
+	var now_s := float(Time.get_ticks_msec()) / 1000.0
+	spots = spots.filter(func(n) -> bool:
+		return n.has_meta("hunter_remembers") or now_s - float(n.get_meta("hunter_checked_at", -1000.0)) > SPOT_RECHECK_SEC)
 	spots.sort_custom(func(a, b):
-		var ra: bool = a.has_meta("hunter_remembers")
-		var rb: bool = b.has_meta("hunter_remembers")
+		var ra: bool = _spot_suspected(a)
+		var rb: bool = _spot_suspected(b)
 		if ra != rb:
 			return ra
 		return around.distance_to(a.global_position) < around.distance_to(b.global_position))
 	_spot_queue = spots
+
+const SPOT_RECHECK_SEC := 120.0
+
+## He thinks you hide here: learned between nights (HunterMemory), or you used it twice tonight (story_hide_spot).
+func _spot_suspected(n: Node) -> bool:
+	return n.has_meta("hunter_remembers") or n.has_meta("hunter_suspects")
+
 
 func _spot_phase_active() -> bool:
 	return (_spot_current != null or not _spot_queue.is_empty()) and _search_elapsed >= SPOT_INVESTIGATE_SECONDS
@@ -1530,9 +1542,18 @@ func _tick_spot_check(delta: float) -> void:
 	if _spot_wait < SPOT_CHECK_SECONDS:
 		return
 	var occupied: bool = _player_is_hidden() and _spot_current.has_method("is_player_inside") and bool(_spot_current.call("is_player_inside"))
-	# a hiding place he has learned you like (HunterMemory): he looks properly
-	var chance: float = 0.92 if _spot_current.has_meta("hunter_remembers") else search_check_chance
+	# a hiding place he has learned you like (HunterMemory): he looks properly; one you used twice tonight: closer
+	var chance: float = 0.92 if _spot_current.has_meta("hunter_remembers") else (0.8 if _spot_current.has_meta("hunter_suspects") else search_check_chance)
+	# a held breath: he may stand right there and hear nothing; a gasp gives you away
+	var pl = Game.player
+	if pl != null and bool(pl.get("holding_breath")):
+		chance *= 0.35
+	elif pl != null and bool(pl.get("_breath_exhausted")):
+		chance = 1.0
 	var found: bool = occupied and randf() <= chance
+	_spot_current.set_meta("hunter_checked_at", float(Time.get_ticks_msec()) / 1000.0)
+	if not found and _spot_current.has_meta("hunter_suspects"):
+		_spot_current.remove_meta("hunter_suspects")   # looked, nothing: the suspicion is spent
 	spot_checks_log.append({"spot": String(_spot_current.name), "occupied": occupied, "found": found})
 	print("[GUEST] checked hiding spot %s occupied=%s found=%s" % [_spot_current.name, str(occupied), str(found)])
 	var spot := _spot_current

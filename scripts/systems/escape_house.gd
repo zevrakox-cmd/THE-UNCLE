@@ -1310,6 +1310,92 @@ func _car_loop(path: String, db: float) -> AudioStreamPlayer:
 	return a
 
 
+# ---- the figure in the lightning (captive house) ---------------------------------------------------------------------
+## A flash through the boarded windows: for a third of a second Chachu stands at the end of the hall, looking at you.
+## The next flash, 1.8 s later, shows the same hall empty. No sting, no line (the petrol station's tree-line trick,
+## indoors). Only while he is far away and not hunting you, at most every 100-160 s, never in the first minute.
+var _fig_t := 60.0
+var _fig_busy := false
+
+func _tick_flash_figure(delta: float) -> void:
+	_fig_t -= delta
+	if _fig_t > 0.0 or _fig_busy or _done or outside or not bool(cap.get("active")):
+		return
+	_fig_t = 4.0   # try again soon if this moment does not fit
+	if bool(sqd.get("game_ended")) or bool(sqd.get("_catch_active")) or bool(sqd.get("is_hiding")):
+		return
+	var g = sqd.guest_stalker
+	var p := sqd.player as Node3D
+	if g != null and is_instance_valid(g):
+		if int(g.get("state")) == 2 or (g as Node3D).global_position.distance_to(p.global_position) < 14.0:
+			return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or randf() > 0.5:
+		return
+	var spot := _flash_spot(cam)
+	if spot == Vector3.INF:
+		return
+	_fig_t = randf_range(100.0, 160.0)
+	_flash_figure(spot, cam)
+
+
+## A floor cell 5-11 m ahead in the view, on this storey, in plain sight of the camera.
+func _flash_spot(cam: Camera3D) -> Vector3:
+	var fwd := -cam.global_basis.z
+	fwd.y = 0.0
+	if fwd.length() < 0.1:
+		return Vector3.INF
+	fwd = fwd.normalized()
+	var eye := cam.global_position
+	var cells: Array = house.get("reachable")
+	var space := cam.get_world_3d().direct_space_state
+	var ex: Array[RID] = [(sqd.player as CollisionObject3D).get_rid()]
+	var tries := 0
+	for c in cells:
+		var cv: Vector3 = c
+		var to := cv - eye
+		var flat := Vector2(to.x, to.z)
+		var d := flat.length()
+		if d < 5.0 or d > 11.0 or absf(cv.y - (eye.y - 1.5)) > 1.0:
+			continue
+		if Vector3(to.x, 0, to.z).normalized().dot(fwd) < 0.94:   # within ~20 degrees of where he looks
+			continue
+		tries += 1
+		if tries > 24:
+			break
+		var q := PhysicsRayQueryParameters3D.create(eye, cv + Vector3(0, 1.5, 0), 1)
+		q.exclude = ex
+		if space.intersect_ray(q).is_empty():
+			return cv
+	return Vector3.INF
+
+
+func _flash_figure(spot: Vector3, cam: Camera3D) -> void:
+	var fig: Node3D = sqd.get("uncle_actor") as Node3D
+	if fig == null or not is_instance_valid(fig):
+		return
+	_fig_busy = true
+	var prev_xf := fig.global_transform
+	var prev_vis := fig.visible
+	fig.visible = false
+	fig.global_position = spot + Vector3(0, 0.02, 0)
+	var to := cam.global_position - spot
+	fig.rotation.y = atan2(-to.z, to.x)   # the rig faces +X at yaw 0
+	print("[Escape] figure in the lightning at %s (%.1f m)" % [str(spot.snapped(Vector3.ONE * 0.1)), Vector2(to.x, to.z).length()])
+	var storm_s := load("res://scripts/world/storm.gd")
+	storm_s.call("strike", get_tree(), true)
+	await get_tree().create_timer(0.04).timeout
+	if is_instance_valid(fig):
+		fig.visible = true
+	await get_tree().create_timer(0.36).timeout
+	if is_instance_valid(fig):
+		fig.visible = prev_vis
+		fig.global_transform = prev_xf
+	await get_tree().create_timer(1.8).timeout
+	storm_s.call("strike", get_tree(), false)   # the same hall again: nobody
+	_fig_busy = false
+
+
 # ---- stair barriers: an iron grille over the cellar stairs (rusted key), planks across the stairs up (crowbar / hammer) --
 var barrier_state: Dictionary = {"grille": false, "planks": false}
 var _grille_body: StaticBody3D = null
@@ -2054,6 +2140,7 @@ func _process(delta: float) -> void:
 	if sqd != null and sqd.player != null:
 		_tick_police(delta)
 		_tick_outside(delta)
+		_tick_flash_figure(delta)
 	if _done or not door_state.open or sqd == null or sqd.player == null or bool(sqd.get("game_ended")) or bool(sqd.get("_catch_active")):
 		return
 	var p := (sqd.player as Node3D).global_position
