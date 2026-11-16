@@ -1229,8 +1229,12 @@ func _post_from_tv() -> void:
 	await shot("post_06_fridge")
 	var f2: bool = sqd._has_food_container
 	var okv: bool = await walk_via(Vector3(7.9, 0.62, -9.4))
-	var f3: bool = await aim_and_press(Vector3(8.74, 1.8, -10.54), "Heat the Leftovers")
-	await get_tree().create_timer(1.6).timeout
+	var f3 := false
+	for step in 5:   # open, put the bowl in, close, start (one press each)
+		if sqd.micro_state == 4:
+			break
+		f3 = await aim_and_press(Vector3(8.74, 1.8, -10.54), "the")
+		await get_tree().create_timer(1.0).timeout
 	var f4: bool = sqd.micro_state == 4
 	say("  fridge=%s food=%s oven_walk=%s oven=%s dial=%s stage=%s" % [str(f1), str(f2), str(okv), str(f3), str(f4), stage_name()])
 	say("== SCENE 6: police")
@@ -1269,6 +1273,9 @@ func _post_from_tv() -> void:
 	while sqd.micro_state < 5 and mw < 60.0:   # the microwave countdown (30 s) must finish
 		await get_tree().create_timer(0.5).timeout
 		mw += 0.5
+	if sqd.micro_state == 5:
+		await aim_and_press(Vector3(8.74, 1.8, -10.54), "Open")
+		await get_tree().create_timer(0.8).timeout
 	var r1: bool = await aim_and_press(Vector3(8.74, 1.8, -10.54), "Take the Heated")
 	var fc_wait := 0.0
 	while not is_instance_valid(sqd.get("_food_choice")) and sqd.current_stage < sqd.StoryStage.OVEN_RETRIEVED and fc_wait < 5.0:
@@ -1338,7 +1345,7 @@ func run_s7check() -> void:
 	sqd._ensure_appliances()
 	sqd.current_stage = sqd.StoryStage.DOOR_LOCKED
 	sqd._has_food_container = true
-	sqd.micro_state = 5
+	sqd.micro_state = 6
 	sqd._micro_refresh()
 	player.global_position = Vector3(7.845, 0.645, -9.345)
 	await get_tree().create_timer(0.5).timeout
@@ -2986,8 +2993,13 @@ func _cap_collect(id: String, esc: Node, inv: Node, tries: Dictionary) -> void:
 	var target: Node = p.ia
 	var word := "Take"
 	if sp.type == "search":
-		target = ((esc.get("containers") as Dictionary)[int(p.spot)] as Dictionary).ia
+		var cont: Dictionary = (esc.get("containers") as Dictionary)[int(p.spot)]
+		target = cont.ia
 		word = String(sp.prompt).split(" ")[0]
+		var lock := String(cont.get("lock", ""))
+		if lock != "" and not inv.call("has", lock):
+			inv.call("add", lock)   # the chain's earlier key (its own pickup is covered by the escape check)
+			say("  gave %s for the locked %s" % [lock, id])
 	if target == null or not is_instance_valid(target):
 		return
 	tries[id] = int(tries.get(id, 0)) + 1

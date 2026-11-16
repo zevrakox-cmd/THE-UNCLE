@@ -578,9 +578,10 @@ func _start_scene2_porch_approach() -> void:
 
 	if uncle_actor:
 		_reset_uncle_skeletal_pose()
-		uncle_actor.global_position = Vector3(2.04, 0.704, -2.20)
-		# Face the front door / porch (+Z): rig faces +X at yaw 0, so yaw = atan2(-1, 0) = -90.
-		uncle_actor.rotation_degrees = Vector3(0, -90.0, 0)
+		# developer, 16 Nov: he is upstairs when Noor knocks and comes down to open the door (the turn landing of the
+		# stairs, out of sight from the porch); _porch_greeting_sequence walks him down
+		uncle_actor.global_position = UNCLE_STAIR_TOP
+		uncle_actor.rotation_degrees = Vector3(0, 0.0, 0)
 		uncle_actor.visible = true
 		_play_uncle_anim("guest_idle", 0.1)
 
@@ -635,10 +636,14 @@ func _talk_cam_off() -> void:
 		player.call("cine_release")
 
 
+const UNCLE_STAIR_TOP := Vector3(1.45, 2.295, -6.65)     # the turn landing (house_collision_builder StairLanding_Turn)
+const UNCLE_STAIR_FOOT := Vector3(4.75, 0.6114, -6.65)   # the foot of flight 1, ground floor
+const UNCLE_DOOR_SPOT := Vector3(2.04, 0.0, -2.20)        # just inside the front door
+
 func _porch_greeting_sequence() -> void:
-	await get_tree().create_timer(1.4).timeout
-	_play_foyer_footsteps()
-	await _say("res://assets/audio/voice/uncle_knock_response.wav", "Chachu Nadeem", "Coming... give me a moment, beta. Don't go away.", 3.2, 0.2)
+	await get_tree().create_timer(1.2).timeout
+	_play_voice_line("res://assets/audio/voice/uncle_knock_response.wav", "Chachu Nadeem", "Coming... give me a moment, beta. Don't go away.", 3.2)
+	await _uncle_come_downstairs()
 	_play_latch_click_sfx()
 	_door_is_open = true
 	if front_door and front_door.has_method("open"):
@@ -656,6 +661,26 @@ func _porch_greeting_sequence() -> void:
 		set_objective("Follow Chachu inside.")
 		current_stage = StoryStage.ENTER_HOUSE
 	_play_voice_line("res://assets/audio/voice/uncle_dinner_ready.wav", "Chachu Nadeem", "Shoes by the mat, beta. Table's ready. Cooked for two... I always cook for two.", 5.0)
+
+
+## Down flight 1 (heavy, unhurried, the old stairs creaking), then across the hall to the door.
+func _uncle_come_downstairs() -> void:
+	if uncle_actor == null:
+		return
+	if uncle_actor.global_position.distance_to(UNCLE_STAIR_TOP) > 1.5:
+		return   # restored mid-scene: he is wherever the checkpoint put him
+	if ResourceLoader.exists("res://assets/audio/sfx/house/stairs_creak_down.ogg"):
+		_play_sfx_file("res://assets/audio/sfx/house/stairs_creak_down.ogg", -9.0)
+	else:
+		_play_foyer_footsteps()
+		get_tree().create_timer(1.9).timeout.connect(_play_foyer_footsteps)
+	await _uncle_walk_wait([UNCLE_STAIR_FOOT], 0.0)
+	var voiced := I18N.voice_path("res://assets/audio/voice/uncle_stairs_coming.wav")
+	if ResourceLoader.exists(voiced) and voiced.contains("uncle_stairs_coming"):
+		_play_voice_line("res://assets/audio/voice/uncle_stairs_coming.wav", "Chachu Nadeem", "I'm coming, I'm coming. These stairs are older than you, beta.", 3.4)
+	var route: Array = _plan_walk_path(Vector3(UNCLE_STAIR_FOOT.x, UNCLE_STAIR_FOOT.y, UNCLE_STAIR_FOOT.z), UNCLE_DOOR_SPOT)
+	await _uncle_walk_wait(route, -90.0)   # face the door / porch (+Z)
+	_play_uncle_anim("guest_idle", 0.25)
 
 
 func _uncle_step_aside() -> void:
@@ -692,6 +717,7 @@ func _yaw_for_dir(d: Vector3) -> float:
 func _uncle_walk_path(points: Array, final_yaw: float, on_done: Callable = Callable()) -> void:
 	if uncle_actor == null:
 		return
+	_uncle_wake_pose()
 	_uncle_snap_ground = true
 	_play_uncle_anim("walk", 0.2)
 	var tw := create_tween()
@@ -1330,6 +1356,22 @@ func _uncle_place_in_bed() -> void:
 	uncle_actor.visible = true
 	var q1 := Quaternion(Basis(Vector3(0, 0, 1), -PI * 0.5) * Basis(Vector3.UP, PI))   # face up, head toward +X
 	uncle_actor.global_transform = Transform3D(Basis(q1), UNCLE_BED_LIE)
+	# asleep, not a standing idle laid flat: a hand on the belly, knees a little up, slow breaths (scripts/characters/sleep_pose.gd)
+	if _uncle_skeleton != null and _uncle_skeleton.get_node_or_null("SleepPose") == null:
+		var sp: SkeletonModifier3D = (load("res://scripts/characters/sleep_pose.gd") as GDScript).new()
+		sp.name = "SleepPose"
+		sp.set("hand_on_belly", "Right")
+		sp.set("head_turn_deg", -14.0)
+		sp.set("breath_period", 5.2)
+		_uncle_skeleton.add_child(sp)
+
+
+func _uncle_wake_pose() -> void:
+	if _uncle_skeleton != null:
+		var sp := _uncle_skeleton.get_node_or_null("SleepPose")
+		if sp != null:
+			sp.queue_free()
+			_uncle_skeleton.remove_child(sp)
 
 
 ## The TV evening: he waits standing by the sofa with the news on, tells you to sit, and only lowers himself onto the sofa
@@ -1339,37 +1381,173 @@ const PLAYER_SOFA_STAND := Vector3(7.15, 0.6114, -3.15)
 var sofa_interactable: StaticBody3D = null
 var _player_on_sofa := false
 
+## Developer, 16 Nov: no blackout after dinner. He gets up from the table, walks round to the sofa (a collision-planned
+## route), picks the remote off the arm, sits, switches the news on, pats the cushion beside him and calls Noor over.
+## On the sofa he turns to Noor when he talks (not to the TV), and Noor can ask him a few things.
 func _tv_sequence() -> void:
 	if uncle_actor == null:
 		return
-	await _cut(func() -> void:
-		_uncle_wait_by_sofa()
-		_turn_on_tv_screen(), 0.6)
-	await _say("res://assets/audio/voice/uncle_tv_line1.wav", "Chachu Nadeem", "Sit. Let's see if the world's ended yet.", 4.0, 0.2)
+	var y := uncle_actor.global_position.y
+	var back := Vector3(UNCLE_SEAT_ROOT.x, y, UNCLE_SEAT_ROOT.z + 1.0)   # step out sideways first: straight back runs through the chair
+	var route: Array = [back]
+	route.append_array(_plan_walk_path(back, REMOTE_SPOT))
+	await _uncle_walk_wait(route, -90.0)
+	await _uncle_take_remote()
+	var r2: Array = _plan_walk_path(Vector3(REMOTE_SPOT.x, y, REMOTE_SPOT.z), SOFA_STAND_SPOT)
+	await _uncle_walk_wait(r2, -90.0)
+	await _uncle_sit_on_sofa(true)
+	await _uncle_press_remote(_turn_on_tv_screen)
+	# the pat: he leans toward the empty cushion on his right (Noor's seat) and pats it twice
+	_sofa_turn_to_noor(true)
+	await _uncle_pat_cushion()
 	set_objective("Sit on the sofa.")
 	_player_on_sofa = false
 	if sofa_interactable == null:
 		sofa_interactable = _create_interactable("SofaInteractable", PLAYER_SOFA_SEAT + Vector3(0, 0.5, 0), Vector3(1.1, 1.0, 1.0), "Sit on the Sofa", _on_player_sit_sofa)
 	else:
 		sofa_interactable.call("set_enabled", true)
+	await _say("res://assets/audio/voice/uncle_sofa_pat.wav", "Chachu Nadeem", "Come, beta. Sit here, next to me. The news is on.", 3.6, 0.2)
 	var waited := 0.0
 	while not _player_on_sofa and is_inside_tree():
 		await get_tree().create_timer(0.5).timeout
 		waited += 0.5
 		if is_equal_approx(waited, 14.0) or is_equal_approx(waited, 40.0):
+			_uncle_pat_cushion()
 			show_subtitle("Chachu Nadeem", "Noor. Sit with me.", 2.6)
 	await get_tree().create_timer(0.6).timeout
-	await _uncle_sit_on_sofa(false)
 	set_objective("")
+	_talk_cam_on(_uncle_head_pos, 56.0)
+	await _say("res://assets/audio/voice/uncle_tv_line1.wav", "Chachu Nadeem", "Sit. Let's see if the world's ended yet.", 4.0, 0.2)
+	_talk_cam_off()
+	_sofa_turn_to_noor(false)
 	await _say("res://assets/audio/voice/tv_news_bulletin_n2.wav", "TV Anchor", "City Police are urging Gulshan Enclave residents to lock all doors after dark. Two residents have been missing since Tuesday. A third report came in this evening. Anyone with information is asked to come forward.", 9.5, 0.5)
+	_sofa_turn_to_noor(true)
+	_talk_cam_on(_uncle_head_pos, 56.0)
 	await _say("res://assets/audio/voice/uncle_tv_react.wav", "Chachu Nadeem", "Missing. People go missing everywhere. Wander off. They always come back... or they don't.", 6.2, 0.3)
+	_talk_cam_off()
+	await _sofa_conversation()
+	_talk_cam_on(_uncle_head_pos, 56.0)
 	_play_voice_line("res://assets/audio/voice/uncle_bedtime_n2.wav", "Chachu Nadeem", "I'm going up. These knees... Lock the front door before bed, Noor. Whatever you hear tonight... it's an old house. It talks.", 7.2)
 	await get_tree().create_timer(4.2).timeout
+	_talk_cam_off()
+	await _uncle_press_remote(_turn_off_living_tv)
 	await _uncle_stand_from_sofa()
 	_play_uncle_anim("guest_idle", 0.4)
 	await get_tree().create_timer(3.0).timeout   # let the bedtime line finish before the cut
 	_player_leave_sofa()
 	_advance_to_bedtime()
+
+
+## Seated on the sofa, he turns his shoulders and head to Noor (on his right, at -X) or back to the TV.
+func _sofa_turn_to_noor(on: bool) -> void:
+	if uncle_actor == null or not _uncle_is_seated:
+		return
+	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(uncle_actor, "rotation_degrees:y", SOFA_SEAT_YAW - 42.0 if on else SOFA_SEAT_YAW, 0.8)
+	var base: Dictionary = _uncle_pose_cur if not _uncle_pose_cur.is_empty() else SEATED_BASE
+	var look := base.duplicate()
+	look["head_y"] = -46.0 if on else 0.0
+	look["head_x"] = -2.0
+	_uncle_pose_to(look, 0.8)
+
+
+## Two pats on the cushion beside him: lean right, the hand down onto the seat, up, down, back.
+func _uncle_pat_cushion() -> void:
+	if uncle_actor == null or not _uncle_is_seated:
+		return
+	var base: Dictionary = (_uncle_pose_cur if not _uncle_pose_cur.is_empty() else SEATED_BASE).duplicate()
+	var reach := base.duplicate()
+	reach["r_arm_x"] = -8.0
+	reach["r_arm_z"] = 38.0
+	reach["r_fore_x"] = -18.0
+	reach["spine_x"] = 9.0
+	reach["head_y"] = -40.0
+	await _uncle_pose_to(reach, 0.55)
+	var up := reach.duplicate()
+	up["r_fore_x"] = -40.0
+	for k in 2:
+		await _uncle_pose_to(up, 0.16)
+		await _uncle_pose_to(reach, 0.14)
+		_play_sfx_file("res://assets/audio/sfx/house/sofa_pat.ogg", -8.0)
+	await _uncle_pose_to(base, 0.5)
+
+
+## A short talk on the sofa: up to three questions, or "just watch the news". Waits 14 s at most for each pick.
+const SOFA_TALK := [
+	["aarav_sofa_q_alone", "Do you live here all alone now, Chachu?", "uncle_sofa_a_alone", "Alone? No, beta. This house is never empty."],
+	["aarav_sofa_q_dadi", "Do you still have Dadi's photo album?", "uncle_sofa_a_dadi", "Upstairs. Everything is kept. Nothing leaves this house."],
+	["aarav_sofa_q_missing", "The man at the petrol pump said people have gone missing here.", "uncle_sofa_a_missing", "People talk too much at petrol pumps. Watch the news, beta."],
+]
+
+func _sofa_conversation() -> void:
+	var left: Array = SOFA_TALK.duplicate()
+	while not left.is_empty() and is_inside_tree():
+		var pick: int = await _sofa_choice(left)
+		if pick < 0:
+			return
+		var q: Array = left[pick]
+		left.remove_at(pick)
+		await _say("res://assets/audio/voice/%s.wav" % String(q[0]), "Noor", String(q[1]), 3.0, 0.2)
+		_sofa_turn_to_noor(true)
+		_talk_cam_on(_uncle_head_pos, 56.0)
+		await _say("res://assets/audio/voice/%s.wav" % String(q[2]), "Chachu Nadeem", String(q[3]), 3.6, 0.4)
+		_talk_cam_off()
+
+
+signal _sofa_picked(i: int, tok: int)
+var _sofa_tok := 0
+
+
+## A one-shot sound from a file, when it exists (new sounds arrive from Hydrogen).
+func _play_sfx_file(path: String, db: float) -> void:
+	if not ResourceLoader.exists(path):
+		return
+	_audio_sfx.stream = load(path) as AudioStream
+	_audio_sfx.volume_db = db
+	_audio_sfx.play()
+
+## The question buttons (bottom of the screen, the game keeps running): returns the index, or -1 for "watch the news" / no pick.
+func _sofa_choice(opts: Array) -> int:
+	var layer := CanvasLayer.new()
+	layer.layer = 120
+	add_child(layer)
+	var prev_mouse := Input.mouse_mode
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var col := VBoxContainer.new()
+	col.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	col.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	col.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	col.offset_bottom = -150.0
+	col.add_theme_constant_override("separation", 8)
+	layer.add_child(col)
+	var dp: float = preload("res://scripts/ui/mobile_controls.gd").dp_scale(get_viewport().get_visible_rect().size)
+	var UIk := preload("res://scripts/ui/chilla_ui.gd")
+	_sofa_tok += 1
+	var tok := _sofa_tok
+	var first: Button = null
+	for i in opts.size() + 1:
+		var txt := String((opts[i] as Array)[1]) if i < opts.size() else "(Just watch the news)"
+		var b: Button = UIk.button(txt, int(17.0 * dp), false)
+		b.custom_minimum_size = Vector2(minf(640.0 * dp, get_viewport().get_visible_rect().size.x - 32.0), maxf(48.0, 44.0 * dp))
+		var idx := i if i < opts.size() else -1
+		b.pressed.connect(func() -> void: _sofa_picked.emit(idx, tok))
+		col.add_child(b)
+		if first == null:
+			first = b
+	if first != null:
+		first.grab_focus.call_deferred()
+	var wait := 1.0 if not OS.get_cmdline_user_args().is_empty() else 14.0
+	var timer := get_tree().create_timer(wait)
+	timer.timeout.connect(func() -> void: _sofa_picked.emit(-1, tok))
+	var got := -1
+	while is_inside_tree():
+		var res: Array = await _sofa_picked
+		if int(res[1]) == tok:
+			got = int(res[0])
+			break
+	layer.queue_free()
+	Input.mouse_mode = prev_mouse
+	return got
 
 
 ## Standing beside the sofa, facing the room, waiting.
@@ -1617,6 +1795,8 @@ func _appliances_restore() -> void:
 		food_container_mesh = _create_food_container_mesh()
 		add_child(food_container_mesh)
 	appliances.call("apply_state", fridge_door_open, 0 if micro_state >= MEAL_EATEN else micro_state, food_container_mesh)
+	if _has_food_container and not _food_heated and micro_state <= 1:
+		_hold_food(true)
 	_micro_refresh()
 
 
@@ -1630,6 +1810,33 @@ const FRIDGE_LOOKS := [
 	["res://assets/interior/props/plate2.glb", Vector3(-0.13, 0.515, 0.0), 0.75, "A plate with a cloth over it. I don't want to know."],
 ]
 var _fridge_looks: Array[Node] = []
+var _freezer_ia: Node = null
+const FOOD_HOLD_POS := Vector3(0.17, -0.27, -0.5)   # the bowl in Noor's hands, low in front of him
+
+
+## The leftovers in Noor's hands (developer, 16 Nov: "take them from the fridge in hand"): the bowl rides with the camera.
+func _hold_food(on: bool) -> void:
+	if food_container_mesh == null or player == null:
+		return
+	var cam := player.get_node_or_null("Head/Camera3D") as Node3D
+	if cam == null:
+		return
+	if not on:
+		if food_container_mesh.get_parent() == cam:
+			var g0 := food_container_mesh.global_transform
+			cam.remove_child(food_container_mesh)
+			add_child(food_container_mesh)
+			food_container_mesh.global_transform = g0
+		return
+	var g := food_container_mesh.global_transform
+	if food_container_mesh.get_parent() != null:
+		food_container_mesh.get_parent().remove_child(food_container_mesh)
+	cam.add_child(food_container_mesh)
+	food_container_mesh.global_transform = g
+	food_container_mesh.visible = true
+	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(food_container_mesh, "position", FOOD_HOLD_POS, 0.55)
+	tw.tween_property(food_container_mesh, "rotation", Vector3(deg_to_rad(12.0), 0.0, 0.0), 0.55)
 
 func _fridge_ambient() -> void:
 	if fridge_interactable == null or current_stage >= StoryStage.GAME_COMPLETED:
@@ -1654,6 +1861,14 @@ func _fridge_ambient() -> void:
 			ia.set_meta("hand_reach", true)
 			ia.call("set_enabled", false)
 			_fridge_looks.append(ia)
+	if _freezer_ia == null and appliances.get("freezer_door") != null:
+		_freezer_ia = _create_interactable("FreezerInteractable", Vector3(8.5, 2.42, -9.24), Vector3(0.3, 0.5, 0.8), "Open the Freezer", func() -> void:
+			var open := not bool(appliances.get("freezer_open"))
+			appliances.call("set_freezer", open)
+			_freezer_ia.set_meta("prompt", "Close the Freezer" if open else "Open the Freezer"))
+		_freezer_ia.remove_meta("enabled_at")
+		_freezer_ia.set_meta("ambient", true)
+		_freezer_ia.call("set_enabled", true)
 	if fridge_interactable.has_meta("story_fridge"):
 		return
 	fridge_interactable.set_meta("prompt", "Close the Fridge" if fridge_door_open else "Open the Fridge")
@@ -1685,15 +1900,17 @@ func _on_fridge_take_leftovers() -> void:
 		appliances.call("set_fridge", true, true)
 		fridge_door_open = true
 		await get_tree().create_timer(1.0).timeout
-	await _cut(func() -> void:
-		_has_food_container = true
-		if food_container_mesh == null:
-			food_container_mesh = _create_food_container_mesh()
-			add_child(food_container_mesh)
-		food_container_mesh.visible = false
-		if appliances != null:
-			appliances.call("set_fridge", false, false)
-		fridge_door_open = false, 0.35)
+	_has_food_container = true
+	if food_container_mesh == null:
+		food_container_mesh = _create_food_container_mesh()
+		add_child(food_container_mesh)
+	_play_cutlery_sfx()
+	_hold_food(true)
+	await get_tree().create_timer(0.7).timeout
+	if appliances != null:
+		appliances.call("set_fridge", false, true)
+	fridge_door_open = false
+	await get_tree().create_timer(0.5).timeout
 	_play_door_shut_sfx()
 	show_subtitle("Noor", "Cold dal and rice. It'll do.", 2.8)
 	for ia in _fridge_looks:
@@ -1779,11 +1996,12 @@ func _on_food_pickup() -> void:
 ## game only has to remember `micro_state`.
 func _micro_prompt_for(state: int) -> String:
 	match state:
-		0: return "Heat the Leftovers" if _has_food_container and not _food_heated else "Open Microwave"
-		1: return "Place Food in Microwave" if _has_food_container and not _food_heated else "Close Microwave Door"
-		2: return "Close Microwave Door"
-		3: return "Start Microwave"
-		5, 6: return "Take the Heated Food"
+		0: return "Open the Microwave"
+		1: return "Put the Leftovers In" if _has_food_container and not _food_heated else "Close the Microwave"
+		2: return "Close the Microwave"
+		3: return "Start the Microwave"
+		5: return "Open the Microwave"
+		6: return "Take the Heated Food"
 	return ""
 
 
@@ -1805,11 +2023,14 @@ func _microwave_interact() -> void:
 	if appliances == null:
 		return
 	var before := micro_state
-	if before == 0 and _has_food_container and not _food_heated:
-		_microwave_heat_food()
-		return
-	if before in [5, 6] and not _food_heated:
-		_microwave_take_food()
+	if before == 6 and not _food_heated:
+		# the hot bowl comes out into Noor's hands, then the choice
+		micro_state = int(appliances.call("interact_microwave", false))
+		_hold_food(true)
+		_play_cutlery_sfx()
+		await get_tree().create_timer(0.6).timeout
+		_on_oven_retrieve()
+		_micro_refresh()
 		return
 	if food_container_mesh != null:
 		appliances.call("set_bowl", food_container_mesh)
@@ -2375,6 +2596,27 @@ func _on_pickup_flashlight() -> void:
 		light_switch_interactable.call("set_enabled", true)
 	if window_look_interactable and window_look_interactable.has_method("set_enabled"):
 		window_look_interactable.call("set_enabled", true)
+	# developer, 16 Nov: he is really out there, at the gate, from now on - seen only by walking up to the window and
+	# looking out (the line plays then, not from across the room)
+	_window_watch = true
+	_window_figure_on()
+
+
+var _window_watch := false
+
+## The window beat fires when Noor stands at the bedroom window and looks at the figure (or presses E there).
+func _tick_window_watch() -> void:
+	if not _window_watch or window_looked or player == null:
+		return
+	var p := player.global_position
+	if p.y < 3.6 or Vector2(p.x - 5.44, p.z + 0.35).length() > 2.0:
+		return
+	var cam := player.get_node_or_null("Head/Camera3D") as Node3D
+	if cam == null:
+		return
+	var to := (WINDOW_FIGURE_POS + Vector3(0, 1.4, 0)) - cam.global_position
+	if (-cam.global_transform.basis.z).dot(to.normalized()) > 0.9:
+		_on_interact_window_look()
 
 
 ## Bedroom wall switch (Light_switch_013 on the north wall by the door) and the ceiling tube above the bed.
@@ -2407,7 +2649,11 @@ func _ensure_tube_fx() -> void:
 		var wn := wall_hit["normal"] as Vector3
 		if wn.z < 0.0:
 			wn = -wn
-		_tube_fx.call("setup", (wall_hit["position"] as Vector3) + wn * 0.02, LIGHT_SWITCH_POS, 4.06, wn, wn)
+		# level on the wall (developer, 16 Nov: it hung askew): only the wall's horizontal facing counts
+		wn.y = 0.0
+		wn = wn.normalized() if wn.length() > 0.2 else Vector3(0, 0, 1)
+		# 0.35 m toward the corner: centred on the switch it ran past the end of this short wall, over the doorway
+		_tube_fx.call("setup", (wall_hit["position"] as Vector3) + wn * 0.025 + Vector3(-0.35, 0, 0), LIGHT_SWITCH_POS, 4.06, wn, wn)
 	else:
 		_tube_fx.call("setup", Vector3(4.6, ceil_y, -2.4), LIGHT_SWITCH_POS, 4.06, Vector3(0, 0, 1), ceil_n)
 
@@ -2494,6 +2740,7 @@ func _on_interact_window_look() -> void:
 	if window_looked:
 		return
 	window_looked = true
+	_window_watch = false
 	_silence_before_reveal(2.4)
 	# Camera: swing to the window, ease in towards the road, hold through the lightning, then give control back.
 	_talk_cam_on(func() -> Vector3: return WINDOW_LOOK_POS, 48.0)
@@ -2539,8 +2786,9 @@ func _window_figure_on() -> void:
 		_window_lamp = OmniLight3D.new()
 		_window_lamp.name = "GateStreetLight"
 		_window_lamp.light_color = Color(0.62, 0.72, 0.9)
-		_window_lamp.light_energy = 1.4
-		_window_lamp.omni_range = 5.0
+		_window_lamp.light_energy = 2.6
+		_window_lamp.omni_range = 7.0
+		_window_lamp.shadow_enabled = false
 		get_parent().add_child(_window_lamp)
 	_window_lamp.global_position = pos + Vector3(0.8, 3.2, 0.6)
 	_window_lamp.visible = true
@@ -2672,7 +2920,7 @@ func _on_interact_kitchen_window() -> void:
 	if kitchen_window_interactable and kitchen_window_interactable.has_method("set_enabled"):
 		kitchen_window_interactable.call("set_enabled", false)
 
-	show_subtitle("Noor", "It slides. Quietly now. Don't make a sound.", 3.2)   # VOICE PENDING (Hydrogen): the old line said "loose latch"
+	_play_voice_line("res://assets/audio/voice/aarav_kitchen_slide.wav", "Noor", "It slides. Quietly now. Don't make a sound.", 3.2)   # Hydrogen: aarav_kitchen_slide
 
 	# Noor steps through the slid-open door and down into the garden (it is a door: no climb over a sill)
 	if player:
@@ -2791,9 +3039,13 @@ func _place_story_gore() -> void:
 	# kitchen: out through the back door
 	GoreFX.drag_trail(root, Vector3(7.2, 0.7, -12.0), Vector3(5.8, 0.7, -13.4))
 	# cellar: the landing in front of the door, under the chair, the wall behind the bench, a hand on the door frame
-	GoreFX.floor_splat(root, Vector3(5.0, -2.3, -23.55), 0.42, 5, true)
-	GoreFX.floor_splat(root, Vector3(6.5, -2.3, -24.4), 0.7, 9)
-	GoreFX.floor_splat(root, Vector3(4.4, -2.3, -25.0), 0.4, 14)
+	# (developer, 16 Nov: the blood must be there and readable as you come down - fresh, not the dark dried tint)
+	GoreFX.floor_splat(root, Vector3(5.0, -2.3, -23.55), 0.55, 5, true)
+	GoreFX.floor_splat(root, Vector3(5.2, -2.3, -23.1), 0.45, 11, true)
+	GoreFX.floor_splat(root, Vector3(6.5, -2.3, -24.4), 0.7, 9, true)
+	GoreFX.floor_splat(root, Vector3(4.4, -2.3, -25.0), 0.4, 14, true)
+	GoreFX.handprint(root, Vector3(4.02, -1.55, -22.6), Vector3(1, 0, 0))   # a hand on the stairwell wall on the way down
+	GoreFX.wall_streak(root, Vector3(4.02, -1.5, -22.9), Vector3(1, 0, 0), 0.08, 0.9, 31)
 	GoreFX.drag_trail(root, Vector3(5.0, -2.3, -23.6), Vector3(5.1, -2.3, -24.3), 0.0, 0.35)
 	GoreFX.wall_splat(root, Vector3(5.6, -1.25, -25.95), Vector3(0, 0, 1), 0.55, 22)
 	GoreFX.wall_streak(root, Vector3(5.6, -1.2, -25.95), Vector3(0, 0, 1), 0.1, 1.2, 22)
@@ -2824,7 +3076,7 @@ func toggle_hide_spot(spot: Node3D, ia: StaticBody3D) -> void:
 	is_hiding = bool(spot.call("is_player_inside"))
 	_play_door_shut_sfx()
 	if is_hiding:
-		show_subtitle("Noor", "Holding breath inside the closet...", 2.5)
+		show_subtitle("Noor", "Under the bed. Don't breathe..." if float(spot.get("eye_height")) < 0.5 else "Holding breath inside the closet...", 2.5)
 		if ia:
 			ia.set_meta("prompt", "Exit Closet")
 	else:
@@ -3382,6 +3634,7 @@ func _process(delta: float) -> void:
 	_presence_tick(delta)
 	_tick_hall_figure(delta)
 	_tick_stairs_watcher(delta)
+	_tick_window_watch()
 	# fallback for the bedroom-door scare: the door may already stand open - then he appears as Noor walks in (never
 	# leave the bed unreachable)
 	if current_stage == StoryStage.OVEN_RETRIEVED and not _startle_triggered and player != null and player.global_position.y > 3.6 			and Vector2(player.global_position.x - 4.7, player.global_position.z + 1.6).length() < 2.6:
@@ -3771,6 +4024,7 @@ func _apply_uncle_seated_pose(p: Dictionary) -> void:
 func _reset_uncle_skeletal_pose() -> void:
 	if not _uncle_skeleton:
 		return
+	_uncle_wake_pose()
 	_uncle_skeleton.reset_bone_poses()
 
 
@@ -4435,7 +4689,7 @@ func _build_milestones_2_to_4_interactables() -> void:
 	)
 	light_switch_interactable.call("set_enabled", false)
 
-	window_look_interactable = _create_interactable("WindowLookInteractable", Vector3(5.44, 5.10, -0.35), Vector3(2.0, 1.6, 0.9), "Look Outside Front Window", func():
+	window_look_interactable = _create_interactable("WindowLookInteractable", Vector3(5.44, 5.10, -0.35), Vector3(1.4, 1.2, 0.5), "Look Outside Front Window", func():
 		_on_interact_window_look()
 	)
 	window_look_interactable.call("set_enabled", false)
@@ -4891,11 +5145,16 @@ func _build_alpha_ending_screen() -> void:
 # Stepping out of the bedroom to check on Chacha, he is standing at the far end of the dark upstairs hall. Hold the torch on
 # him for a moment and the torch dies for half a second; when it comes back he is gone. No sting: silence and one breath.
 const HALL_FIGURE_POS := Vector3(5.45, 3.97, -8.75)   # in front of the door at the end of the hall
+const HALL_FIGURE_ENABLED := false
 var _hall_fig := 0          # 0 not yet, 1 standing there, 2 done
 var _hall_fig_t := 0.0
 var _hall_fig_seen := 0.0
 
 func _tick_hall_figure(delta: float) -> void:
+	# developer, 16 Nov: "entering Chachu's room, his model suddenly appears and vanishes - remove that". The hall figure is
+	# off; he is seen only at the gate from the window.
+	if HALL_FIGURE_ENABLED == false:
+		return
 	if _hall_fig == 2 or player == null or uncle_actor == null or current_stage != StoryStage.CHECK_UNCLE_ROOM:
 		return
 	var pos := player.global_position

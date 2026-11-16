@@ -37,11 +37,13 @@ static func apply(root: Node) -> Dictionary:
 		if bb.size != Vector3.ZERO:
 			stove_top = Vector3(bb.get_center().x, bb.end.y, bb.get_center().z)
 	_place_on(dress, space, P + "pot.glb", stove_top, 25.0, 0.85, st, "pot on stove")
-	var counter := stove_top + Vector3(-0.55, 0.0, 0.25)
-	var tray := _place_on(dress, space, P + "plate2.glb", counter, 0.0, 1.3, st, "tea tray")
+	# the tray goes on the counter run beside the stove where all of it rests on the top (developer, 16 Nov: it hung over
+	# the edge - the kitchen is turned, so a fixed world offset ran off the counter)
+	var counter := _supported_spot(space, stove_top, 0.2)
+	var tray := _place_on(dress, space, P + "plate2.glb", counter, 0.0, 1.3, st, "tea tray", 0.4)
 	# two cups side by side on the tray, apart (they used to sit inside each other), handles turned outwards
-	var cup1 := _place_on(dress, space, P + "cup.glb", counter + Vector3(-0.11, 0.05, 0.0), 270.0, 0.8, st, "cup 1")
-	var cup2 := _place_on(dress, space, P + "cup2.glb", counter + Vector3(0.11, 0.05, 0.0), 90.0, 0.8, st, "cup 2")
+	var cup1 := _place_on(dress, space, P + "cup.glb", counter + Vector3(-0.11, 0.05, 0.0), 270.0, 0.8, st, "cup 1", 0.4)
+	var cup2 := _place_on(dress, space, P + "cup2.glb", counter + Vector3(0.11, 0.05, 0.0), 90.0, 0.8, st, "cup 2", 0.4)
 	# collision tops are not the painted counter top: drop the tray onto the visible surface, the cups onto the tray
 	var DS := load("res://scripts/props/dinner_serving.gd")
 	if house != null and tray != null:
@@ -105,51 +107,66 @@ static func _framed(parent: Node3D, space: PhysicsDirectSpaceState3D, file: Stri
 	return f
 
 
-## Put `pic` into the frame's canvas: the frame's texture sheet is upscaled to 512 px (nearest, so the wood stays crisp) and the
-## picture is fitted into the canvas rectangle, cropped to its aspect so nothing is stretched.
+## Put `pic` into the frame (developer, 16 Nov: the pictures were not fitted to their frames). The canvas is found from the
+## model itself - the vertices whose UVs lie in the painted canvas of the texture sheet give its exact rectangle - and the
+## picture is a quad 2 mm in front of it, cropped to the canvas's aspect (nothing stretched, nothing over the wood).
 static func _set_picture(frame: Node3D, pic: String) -> void:
 	if pic == "" or not ResourceLoader.exists(pic):
 		return
-	var src := (load(pic) as Texture2D).get_image()
-	if src == null:
+	var tex := load(pic) as Texture2D
+	if tex == null:
 		return
-	src = src.duplicate() as Image
-	if src.is_compressed():
-		src.decompress()
-	src.convert(Image.FORMAT_RGBA8)
 	for n in frame.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
-		# the PS1 look converts every new mesh as it enters the tree: undo it here, swap the picture in, convert again below
-		var psx := load("res://scripts/fx/psx_materials.gd") as GDScript
-		var was_psx := mi.has_meta("psx_orig_mats") or mi.get_active_material(0) is ShaderMaterial
-		psx.call("revert_node", mi)
-		var m := mi.get_active_material(0) as StandardMaterial3D
-		if m == null or m.albedo_texture == null:
+		if mi.mesh == null or mi.mesh.get_surface_count() == 0 or frame.has_node("Picture"):
 			continue
-		var sheet := m.albedo_texture.get_image().duplicate() as Image
-		if sheet.is_compressed():
-			sheet.decompress()
-		sheet.convert(Image.FORMAT_RGBA8)
-		sheet.resize(512, 512, Image.INTERPOLATE_NEAREST)
-		var r := Rect2i(int(CANVAS_UV.position.x * 512) - 3, int(CANVAS_UV.position.y * 512) - 3, int(CANVAS_UV.size.x * 512) + 6, int(CANVAS_UV.size.y * 512) + 6)
-		var want := float(r.size.x) / float(r.size.y)
-		var crop := Rect2i(0, 0, src.get_width(), src.get_height())
-		if float(crop.size.x) / float(crop.size.y) > want:
-			crop.size.x = int(crop.size.y * want)
-			crop.position.x = (src.get_width() - crop.size.x) / 2
+		var arr := mi.mesh.surface_get_arrays(0)
+		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var uvs: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV] if arr[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
+		if uvs.size() != verts.size():
+			continue
+		var inner := CANVAS_UV.grow(-0.01)
+		var rel := frame.global_transform.affine_inverse() * mi.global_transform   # frame space: +X out of the wall
+		var lo := Vector3(INF, INF, INF)
+		var hi := Vector3(-INF, -INF, -INF)
+		for i in verts.size():
+			if inner.has_point(uvs[i]):
+				lo = lo.min(rel * verts[i])
+				hi = hi.max(rel * verts[i])
+		if lo.x == INF:
+			# no vertex inside the canvas UVs: fall back to the mesh bounds with a 12 % border
+			var bb := rel * mi.mesh.get_aabb()
+			lo = bb.position + Vector3(0, bb.size.y * 0.12, bb.size.z * 0.12)
+			hi = bb.end - Vector3(0, bb.size.y * 0.12, bb.size.z * 0.12)
+		var w := hi.z - lo.z
+		var h := hi.y - lo.y
+		if w < 0.01 or h < 0.01:
+			continue
+		var q := QuadMesh.new()
+		q.size = Vector2(w, h)
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = tex
+		m.roughness = 0.55
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		# crop to the canvas aspect, centred
+		var a := float(tex.get_width()) / maxf(float(tex.get_height()), 1.0)
+		var want := w / h
+		var sc := Vector2.ONE
+		if a > want:
+			sc.x = want / a
 		else:
-			crop.size.y = int(crop.size.x / want)
-			crop.position.y = (src.get_height() - crop.size.y) / 2
-		var fit := src.get_region(crop)
-		fit.resize(r.size.x, r.size.y, Image.INTERPOLATE_BILINEAR)
-		sheet.blend_rect(fit, Rect2i(Vector2i.ZERO, r.size), r.position)
-		var c := m.duplicate() as StandardMaterial3D
-		sheet.generate_mipmaps()   # the PS1 world shader samples with mipmaps: a texture without them is never shown
-		c.albedo_texture = ImageTexture.create_from_image(sheet)
-		c.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		mi.set_surface_override_material(0, c)
-		if was_psx:
-			psx.call("apply_node", mi)
+			sc.y = a / want
+		m.uv1_scale = Vector3(sc.x, sc.y, 1.0)
+		m.uv1_offset = Vector3((1.0 - sc.x) * 0.5, (1.0 - sc.y) * 0.5, 0.0)
+		var quad := MeshInstance3D.new()
+		quad.name = "Picture"
+		quad.mesh = q
+		quad.material_override = m
+		quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		quad.set_meta("psx_disable", true)   # a printed photo: no PS1 wobble or texture snapping
+		frame.add_child(quad)
+		quad.transform = Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(hi.x + 0.002, (lo.y + hi.y) * 0.5, (lo.z + hi.z) * 0.5))
+		return
 
 
 ## A flat printed sheet (wall calendar) pinned to the wall: a quad with the picture's own transparency, 3 mm off the wall.
@@ -206,6 +223,38 @@ static func _load(path: String) -> Node3D:
 
 
 ## Drop a prop onto whatever surface is under `near` (ray from `up` m above down to 1.2 m below); skipped if nothing is there.
+## A spot on the counter beside `near` (the stove top) where a disc of `radius` lies flat on one surface: all rays hit
+## within 1 cm, at counter height (from 0.4 m below the stove top to just above it), not on the stove itself. The
+## nearest such spot within 1.4 m; the old fixed offset ran off the counter onto the floor.
+static func _supported_spot(space: PhysicsDirectSpaceState3D, near: Vector3, radius: float) -> Vector3:
+	var best := Vector3.INF
+	var best_d := INF
+	for ix in range(-14, 15):
+		for iz in range(-14, 15):
+			var c := near + Vector3(ix * 0.1, 0.0, iz * 0.1)
+			var d := Vector2(c.x - near.x, c.z - near.z).length()
+			if d < 0.45 or d > 1.4 or d >= best_d:
+				continue
+			var top := INF
+			var ok := true
+			for off in [Vector3.ZERO, Vector3(radius, 0, 0), Vector3(-radius, 0, 0), Vector3(0, 0, radius), Vector3(0, 0, -radius)]:
+				var from: Vector3 = c + (off as Vector3) + Vector3(0, 0.5, 0)
+				var h := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from - Vector3(0, 1.2, 0), 1))
+				if h.is_empty() or (h["normal"] as Vector3).y < 0.9:
+					ok = false
+					break
+				var y := (h["position"] as Vector3).y
+				if top == INF:
+					top = y
+				elif absf(y - top) > 0.01:
+					ok = false
+					break
+			if ok and top > near.y - 0.4 and top < near.y + 0.05:
+				best = Vector3(c.x, top, c.z)
+				best_d = d
+	return best if best != Vector3.INF else near + Vector3(-0.55, 0.0, 0.25)
+
+
 static func _place_on(parent: Node3D, space: PhysicsDirectSpaceState3D, path: String, near: Vector3, yaw: float, scale: float, st: Dictionary, label: String, up: float = 0.6) -> Node3D:
 	var q := PhysicsRayQueryParameters3D.create(near + Vector3(0, up, 0), near - Vector3(0, 1.2, 0), 1)
 	var h := space.intersect_ray(q)

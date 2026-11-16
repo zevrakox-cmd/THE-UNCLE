@@ -15,6 +15,7 @@ var _came_from: Vector3 = Vector3.INF
 var _move_tween: Tween = null
 var exit_prompt: String = "Exit Closet"
 var enter_prompt: String = "Hide in Closet"
+var eye_height: float = 1.0      # seated eye height inside the spot (under a bed: lying flat, ~0.25 m)
 var _veil: ColorRect = null
 signal hidden_changed(is_hidden: bool)
 
@@ -45,7 +46,7 @@ func enter_hide(p: Node) -> void:
 	inside = true
 	player.set("hidden_in_spot", true)
 	if player.has_method("set_seated"):
-		player.call("set_seated", true, 1.0)
+		player.call("set_seated", true, eye_height)
 	if move_inside and player is Node3D:
 		var body := player as Node3D
 		_came_from = body.global_position

@@ -140,7 +140,7 @@ func _on_finished() -> void:
 	if _car != null and is_instance_valid(_car):
 		# the player parks where they like now (free driving): the parked copy takes the cinematic car's exact pose
 		var suv := _intro.get("suv_model") as Node3D if _intro != null and is_instance_valid(_intro) else null
-		if suv != null and is_instance_valid(suv) and suv.global_position.distance_to(_car.global_position) > 0.3:
+		if suv != null and is_instance_valid(suv):   # always: even a few cm or degrees read as the car "popping"
 			_car.global_transform = suv.global_transform
 		_car.visible = true
 	for u in _hidden_uis:

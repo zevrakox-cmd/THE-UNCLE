@@ -441,7 +441,13 @@ func _start_captive() -> void:
 	player.call("set_seated", true, 0.4)   # waking on the floor
 	if fade != null:
 		create_tween().tween_property(fade, "color:a", 0.0, 2.5)
-	sqd._play_voice_line("res://assets/audio/voice/aarav_wake_captive_v3.wav", "Noor", "My head... This isn't Chachu's house. Windows boarded up. All this dust. He's taken me somewhere else.", 5.5)
+	var wake := "res://assets/audio/voice/aarav_wake_captive_v4.wav"
+	if not ResourceLoader.exists(I18N.voice_path(wake)) or not I18N.voice_path(wake).contains("_v4"):
+		wake = "res://assets/audio/voice/aarav_wake_captive_v3.wav"
+	sqd._play_voice_line(wake, "Noor", "My head... This isn't Chachu's house. Windows boarded up. All this dust. He's taken me somewhere else.", 5.5)
+	get_tree().create_timer(6.4).timeout.connect(func() -> void:
+		if is_instance_valid(sqd):
+			sqd._play_voice_line("res://assets/audio/voice/aarav_captive_arrive.wav", "Noor", "Quiet. He could be anywhere. Find a way out.", 3.0))
 	await get_tree().create_timer(5.0).timeout
 	if is_instance_valid(player):
 		player.call("set_seated", false)
@@ -674,6 +680,56 @@ func _make_hide_spots(cells: Array[Vector3]) -> void:
 				ia.set_meta("prompt", "Leave the closet" if h else "Hide in the closet"))
 		hide_spots.append(spot)
 		count += 1
+	_make_bed_hides(cells)
+
+
+## Under the beds (Granny-style), where there is room under the frame: the player slides under on his back and looks out
+## at the floor of the room. Checked with real collision (a ray up from the floor finds the underside > 0.3 m up).
+func _make_bed_hides(cells: Array[Vector3]) -> void:
+	var space := (sqd.player as Node3D).get_world_3d().direct_space_state
+	var made := 0
+	for node in house.find_children("Cama*", "MeshInstance3D", true, false):
+		if made >= 2:
+			break
+		var bmi := node as MeshInstance3D
+		if bmi.mesh == null:
+			continue
+		var box: AABB = bmi.global_transform * bmi.mesh.get_aabb()
+		if box.size.y < 0.35 or minf(box.size.x, box.size.z) < 0.8 or maxf(box.size.x, box.size.z) > 2.6:
+			continue
+		var c := box.get_center()
+		var floor_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(c.x, box.position.y + 0.6, c.z), Vector3(c.x, box.position.y - 0.6, c.z), 1))
+		var floor_y := box.position.y
+		if not floor_hit.is_empty():
+			floor_y = minf(floor_y, (floor_hit.position as Vector3).y)
+		var up := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(c.x, floor_y + 0.04, c.z), Vector3(c.x, floor_y + 1.2, c.z), 1))
+		var gap := ((up.position as Vector3).y - floor_y) if not up.is_empty() else 0.0
+		if gap < 0.3:
+			continue   # a solid bed base: nobody fits under it
+		var best: Vector3 = cells[0]
+		var bd := 1e9
+		for cell in cells:
+			var d := Vector2(cell.x - c.x, cell.z - c.z).length()
+			if d < bd:
+				bd = d
+				best = cell
+		if bd > 2.5:
+			continue
+		var spot: Node3D = (load("res://scripts/systems/story_hide_spot.gd") as GDScript).new() as Node3D
+		spot.name = "CaptiveBedHide%d" % made
+		sqd.get_parent().add_child(spot)
+		spot.global_position = Vector3(c.x, best.y, c.z)
+		spot.set("search_point", best)
+		spot.set("move_inside", true)
+		spot.set("eye_height", clampf(gap * 0.6, 0.18, 0.3))
+		var ia: StaticBody3D = sqd._create_interactable("CaptiveBedHideIA%d" % made, Vector3(c.x, best.y + 0.4, c.z), Vector3(box.size.x, 0.8, box.size.z), "Hide under the bed", func() -> void: sqd.toggle_hide_spot(spot, null))
+		spot.connect("hidden_changed", func(h: bool) -> void:
+			sqd.is_hiding = h
+			if ia:
+				ia.set_meta("prompt", "Come out from under the bed" if h else "Hide under the bed"))
+		hide_spots.append(spot)
+		made += 1
+	print("[Captive] bed hides: %d" % made)
 
 
 func _start_guest(cells: Array[Vector3]) -> void:

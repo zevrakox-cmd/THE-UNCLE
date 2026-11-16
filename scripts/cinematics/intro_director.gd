@@ -215,6 +215,93 @@ func _title_card() -> void:
 				_audio_voice.play()
 				secs = vs.get_length() + 0.6
 		_set_subtitle(I18N.speaker("Noor") + ": \"" + I18N.t(String(th[2])) + "\"", secs)
+		_thought_t = secs
+	await get_tree().create_timer(_thought_t).timeout
+	_thoughts_done = true
+
+
+# ---- the phone on the drive in (developer, 16 Nov): it buzzes; the player may pull over and read it --------------------
+var _thoughts_done := false
+var _thought_t := 4.6
+var _phone_beat := 0      # 0 not yet, 1 buzzing (waiting for a stop), 2 read, 3 driven past
+var _phone_stop_t := 0.0
+var _phone_panel: PanelContainer = null
+const AMMI_MESSAGE := "Ammi: Don't stop anywhere on the way, beta. Straight to Chachu's. Message me when you reach."
+
+
+func _noor_line(stem: String, text: String, fallback_secs: float) -> float:
+	var vp := I18N.voice_path("res://assets/audio/voice/%s.wav" % stem)
+	var secs := fallback_secs
+	if ResourceLoader.exists(vp):
+		var vs := load(vp) as AudioStream
+		if vs != null:
+			_audio_voice.stream = vs
+			_audio_voice.volume_db = 1.0
+			_audio_voice.play()
+			secs = vs.get_length() + 0.5
+	_set_subtitle(I18N.speaker("Noor") + ": \"" + I18N.t(text) + "\"", secs)
+	return secs
+
+
+func _tick_phone_beat(dt: float) -> void:
+	var road_end := _arr_turn_s - 12.0
+	if _phone_beat == 0:
+		if (_thoughts_done or _arr_s > road_end - 110.0) and _arr_s < road_end - 40.0:
+			_phone_beat = 1
+			_phone_stop_t = 0.0
+			if ResourceLoader.exists("res://assets/audio/phone/notify_vibrate.ogg"):
+				_audio_sfx.stream = load("res://assets/audio/phone/notify_vibrate.ogg")
+				_audio_sfx.volume_db = -4.0
+				_audio_sfx.pitch_scale = 1.0
+				_audio_sfx.play()
+			get_tree().create_timer(0.9).timeout.connect(func() -> void:
+				if _phone_beat == 1:
+					_noor_line("aarav_phone_buzz_drive", "That's Ammi. Not while I'm driving... unless I pull over.", 3.6))
+		return
+	if _phone_beat != 1:
+		return
+	if _arr_speed < 0.35:
+		_phone_stop_t += dt
+		if _phone_stop_t > 0.7:
+			_phone_beat = 2
+			_show_phone_message()
+	else:
+		_phone_stop_t = 0.0
+		if _arr_s > road_end:
+			_phone_beat = 3
+			_noor_line("aarav_phone_ignore", "I'll read it at Chachu's.", 2.0)
+
+
+func _show_phone_message() -> void:
+	if _phone_panel == null:
+		_phone_panel = PanelContainer.new()
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.06, 0.07, 0.09, 0.94)
+		sb.set_corner_radius_all(14)
+		sb.set_content_margin_all(16)
+		sb.border_color = Color(0.3, 0.32, 0.36)
+		sb.set_border_width_all(1)
+		_phone_panel.add_theme_stylebox_override("panel", sb)
+		var l := Label.new()
+		l.text = I18N.t(AMMI_MESSAGE)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(minf(460.0, get_viewport().get_visible_rect().size.x - 48.0), 0)
+		l.add_theme_font_size_override("font_size", 19)
+		l.add_theme_color_override("font_color", Color(0.93, 0.93, 0.95))
+		_phone_panel.add_child(l)
+		_phone_panel.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+		_phone_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		_phone_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		_phone_panel.offset_bottom = -170.0
+		_black_overlay.get_parent().add_child(_phone_panel)
+	_phone_panel.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(_phone_panel, "modulate:a", 1.0, 0.3)
+	tw.tween_interval(1.2)
+	tw.tween_callback(func() -> void:
+		_noor_line("aarav_phone_stop_read", "'Don't stop anywhere on the way, beta.' Ammi said not to stop. Okay. Going.", 4.6))
+	tw.tween_interval(4.2)
+	tw.tween_property(_phone_panel, "modulate:a", 0.0, 0.5)
 
 
 func _start_engine_audio() -> void:
@@ -232,6 +319,8 @@ func _start_engine_audio() -> void:
 		_audio_engine_cabin.play()
 
 
+var _arr_lat := 0.0   # free drive in: the car's offset from the lane centre (m, + = left)
+
 func _update_arrival(delta: float) -> void:
 	var dt := minf(delta, 0.05)
 	var remain := float(_arr.size() - 1) - _arr_s
@@ -239,7 +328,27 @@ func _update_arrival(delta: float) -> void:
 	var cap := 7.5 if _arr_s < _arr_turn_s - 22.0 else 4.5
 	# braking curve, but a crawl to the very end (a pure v = sqrt(2 a d) never quite arrives)
 	var want := minf(cap, maxf(sqrt(2.0 * 1.4 * remain), 0.45)) if remain > 0.04 else 0.0
-	_arr_speed = move_toward(_arr_speed, want, (2.6 if want < _arr_speed else 1.8) * dt)
+	var steer_in := 0.0
+	var on_road := _arr_s < _arr_turn_s - 22.0
+	if _free_drive and _state_time > 2.5:
+		# developer, 16 Nov: the player drives from the very start (no hint text). On the road: their throttle, brake
+		# and steering within the lane; into the forecourt the car eases itself to the pump (the stop must be exact).
+		var inp := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+		steer_in = inp.x
+		if on_road:
+			var road_cap := 12.0
+			if inp.y < -0.05:
+				want = road_cap
+			elif inp.y > 0.05:
+				want = 0.0
+			else:
+				want = move_toward(_arr_speed, 0.0, 1.2 * dt)   # coasting
+			_arr_speed = move_toward(_arr_speed, want, (9.0 if want < _arr_speed else 3.2) * dt)
+		else:
+			_arr_speed = move_toward(_arr_speed, want, (2.6 if want < _arr_speed else 1.8) * dt)
+	else:
+		_arr_speed = move_toward(_arr_speed, want, (2.6 if want < _arr_speed else 1.8) * dt)
+	_tick_phone_beat(dt)
 	var prev := _pos
 	var prev_fwd := _fwd
 	_arr_s = minf(_arr_s + _arr_speed * dt, float(_arr.size() - 1))
@@ -248,8 +357,19 @@ func _update_arrival(delta: float) -> void:
 	_pos = _arr[i].lerp(_arr[j], _arr_s - float(i))
 	var ahead := _arr[mini(i + 3, _arr.size() - 1)] - _arr[maxi(i - 1, 0)]
 	ahead.y = 0.0
+	# lane offset: steering moves the car across the lane (it turns its nose with it); it fades back to the centre
+	# line through the turn into the forecourt
+	var lat_max := 2.6 if on_road else lerpf(2.6, 0.0, clampf((_arr_s - (_arr_turn_s - 22.0)) / 14.0, 0.0, 1.0))
+	var lat_was := _arr_lat
+	_arr_lat = clampf(_arr_lat - steer_in * clampf(_arr_speed, 0.0, 8.0) * 0.32 * dt, -lat_max, lat_max)
+	if not on_road:
+		_arr_lat = move_toward(_arr_lat, 0.0, 1.2 * dt)
 	if ahead.length() > 0.05:
-		_fwd = _fwd.slerp(ahead.normalized(), 1.0 - exp(-6.0 * dt)).normalized()
+		var left := Vector3.UP.cross(ahead.normalized()).normalized()
+		_pos += left * _arr_lat
+		var slip := (_arr_lat - lat_was) / maxf(_arr_speed * dt, 0.02)
+		var head := (ahead.normalized() + left * clampf(slip, -0.35, 0.35)).normalized()
+		_fwd = _fwd.slerp(head, 1.0 - exp(-6.0 * dt)).normalized()
 	_speed = _arr_speed
 	var moved := Vector3(_pos.x - prev.x, 0.0, _pos.z - prev.z).length()
 	_yaw_rate = _signed_angle(prev_fwd, _fwd) / maxf(dt, 0.0001)
@@ -392,6 +512,7 @@ func _extend_route_with_forest_road() -> void:
 ## its forecourt 1 m off the asphalt. Pack frame: +X along the road, +Z toward it. The car waits at the first pump island
 ## facing the road and pulls out on a smooth curve (sampled cubic) that joins the lane 12 m before the road start.
 const STATION_BACK_M := 30.0
+const ARRIVAL_ROAD_M := 300.0   # forest road driven before the station (jungle_road LEAD_M must cover it)
 const STATION_EDGE := Vector3(4.0, 0.0, 19.0)    # pack: the forecourt's front edge
 const STATION_BAY := Vector3(-3.8, 0.0, 3.9)     # pack: beside pump island 1, nose toward the shop (pack -Z)
 const STATION_Y := 0.2
@@ -441,7 +562,7 @@ func _station_prefix(path: Path3D) -> PackedVector3Array:
 	var along := (t_in - p0).dot(h)
 	var a_pt := p0 + h * (along - 16.0)
 	a_pt.y = y
-	var start := p0 + h * (along - 150.0)
+	var start := p0 + h * (along - ARRIVAL_ROAD_M)
 	start.y = y
 	var poly := PackedVector3Array()
 	var n_road := int((a_pt - start).length())
@@ -518,7 +639,7 @@ func _find_suv_rig_nodes() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if (_current_state == State.BEAT1_DRIVE or _current_state == State.BEAT2_PARK) and not _skipped:
+	if (_current_state == State.BEAT1_DRIVE or _current_state == State.BEAT2_PARK or _current_state == State.BEAT0_ARRIVAL) and not _skipped:
 		if event is InputEventMouseMotion and _cabin:
 			var mm := event as InputEventMouseMotion
 			_cab_yaw = clampf(_cab_yaw + mm.relative.x * 0.003, -1.3, 1.3)
@@ -1308,7 +1429,7 @@ func _place_player_at_arrival() -> Vector3:
 	var fwd := -car_root.global_basis.z
 	fwd.y = 0.0
 	fwd = fwd.normalized()
-	var spot := car_root.global_position + side * 2.3 + fwd * 1.1   # a step clear of the door, toward the house
+	var spot := car_root.global_position + side * 1.45 + fwd * 0.25   # beside the open door (as at the petrol station)
 	var space := player.get_world_3d().direct_space_state
 	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(spot + Vector3(0, 3, 0), spot - Vector3(0, 3, 0), 1))
 	var floor_y: float = (hit.position as Vector3).y if not hit.is_empty() else player.global_position.y
@@ -1324,25 +1445,34 @@ func _place_player_at_arrival() -> Vector3:
 		player.call("reset_safe_spot")
 	return side
 
+## Developer, 16 Nov: getting out at the house must look like getting out at the petrol station (the car "popped" and
+## the player jumped forward). Same move: the door swings open, the view glides from the driver's eyes out through the
+## door to the player's own eyes beside it (1.6 s, a small lift, no swing round the car), the player stands still
+## meanwhile (no physics until the hand-over), then the door shuts behind him.
 func _seamless_exit() -> void:
 	Engine.set_meta("storm_in_car", false)   # the door opens: the full downpour
 	var player: Node3D = get_parent().get_node_or_null("Player") as Node3D
 	var cam_p: Camera3D = player.get_node_or_null("Head/Camera3D") as Camera3D
-	var side: Vector3 = _place_player_at_arrival()
+	player.set_physics_process(false)
+	player.set_process_input(false)
+	player.set("velocity", Vector3.ZERO)
+	_place_player_at_arrival()
 	_gliding = true
 	await get_tree().process_frame
 	var from := car_camera.global_transform
-	var to0 := cam_p.global_transform
-	var mid := (from.origin + to0.origin) * 0.5 + side * 1.2 + Vector3(0, 0.5, 0)
+	var to := cam_p.global_transform
+	var mid := from.origin.lerp(to.origin, 0.5) + Vector3(0, 0.2, 0)
 	var q0 := from.basis.get_rotation_quaternion()
+	var q1 := to.basis.get_rotation_quaternion()
+	var fov0 := car_camera.fov
+	var fov1 := cam_p.fov
 	var glide := create_tween()
 	glide.tween_method(func(k: float) -> void:
-		var to := cam_p.global_transform if is_instance_valid(cam_p) else to0   # live: the head may settle meanwhile
-		var a := from.origin.lerp(mid, k)
-		var b := mid.lerp(to.origin, k)
-		var q1 := to.basis.get_rotation_quaternion()
-		car_camera.global_transform = Transform3D(Basis(q0.slerp(q1, k)), a.lerp(b, k)), 0.0, 1.0, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	glide.tween_interval(0.25)
+		car_camera.global_transform = Transform3D(Basis(q0.slerp(q1, k)), from.origin.lerp(mid, k).lerp(mid.lerp(to.origin, k), k))
+		car_camera.fov = lerpf(fov0, fov1, k), 0.0, 1.0, 1.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	glide.tween_callback(func() -> void:
+		if is_instance_valid(cam_p):
+			cam_p.make_current())
 	glide.tween_callback(func() -> void:
 		if _ldoor != null:
 			var dc := create_tween()
@@ -1353,7 +1483,7 @@ func _seamless_exit() -> void:
 					_audio_sfx.volume_db = -6.0
 					_audio_sfx.pitch_scale = 0.8
 					_audio_sfx.play()))
-	glide.tween_interval(0.5)
+	glide.tween_interval(0.35)
 	glide.tween_callback(_finish_seamless)
 
 

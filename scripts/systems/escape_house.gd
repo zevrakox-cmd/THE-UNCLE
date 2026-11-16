@@ -5,7 +5,7 @@ extends Node
 ##     Searching makes noise.
 ##   - Two ways out, each with more than one solution:
 ##       PATIO GATE   chain (bolt cutters) + padlock (brass key) + seized winch bolt (wrench)
-##       SIDE DOOR    boards (crowbar OR claw hammer) + lock (iron key OR screwdriver on the hinges)
+##       SIDE DOOR    boards (claw hammer, from the padlocked toolbox) + lock (iron key OR screwdriver on the hinges)
 ##   - A padlocked chest (small key) holds his shotgun. Shells are rare; gunpowder + empty shells combine into two more.
 ##     A hit puts him down for a while; it never kills him.
 ##   - Caught: he takes back the last thing you found and hides it somewhere new.
@@ -18,15 +18,28 @@ const PropKit := preload("res://scripts/world/prop_kit.gd")
 const I18N := preload("res://scripts/systems/i18n.gd")
 const InventoryScript := preload("res://scripts/systems/inventory.gd")
 const InventoryMenuScript := preload("res://scripts/ui/inventory_menu.gd")
+const ItemInspect := preload("res://scripts/ui/item_inspect.gd")
 const GEO := "res://assets/interior/geometry/"
 
 ## Where things can be: mesh-name prefix of the abandoned house -> prompt (search) / "" (an open surface)
 const SEARCH := {"cofre": "Search the chest", "caja": "Search the box", "closet": "Search the wardrobe", "refrigerador": "Open the fridge",
 	"lavadora": "Look in the washing machine", "secadora": "Look in the dryer", "cesta": "Search the basket", "estufa": "Open the oven"}
 const SURFACE := ["mesa", "mesa_trabajo", "estanteria", "librero", "anaquel", "estante", "cama"]
-const ITEMS_TO_HIDE := ["key_basement", "crowbar", "hammer", "cutters", "key_padlock", "wrench", "key_iron", "screwdriver", "key_small", "gunpowder", "casings", "shells", "key_car", "phone"]   # Noor's car only needs its keys (no tyre iron)
-## what opens the stair barriers is never hidden behind them: these stay on the ground floor / patio
-const GROUND_ONLY := ["key_basement", "crowbar", "hammer"]
+const ITEMS_TO_HIDE := ["key_toolbox", "key_basement", "hammer", "cutters", "key_padlock", "wrench", "key_iron", "screwdriver", "key_desk", "key_small", "gunpowder", "casings", "shells", "key_car", "phone"]   # Noor's car only needs its keys (no tyre iron)
+## Granny-style chain (developer, 16 Nov: "one key opens the next lock"). Each item lives on one storey:
+##   ground: the toolbox key -> upstairs: the padlocked toolbox (hammer) and the cellar key -> the cellar: the iron key
+##   (side door), the drawer key, the screwdriver (fuse box) and the wrench -> upstairs: the locked drawer (car keys).
+## The crowbar is gone: the hammer is the only thing that pulls the boards. "" = any storey.
+const ZONE := {"key_toolbox": "ground", "key_small": "ground", "key_padlock": "ground", "key_basement": "up", "hammer": "up",
+	"cutters": "up", "key_car": "up", "key_iron": "cellar", "key_desk": "cellar", "screwdriver": "cellar", "wrench": "cellar"}
+## item -> [the key that opens its container, the prompt]: these items sit in a padlocked container
+const LOCKED := {"hammer": ["key_toolbox", "Open the padlocked toolbox"], "key_car": ["key_desk", "Open the locked drawer"]}
+const LOCKED_LINE := {"key_toolbox": "A toolbox. Padlocked. A small key would open it.", "key_desk": "A locked desk drawer. A tiny keyhole."}
+## Noor's line when he finds a chain item (voiced by stem, see _bark_stem)
+const CHAIN_LINES := {"key_toolbox": "A little key. The tag says TOOLBOX.", "hammer": "The hammer. That will take the boards off.",
+	"key_desk": "A tiny key. Scratched into it: DESK.", "key_car": "My car keys! He hid them in his desk.",
+	"key_basement": "The cellar key. Brass. Heavy.", "key_iron": "An iron key. Old. For an outside door."}
+const PADLOCK_GLB := "res://assets/props/padlocks_keys/padlock.glb"
 ## house-local (model space) barrier spots, measured with the c1 harness "cstairs" profile
 const GRILLE_AT := Vector3(-35.2, -0.19, -126.7)     # top of the cellar stairs
 const PLANKS_AT := Vector3(-29.15, -0.19, -126.7)    # foot of the stairs up
@@ -459,7 +472,7 @@ func _footprint_ok(at: Vector3, yaw: float, size: Vector2, floor_y: float) -> bo
 	return true
 
 
-func _pick_spot(want_search: bool, avoid: Array, ground_only := false) -> int:
+func _pick_spot(want_search: bool, avoid: Array, ground_only := false, zone := "", prefer: Array = []) -> int:
 	var order: Array = range(spots.size())
 	# deterministic shuffle from the run seed
 	for i in range(order.size() - 1, 0, -1):
@@ -475,8 +488,10 @@ func _pick_spot(want_search: bool, avoid: Array, ground_only := false) -> int:
 			var dy: float = (s.stand as Vector3).y - (cap.get("spawn_pos") as Vector3).y
 			if ground_only and absf(dy) > 1.2:
 				continue
-			if dy < -1.2 and not barrier_state.grille:
-				continue   # never behind a barrier the player has not opened yet
+			if zone != "" and _zone_of(dy) != zone:
+				continue
+			if dy < -1.2 and not barrier_state.grille and zone != "cellar":
+				continue   # never behind a barrier the player has not opened yet (unless the chain puts it there)
 			if dy > 1.2 and not barrier_state.planks:
 				continue
 			var taken := false
@@ -485,6 +500,13 @@ func _pick_spot(want_search: bool, avoid: Array, ground_only := false) -> int:
 					taken = true
 			if taken:
 				continue
+			if strict and not prefer.is_empty():
+				var fits := false
+				for w in prefer:
+					if String(s.prompt).to_lower().contains(String(w)):
+						fits = true
+				if not fits:
+					continue
 			if strict:
 				var near := false
 				for p in avoid:
@@ -494,6 +516,14 @@ func _pick_spot(want_search: bool, avoid: Array, ground_only := false) -> int:
 					continue
 			return i
 	return -1
+
+
+func _zone_of(dy: float) -> String:
+	if dy > 1.8:
+		return "up"
+	if dy < -2.0:
+		return "cellar"
+	return "ground"
 
 
 # ---- items ------------------------------------------------------------------------------------------------------------
@@ -507,17 +537,30 @@ func _place_items() -> void:
 	for id in ITEMS_TO_HIDE:
 		if id in skip:
 			continue
-		var open := rng.randf() < OPEN_SHARE
-		var g_only: bool = id in GROUND_ONLY
-		var i := _pick_spot(not open, avoid, g_only)
+		var open := rng.randf() < OPEN_SHARE and not LOCKED.has(id)
+		var zone := String(ZONE.get(id, ""))
+		var prefer: Array = (["box", "chest"] if id == "hammer" else ["cabinet", "sideboard", "wardrobe"]) if LOCKED.has(id) else []
+		var i := _pick_spot(not open, avoid, false, zone, prefer)
+		if i < 0 and not LOCKED.has(id):
+			i = _pick_spot(open, avoid, false, zone)
 		if i < 0:
-			i = _pick_spot(open, avoid, g_only)
+			push_warning("[Escape] no %s spot for %s: any storey" % [zone, id])
+			i = _pick_spot(not open, avoid)
+			if i < 0 and not LOCKED.has(id):
+				i = _pick_spot(open, avoid)
 		if i < 0:
 			push_warning("[Escape] no spot for " + id)
 			continue
 		avoid.append(spots[i].pos)
 		placed[id] = {"spot": i, "taken": false, "node": null, "ia": null}
 		_materialise(id)
+		if LOCKED.has(id) and containers.has(i):
+			_lock_container(i, String(LOCKED[id][0]), String(LOCKED[id][1]))
+	var per_zone := {}
+	for id in placed:
+		var z := _zone_of((spots[int(placed[id].spot)].stand as Vector3).y - (cap.get("spawn_pos") as Vector3).y)
+		per_zone[z] = (per_zone.get(z, []) as Array) + [id]
+	print("[Escape] chain zones %s" % str(per_zone))
 	# every other container is searchable too (mostly empty: that is the point)
 	for i in spots.size():
 		if spots[i].type == "search" and not containers.has(i) and i != chest_state.spot:
@@ -591,10 +634,58 @@ func _make_container(i: int, item: String) -> void:
 	containers[i] = {"ia": ia, "item": item, "searched": false}
 
 
+## A real padlock on the container's front; the container only opens with `key`.
+func _lock_container(i: int, key: String, prompt: String) -> void:
+	var c: Dictionary = containers[i]
+	var s: Dictionary = spots[i]
+	c["lock"] = key
+	s["prompt"] = prompt
+	(c.ia as Node).set_meta("prompt", I18N.t(prompt))
+	var raw: Node3D = null
+	if ResourceLoader.exists(PADLOCK_GLB):
+		raw = (load(PADLOCK_GLB) as PackedScene).instantiate() as Node3D
+	if raw == null:
+		raw = EscapeItems._from_scene(EscapeItems.KIT, ["Lock_Body-V2_0", "Lock_Bar-V2_0"], "")
+	var lk := EscapeItems._normalise(raw if raw != null else Node3D.new(), 0.11)
+	sqd.get_parent().add_child(lk)
+	var face := (s.stand as Vector3) - (s.pos as Vector3)
+	face.y = 0.0
+	face = face.normalized() if face.length() > 0.01 else Vector3.FORWARD
+	# on the front face of the container, at the height of its lid / drawer
+	var space := (sqd.player as Node3D).get_world_3d().direct_space_state
+	var from := (s.pos as Vector3) + face * 1.2
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, (s.pos as Vector3) - face * 0.2, 1))
+	var at: Vector3 = (hit.position as Vector3) + face * 0.025 if not hit.is_empty() else (s.pos as Vector3) + face * 0.3
+	lk.global_position = at - Vector3(0, 0.06, 0)
+	lk.rotation.y = atan2(face.x, face.z)
+	c["lock_node"] = lk
+
+
+func _unlock_container(i: int) -> void:
+	var c: Dictionary = containers[i]
+	c["lock"] = ""
+	var lk = c.get("lock_node")
+	if lk != null and is_instance_valid(lk):
+		var tw := (lk as Node3D).create_tween()
+		tw.tween_property(lk, "global_position", (lk as Node3D).global_position + Vector3(0, -0.35, 0), 0.35).set_ease(Tween.EASE_IN)
+		tw.tween_callback((lk as Node3D).queue_free)
+	c["lock_node"] = null
+
+
 func _search(i: int) -> void:
 	var c: Dictionary = containers[i]
 	if c.searched:
 		return
+	var lock := String(c.get("lock", ""))
+	if lock != "":
+		if not inventory.call("has", lock):
+			ItemSfx.play(get_tree(), "locked")
+			_noise((spots[i].pos as Vector3), 0.25)
+			_say(String(LOCKED_LINE.get(lock, "Locked.")))
+			return
+		inventory.call("remove", lock)
+		ItemSfx.play(get_tree(), "unlock")
+		_unlock_container(i)
 	_noise((spots[i].pos as Vector3), SEARCH_NOISE)
 	ItemSfx.play(get_tree(), "search")
 	c.searched = true
@@ -651,8 +742,36 @@ func _found(id: String) -> void:
 		"weapon": cue = "pickup_heavy"
 		"note", "paper", "document": cue = "pickup_paper"
 	ItemSfx.play(get_tree(), cue)
-	if I18N.sub_lang() != "off":
+	if CHAIN_LINES.has(id):
+		_say(String(CHAIN_LINES[id]))
+	elif I18N.sub_lang() != "off":
 		sqd._show_subtitle_raw(I18N.speaker("Noor"), I18N.sub_str("Found: %s") % I18N.sub_str(EscapeItems.item_name(id)), 2.6)
+	_update_objective()
+	if id != "phone":
+		ItemInspect.present(sqd, id, sqd)
+
+
+## The objective follows the chain (Granny-style): it says what the last find points to, never where it is.
+func _update_objective() -> void:
+	if sqd == null or not sqd.has_method("set_objective"):
+		return
+	if door_state.open or (gate_used.chain and gate_used.padlock and gate_used.winch):
+		return
+	var t := "Find a way out. Search everything. Stay quiet. (Tab / BAG: items)"
+	var has_hammer := bool(inventory.call("has", "hammer"))
+	if bool(inventory.call("has", "key_car")):
+		t = "Your car keys. Get to the car outside."
+	elif bool(inventory.call("has", "key_desk")):
+		t = "A drawer key. Find the locked drawer."
+	elif has_hammer and (bool(inventory.call("has", "key_iron")) or bool(inventory.call("has", "screwdriver"))):
+		t = "The side door: pull the boards, then the lock."
+	elif bool(inventory.call("has", "key_basement")):
+		t = "The cellar key. The grille over the cellar stairs."
+	elif has_hammer:
+		t = "The hammer pulls the boards on the side door. Its lock needs a key: search the cellar."
+	elif bool(inventory.call("has", "key_toolbox")):
+		t = "A toolbox key. Find the padlocked toolbox. Upstairs, maybe."
+	sqd.set_objective(t)
 
 
 ## Caught: he takes back the last thing you found and hides it again, somewhere new.
@@ -665,7 +784,7 @@ func on_caught() -> void:
 	inventory.call("remove", id, int(inventory.call("count", id)))
 	var old := int(placed[id].spot)
 	var avoid: Array = [(spots[old].pos as Vector3), (sqd.player as Node3D).global_position]
-	var g_only: bool = id in GROUND_ONLY
+	var g_only := false
 	var i := _pick_spot(rng.randf() > 0.25, avoid, g_only)
 	if i < 0:
 		i = _pick_spot(true, avoid, g_only)
@@ -1187,10 +1306,11 @@ func _build_walls(cells: Array[Vector3]) -> void:
 ## PSX trees + the Halloween pack's dead trees) as MultiMeshes, thinning out into the depth fog. Nothing stands in front of
 ## the gate or the side door, so both ways out read as paths into the trees.
 const FOREST_TREES := [
-	["res://assets/props/trees/slr/dead_tree_rt_2.glb", 7.5, 40], ["res://assets/props/trees/slr/tree_rt_1.glb", 9.0, 30],
-	["res://assets/props/trees/slr/tree_rt_3.glb", 10.0, 30], ["res://assets/props/trees/slr/tree_rt_2.glb", 8.5, 25],
-	["res://assets/props/trees/slr/small_tree_rt_1.glb", 2.2, 45],
+	["res://assets/props/trees/slr/dead_tree_rt_2.glb", 7.5, 16], ["res://assets/props/trees/slr/tree_rt_1.glb", 9.0, 12],
+	["res://assets/props/trees/slr/tree_rt_3.glb", 10.0, 12], ["res://assets/props/trees/slr/tree_rt_2.glb", 8.5, 10],
+	["res://assets/props/trees/slr/small_tree_rt_1.glb", 2.2, 18],
 ]
+const FOREST_RING_M := 34.0     # trees stand in a ring this far out from the plot (was 55 m: hundreds drawn into the fog)
 
 
 func _build_forest(a: AABB, floor_y: float) -> void:
@@ -1200,16 +1320,18 @@ func _build_forest(a: AABB, floor_y: float) -> void:
 	root.set_meta("psx_disable", true)
 	# ground: four strips round the plot (not under it: the pool and patio have their own floors)
 	var mat := StandardMaterial3D.new()
-	var img := Image.create(32, 32, false, Image.FORMAT_RGB8)
-	var r2 := RandomNumberGenerator.new()
-	r2.seed = 41
-	for y in 32:
-		for x in 32:
-			var k := 0.75 + r2.randf() * 0.5
-			img.set_pixel(x, y, Color(0.07 * k, 0.085 * k, 0.05 * k))
-	mat.albedo_texture = ImageTexture.create_from_image(img)
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
-	mat.uv1_scale = Vector3(40, 40, 1)
+	const MUD := "res://assets/ground/mud/Ground054_1K-JPG_"
+	if ResourceLoader.exists(MUD + "Color.jpg"):
+		mat.albedo_texture = load(MUD + "Color.jpg") as Texture2D
+		mat.albedo_color = Color(0.72, 0.74, 0.66)
+		mat.normal_enabled = true
+		mat.normal_texture = load(MUD + "NormalGL.jpg") as Texture2D
+		mat.normal_scale = 0.8
+		mat.roughness_texture = load(MUD + "Roughness.jpg") as Texture2D
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		mat.uv1_scale = Vector3(24, 24, 1)
+	else:
+		mat.albedo_color = Color(0.16, 0.15, 0.11)
 	mat.roughness = 1.0
 	var R := 70.0
 	var gy := floor_y + 0.25
@@ -1251,7 +1373,7 @@ func _build_forest(a: AABB, floor_y: float) -> void:
 	if _car_spot != Vector3.INF:
 		lanes.append([_car_spot + _car_dir * 5.0, _car_dir])
 	var inner := a.grow(2.5)
-	var outer := a.grow(55.0)
+	var outer := a.grow(FOREST_RING_M)
 	for t in FOREST_TREES:
 		var ps := load(String(t[0])) as PackedScene
 		if ps == null:
@@ -1265,7 +1387,7 @@ func _build_forest(a: AABB, floor_y: float) -> void:
 			if mi.mesh == null:
 				continue
 			var xf: Transform3D = EscapeItems._rel_xf(mi, src)
-			parts.append([mi.mesh, xf])
+			parts.append([_cutout_mesh(mi), xf])
 			var b := xf * mi.mesh.get_aabb()
 			bb = b if first else bb.merge(b)
 			first = false
@@ -1302,7 +1424,26 @@ func _build_forest(a: AABB, floor_y: float) -> void:
 			var mmi := MultiMeshInstance3D.new()
 			mmi.multimesh = mm
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mmi.visibility_range_end = 60.0
 			root.add_child(mmi)
+
+
+## Leaves and twigs with a texture alpha drew as solid cards ("trees render badly"): cut them out, both sides.
+static func _cutout_mesh(mi: MeshInstance3D) -> Mesh:
+	var m := mi.mesh.duplicate() as Mesh
+	if not (m is ArrayMesh):
+		return mi.mesh
+	for si in m.get_surface_count():
+		var mat := mi.get_active_material(si)
+		if mat is BaseMaterial3D and (mat as BaseMaterial3D).albedo_texture != null:
+			var d := (mat as BaseMaterial3D).duplicate() as BaseMaterial3D
+			var name_l := (String(mat.resource_name) + String(mi.name)).to_lower()
+			if name_l.contains("leaf") or name_l.contains("leav") or name_l.contains("branch") or name_l.contains("foliage") or name_l.contains("twig") or d.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+				d.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+				d.alpha_scissor_threshold = 0.45
+				d.cull_mode = BaseMaterial3D.CULL_DISABLED
+			(m as ArrayMesh).surface_set_material(si, d)
+	return m
 
 
 func _wall_run(root: Node3D, from: float, to: float, fixed: float, along_x: bool, inward: Vector3, floor_y: float) -> void:
@@ -1574,6 +1715,7 @@ func player_left(via: String) -> void:
 		return
 	outside = true
 	_outside_t = 0.0
+	Engine.set_meta("storm_intensity", minf(float(Engine.get_meta("storm_intensity", 0.75)), 0.45))   # easing toward dawn: less rain in the open
 	sqd.set_objective("Your car. Get to it. Now.")
 	_say("I'm out... my car! He left it right there.")
 	var g = sqd.guest_stalker
@@ -1910,6 +2052,31 @@ func _noise(at: Vector3, loud: float) -> void:
 func _say(line: String) -> void:
 	if I18N.sub_lang() != "off":
 		sqd._show_subtitle_raw(I18N.speaker("Noor"), I18N.sub_str(line), 3.0)
+	_play_bark(line)
+
+
+## Noor's escape lines are voiced by Hydrogen as esc_<first seven words> (tools/build/make_hydrogen_lines.py, same rule).
+static func _bark_stem(line: String) -> String:
+	var clean := ""
+	for ch in line.to_lower():
+		clean += ch if (ch >= "a" and ch <= "z") or (ch >= "0" and ch <= "9") else " "
+	var words := clean.split(" ", false)
+	return "esc_" + "_".join(words.slice(0, 7))
+
+
+var _bark_player: AudioStreamPlayer = null
+
+func _play_bark(line: String) -> void:
+	var path := I18N.voice_path("res://assets/audio/voice/%s.wav" % _bark_stem(line))
+	if not ResourceLoader.exists(path):
+		return
+	if _bark_player == null:
+		_bark_player = AudioStreamPlayer.new()
+		_bark_player.bus = "Voice" if AudioServer.get_bus_index("Voice") >= 0 else "Master"
+		_bark_player.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(_bark_player)
+	_bark_player.stream = load(path) as AudioStream
+	_bark_player.play()
 
 
 func _pick(a: Array) -> String:
@@ -1924,10 +2091,13 @@ func capture() -> Dictionary:
 		taken[id] = bool(placed[id].taken)
 		where[id] = int(placed[id].spot)
 	var searched := []
+	var unlocked := []
 	for i in containers:
 		if containers[i].searched:
 			searched.append(int(i))
-	return {"seed": seed_value, "taken": taken, "where": where, "searched": searched, "gate": gate_used.duplicate(),
+		if containers[i].has("lock_node") and String(containers[i].get("lock", "")) == "":
+			unlocked.append(int(i))
+	return {"seed": seed_value, "taken": taken, "where": where, "searched": searched, "unlocked": unlocked, "gate": gate_used.duplicate(),
 		"door": door_state.duplicate(), "fuse": fuse_state, "police": police_state, "police_t": _police_t, "secret": secret != null and bool(secret.get("opened")), "chest": bool(chest_state.open), "barriers": barrier_state.duplicate(), "car": car_state.duplicate(), "inv": inventory.call("capture"), "last": last_taken, "traps": traps.call("capture") if is_instance_valid(traps) else []}
 
 
@@ -1942,6 +2112,9 @@ func restore(st: Dictionary) -> void:
 		if placed.has(id) and bool(st.taken[id]):
 			placed[id].taken = true
 			_unmaterialise(id)
+	for i in st.get("unlocked", []):
+		if containers.has(int(i)):
+			_unlock_container(int(i))
 	for i in st.get("searched", []):
 		if containers.has(int(i)):
 			containers[int(i)].searched = true

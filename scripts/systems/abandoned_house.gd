@@ -66,6 +66,8 @@ func build() -> bool:
 			to_free.append(mi)
 		elif lname.begins_with("puerta") or lname.begins_with("p_") or lname == "p":
 			to_free.append(mi)   # the pack's doors are closed, non-opening panels: the abandoned house has no doors (open doorways)
+		elif lname.begins_with("cortina"):
+			to_free.append(mi)   # developer, 16 Nov: the shower curtain planes cut through the middle of the bathtub
 		else:
 			keep.append(mi)
 			var nm := String(mi.name).to_lower()

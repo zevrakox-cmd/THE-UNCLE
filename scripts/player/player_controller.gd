@@ -583,6 +583,8 @@ func _setup_viewmodel_arms() -> void:
 		_fit_viewmodel_to_aspect()
 		if not get_viewport().size_changed.is_connected(_fit_viewmodel_to_aspect):
 			get_viewport().size_changed.connect(_fit_viewmodel_to_aspect)
+		if skeleton != null:
+			_add_sleeves(skeleton)
 		for mesh in arms.find_children("*", "MeshInstance3D",true,false):
 			(mesh as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_update_viewmodel_visibility()
@@ -590,6 +592,69 @@ func _setup_viewmodel_arms() -> void:
 			_play_arms_clip(VM_HOLD_CLIP, 0.1)
 		else:
 			_play_arms_clip(VM_LOWER_CLIP, 0.1)
+
+## Noor's shirt sleeves on the bare view-model arms (developer, 16 Nov: "the hands look bare"): a cloth tube on each upper
+## arm and forearm (bone attachments, so they follow every clip), a rolled cuff just short of the wrist, a cap at the elbow.
+const SLEEVE_COLOR := Color(0.23, 0.26, 0.3)
+
+func _add_sleeves(sk: Skeleton3D) -> void:
+	if sk.has_node("Sleeves"):
+		return
+	var cloth := StandardMaterial3D.new()
+	cloth.albedo_color = SLEEVE_COLOR
+	cloth.roughness = 0.95
+	var cuff := StandardMaterial3D.new()
+	cuff.albedo_color = SLEEVE_COLOR.darkened(0.25)
+	cuff.roughness = 0.95
+	var holder := Node3D.new()
+	holder.name = "Sleeves"
+	sk.add_child(holder)
+	for side in ["L", "R"]:
+		# [bone, child bone (for the length), radius at the bone, radius at the far end, share of the length covered]
+		for part in [["upper_arm." + side, "forearm." + side, 0.058, 0.05, 1.0], ["forearm." + side, "hand." + side, 0.05, 0.042, 0.8]]:
+			var b := sk.find_bone(String(part[0]))
+			var c := sk.find_bone(String(part[1]))
+			if b < 0 or c < 0:
+				continue
+			var length := sk.get_bone_global_rest(b).origin.distance_to(sk.get_bone_global_rest(c).origin) * float(part[4])
+			var att := BoneAttachment3D.new()
+			att.bone_name = String(part[0])
+			holder.add_child(att)
+			var tube := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.bottom_radius = float(part[2])   # the bone's own end (Y runs along the bone)
+			cm.top_radius = float(part[3])
+			cm.height = length
+			cm.radial_segments = 12
+			cm.rings = 1
+			tube.mesh = cm
+			tube.material_override = cloth
+			tube.position = Vector3(0, length * 0.5, 0)
+			tube.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			att.add_child(tube)
+			var cap := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = float(part[2])
+			sm.height = float(part[2]) * 2.0
+			sm.radial_segments = 12
+			sm.rings = 6
+			cap.mesh = sm
+			cap.material_override = cloth
+			cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			att.add_child(cap)
+			if String(part[0]).begins_with("forearm"):
+				var ring := MeshInstance3D.new()
+				var rm := CylinderMesh.new()
+				rm.top_radius = float(part[3]) + 0.006
+				rm.bottom_radius = float(part[3]) + 0.006
+				rm.height = 0.035
+				rm.radial_segments = 12
+				ring.mesh = rm
+				ring.material_override = cuff
+				ring.position = Vector3(0, length - 0.017, 0)
+				ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				att.add_child(ring)
+
 
 func _update_viewmodel_visibility() -> void:
 	if arms != null:

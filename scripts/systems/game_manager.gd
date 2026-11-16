@@ -352,6 +352,8 @@ var _note_overlay: ColorRect
 var _note_title: Label
 var _note_title_separator: ColorRect
 var _note_body: Label
+var _note_book: Panel          # the open diary / book the note is printed in (developer, 16 Nov)
+var _note_body_right: Label    # the right-hand page
 var _note_open: bool = false
 var _note_cooldown: float = 0.0
 var _note_open_tween: Tween = null
@@ -2669,11 +2671,36 @@ func _build_ui() -> void:
 	_note_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_note_overlay.visible = false
 	_ui.add_child(_note_overlay)
+	# an open book: leather cover, two cream pages, a dark spine (laid out per note in _layout_note_book)
+	_note_book = Panel.new()
+	_note_book.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var cover := StyleBoxFlat.new()
+	cover.bg_color = Color(0.84, 0.79, 0.67)
+	cover.border_color = Color(0.22, 0.12, 0.07)
+	cover.set_border_width_all(14)
+	cover.set_corner_radius_all(6)
+	cover.shadow_color = Color(0, 0, 0, 0.65)
+	cover.shadow_size = 18
+	_note_book.add_theme_stylebox_override("panel", cover)
+	_note_book.modulate.a = 0.0
+	_note_overlay.add_child(_note_book)
+	var spine := ColorRect.new()
+	spine.name = "Spine"
+	spine.color = Color(0.45, 0.38, 0.3, 0.55)
+	spine.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_note_book.add_child(spine)
+	_note_body_right = _make_label(22, Control.PRESET_TOP_LEFT)
+	_note_body_right.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_note_body_right.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_note_body_right.add_theme_color_override("font_color", Color(0.12, 0.1, 0.09))
+	_note_body_right.add_theme_constant_override("outline_size", 0)
+	_note_book.add_child(_note_body_right)
 
 	_note_title = _make_label(30, Control.PRESET_CENTER_TOP)
 	_note_title.offset_top = 90.0
 	_note_title.offset_bottom = 140.0
-	_note_title.add_theme_color_override("font_color", Color(0.85, 0.8, 0.7))
+	_note_title.add_theme_color_override("font_color", Color(0.35, 0.07, 0.05))
+	_note_title.add_theme_constant_override("outline_size", 0)
 	_note_title.modulate.a = 0.0
 	_note_overlay.add_child(_note_title)
 
@@ -2695,8 +2722,9 @@ func _build_ui() -> void:
 	_note_body.offset_top = 170.0
 	_note_body.offset_bottom = -90.0
 	_note_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_note_body.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_note_body.add_theme_color_override("font_color", Color(0.9, 0.88, 0.82))
+	_note_body.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_note_body.add_theme_color_override("font_color", Color(0.12, 0.1, 0.09))
+	_note_body.add_theme_constant_override("outline_size", 0)
 	_note_body.modulate.a = 0.0
 	_note_overlay.add_child(_note_body)
 	var note_close := Button.new()
@@ -4093,9 +4121,11 @@ func _show_prompt_pill(shown: String) -> void:
 ## Fullscreen readable text for notes and tapes.
 func open_note(title: String, body: String) -> void:
 	_note_title.text = I18N.t(title)
-	_note_body.text = I18N.t(body)
-	I18N.style_text(_note_title, I18N.ui_lang(), 30)
-	I18N.style_text(_note_body, I18N.ui_lang(), 24)
+	var full := I18N.t(body)
+	I18N.style_text(_note_title, I18N.ui_lang(), 28)
+	I18N.style_text(_note_body, I18N.ui_lang(), 22)
+	I18N.style_text(_note_body_right, I18N.ui_lang(), 22)
+	_layout_note_book(full)
 	var note_close := _note_overlay.get_node("NoteClose") as Button
 	note_close.text = I18N.t("CLOSE")
 	I18N.style_text(note_close, I18N.ui_lang(), 20)
@@ -4115,7 +4145,8 @@ func open_note(title: String, body: String) -> void:
 		_note_close_tween.kill()
 
 	# Reset title to its starting offset (-40px) and invisible
-	_note_title.position.y = 70.0
+	var title_y := _note_title.offset_top
+	_note_title.position.y = title_y - 14.0
 	_note_title.modulate.a = 0.0
 	_note_title_separator.modulate.a = 0.0
 	_note_body.modulate.a = 0.0
@@ -4123,10 +4154,64 @@ func open_note(title: String, body: String) -> void:
 	_note_open_tween = create_tween()
 	_note_open_tween.set_parallel(true)
 	_note_open_tween.tween_property(_note_overlay, "color:a", 0.92, 0.25)
+	_note_open_tween.tween_property(_note_book, "modulate:a", 1.0, 0.3)
 	_note_open_tween.tween_property(_note_title, "modulate:a", 1.0, 0.3)
-	_note_open_tween.tween_property(_note_title, "position:y", 90.0, 0.3)
+	_note_open_tween.tween_property(_note_title, "position:y", title_y, 0.3)
 	_note_open_tween.tween_property(_note_title_separator, "modulate:a", 1.0, 0.3)
 	_note_open_tween.tween_property(_note_body, "modulate:a", 1.0, 0.3).set_delay(0.15)
+
+## Lays the note out as an open book: on a wide screen two pages (title + first half left, the rest right), on a phone
+## one page. The text is split at a paragraph (or sentence) near the middle.
+func _layout_note_book(full: String) -> void:
+	var vp := get_viewport().get_visible_rect().size
+	var two := vp.x >= 900.0 and full.length() > 220
+	var bw := minf(vp.x - 32.0, 1180.0 if two else 680.0)
+	var bh := minf(vp.y - 120.0, 640.0)
+	var bx := (vp.x - bw) * 0.5
+	var by := maxf(24.0, (vp.y - 80.0 - bh) * 0.5)
+	_note_book.position = Vector2(bx, by)
+	_note_book.size = Vector2(bw, bh)
+	var spine := _note_book.get_node("Spine") as ColorRect
+	spine.visible = two
+	spine.position = Vector2(bw * 0.5 - 2.0, 14.0)
+	spine.size = Vector2(4.0, bh - 28.0)
+	var pad := 40.0 if vp.x >= 900.0 else 24.0
+	var page_w := (bw * 0.5 - pad * 1.5) if two else (bw - pad * 2.0)
+	var left := full
+	var right := ""
+	if two:
+		var mid := full.length() / 2
+		var cut := full.find("\n\n", mid - 120)
+		if cut < 0 or cut > mid + 260:
+			cut = full.find(". ", mid)
+			if cut >= 0:
+				cut += 1
+		if cut > 0:
+			left = full.substr(0, cut).strip_edges()
+			right = full.substr(cut).strip_edges()
+	_note_body.text = left
+	_note_body_right.text = right
+	_note_body_right.visible = two
+	# the title and the left page sit on the overlay (their tweens move them), placed over the book
+	_note_title.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_note_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_note_title.offset_left = bx + pad
+	_note_title.offset_right = bx + pad + page_w
+	_note_title.offset_top = by + 26.0
+	_note_title.offset_bottom = by + 70.0
+	_note_title_separator.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_note_title_separator.offset_left = bx + pad
+	_note_title_separator.offset_right = bx + pad + minf(page_w, 320.0)
+	_note_title_separator.offset_top = by + 74.0
+	_note_title_separator.offset_bottom = by + 76.0
+	_note_body.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_note_body.offset_left = bx + pad
+	_note_body.offset_right = bx + pad + page_w
+	_note_body.offset_top = by + 90.0
+	_note_body.offset_bottom = by + bh - 30.0
+	_note_body_right.position = Vector2(bw * 0.5 + pad * 0.5, 40.0)
+	_note_body_right.size = Vector2(page_w, bh - 70.0)
+
 
 func _close_note() -> void:
 	_note_cooldown = 0.35
@@ -4140,6 +4225,7 @@ func _close_note() -> void:
 	_note_close_tween = create_tween()
 	_note_close_tween.set_parallel(true)
 	_note_close_tween.tween_property(_note_overlay, "color:a", 0.0, 0.15)
+	_note_close_tween.tween_property(_note_book, "modulate:a", 0.0, 0.15)
 	_note_close_tween.tween_property(_note_title, "modulate:a", 0.0, 0.15)
 	_note_close_tween.tween_property(_note_title_separator, "modulate:a", 0.0, 0.15)
 	_note_close_tween.tween_property(_note_body, "modulate:a", 0.0, 0.15)

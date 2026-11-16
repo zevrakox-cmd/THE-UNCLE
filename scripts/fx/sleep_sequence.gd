@@ -79,8 +79,13 @@ func _build_figure() -> void:
 			br.set("hunch_on", false)
 			br.set("amp_scale", 1.6)
 			br.set("head_turn_deg", 16.0)
-			br.set("arms_down_deg", 48.0)
+			br.set("arms_down_deg", 0.0)
 			(skel[0] as Skeleton3D).add_child(br)
+			# the sleeping body itself: a hand on the belly, the other arm loose, knees a little up (developer, 16 Nov)
+			var sp: SkeletonModifier3D = (load("res://scripts/characters/sleep_pose.gd") as GDScript).new()
+			sp.name = "SleepPose"
+			sp.set("breath_deg", 1.2)   # hunter_breath already breathes in the chest
+			(skel[0] as Skeleton3D).add_child(sp)
 	_scene_root().add_child(_figure)
 
 

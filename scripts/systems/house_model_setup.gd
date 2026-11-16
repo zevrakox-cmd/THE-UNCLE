@@ -13,6 +13,7 @@ func _ready() -> void:
 	_disable_imported_colliders()
 	_fix_tv_green_screens()
 	_fix_window_transparency()
+	_fix_juicer_jar()
 	_reposition_table_obstructions()
 	if not Engine.is_editor_hint():
 		_place_kitchen_island()
@@ -273,6 +274,28 @@ func _check_and_fix_tv_mesh(node: Node, dark_glass: Material) -> void:
 							mi.add_to_group("tv_screens")
 	for child in node.get_children():
 		_check_and_fix_tv_mesh(child, dark_glass)
+
+## The juicer's jar used the near-invisible window glass (developer, 16 Nov: "the juicer is missing its plastic"):
+## clear, slightly milky plastic you can see.
+func _fix_juicer_jar() -> void:
+	var jar := find_child("Blender_Vaso", true, false) as MeshInstance3D
+	if jar == null or jar.mesh == null:
+		return
+	var plastic := StandardMaterial3D.new()
+	plastic.resource_name = "JuicerJar"
+	plastic.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
+	plastic.cull_mode = BaseMaterial3D.CULL_DISABLED
+	plastic.albedo_color = Color(0.86, 0.89, 0.92, 0.45)
+	plastic.roughness = 0.22
+	plastic.metallic_specular = 0.7
+	plastic.rim_enabled = true
+	plastic.rim = 0.35
+	for s in jar.mesh.get_surface_count():
+		var m := jar.get_active_material(s)
+		if m != null and String(m.resource_name).to_lower().contains("glass"):
+			jar.set_surface_override_material(s, plastic)
+	jar.set_meta("psx_disable", true)
+
 
 ## Replaces opaque window materials from the FBX import with realistic transparent glass.
 func _fix_window_transparency() -> void:

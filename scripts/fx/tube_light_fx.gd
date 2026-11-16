@@ -161,6 +161,8 @@ func set_lit(on: bool) -> void:
 
 ## Restored game where the tube already failed.
 func set_broken() -> void:
+	if not burst_happened:
+		set_broken_pose()
 	burst_happened = true
 	lit = false
 	_tube.visible = false
@@ -209,6 +211,28 @@ func flip() -> void:
 	burst_done.emit()
 
 
+## The burst knocks the fitting loose: its right-hand screw gives, it drops on the left one and swings to rest a little
+## askew (about 8 degrees), the way a cheap batten fitting hangs after a blow.
+func _shake_loose() -> void:
+	var base := transform
+	var pivot := Vector3(-0.66, 0.0, 0.0)   # the left end cap stays screwed to the wall
+	var set_ang := func(a: float) -> void:
+		var r := Basis(Vector3.UP, a)   # local +Y points into the wall: a turn in the wall's plane
+		transform = Transform3D(base.basis * r, base.origin + base.basis * (pivot - r * pivot))
+	var tw := create_tween()
+	var swing := [0.26, -0.08, 0.18, 0.09, 0.15, 0.13, 0.14]
+	var dur := [0.12, 0.2, 0.22, 0.24, 0.26, 0.3, 0.4]
+	for k in swing.size():
+		tw.tween_method(set_ang, 0.0 if k == 0 else float(swing[k - 1]), float(swing[k]), float(dur[k])).set_trans(Tween.TRANS_SINE)
+
+
+func set_broken_pose() -> void:
+	var base := transform
+	var r := Basis(Vector3.UP, 0.14)
+	var pivot := Vector3(-0.66, 0.0, 0.0)
+	transform = Transform3D(base.basis * r, base.origin + base.basis * (pivot - r * pivot))
+
+
 func _burst() -> void:
 	burst_happened = true
 	# flash (the blackout hides every house light: this one must be visible for the burst)
@@ -223,6 +247,7 @@ func _burst() -> void:
 	var tw := create_tween()
 	tw.tween_property(_glow, "light_energy", 0.0, 0.18)
 	tw.tween_callback(func() -> void: _glow.visible = false)
+	_shake_loose()
 	# the pop hits the player: a white flash on the screen and a short jolt of the camera (both off with reduced flashing)
 	var JS := load("res://scripts/fx/jumpscare_fx.gd") as GDScript
 	var pl := get_parent().get_node_or_null("Player") if get_parent() != null else null
