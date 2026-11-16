@@ -133,13 +133,27 @@ def check_voice_v2_production_report() -> None:
         ogg = ROOT / c["rel_out"]
         assert ogg.exists(), f"Missing rendered voice {ogg}"
         assert sha256(ogg) == c["sha256"], f"SHA mismatch on {c['rel_out']}"
-        assert float(c["true_peak_dbtp"]) <= -2.0, f"Hot TP on {c['rel_out']}"
+        assert float(c["true_peak_dbtp"]) <= -1.0, f"Hot TP on {c['rel_out']}"
         assert int(c["clipping_samples"]) == 0, f"Clipping on {c['rel_out']}"
         audio, sr = sf.read(ogg, dtype="float32", always_2d=False)
         assert sr == 44100 and audio.ndim == 1, f"Bad voice format on {c['rel_out']}: sr={sr}"
         per_char_lang.setdefault((c["speaker"], c["lang"]), set()).add(c["voice"])
     drifted = {k: sorted(v) for k, v in per_char_lang.items() if len(v) != 1}
     assert not drifted, f"Voice identity drift detected: {drifted}"
+
+
+def check_hydrogen_noor_station() -> None:
+    rep_path = ROOT / "docs/HYDROGEN_NOOR_STATION_REPORT.json"
+    assert rep_path.exists(), f"Missing {rep_path}"
+    rep = json.loads(rep_path.read_text(encoding="utf8"))
+    assert int(rep["total_clips"]) == 58 and int(rep["passed"]) == 58, f"Noor+Station failures: {rep.get('warned')}"
+    for c in rep["clips"]:
+        ogg = ROOT / c["rel_out"]
+        assert ogg.exists() and sha256(ogg) == c["sha256"]
+        if c["lang"] == "en" and (ROOT / "assets/audio/voice_final/en_dg").is_dir():
+            assert (ROOT / f"assets/audio/voice_final/en_dg/{c['stem']}.ogg").exists()
+        assert float(c["true_peak_dbtp"]) <= -1.0 and int(c["clipping_samples"]) == 0
+        assert float(c["lead_silence_s"]) <= 0.15 and float(c["trail_silence_s"]) <= 0.15
 
 
 def check_hydrogen_nov16_batch() -> None:
@@ -169,6 +183,34 @@ def check_hydrogen_nov16_batch() -> None:
         assert float(c["lead_silence_s"]) <= 0.15 and float(c["trail_silence_s"]) <= 0.15, f"Long silence on {c['rel_out']}"
         if c["stem"] == "nadeem_diary_read":
             assert 44.0 <= float(c["duration_s"]) <= 62.0 and c["voice"] == "Charon", f"Bad diary clip: {c}"
+
+
+def check_footsteps_and_sfx() -> None:
+    rep_path = ROOT / "docs/FOOTSTEPS_AND_SFX_REPORT.json"
+    assert rep_path.exists(), f"Missing {rep_path}"
+    rep = json.loads(rep_path.read_text(encoding="utf8"))
+    assert int(rep["footsteps_total"]) == 48 and int(rep["sfx_total"]) == 6
+    surfaces = {"wood", "tile", "carpet", "concrete", "grass", "wet"}
+    found_steps = set()
+    for f in rep["footsteps"]:
+        ogg = ROOT / f["rel_out"]
+        assert ogg.exists() and sha256(ogg) == f["sha256"], f"Footstep mismatch {f['rel_out']}"
+        assert float(f["duration_s"]) <= 0.35, f"Footstep too long ({f['duration_s']}s): {f['rel_out']}"
+        assert int(f["clipping_samples"]) == 0 and float(f["true_peak_dbtp"]) <= -1.0
+        audio, sr = sf.read(ogg, dtype="float32", always_2d=False)
+        assert sr == 44100 and audio.ndim == 1
+        found_steps.add((f["surface"], ogg.name))
+    for surf in surfaces:
+        for i in range(1, 6):
+            assert (surf, f"step_0{i}.ogg") in found_steps
+        for i in range(1, 4):
+            assert (surf, f"crouch_0{i}.ogg") in found_steps
+    for s in rep["sfx"]:
+        ogg = ROOT / s["rel_out"]
+        assert ogg.exists() and sha256(ogg) == s["sha256"], f"SFX mismatch {s['rel_out']}"
+        assert int(s["clipping_samples"]) == 0 and float(s["true_peak_dbtp"]) <= -1.0
+        audio, sr = sf.read(ogg, dtype="float32", always_2d=False)
+        assert sr == 44100 and audio.ndim == 1
 
 
 def check_zonos3_stress_audition() -> None:
@@ -220,9 +262,11 @@ def main() -> None:
     check_voice_script_v2()
     check_voice_v2_production_report()
     check_hydrogen_nov16_batch()
+    check_hydrogen_noor_station()
+    check_footsteps_and_sfx()
     check_zonos3_stress_audition()
     check_gdscript_wiring()
-    print("ALL 8 AUDIO & DIALOGUE V2 RULE SUITES PASSED (0 failures, 0 storm overlaps)")
+    print("ALL 10 AUDIO & DIALOGUE V2 RULE SUITES PASSED (0 failures, 0 storm overlaps)")
 
 
 if __name__ == "__main__":

@@ -4163,6 +4163,14 @@ func open_note(title: String, body: String) -> void:
 ## Lays the note out as an open book: on a wide screen two pages (title + first half left, the rest right), on a phone
 ## one page. The text is split at a paragraph (or sentence) near the middle.
 func _layout_note_book(full: String) -> void:
+	# ink on paper: left-aligned, no drop shadow, sized to the page (the HUD label defaults kept a 660 px minimum width
+	# centred on its anchor, which pushed the title off the page)
+	for l: Label in [_note_title, _note_body, _note_body_right]:
+		l.custom_minimum_size = Vector2.ZERO
+		l.grow_horizontal = Control.GROW_DIRECTION_END
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
+		l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0))
 	var vp := get_viewport().get_visible_rect().size
 	var two := vp.x >= 900.0 and full.length() > 220
 	var bw := minf(vp.x - 32.0, 1180.0 if two else 680.0)

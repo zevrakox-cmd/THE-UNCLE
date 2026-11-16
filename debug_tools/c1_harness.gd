@@ -3703,6 +3703,80 @@ func _place_and_shot(pos: Vector3, look: Vector3, name: String, settle: int = 12
 		await get_tree().process_frame
 	await shot(name)
 
+## Round-2 features at a glance: sleeves on the arms, the sofa pat, Chachu asleep, the item inspection, the book note.
+func run_newlooks() -> void:
+	_shot_prefix = "new_"
+	await get_tree().create_timer(5.0).timeout
+	player.set_physics_process(false)
+	player.call("equip_flashlight", true)
+	await _place_and_shot(Vector3(6.0, 0.65, -5.5), Vector3(8.0, 1.0, -7.0), "arms_torch")
+	# Chachu on the sofa, turned to Noor, patting the cushion
+	var a := sqd.uncle_actor as Node3D
+	a.visible = true
+	a.global_position = sqd.SOFA_STAND_SPOT + Vector3(0, sqd.SOFA_SEAT_ROOT.y, 0)
+	await sqd._uncle_sit_on_sofa(true)
+	sqd._sofa_turn_to_noor(true)
+	await get_tree().create_timer(0.9).timeout
+	sqd._uncle_pat_cushion()
+	await get_tree().create_timer(0.7).timeout
+	await _place_and_shot(Vector3(6.6, 0.65, -2.4), Vector3(8.0, 1.1, -4.0), "sofa_pat")
+	# asleep upstairs
+	await get_tree().create_timer(3.0).timeout   # let the pat finish (its tweens pose him seated)
+	sqd._uncle_place_in_bed()
+	await get_tree().create_timer(0.5).timeout
+	var usk := sqd.get("_uncle_skeleton") as Skeleton3D
+	say("ASLEEP vis=%s pos=%s head=%s hips=%s sleep=%s" % [str(a.is_visible_in_tree()), str(a.global_position), str(usk.global_transform * usk.get_bone_global_pose(usk.find_bone("mixamorig_Head")).origin) if usk else "-", str(usk.global_transform * usk.get_bone_global_pose(usk.find_bone("mixamorig_Hips")).origin) if usk else "-", str(usk.get_node_or_null("SleepPose") != null) if usk else "-"])
+	await _place_and_shot(Vector3(5.6, 4.0, -9.9), sqd.UNCLE_BED_LIE + Vector3(0.6, 0.1, 0), "uncle_asleep")
+	# the item view and a note as a book
+	var II := load("res://scripts/ui/item_inspect.gd") as GDScript
+	II.present(sqd, "hammer", sqd)
+	await get_tree().process_frame
+	var cards := get_tree().root.get_children().filter(func(n): return n.get_script() == II)
+	say("INSPECT cards=%d paused=%s" % [cards.size(), str(get_tree().paused)])
+	await get_tree().create_timer(0.4).timeout
+	await shot("inspect_hammer")
+	await get_tree().create_timer(1.0).timeout
+	Game.open_note("Nadeem's diary, the last page", String((JSON.parse_string(FileAccess.get_file_as_string("res://data/notes.json")) as Array).filter(func(r): return r.id == "chachu-diary")[0].text_en))
+	await get_tree().create_timer(0.8).timeout
+	await shot("note_book")
+	_finish()
+
+
+## Developer, 16 Nov: "doors go very dark when they open". Each house door shot closed, then open, from the room side.
+func run_doorlook() -> void:
+	_shot_prefix = "door_"
+	await get_tree().create_timer(5.0).timeout
+	player.set_physics_process(false)
+	var k := 0
+	for d in get_tree().get_nodes_in_group("door"):
+		var leaf := d.get("_door_mesh") as Node3D
+		if leaf == null or not (leaf is MeshInstance3D) or (leaf as MeshInstance3D).mesh == null:
+			continue
+		var bb: AABB = leaf.global_transform * (leaf as MeshInstance3D).mesh.get_aabb()
+		var c := bb.get_center()
+		var thin := Vector3(1, 0, 0) if bb.size.x < bb.size.z else Vector3(0, 0, 1)
+		for side in [1.0, -1.0]:
+			var eye: Vector3 = c + thin * 2.2 * float(side)
+			eye.y = c.y + 0.4
+			var mi := leaf as MeshInstance3D
+			var mats := []
+			for s in mi.mesh.get_surface_count():
+				var m := mi.get_active_material(s)
+				mats.append("%s:%s" % [m.get_class(), (m as ShaderMaterial).shader.resource_path.get_file() if m is ShaderMaterial and (m as ShaderMaterial).shader != null else String(m.resource_name)] if m != null else "-")
+			say("DOOR %s side %s mats %s gi=%d baked=%s" % [leaf.name, str(side), str(mats), mi.gi_mode, str(mi.has_meta("baked_light"))])
+			await _place_and_shot(eye, c, "%02d_%s_%d_closed" % [k, leaf.name, int(side)])
+			d.call("open")
+			await get_tree().create_timer(1.6).timeout
+			await _place_and_shot(eye, c, "%02d_%s_%d_open" % [k, leaf.name, int(side)])
+			say("  fill mats=%d" % (d.get("_fill_mats") as Array).size())
+			d.call("close")
+			await get_tree().create_timer(1.4).timeout
+		k += 1
+		if k >= 4:
+			break
+	_finish()
+
+
 func run_boxshots() -> void:
 	_shot_prefix = "box_"
 	player.set_physics_process(false)

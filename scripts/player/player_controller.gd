@@ -1868,8 +1868,23 @@ func _wet_outside(surface: String) -> bool:
 	return (surface == "concrete" or surface == "grass") and bool(Engine.get_meta("storm_active", false)) 		and String(Engine.get_meta("storm_area", "outside")) == "outside" and global_position.y > -1.0
 
 
+## Hydrogen's per-surface set (16 Nov): 5 steps and 3 crouch steps per surface (wood, tile, carpet, concrete, grass, wet).
+const STEP_SET := "res://assets/audio/footsteps/%s/%s_%02d.ogg"
+
 func _footstep_stream() -> AudioStream:
 	var surface := _footstep_surface()
+	var set_surface := "wet" if _wet_outside(surface) else surface
+	var kind := "crouch" if is_crouching else "step"
+	var count := 3 if is_crouching else 5
+	var pick := randi() % count
+	if pick == _last_step_take:
+		pick = (pick + 1 + randi() % (count - 1)) % count
+	var new_path := STEP_SET % [set_surface, kind, pick + 1]
+	if not _step_streams.has(new_path):
+		_step_streams[new_path] = load(new_path) if ResourceLoader.exists(new_path) else null
+	if _step_streams[new_path] != null:
+		_last_step_take = pick
+		return _step_streams[new_path]
 	if _wet_outside(surface):
 		return RecordedSFX.stream("footstep_wet")
 	if surface == "tile":

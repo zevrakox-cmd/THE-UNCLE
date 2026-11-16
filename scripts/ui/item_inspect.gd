@@ -43,7 +43,7 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(root)
 	var bg := ColorRect.new()
-	bg.color = Color(0.0, 0.0, 0.0, 0.82)
+	bg.color = Color(0.0, 0.0, 0.0, 0.9)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(bg)
 	var vp_size := get_viewport().get_visible_rect().size
@@ -84,7 +84,7 @@ func _ready() -> void:
 	_shown_at = Time.get_ticks_msec() / 1000.0
 	# the test harness (any user command-line argument) does not stop to look
 	if not OS.get_cmdline_user_args().is_empty():
-		get_tree().create_timer(0.8, true, false, true).timeout.connect(_close)
+		get_tree().create_timer(2.0, true, false, true).timeout.connect(_close)
 
 
 func _stage(vp: SubViewport) -> Node3D:
@@ -112,7 +112,7 @@ func _stage(vp: SubViewport) -> Node3D:
 	var m := EscapeItems.make_model(item_id, director)
 	m.set_meta("psx_disable", true)
 	var size: Vector3 = m.get_meta("item_size", Vector3(0.2, 0.05, 0.05))
-	var k := 0.5 / maxf(maxf(size.x, maxf(size.y, size.z)), 0.001)
+	var k := 0.4 / maxf(maxf(size.x, maxf(size.y, size.z)), 0.001)
 	m.scale = Vector3.ONE * k
 	m.position = Vector3(0, -size.y * 0.5 * k, 0)
 	pivot.add_child(m)

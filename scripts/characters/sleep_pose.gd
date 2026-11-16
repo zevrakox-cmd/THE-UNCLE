@@ -48,11 +48,11 @@ func _process_modification() -> void:
 	# the loose arm: beside the body, the elbow a little bent, the palm resting
 	_aim(loose + "Arm", loose + "ForeArm", (-up * 0.95 + side_l * 0.28 + fwd * 0.06).normalized())
 	_aim(loose + "ForeArm", loose + "Hand", (-up * 0.9 + side_l * 0.12 + fwd * 0.34).normalized())
-	# legs: knees a little up (thighs forward, shins back down), feet turned out
+	# legs: lying flat along the mattress, a little apart, knees barely soft, feet turned out
 	for s in ["Left", "Right"]:
 		var out := left if s == "Left" else right
-		_aim(s + "UpLeg", s + "Leg", (-up * 0.97 + fwd * 0.2 + out * 0.07).normalized())
-		_aim(s + "Leg", s + "Foot", (-up * 0.97 - fwd * 0.12 + out * 0.04).normalized())
+		_aim(s + "UpLeg", s + "Leg", (-up + out * 0.07 + fwd * 0.03).normalized())
+		_aim(s + "Leg", s + "Foot", (-up + out * 0.03 - fwd * 0.05).normalized())
 		_aim(s + "Foot", s + "ToeBase", (fwd * 0.55 - up * 0.55 + out * 0.6).normalized())
 	# the head on the pillow, turned to one side and a little back
 	_rotate_bone("Head", Quaternion(up, deg_to_rad(head_turn_deg)) * Quaternion(right, deg_to_rad(-6.0)))

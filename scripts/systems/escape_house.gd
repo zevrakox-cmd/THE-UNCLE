@@ -490,6 +490,8 @@ func _pick_spot(want_search: bool, avoid: Array, ground_only := false, zone := "
 				continue
 			if zone != "" and _zone_of(dy) != zone:
 				continue
+			if not _reachable(s):
+				continue
 			if dy < -1.2 and not barrier_state.grille and zone != "cellar":
 				continue   # never behind a barrier the player has not opened yet (unless the chain puts it there)
 			if dy > 1.2 and not barrier_state.planks:
@@ -516,6 +518,34 @@ func _pick_spot(want_search: bool, avoid: Array, ground_only := false, zone := "
 					continue
 			return i
 	return -1
+
+
+## Can a player standing at the spot's cell actually point at it? (eye 1.5 m up; the ray must not stop on the world
+## more than a few cm short of the item / the container's search box). Shelves and crates whose collision swallowed the
+## pickup made items nobody could take (full runs, 16 Nov).
+var _reach_cache := {}
+
+func _reachable(s: Dictionary) -> bool:
+	var key := str(s.pos)
+	if _reach_cache.has(key):
+		return bool(_reach_cache[key])
+	var space := (sqd.player as Node3D).get_world_3d().direct_space_state
+	var eye: Vector3 = (s.stand as Vector3) + Vector3(0, 1.5, 0)
+	var target: Vector3 = (s.pos as Vector3) + (Vector3(0, 0.2, 0) if s.type == "surface" else Vector3.ZERO)
+	var ok := true
+	if s.type == "surface":
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, target, 1))
+		ok = hit.is_empty() or (hit.position as Vector3).distance_to(target) < 0.3
+	else:
+		# the search box reaches 0.15 m past the container: the ray must get that close to its outside
+		var mi := s.mesh as MeshInstance3D
+		var grown := AABB(target - Vector3(0.5, 0.45, 0.5), Vector3(1.0, 0.9, 1.0))
+		if mi != null and mi.mesh != null:
+			grown = (mi.global_transform * mi.mesh.get_aabb()).grow(0.15)
+		var hit2 := space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, target, 1))
+		ok = hit2.is_empty() or grown.has_point(hit2.position as Vector3)
+	_reach_cache[key] = ok
+	return ok
 
 
 func _zone_of(dy: float) -> String:
@@ -629,7 +659,14 @@ func _add_glint(item: Node3D) -> void:
 
 func _make_container(i: int, item: String) -> void:
 	var s: Dictionary = spots[i]
-	var ia: Node = sqd._create_interactable("EscSearch%d" % i, s.pos, Vector3(1.0, 0.9, 1.0), I18N.t(String(s.prompt)), func() -> void: _search(i))
+	# the search box must stick out of the container's own collision on every side, or the crosshair ray hits the crate
+	# and never the prompt (a big crate swallowed a 1 m box: an item nobody could search for - full run, 16 Nov)
+	var size := Vector3(1.0, 0.9, 1.0)
+	var mi := s.mesh as MeshInstance3D
+	if mi != null and mi.mesh != null:
+		var bb: AABB = mi.global_transform * mi.mesh.get_aabb()
+		size = Vector3(maxf(1.0, bb.size.x + 0.3), maxf(0.9, minf(bb.size.y + 0.3, 2.4)), maxf(1.0, bb.size.z + 0.3))
+	var ia: Node = sqd._create_interactable("EscSearch%d" % i, s.pos, size, I18N.t(String(s.prompt)), func() -> void: _search(i))
 	ia.remove_meta("enabled_at")
 	containers[i] = {"ia": ia, "item": item, "searched": false}
 
@@ -679,12 +716,16 @@ func _search(i: int) -> void:
 	var lock := String(c.get("lock", ""))
 	if lock != "":
 		if not inventory.call("has", lock):
-			ItemSfx.play(get_tree(), "locked")
+			if not _sfx_file("res://assets/audio/sfx/escape/drawer_locked.ogg" if lock == "key_desk" else "", spots[i].pos):
+				ItemSfx.play(get_tree(), "locked")
 			_noise((spots[i].pos as Vector3), 0.25)
 			_say(String(LOCKED_LINE.get(lock, "Locked.")))
 			return
 		inventory.call("remove", lock)
-		ItemSfx.play(get_tree(), "unlock")
+		if not _sfx_file("res://assets/audio/sfx/escape/padlock_open.ogg", spots[i].pos):
+			ItemSfx.play(get_tree(), "unlock")
+		if lock == "key_toolbox":
+			get_tree().create_timer(0.45).timeout.connect(func() -> void: _sfx_file("res://assets/audio/sfx/escape/toolbox_open.ogg", spots[i].pos))
 		_unlock_container(i)
 	_noise((spots[i].pos as Vector3), SEARCH_NOISE)
 	ItemSfx.play(get_tree(), "search")
@@ -2077,6 +2118,21 @@ func _play_bark(line: String) -> void:
 		add_child(_bark_player)
 	_bark_player.stream = load(path) as AudioStream
 	_bark_player.play()
+
+
+## A one-shot from a file at a place; false when the file does not exist yet (the caller plays its stand-in).
+func _sfx_file(path: String, at: Vector3) -> bool:
+	if path == "" or not ResourceLoader.exists(path):
+		return false
+	var p := AudioStreamPlayer3D.new()
+	p.stream = load(path) as AudioStream
+	p.bus = "SFX"
+	p.unit_size = 4.0
+	p.finished.connect(p.queue_free)
+	sqd.get_parent().add_child(p)
+	p.global_position = at
+	p.play()
+	return true
 
 
 func _pick(a: Array) -> String:

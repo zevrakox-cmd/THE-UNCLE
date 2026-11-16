@@ -1712,7 +1712,7 @@ func _turn_on_tv_screen() -> void:
 ## Nadeem's own bed (Bed_02, x 5.19..7.65, z -12.66..-11.02, mattress top ~4.74). He stops at the south edge, turns to face the feet end (+X),
 ## sits (lowered, leaning), then swings round and lies on his back with his head toward -X: the same lying pose the player uses.
 const UNCLE_BED_EDGE := Vector3(6.95, 4.06, -10.75)
-const UNCLE_BED_LIE := Vector3(5.70, 4.80, -11.84)   # feet end; the headboard is at +X, so he lies with his head toward +X
+const UNCLE_BED_LIE := Vector3(5.70, 4.68, -11.84)   # feet end; the headboard is at +X, so he lies with his head toward +X
 
 func _uncle_lie_in_bed() -> void:
 	if uncle_actor == null:
@@ -3115,14 +3115,18 @@ func _trigger_uncle_catch_jumpscare() -> void:
 	var face_light: OmniLight3D = null
 	if cam != null and g != null and is_instance_valid(g):
 		g.set_physics_process(false)
-		var fwd := -cam.global_basis.z
-		fwd.y = 0.0
-		fwd = fwd.normalized() if fwd.length() > 0.01 else Vector3.FORWARD
+		# he lunges from where he really is, along his own line to Noor (developer, 16 Nov: he clipped through walls -
+		# the lunge used to aim at a point in front of the camera, inside the wall when Noor faced one)
 		var to_pl := cam.global_position - g.global_position
 		to_pl.y = 0.0
-		if to_pl.length() > 0.1 and fwd.dot(-to_pl.normalized()) < 0.2:
-			fwd = -to_pl.normalized()   # he is behind or beside: the camera turns to him, he lunges from there
-		var lunge_to := Vector3(cam.global_position.x, g.global_position.y, cam.global_position.z) + fwd * 0.62
+		var fwd := -to_pl.normalized() if to_pl.length() > 0.1 else -cam.global_basis.z
+		fwd.y = 0.0
+		fwd = fwd.normalized() if fwd.length() > 0.01 else Vector3.FORWARD
+		var reach := 0.62
+		var wall := cam.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(cam.global_position, cam.global_position + fwd * 0.95, 1))
+		if not wall.is_empty():
+			reach = clampf(cam.global_position.distance_to(wall.position as Vector3) - 0.3, 0.25, 0.62)
+		var lunge_to := Vector3(cam.global_position.x, g.global_position.y, cam.global_position.z) + fwd * reach
 		var face_dir := cam.global_position - lunge_to
 		face_dir.y = 0.0
 		var lt := create_tween().set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)

@@ -1047,3 +1047,27 @@ All new shaders, procedural tileable PBR surface maps, and lightmap probe resour
 | `assets/props/fridge_oven/` (`fridge_two_door.glb`, `oven_microwave.glb`) | [ambientCG Metal049A](https://ambientcg.com/view?id=Metal049A) | ambientCG / Argon assembly | CC0 1.0 | Separate hinged `DoorTop` & `DoorBottom` / microwave `Door` w/ matte interior & glass window |
 | `assets/characters/player_body/` (`player_body_cc0.glb`) & `assets/animations/argon_cc0/` (`universal_animations_cc0.glb`) | [Quaternius Universal Animation Library (glTF)](https://github.com/J-Ponzo/gltf-universal-animation-library) | Quaternius / J-Ponzo | CC0 1.0 | 53-joint Godot `Rig` + 46 animations (`Idle_Loop`, `Walk_Loop`, `Sprint_Loop`, `Crouch_*`, `PickUp_Table`, `Death01`, etc.) |
 | `assets/props/roadside/` additions (`covered_car.glb`, `broken_truck.glb`, `roadside_shack.glb`) | [Poly Haven covered_car](https://polyhaven.com/a/covered_car), [ambientCG Metal063](https://ambientcg.com/view?id=Metal063), [Planks037A](https://ambientcg.com/view?id=Planks037A), [CorrugatedSteel007A](https://ambientcg.com/view?id=CorrugatedSteel007A) | Poly Haven / ambientCG / Argon assembly | CC0 1.0 | Adds covered derelict sedan, broken-down pickup truck, and corrugated tin roadside dhaba shack |
+
+## Real CC0 Footsteps (48 takes) & Six Small SFX (2026-11-16)
+
+| Freesound ID | Name | Author | License | URL |
+|---|---|---|---|---|
+| `44618` | toolbox.aif | uiop | CC0 1.0 | https://freesound.org/people/uiop/sounds/44618/ |
+| `249911` | footsteps in a water puddle | launemax | CC0 1.0 | https://freesound.org/people/launemax/sounds/249911/ |
+| `377317` | steps_dry_grass2.wav | Mystikuum | CC0 1.0 | https://freesound.org/people/Mystikuum/sounds/377317/ |
+| `445779` | Padlock .WAV | DDT197 | CC0 1.0 | https://freesound.org/people/DDT197/sounds/445779/ |
+| `459964` | Footsteps on concrete | florianreichelt | CC0 1.0 | https://freesound.org/people/florianreichelt/sounds/459964/ |
+| `509534` | FootstepsCarpet.wav | MindlessTrails | CC0 1.0 | https://freesound.org/people/MindlessTrails/sounds/509534/ |
+| `516941` | walking with crutches on tile.wav | mariethompson | CC0 1.0 | https://freesound.org/people/mariethompson/sounds/516941/ |
+| `521587` | Hiking Boot Footsteps on Grass | Fission9 | CC0 1.0 | https://freesound.org/people/Fission9/sounds/521587/ |
+| `531566` | puddle footsteps.wav | patchytherat | CC0 1.0 | https://freesound.org/people/patchytherat/sounds/531566/ |
+| `533044` | Footsteps_Boots_Wood_Mono.wav | Nox_Sound | CC0 1.0 | https://freesound.org/people/Nox_Sound/sounds/533044/ |
+| `558969` | Fluorescent Lightbulb Break.wav | sandb1ns | CC0 1.0 | https://freesound.org/people/sandb1ns/sounds/558969/ |
+| `575897` | 2. Wood staircase, old, creaking, footsteps.WAV | VMan533 | CC0 1.0 | https://freesound.org/people/VMan533/sounds/575897/ |
+| `593948` | Cushion Impacts.wav | mincedbeats | CC0 1.0 | https://freesound.org/people/mincedbeats/sounds/593948/ |
+| `625601` | Metal Box Impacts 6 - Singles - Loose Lid - Lots of Vibration.wav | alexanderdanner | CC0 1.0 | https://freesound.org/people/alexanderdanner/sounds/625601/ |
+| `632480` | Turning the key in a steel padlock | ani_music | CC0 1.0 | https://freesound.org/people/ani_music/sounds/632480/ |
+| `642877` | closet locked.ogg | Kneeling | CC0 1.0 | https://freesound.org/people/Kneeling/sounds/642877/ |
+| `806850` | Wooden Drawer 12 | inner_most_garden | CC0 1.0 | https://freesound.org/people/inner_most_garden/sounds/806850/ |
+| `834027` | Footsteps On Tile | IENBA | CC0 1.0 | https://freesound.org/people/IENBA/sounds/834027/ |
+| `872227` | Soft Impact - Pillow Hit | KoimeMatsuchiya | CC0 1.0 | https://freesound.org/people/KoimeMatsuchiya/sounds/872227/ |

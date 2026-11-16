@@ -1,0 +1,867 @@
+{
+  "footsteps_total": 48,
+  "sfx_total": 6,
+  "footsteps": [
+    {
+      "rel_out": "assets/audio/footsteps/wood/step_01.ogg",
+      "duration_s": 0.17,
+      "lufs": -19.14,
+      "true_peak_dbtp": -1.52,
+      "clipping_samples": 0,
+      "sha256": "f46c4df556826f5dead115b3161f0a78d9e9221adb96b536662056fd3881f625",
+      "surface": "wood",
+      "mode": "step",
+      "freesound_ids": [
+        533044
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/wood/step_02.ogg",
+      "duration_s": 0.11,
+      "lufs": -18.48,
+      "true_peak_dbtp": -2.14,
+      "clipping_samples": 0,
+      "sha256": "60080e9305e0fd0439140f08d00b22fcf2d04cf52e3bfd7352dddb106b2d2086",
+      "surface": "wood",
+      "mode": "step",
+      "freesound_ids": [
+        533044
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/wood/step_03.ogg",
+      "duration_s": 0.11,
+      "lufs": -32.47,
+      "true_peak_dbtp": -18.23,
+      "clipping_samples": 0,
+      "sha256": "f47d5089fe9cf13061a5790b12ed09281c3ca72f3b54b5da78a3d95f5314fde2",
+      "surface": "wood",
+      "mode": "step",
+      "freesound_ids": [
+        533044
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/wood/step_04.ogg",
+      "duration_s": 0.3,
+      "lufs": -19.76,
+      "true_peak_dbtp": -1.41,
+      "clipping_samples": 0,
+      "sha256": "b77f390fce608ff08f5230f563147dc71c2ef4a9574514db671e4f16562da2b9",
+      "surface": "wood",
+      "mode": "step",
+      "freesound_ids": [
+        533044
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/wood/step_05.ogg",
+      "duration_s": 0.11,
+      "lufs": -18.88,
+      "true_peak_dbtp": -1.48,
+      "clipping_samples": 0,
+      "sha256": "7fb7380c429d35a0117cb5c75d9072fb6f0d4a29feff268d5f7556a083aca7ec",
+      "surface": "wood",
+      "mode": "step",
+      "freesound_ids": [
+        533044
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/wood/crouch_01.ogg",
+      "duration_s": 0.1,
+      "lufs": -19.85,
+      "true_peak_dbtp": -4.04,
+      "clipping_samples": 0,
+      "sha256": "bd386a7b3b715b9b3b2c6567bd3b9d08a99717211b2ca2a9f8d920338558c614",
+      "surface": "wood",
+      "mode": "crouch",
+      "freesound_ids": [
+        533044
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/wood/crouch_02.ogg",
+      "duration_s": 0.3,
+      "lufs": -20.14,
+      "true_peak_dbtp": -1.94,
+      "clipping_samples": 0,
+      "sha256": "9cf86345f81bd227d89e2524e2d4578ee553d3f1fcf97c45f613a1d77cf973ab",
+      "surface": "wood",
+      "mode": "crouch",
+      "freesound_ids": [
+        533044
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/wood/crouch_03.ogg",
+      "duration_s": 0.26,
+      "lufs": -21.84,
+      "true_peak_dbtp": -1.85,
+      "clipping_samples": 0,
+      "sha256": "2de54effb3588575c88e22568e1c1934550e16fb2e86f418bcfbc4206879a702",
+      "surface": "wood",
+      "mode": "crouch",
+      "freesound_ids": [
+        533044
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/tile/step_01.ogg",
+      "duration_s": 0.14,
+      "lufs": -19.53,
+      "true_peak_dbtp": -1.48,
+      "clipping_samples": 0,
+      "sha256": "4bfb71a14f90ee410c5d0fff3e76c8ae66b90f53e989c835023f9d3ea51ac52b",
+      "surface": "tile",
+      "mode": "step",
+      "freesound_ids": [
+        834027,
+        516941
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/tile/step_02.ogg",
+      "duration_s": 0.16,
+      "lufs": -19.53,
+      "true_peak_dbtp": -1.53,
+      "clipping_samples": 0,
+      "sha256": "c6f12d1b5c8fadfa881c6675e33bf57d2e94190fc7168aac503eae3fdf931499",
+      "surface": "tile",
+      "mode": "step",
+      "freesound_ids": [
+        834027,
+        516941
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/tile/step_03.ogg",
+      "duration_s": 0.14,
+      "lufs": -19.22,
+      "true_peak_dbtp": -1.46,
+      "clipping_samples": 0,
+      "sha256": "7d77dcaefcc5f86741f60e12cf880784566c62b882cc69122158909ee7a9fcbb",
+      "surface": "tile",
+      "mode": "step",
+      "freesound_ids": [
+        834027,
+        516941
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/tile/step_04.ogg",
+      "duration_s": 0.22,
+      "lufs": -19.15,
+      "true_peak_dbtp": -1.49,
+      "clipping_samples": 0,
+      "sha256": "642428020b86d0f3f78241d0d22a033db7655dfc4614b1f8fe784e4f5c02f75f",
+      "surface": "tile",
+      "mode": "step",
+      "freesound_ids": [
+        834027,
+        516941
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/tile/step_05.ogg",
+      "duration_s": 0.13,
+      "lufs": -21.25,
+      "true_peak_dbtp": -1.36,
+      "clipping_samples": 0,
+      "sha256": "cb992297463ab73a334f6db435d5dc32e6bec91b48e7395f8122bd818a492d16",
+      "surface": "tile",
+      "mode": "step",
+      "freesound_ids": [
+        834027,
+        516941
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/tile/crouch_01.ogg",
+      "duration_s": 0.18,
+      "lufs": -21.05,
+      "true_peak_dbtp": -2.29,
+      "clipping_samples": 0,
+      "sha256": "f5e2723ac22f8702125400d7ed2005b26c5f86d360047c232218cd5a7b23fa32",
+      "surface": "tile",
+      "mode": "crouch",
+      "freesound_ids": [
+        834027,
+        516941
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/tile/crouch_02.ogg",
+      "duration_s": 0.14,
+      "lufs": -20.6,
+      "true_peak_dbtp": -1.81,
+      "clipping_samples": 0,
+      "sha256": "4729c0a5b3055564c3abd5ce317345fe114a3641a1d42778f918d4ad6291bcd3",
+      "surface": "tile",
+      "mode": "crouch",
+      "freesound_ids": [
+        834027,
+        516941
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/tile/crouch_03.ogg",
+      "duration_s": 0.11,
+      "lufs": -23.65,
+      "true_peak_dbtp": -5.2,
+      "clipping_samples": 0,
+      "sha256": "7ba37b5f8ef8c7d64e3ae7894170073454fe53535aa79b72c6112f90dadb9348",
+      "surface": "tile",
+      "mode": "crouch",
+      "freesound_ids": [
+        834027,
+        516941
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/carpet/step_01.ogg",
+      "duration_s": 0.13,
+      "lufs": -23.33,
+      "true_peak_dbtp": -9.4,
+      "clipping_samples": 0,
+      "sha256": "500126b24b603a30875331d54077e8c66ba85882b7931e4e5270fc2e515e7e10",
+      "surface": "carpet",
+      "mode": "step",
+      "freesound_ids": [
+        509534
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/carpet/step_02.ogg",
+      "duration_s": 0.17,
+      "lufs": -25.51,
+      "true_peak_dbtp": -9.7,
+      "clipping_samples": 0,
+      "sha256": "af59f931c399ca845a98a79b0c11c3d109b32dda6c29272573196b3fea21bc36",
+      "surface": "carpet",
+      "mode": "step",
+      "freesound_ids": [
+        509534
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/carpet/step_03.ogg",
+      "duration_s": 0.14,
+      "lufs": -21.91,
+      "true_peak_dbtp": -7.34,
+      "clipping_samples": 0,
+      "sha256": "47f1029c252633957141bf9fe983da6c8c095bd94e1c6b410be5089a4b2a7055",
+      "surface": "carpet",
+      "mode": "step",
+      "freesound_ids": [
+        509534
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/carpet/step_04.ogg",
+      "duration_s": 0.18,
+      "lufs": -23.2,
+      "true_peak_dbtp": -6.74,
+      "clipping_samples": 0,
+      "sha256": "160b5d9171458c58150c3bc5b3efbe114bc65a62054fd2c2fd87aaec824cca77",
+      "surface": "carpet",
+      "mode": "step",
+      "freesound_ids": [
+        509534
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/carpet/step_05.ogg",
+      "duration_s": 0.11,
+      "lufs": -19.89,
+      "true_peak_dbtp": -3.53,
+      "clipping_samples": 0,
+      "sha256": "fdf734c5a06660712f5db47b8e296ed70b2269c4eeb7907c781b746d9217e0bc",
+      "surface": "carpet",
+      "mode": "step",
+      "freesound_ids": [
+        509534
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/carpet/crouch_01.ogg",
+      "duration_s": 0.18,
+      "lufs": -25.05,
+      "true_peak_dbtp": -9.47,
+      "clipping_samples": 0,
+      "sha256": "b4d1bcd51b2693b2636bff3f9c15019a934bb685b5a6133c4eaf69edc23093a6",
+      "surface": "carpet",
+      "mode": "crouch",
+      "freesound_ids": [
+        509534
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/carpet/crouch_02.ogg",
+      "duration_s": 0.11,
+      "lufs": -21.67,
+      "true_peak_dbtp": -6.64,
+      "clipping_samples": 0,
+      "sha256": "42bcfab026966385d35852c1957418df1465cdc83d78febfbf70a3aa8888feb1",
+      "surface": "carpet",
+      "mode": "crouch",
+      "freesound_ids": [
+        509534
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/carpet/crouch_03.ogg",
+      "duration_s": 0.16,
+      "lufs": -25.03,
+      "true_peak_dbtp": -9.67,
+      "clipping_samples": 0,
+      "sha256": "9ec5b6586bee314049373c4d9f8e45d74d3bcb132c99d1c25307d6b7fd5447b2",
+      "surface": "carpet",
+      "mode": "crouch",
+      "freesound_ids": [
+        509534
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/concrete/step_01.ogg",
+      "duration_s": 0.09,
+      "lufs": -19.84,
+      "true_peak_dbtp": -1.46,
+      "clipping_samples": 0,
+      "sha256": "6a8711fc1fd5a3f2bbb6a368a66b87cd4fb612608855e30740a2f563571947f7",
+      "surface": "concrete",
+      "mode": "step",
+      "freesound_ids": [
+        459964
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/concrete/step_02.ogg",
+      "duration_s": 0.16,
+      "lufs": -19.55,
+      "true_peak_dbtp": -1.4,
+      "clipping_samples": 0,
+      "sha256": "7e4c162ef068ecbe24c11f2728af02d5c2b272eda74d369a3ae3d202033e3cff",
+      "surface": "concrete",
+      "mode": "step",
+      "freesound_ids": [
+        459964
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/concrete/step_03.ogg",
+      "duration_s": 0.14,
+      "lufs": -19.04,
+      "true_peak_dbtp": -1.58,
+      "clipping_samples": 0,
+      "sha256": "0485f5a341117998cf20cb7c29ef40b8c2654d922843ce3cb584c695d8884226",
+      "surface": "concrete",
+      "mode": "step",
+      "freesound_ids": [
+        459964
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/concrete/step_04.ogg",
+      "duration_s": 0.15,
+      "lufs": -18.1,
+      "true_peak_dbtp": -3.37,
+      "clipping_samples": 0,
+      "sha256": "3694eea9190ec618916a32108c97153dabee675b27393cd80f1718ccb06cba72",
+      "surface": "concrete",
+      "mode": "step",
+      "freesound_ids": [
+        459964
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/concrete/step_05.ogg",
+      "duration_s": 0.15,
+      "lufs": -20.26,
+      "true_peak_dbtp": -1.78,
+      "clipping_samples": 0,
+      "sha256": "a88180622a82188bad13c75b0f659906f2bef8766f7409164a7c1def16374681",
+      "surface": "concrete",
+      "mode": "step",
+      "freesound_ids": [
+        459964
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/concrete/crouch_01.ogg",
+      "duration_s": 0.1,
+      "lufs": -20.45,
+      "true_peak_dbtp": -2.5,
+      "clipping_samples": 0,
+      "sha256": "55cc6f264165ffc7f5a93002938b0512952c64525b91838bab72c1125bb9ffed",
+      "surface": "concrete",
+      "mode": "crouch",
+      "freesound_ids": [
+        459964
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/concrete/crouch_02.ogg",
+      "duration_s": 0.15,
+      "lufs": -21.37,
+      "true_peak_dbtp": -4.1,
+      "clipping_samples": 0,
+      "sha256": "a45deec66f46bbbd64dae2f6c7cbea567d35e5e867a20450cf975d1f71eb82eb",
+      "surface": "concrete",
+      "mode": "crouch",
+      "freesound_ids": [
+        459964
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/concrete/crouch_03.ogg",
+      "duration_s": 0.12,
+      "lufs": -21.28,
+      "true_peak_dbtp": -1.98,
+      "clipping_samples": 0,
+      "sha256": "0d784a5b5247f6c9ed996d03197b9de86528fb1351f847041d41b4f351d4b2cd",
+      "surface": "concrete",
+      "mode": "crouch",
+      "freesound_ids": [
+        459964
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/grass/step_01.ogg",
+      "duration_s": 0.12,
+      "lufs": -18.91,
+      "true_peak_dbtp": -3.76,
+      "clipping_samples": 0,
+      "sha256": "dd943f3c6f275859361ea821ba5755883c4044d50838d2f3511ff873b6504171",
+      "surface": "grass",
+      "mode": "step",
+      "freesound_ids": [
+        521587,
+        377317
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/grass/step_02.ogg",
+      "duration_s": 0.19,
+      "lufs": -19.27,
+      "true_peak_dbtp": -1.33,
+      "clipping_samples": 0,
+      "sha256": "003aa8369120a17132657fdf63ed0c8890ce8807179dc7c02444f1067e3723b1",
+      "surface": "grass",
+      "mode": "step",
+      "freesound_ids": [
+        521587,
+        377317
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/grass/step_03.ogg",
+      "duration_s": 0.14,
+      "lufs": -19.34,
+      "true_peak_dbtp": -1.46,
+      "clipping_samples": 0,
+      "sha256": "489659104b2bbfad9d815385ed099d43821c96eb51c847059a50a0544b60acbd",
+      "surface": "grass",
+      "mode": "step",
+      "freesound_ids": [
+        521587,
+        377317
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/grass/step_04.ogg",
+      "duration_s": 0.1,
+      "lufs": -18.75,
+      "true_peak_dbtp": -1.57,
+      "clipping_samples": 0,
+      "sha256": "72608ffb89296d3e6aaa4b562b889814599d3f54d1c20f0dc7f2fc256f59cf85",
+      "surface": "grass",
+      "mode": "step",
+      "freesound_ids": [
+        521587,
+        377317
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/grass/step_05.ogg",
+      "duration_s": 0.11,
+      "lufs": -19.16,
+      "true_peak_dbtp": -3.48,
+      "clipping_samples": 0,
+      "sha256": "dd14c42ebd95a19dc60d2d469f2c4adf9a16ceddc93cdc5b8294dc3cdbcf8e6c",
+      "surface": "grass",
+      "mode": "step",
+      "freesound_ids": [
+        521587,
+        377317
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/grass/crouch_01.ogg",
+      "duration_s": 0.13,
+      "lufs": -21.09,
+      "true_peak_dbtp": -3.81,
+      "clipping_samples": 0,
+      "sha256": "c58d4439d031fa30cfd70d996f1b80d9b957bb4054009cb10f1930df7ee0773b",
+      "surface": "grass",
+      "mode": "crouch",
+      "freesound_ids": [
+        521587,
+        377317
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/grass/crouch_02.ogg",
+      "duration_s": 0.3,
+      "lufs": -27.11,
+      "true_peak_dbtp": -11.54,
+      "clipping_samples": 0,
+      "sha256": "569673939c2073814fc5b8c5740bbb1f9b916afc22f25373ecafebc14f0f460a",
+      "surface": "grass",
+      "mode": "crouch",
+      "freesound_ids": [
+        521587,
+        377317
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/grass/crouch_03.ogg",
+      "duration_s": 0.3,
+      "lufs": -28.08,
+      "true_peak_dbtp": -8.73,
+      "clipping_samples": 0,
+      "sha256": "82db148ecb83245135677baf5416084c2211784843befef444f7b5c7e6f03c18",
+      "surface": "grass",
+      "mode": "crouch",
+      "freesound_ids": [
+        521587,
+        377317
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/wet/step_01.ogg",
+      "duration_s": 0.1,
+      "lufs": -20.45,
+      "true_peak_dbtp": -1.67,
+      "clipping_samples": 0,
+      "sha256": "c4e7a0fc5132f1ccff41d0c4258b0e074a41cea4311b7a8bcf6523ecfedd27aa",
+      "surface": "wet",
+      "mode": "step",
+      "freesound_ids": [
+        249911,
+        531566
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/wet/step_02.ogg",
+      "duration_s": 0.11,
+      "lufs": -18.17,
+      "true_peak_dbtp": -2.45,
+      "clipping_samples": 0,
+      "sha256": "a17828c020bc78b3d101563fa09b15e1dbe7d843e1d25cb63938a0ce056c69f4",
+      "surface": "wet",
+      "mode": "step",
+      "freesound_ids": [
+        249911,
+        531566
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/wet/step_03.ogg",
+      "duration_s": 0.11,
+      "lufs": -20.47,
+      "true_peak_dbtp": -1.34,
+      "clipping_samples": 0,
+      "sha256": "d7ccfc8e53347c393167f0341d18049607298db1c0ddb10e5c4011fed63e11fb",
+      "surface": "wet",
+      "mode": "step",
+      "freesound_ids": [
+        249911,
+        531566
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/wet/step_04.ogg",
+      "duration_s": 0.1,
+      "lufs": -19.35,
+      "true_peak_dbtp": -1.2,
+      "clipping_samples": 0,
+      "sha256": "4ccee1bf70d6f840b3d5bbb46974eff959af96f9940dcd1b57ce0f38978dccd3",
+      "surface": "wet",
+      "mode": "step",
+      "freesound_ids": [
+        249911,
+        531566
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/wet/step_05.ogg",
+      "duration_s": 0.1,
+      "lufs": -21.05,
+      "true_peak_dbtp": -1.7,
+      "clipping_samples": 0,
+      "sha256": "70c881165ea2f4ab7291c0b4dff619964645d6247afef18b80d18c019fd16296",
+      "surface": "wet",
+      "mode": "step",
+      "freesound_ids": [
+        249911,
+        531566
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/wet/crouch_01.ogg",
+      "duration_s": 0.1,
+      "lufs": -26.55,
+      "true_peak_dbtp": -7.25,
+      "clipping_samples": 0,
+      "sha256": "beed84b9fc64363a29d645df72a7317b0ebb2bc5bdbc737d63b50827b6d574e8",
+      "surface": "wet",
+      "mode": "crouch",
+      "freesound_ids": [
+        249911,
+        531566
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/wet/crouch_02.ogg",
+      "duration_s": 0.1,
+      "lufs": -25.85,
+      "true_peak_dbtp": -6.16,
+      "clipping_samples": 0,
+      "sha256": "707eb6e94bd433d32957cfb8e3f90f05fef8746d2ea105598caa189327a38c26",
+      "surface": "wet",
+      "mode": "crouch",
+      "freesound_ids": [
+        249911,
+        531566
+      ]
+    },
+    {
+      "rel_out": "assets/audio/footsteps/wet/crouch_03.ogg",
+      "duration_s": 0.24,
+      "lufs": -26.42,
+      "true_peak_dbtp": -1.98,
+      "clipping_samples": 0,
+      "sha256": "cb69db05057146198ad9e88f17f78787929cc57767dba7610a92ca45e3811f7d",
+      "surface": "wet",
+      "mode": "crouch",
+      "freesound_ids": [
+        249911,
+        531566
+      ]
+    }
+  ],
+  "sfx": [
+    {
+      "rel_out": "assets/audio/sfx/escape/padlock_open.ogg",
+      "duration_s": 0.845,
+      "lufs": -23.59,
+      "true_peak_dbtp": -1.61,
+      "clipping_samples": 0,
+      "sha256": "5be43f55cfbd3cd31cf86f7ddb83b6814c2247cd9ad1f9bef7b5824f1dad89cc",
+      "freesound_ids": [
+        632480,
+        445779
+      ],
+      "kind": "padlock_open"
+    },
+    {
+      "rel_out": "assets/audio/sfx/escape/toolbox_open.ogg",
+      "duration_s": 0.76,
+      "lufs": -16.15,
+      "true_peak_dbtp": -2.09,
+      "clipping_samples": 0,
+      "sha256": "d6bcfaf984433cd4826aa37c0a8d4c2ebf371a3a34ec5282d3ef90f26eee40e5",
+      "freesound_ids": [
+        44618,
+        625601
+      ],
+      "kind": "toolbox_open"
+    },
+    {
+      "rel_out": "assets/audio/sfx/escape/drawer_locked.ogg",
+      "duration_s": 1.35,
+      "lufs": -20.31,
+      "true_peak_dbtp": -1.12,
+      "clipping_samples": 0,
+      "sha256": "04d29991e05b89e8b04edd5738741a707c96026a54959a0e7d8d6fef45ae9bc8",
+      "freesound_ids": [
+        642877,
+        806850
+      ],
+      "kind": "drawer_locked"
+    },
+    {
+      "rel_out": "assets/audio/sfx/house/sofa_pat.ogg",
+      "duration_s": 0.41,
+      "lufs": -19.35,
+      "true_peak_dbtp": -1.51,
+      "clipping_samples": 0,
+      "sha256": "60ffe022dc4319c7087b068d89bccca8efcbceb5d8d8f99a8d4941b294580b66",
+      "freesound_ids": [
+        593948,
+        872227
+      ],
+      "kind": "sofa_pat"
+    },
+    {
+      "rel_out": "assets/audio/sfx/house/stairs_creak_down.ogg",
+      "duration_s": 4.0,
+      "lufs": -18.35,
+      "true_peak_dbtp": -1.33,
+      "clipping_samples": 0,
+      "sha256": "976be9696631b65d91a10c703433ca5b4dd615ac14a887d56c1ed5a54bfe7ef5",
+      "freesound_ids": [
+        575897
+      ],
+      "kind": "stairs_creak_down"
+    },
+    {
+      "rel_out": "assets/audio/sfx/house/bulb_pop.ogg",
+      "duration_s": 0.679,
+      "lufs": -17.95,
+      "true_peak_dbtp": -1.41,
+      "clipping_samples": 0,
+      "sha256": "1024aa335215f28370a4125dac843a9ccf024cb6750bcba5c0b1c38d88178460",
+      "freesound_ids": [
+        558969
+      ],
+      "kind": "bulb_pop"
+    }
+  ],
+  "sources": [
+    {
+      "freesound_id": 44618,
+      "name": "toolbox.aif",
+      "username": "uiop",
+      "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/uiop/sounds/44618/"
+    },
+    {
+      "freesound_id": 249911,
+      "name": "footsteps in a water puddle",
+      "username": "launemax",
+      "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/launemax/sounds/249911/"
+    },
+    {
+      "freesound_id": 377317,
+      "name": "steps_dry_grass2.wav",
+      "username": "Mystikuum",
+      "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/Mystikuum/sounds/377317/"
+    },
+    {
+      "freesound_id": 445779,
+      "name": "Padlock .WAV",
+      "username": "DDT197",
+      "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/DDT197/sounds/445779/"
+    },
+    {
+      "freesound_id": 459964,
+      "name": "Footsteps on concrete",
+      "username": "florianreichelt",
+      "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/florianreichelt/sounds/459964/"
+    },
+    {
+      "freesound_id": 509534,
+      "name": "FootstepsCarpet.wav",
+      "username": "MindlessTrails",
+      "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/MindlessTrails/sounds/509534/"
+    },
+    {
+      "freesound_id": 516941,
+      "name": "walking with crutches on tile.wav",
+      "username": "mariethompson",
+      "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/mariethompson/sounds/516941/"
+    },
+    {
+      "freesound_id": 521587,
+      "name": "Hiking Boot Footsteps on Grass",
+      "username": "Fission9",
+      "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/Fission9/sounds/521587/"
+    },
+    {
+      "freesound_id": 531566,
+      "name": "puddle footsteps.wav",
+      "username": "patchytherat",
+      "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/patchytherat/sounds/531566/"
+    },
+    {
+      "freesound_id": 533044,
+      "name": "Footsteps_Boots_Wood_Mono.wav",
+      "username": "Nox_Sound",
+      "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/Nox_Sound/sounds/533044/"
+    },
+    {
+      "freesound_id": 558969,
+      "name": "Fluorescent Lightbulb Break.wav",
+      "username": "sandb1ns",
+      "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/sandb1ns/sounds/558969/"
+    },
+    {
+      "freesound_id": 575897,
+      "name": "2. Wood staircase, old, creaking, footsteps.WAV",
+      "username": "VMan533",
+      "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/VMan533/sounds/575897/"
+    },
+    {
+      "freesound_id": 593948,
+      "name": "Cushion Impacts.wav",
+      "username": "mincedbeats",
+      "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/mincedbeats/sounds/593948/"
+    },
+    {
+      "freesound_id": 625601,
+      "name": "Metal Box Impacts 6 - Singles - Loose Lid - Lots of Vibration.wav",
+      "username": "alexanderdanner",
+      "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/alexanderdanner/sounds/625601/"
+    },
+    {
+      "freesound_id": 632480,
+      "name": "Turning the key in a steel padlock",
+      "username": "ani_music",
+      "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/ani_music/sounds/632480/"
+    },
+    {
+      "freesound_id": 642877,
+      "name": "closet locked.ogg",
+      "username": "Kneeling",
+      "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/Kneeling/sounds/642877/"
+    },
+    {
+      "freesound_id": 806850,
+      "name": "Wooden Drawer 12",
+      "username": "inner_most_garden",
+      "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/inner_most_garden/sounds/806850/"
+    },
+    {
+      "freesound_id": 834027,
+      "name": "Footsteps On Tile",
+      "username": "IENBA",
+      "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/IENBA/sounds/834027/"
+    },
+    {
+      "freesound_id": 872227,
+      "name": "Soft Impact - Pillow Hit",
+      "username": "KoimeMatsuchiya",
+      "license": "http://creativecommons.org/publicdomain/zero/1.0/",
+      "url": "https://freesound.org/people/KoimeMatsuchiya/sounds/872227/"
+    }
+  ]
+}

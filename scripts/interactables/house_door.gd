@@ -284,8 +284,71 @@ func toggle() -> void:
 			solid = true
 		)
 
+## Developer, 16 Nov: "doors go very dark when they open". Swung 90 degrees the leaf faces away from the room's lights
+## and gets only the (very low) ambient: a near-black slab. A small self-fill from its own texture, rising with the swing,
+## keeps the open leaf readable as wood (closed it is lit as before).
+const OPEN_FILL := 0.25
+var _fill_mats: Array[Material] = []
+var _fill_ready := false
+
+func _ensure_fill() -> void:
+	if _fill_ready or _door_mesh == null:
+		return
+	_fill_ready = true
+	var meshes: Array = _door_mesh.find_children("*", "MeshInstance3D", true, false)
+	if _door_mesh is MeshInstance3D:
+		meshes.append(_door_mesh)
+	for n in meshes:
+		var mi := n as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		if mi.material_override != null:
+			var o := _fill_copy(mi.material_override)
+			if o != null:
+				mi.material_override = o
+			continue
+		for s in mi.mesh.get_surface_count():
+			var c := _fill_copy(mi.get_active_material(s))
+			if c != null:
+				mi.set_surface_override_material(s, c)
+
+
+func _fill_copy(m: Material) -> Material:
+	if m is ShaderMaterial and (m as ShaderMaterial).shader != null and (m as ShaderMaterial).shader.resource_path.contains("psx_"):
+		var d := (m as ShaderMaterial).duplicate() as ShaderMaterial
+		var tex = d.get_shader_parameter("albedo_tex")
+		if tex is Texture2D:
+			d.set_shader_parameter("emission_tex", tex)
+			d.set_shader_parameter("has_emission_tex", true)
+		var col = d.get_shader_parameter("albedo_color")
+		d.set_shader_parameter("emission_color", Color(col.r, col.g, col.b) if col is Color else Color.WHITE)
+		d.set_shader_parameter("emission_energy", 0.0)
+		_fill_mats.append(d)
+		return d
+	if m is StandardMaterial3D and not (m as StandardMaterial3D).resource_name.to_lower().contains("glass"):
+		var b := (m as StandardMaterial3D).duplicate() as StandardMaterial3D
+		b.emission_enabled = true
+		b.emission = b.albedo_color
+		b.emission_texture = b.albedo_texture
+		b.emission_energy_multiplier = 0.0
+		_fill_mats.append(b)
+		return b
+	return null
+
+
+func _set_fill(r: float) -> void:
+	_ensure_fill()
+	for m in _fill_mats:
+		if m is ShaderMaterial:
+			(m as ShaderMaterial).set_shader_parameter("emission_energy", OPEN_FILL * r)
+		elif m is StandardMaterial3D:
+			(m as StandardMaterial3D).emission_energy_multiplier = OPEN_FILL * r
+
+
 func _set_open_ratio(r: float) -> void:
 	_open_ratio = r
+	if not is_sliding:
+		_set_fill(clampf(r, 0.0, 1.0))
 	if _door_mesh != null:
 		if is_sliding:
 			_door_mesh.transform.origin = _closed_pos + slide_offset * _open_ratio

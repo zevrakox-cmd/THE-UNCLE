@@ -9,6 +9,7 @@ signal burst_done
 const GLASS := "res://assets/audio/stinger_glass_shatter.tres"
 const GLASS_B := "res://assets/audio/sfx/glass_break.tres"
 const ZAP := "res://assets/audio/stinger_static_burst.tres"
+const POP := "res://assets/audio/sfx/house/bulb_pop.ogg"   # Hydrogen (CC0): a tube bursting with a glass tinkle
 const CLICK := "res://assets/audio/real/cc0/light_switch.tres"   # the wall switch for the tubes
 const HUM := "res://assets/audio/amb_electric_hum.tres"
 
@@ -242,8 +243,11 @@ func _burst() -> void:
 	_glow.light_energy = 0.25 if a11y != null and bool(a11y.get("reduce_flashing")) else 7.0
 	_mat.emission_energy_multiplier = 0.0
 	_tube.visible = false
-	_sfx(GLASS, 1.5, global_position)
-	_sfx(GLASS_B, -2.0, global_position, 1.15)
+	if ResourceLoader.exists(POP):
+		_sfx(POP, 0.0, global_position)
+	else:
+		_sfx(GLASS, 1.5, global_position)
+		_sfx(GLASS_B, -2.0, global_position, 1.15)
 	var tw := create_tween()
 	tw.tween_property(_glow, "light_energy", 0.0, 0.18)
 	tw.tween_callback(func() -> void: _glow.visible = false)
