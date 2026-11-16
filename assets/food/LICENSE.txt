@@ -1,0 +1,10 @@
+CC0 1.0 Universal (Public Domain Dedication)
+==========================================
+The 3D models and/or 1K PBR textures in this folder are released under CC0 1.0
+(https://creativecommons.org/publicdomain/zero/1.0/), free for commercial and
+non-commercial use without attribution required.
+
+Sources:
+- Poly Haven CC0 1.0 Models: wooden_bowl_01, carved_wooden_plate (https://polyhaven.com/models)
+- ambientCG CC0 1.0 Scans/Textures: 3DBread011, Ground087 (https://ambientcg.com)
+- Derivative CC0 roti/salan 1K PBR textures & assembled GLBs generated in-house by Argon.

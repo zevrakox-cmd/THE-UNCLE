@@ -1,0 +1,9 @@
+CC0 1.0 Universal (Public Domain Dedication)
+==========================================
+The 3D models and/or 1K PBR textures in this folder are released under CC0 1.0
+(https://creativecommons.org/publicdomain/zero/1.0/), free for commercial and
+non-commercial use without attribution required.
+
+Sources:
+- ambientCG CC0 1.0 PBR Textures: Planks037A, Metal063 (https://ambientcg.com)
+- Modular nailed barricade GLBs created in-house from CC0 materials (released CC0 1.0).

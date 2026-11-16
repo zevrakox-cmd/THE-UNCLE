@@ -1,0 +1,10 @@
+CC0 1.0 Universal (Public Domain Dedication)
+==========================================
+The 3D models and/or 1K PBR textures in this folder are released under CC0 1.0
+(https://creativecommons.org/publicdomain/zero/1.0/), free for commercial and
+non-commercial use without attribution required.
+
+Sources:
+- Poly Haven CC0 1.0 Models (12 roadside props + covered_car): https://polyhaven.com/models
+- ambientCG CC0 1.0 PBR Textures: Metal063, Planks037A, CorrugatedSteel007A (https://ambientcg.com)
+- Derelict broken_truck.glb & roadside_shack.glb built in-house with CC0 textures (released CC0 1.0).

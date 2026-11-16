@@ -61,13 +61,15 @@ static func apply(set_name: String, meshes: Dictionary) -> int:
 	if res == null:
 		return 0
 	var stored: Dictionary = res.get("meshes")
+	var lookup := _offset_lookup(meshes, stored)
 	var mat_cache := {}
 	var n := 0
 	for key in meshes:
-		if not stored.has(key):
+		var skey: String = lookup.get(key, "")
+		if skey == "":
 			continue
 		var mi := meshes[key] as MeshInstance3D
-		var baked := stored[key] as ArrayMesh
+		var baked := stored[skey] as ArrayMesh
 		if mi == null or baked == null or baked.get_surface_count() != mi.mesh.get_surface_count():
 			continue
 		var mats: Array = []
@@ -89,6 +91,69 @@ static func apply(set_name: String, meshes: Dictionary) -> int:
 		want.sort()
 		print("[BakedLight] no match; e.g. here %s / stored %s" % [str(have.slice(0, 2)), str(want.slice(0, 2))])
 	return n
+
+
+## live key -> stored key. Exact keys first; when the whole set was moved since the bake (the captive house sits 100 m
+## further west than when it was baked: 0 of 477 meshes matched), the common translation is found by a vote over meshes
+## with the same tag, vertex count and size, and keys are matched with that offset.
+static func _offset_lookup(meshes: Dictionary, stored: Dictionary) -> Dictionary:
+	var out := {}
+	for key in meshes:
+		if stored.has(key):
+			out[key] = key
+	if out.size() * 10 >= meshes.size():
+		return out   # the set is where it was baked (some meshes just changed): no offset search
+	var by_shape := {}   # "tag|vc|size" -> [[pos, key], ...]
+	for sk: String in stored:
+		var parts := sk.split("|")
+		if parts.size() != 4:
+			continue
+		var shape := "%s|%s|%s" % [parts[0], parts[1], parts[3]]
+		if not by_shape.has(shape):
+			by_shape[shape] = []
+		(by_shape[shape] as Array).append([_vec(parts[2]), sk])
+	var votes := {}
+	for key: String in meshes:
+		var parts := key.split("|")
+		if parts.size() != 4:
+			continue
+		var shape := "%s|%s|%s" % [parts[0], parts[1], parts[3]]
+		var cands: Array = by_shape.get(shape, [])
+		if cands.size() > 4:
+			continue   # too common a shape to say anything
+		var here := _vec(parts[2])
+		for c: Array in cands:
+			var d: Vector3 = (here - (c[0] as Vector3)).snapped(Vector3.ONE * 0.05)
+			votes[d] = int(votes.get(d, 0)) + 1
+	var best := Vector3.ZERO
+	var best_n := 0
+	for d: Vector3 in votes:
+		if int(votes[d]) > best_n:
+			best_n = int(votes[d])
+			best = d
+	if best_n < maxi(5, meshes.size() / 4) or best.is_zero_approx():
+		return out   # no clear single move of the whole set
+	for key: String in meshes:
+		if out.has(key):
+			continue
+		var parts := key.split("|")
+		if parts.size() != 4:
+			continue
+		var shape := "%s|%s|%s" % [parts[0], parts[1], parts[3]]
+		var here := _vec(parts[2]) - best
+		for c: Array in by_shape.get(shape, []):
+			if ((c[0] as Vector3) - here).length() < 0.08:
+				out[key] = c[1]
+				break
+	print("[BakedLight] the set moved by %s since the bake; matched %d meshes with that offset" % [str(best), out.size()])
+	return out
+
+
+static func _vec(t: String) -> Vector3:
+	var nums := t.replace("(", "").replace(")", "").split(",")
+	if nums.size() != 3:
+		return Vector3.ZERO
+	return Vector3(float(nums[0]), float(nums[1]), float(nums[2]))
 
 
 static func _vc_material(m: Material, cache: Dictionary) -> Material:

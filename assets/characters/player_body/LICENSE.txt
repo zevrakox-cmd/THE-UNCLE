@@ -1,0 +1,9 @@
+CC0 1.0 Universal (Public Domain Dedication)
+==========================================
+The 3D models and/or 1K PBR textures in this folder are released under CC0 1.0
+(https://creativecommons.org/publicdomain/zero/1.0/), free for commercial and
+non-commercial use without attribution required.
+
+Sources:
+- Quaternius Universal Animation Library Mannequin & 53-joint Skeleton (CC0 1.0):
+  https://github.com/J-Ponzo/gltf-universal-animation-library (original by Quaternius, CC0 1.0).

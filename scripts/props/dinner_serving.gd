@@ -29,14 +29,7 @@ static func _instances(host: Node3D, label: String, geometry: Mesh, transforms: 
 	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	host.add_child(batch)
 
-static func _meal(host: Node3D, seed_value: int) -> void:
-	var random: RandomNumberGenerator = RandomNumberGenerator.new()
-	random.seed = seed_value
-	var grain: SphereMesh = SphereMesh.new()
-	grain.radius = 0.5
-	grain.height = 1.0
-	grain.radial_segments = 6
-	grain.rings = 2
+static func _meal(host: Node3D, _seed_value: int) -> void:
 	var rice_mound: MeshInstance3D = MeshInstance3D.new()
 	rice_mound.name = "RiceMound"
 	var mound_mesh: SphereMesh = SphereMesh.new()
@@ -45,28 +38,63 @@ static func _meal(host: Node3D, seed_value: int) -> void:
 	mound_mesh.radial_segments = 12
 	mound_mesh.rings = 4
 	rice_mound.mesh = mound_mesh
-	rice_mound.scale = Vector3(0.22, 0.028, 0.20)
-	rice_mound.position = Vector3(-0.026, 0.014, 0.0)
+	rice_mound.scale = Vector3(0.14, 0.026, 0.17)
+	rice_mound.position = Vector3(-0.045, 0.013, 0.0)
 	rice_mound.material_override = _food_material("basmati_rice_tile.png")
 	rice_mound.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	host.add_child(rice_mound)
-	var gravy: MeshInstance3D = MeshInstance3D.new()
-	gravy.name = "MuttonSalan"
-	gravy.mesh = grain
-	gravy.scale = Vector3(0.16, 0.024, 0.20)
-	gravy.position = Vector3(0.065, 0.013, 0.0)
-	gravy.material_override = _food_material("mutton_salan_tile.png", 0.45)
-	gravy.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	host.add_child(gravy)
-	var meat: Array[Transform3D] = []
-	var herbs: Array[Transform3D] = []
-	for ordinal: int in 7:
-		var chunk_basis: Basis = Basis.from_euler(Vector3(random.randf(), random.randf(), random.randf())).scaled(Vector3(0.035, 0.024, 0.032))
-		meat.append(Transform3D(chunk_basis, Vector3(random.randf_range(0.025, 0.11), 0.029, random.randf_range(-0.06, 0.06))))
-	for ordinal: int in 12:
-		herbs.append(Transform3D(Basis(Vector3.UP, random.randf() * TAU).scaled(Vector3(0.014, 0.003, 0.007)), Vector3(random.randf_range(0.01, 0.12), 0.043, random.randf_range(-0.065, 0.065))))
-	_instances(host, "MuttonPieces", grain, meat, _food_material("mutton_salan_tile.png", 0.6))
-	_instances(host, "Coriander", grain, herbs, _material(Color(0.13, 0.23, 0.055)))
+	# the salan in its own small katori beside the rice: Argon's CC0 bowl with a real curry surface (16 Nov). The old
+	# glossy blob with sphere "meat balls" on the plate is gone.
+	var katori := _salan_katori(0.10)
+	if katori != null:
+		katori.name = "SalanKatori"
+		host.add_child(katori)
+		katori.position = Vector3(0.07, -0.004, 0.0)
+
+## A small bowl of salan (assets/food/bowl_salan.glb, CC0) scaled to `width` metres across, bottom at y = 0.
+static func _salan_katori(width: float) -> Node3D:
+	var path := "res://assets/food/bowl_salan.glb"
+	if not ResourceLoader.exists(path):
+		return null
+	var raw := (load(path) as PackedScene).instantiate() as Node3D
+	var wrap := Node3D.new()
+	wrap.add_child(raw)
+	var bb := _world_aabb_local(raw)
+	var k := width / maxf(maxf(bb.size.x, bb.size.z), 0.001)
+	raw.scale = Vector3.ONE * k
+	raw.position = Vector3(-bb.get_center().x * k, -bb.position.y * k, -bb.get_center().z * k)
+	for mi: MeshInstance3D in raw.find_children("*", "MeshInstance3D", true, false):
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return wrap
+
+static func _world_aabb_local(root: Node3D) -> AABB:
+	var out := AABB()
+	var first := true
+	for m in root.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var xf := Transform3D.IDENTITY
+		var n: Node = mi
+		while n != null and n != root:
+			if n is Node3D:
+				xf = (n as Node3D).transform * xf
+			n = n.get_parent()
+		var b := xf * mi.mesh.get_aabb()
+		out = b if first else out.merge(b)
+		first = false
+	return out
+
+## Argon's salan surface (CC0 1K: albedo, normal, roughness): a matte, oily curry, not a glossy brown blob.
+static func _salan_material() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load("res://assets/food/salan_albedo.jpg") as Texture2D
+	m.normal_enabled = true
+	m.normal_texture = load("res://assets/food/salan_normal.jpg") as Texture2D
+	m.roughness_texture = load("res://assets/food/salan_roughness.jpg") as Texture2D
+	m.roughness = 1.0
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	return m
 
 static func apply(house_root: Node, dressing: Node3D) -> void:
 	var house_model: Node = house_root.get_node_or_null("HouseModel")
@@ -104,31 +132,14 @@ static func apply(house_root: Node, dressing: Node3D) -> void:
 		if _support_top(house_model, bowl) == -INF:   # moved off the table edge: keep it where it was
 			bowl.position = bowl_was
 		var bowl_bounds: AABB = bowl.global_transform * bowl.get_aabb()
-		var curry: MeshInstance3D = MeshInstance3D.new()
-		curry.name = "ServingBowlSalan"
-		var curry_surface: CylinderMesh = CylinderMesh.new()
-		curry_surface.top_radius = 0.085   # inside the bowl's rim (0.138 spilled over it)
-		curry_surface.bottom_radius = 0.085
-		curry_surface.height = 0.012
-		curry_surface.radial_segments = 16
-		curry.mesh = curry_surface
-		curry.material_override = _food_material("mutton_salan_tile.png", 0.48)
-		dressing.add_child(curry)
-		curry.global_position = Vector3(bowl_bounds.get_center().x, bowl_bounds.end.y + 0.002, bowl_bounds.get_center().z)
-		var pieces: Array[Transform3D] = []
-		var garnish: Array[Transform3D] = []
-		var chunk: SphereMesh = SphereMesh.new()
-		chunk.radius = 0.5
-		chunk.height = 1.0
-		chunk.radial_segments = 7
-		chunk.rings = 3
-		for ordinal: int in 9:
-			var angle: float = float(ordinal) * 2.4
-			var radius: float = 0.012 + 0.0065 * float(ordinal)
-			pieces.append(Transform3D(Basis(Vector3.UP, angle).scaled(Vector3(0.026, 0.018, 0.024)), Vector3(cos(angle) * radius, 0.012, sin(angle) * radius)))
-			garnish.append(Transform3D(Basis(Vector3.UP, angle).scaled(Vector3(0.012, 0.002, 0.006)), Vector3(sin(angle) * radius, 0.022, cos(angle) * radius)))
-		_instances(curry, "SalanPieces", chunk, pieces, _food_material("mutton_salan_tile.png", 0.55))
-		_instances(curry, "SalanHerbs", chunk, garnish, _material(Color(0.13, 0.23, 0.055)))
+		# the imported bowl is a cereal bowl, cereal and all (its loops showed round the curry): the serving bowl is
+		# Argon's CC0 wooden bowl of salan, standing where it stood
+		bowl.visible = false
+		var serving := _salan_katori(0.19)
+		if serving != null:
+			serving.name = "ServingBowlSalan"
+			dressing.add_child(serving)
+			serving.global_position = Vector3(bowl_bounds.get_center().x, bowl_bounds.position.y, bowl_bounds.get_center().z)
 
 	settle_tableware(house_model, dressing)
 
@@ -222,5 +233,6 @@ static func settle_tableware(house_model: Node, dressing: Node3D) -> void:
 		var bowl := house_model.find_child("Cereal_bowl_001", true, false) as MeshInstance3D
 		var curry := dressing.get_node_or_null("ServingBowlSalan") as Node3D
 		if bowl != null and curry != null:
-			var bb := bowl.global_transform * bowl.get_aabb()
-			curry.global_position = Vector3(bb.get_center().x, bb.position.y + bb.size.y * 0.7, bb.get_center().z)
+			var bb := bowl.global_transform * bowl.get_aabb()   # the hidden cereal bowl was settled: stand on its base
+			curry.global_position = Vector3(bb.get_center().x, bb.position.y + 0.05, bb.get_center().z)
+			_settle(house_model, curry)   # onto the table top under it

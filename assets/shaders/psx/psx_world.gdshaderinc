@@ -73,6 +73,13 @@ vec4 psx_albedo(vec2 uv_in, vec4 vcol) {
 	return c;
 }
 
+// Wet ground: only the low spots of the roughness map pool into glossy puddles. The rest stays a damp, matte
+// surface (darker, a little shinier). Before 16 Nov every wet surface was clamped to roughness 0.22 and
+// specular 0.75, which turned grass, soil and tarmac into black mirrors.
+float psx_puddle(vec2 uv_in) {
+	return has_roughness_tex ? smoothstep(0.45, 0.85, 1.0 - texture(roughness_tex, psx_uv(uv_in)).r) : 0.0;
+}
+
 float psx_roughness(vec2 uv_in) {
 	float r = roughness_v;
 	vec2 uv = psx_uv(uv_in);
@@ -80,21 +87,21 @@ float psx_roughness(vec2 uv_in) {
 		r = clamp(roughness_v * texture(roughness_tex, uv).r, 0.06, 1.0);
 	}
 	float wet = clamp(wet_asphalt * is_outdoor_ground * pbr_enabled, 0.0, 1.0);
-	return mix(r, min(r * 0.30, 0.22), wet);
+	float damp = max(r * 0.72, 0.42);
+	return mix(r, mix(damp, 0.14, psx_puddle(uv_in)), wet);
 }
 
 vec3 psx_wet_albedo(vec3 col, vec2 uv_in) {
 	float wet = clamp(wet_asphalt * is_outdoor_ground * pbr_enabled, 0.0, 1.0);
 	if (wet > 0.001) {
-		float puddle = has_roughness_tex ? smoothstep(0.32, 0.78, 1.0 - texture(roughness_tex, psx_uv(uv_in)).r) : 0.5;
-		col *= mix(1.0, 0.58 - 0.12 * puddle, wet);
+		col *= mix(1.0, 0.80 - 0.14 * psx_puddle(uv_in), wet);
 	}
 	return col;
 }
 
 float psx_specular() {
 	float wet = clamp(wet_asphalt * is_outdoor_ground * pbr_enabled, 0.0, 1.0);
-	return mix(0.45, 0.75, wet);
+	return mix(0.45, 0.55, wet);
 }
 
 vec3 psx_normal(vec2 uv_in) {

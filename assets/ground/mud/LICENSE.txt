@@ -1,0 +1,8 @@
+CC0 1.0 Universal (Public Domain Dedication)
+==========================================
+The 3D models and/or 1K PBR textures in this folder are released under CC0 1.0
+(https://creativecommons.org/publicdomain/zero/1.0/), free for commercial and
+non-commercial use without attribution required.
+
+Sources:
+- ambientCG CC0 1.0: Ground054 (1K-JPG) - https://ambientcg.com/view?id=Ground054

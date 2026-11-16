@@ -21,3 +21,16 @@ static func apply(root: Node, texture_path: String) -> void:
 				material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 				material.roughness = 0.9
 				mi.set_surface_override_material(surface, material)
+			elif original is ShaderMaterial:
+				# the PS1 look had already converted this surface: swap the texture in its shader instead (16 Nov: the
+				# monster skin silently did nothing on converted rigs, so the catch scare showed the normal Chachu)
+				var shader_mat := original.duplicate() as ShaderMaterial
+				var set_any := false
+				for param: String in ["albedo_tex", "albedo_tex_smooth", "albedo_texture"]:
+					if shader_mat.get_shader_parameter(param) != null or param == "albedo_tex":
+						shader_mat.set_shader_parameter(param, texture)
+						set_any = true
+				if set_any:
+					shader_mat.set_shader_parameter("has_albedo_tex", true)
+					shader_mat.set_shader_parameter("albedo_color", Color.WHITE)
+					mi.set_surface_override_material(surface, shader_mat)

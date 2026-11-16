@@ -27,7 +27,14 @@ const SOLID_PREFIXES: Array[String] = [
 	"bathtub", "washbasin", "wardrobe", "shelving", "shelf",
 	"tool_cabinet", "mower", "chair", "basket", "tool_table",
 	"video_player", "sofa", "couch", "desk", "television", "tv", "stand", "piano",
+	"closet", "bathroom_cabinet",   # 16 Nov: the closets and bathroom cabinets were walk-through
 ]
+## Furniture this wide (m, either horizontal axis) is L-shaped or open (the kitchen counter run, the U-shaped sofa set,
+## wardrobes with an open recess): its bounding box filled the open floor in front of it, so the player hit air and
+## could climb onto invisible blocks (playtest 16 Nov). These get their exact triangle mesh instead of a box.
+const EXACT_ABOVE_M := 1.15
+## Only these are L / U-shaped or open: rectangles (the kitchen island, tables, beds) keep their box.
+const EXACT_SHAPED: Array[String] = ["armchair", "sofa", "couch", "wardrobe", "closet", "cupboard", "shelving"]
 const SKIP_EXACT: Array[String] = [
 	"refrigerator_door_001", "refrigerator_door_01_001", "microwave_door_02",
 	"tool_table_01", "toilet_tapa_01", "toilet_tapa_02", "toilet_tapa_01_001",
@@ -119,6 +126,18 @@ func _build_inner() -> void:
 				continue
 			if wb.size.y < 0.05:
 				continue
+			var shaped := lname == "kitchen" or _matches(lname, EXACT_SHAPED)
+			if (shaped and maxf(wb.size.x, wb.size.z) > EXACT_ABOVE_M) or lname.begins_with("closet"):
+				var exact: Shape3D = mi.mesh.create_trimesh_shape()
+				if exact != null:
+					(exact as ConcavePolygonShape3D).backface_collision = true   # open-backed furniture meshes block from both sides
+					var ecol := CollisionShape3D.new()
+					ecol.shape = exact
+					ecol.transform = xf
+					ecol.name = String(mi.name)
+					body.add_child(ecol)
+					solid_count += 1
+					continue
 			var box := BoxShape3D.new()
 			var bsize: Vector3 = wb.size
 			var bpos: Vector3 = wb.get_center()

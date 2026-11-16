@@ -634,6 +634,12 @@ var _route: PackedVector3Array = PackedVector3Array()
 var _route_len: float = 0.0
 var _jungle_len: float = 0.0
 var _drive: Drive = Drive.AUTO
+## PC (developer, 16 Nov): you drive from the moment the car leaves the forecourt - no autopilot, no hint text - and in
+## the colony there is no route wall: real collisions, and you stop where you like near the house and get out with E.
+## Phones (no wheel on a touch screen) and the test harness keep the self-driving car.
+var _free_drive: bool = false
+var _free_excl: Array[RID] = []
+var _car_box: BoxShape3D = null
 var _s: float = 0.0
 var _speed: float = 0.0
 var _pos: Vector3 = Vector3.ZERO
@@ -710,6 +716,7 @@ func _build_route() -> void:
 	_fwd = _route_dir(3.0)
 	_speed = 0.0 if station_mode else AUTO_SPEED
 	_drive = Drive.AUTO
+	_free_drive = station_mode and OS.get_name() != "Android" and OS.get_name() != "iOS" and OS.get_cmdline_user_args().is_empty()
 	_apply_pose()
 
 
@@ -887,6 +894,9 @@ func _update_drive(delta: float) -> void:
 	var prev_fwd := _fwd
 	match _drive:
 		Drive.AUTO:
+			if _free_drive and _s >= _prefix_m + 6.0:
+				_drive = Drive.MANUAL   # off the forecourt: the wheel is yours
+				_idle_t = 0.0
 			if station_mode:
 				var cap := AUTO_SPEED
 				# the player sets the pace on the open road: forward = faster, back = slower (phones cruise a bit quicker)
@@ -910,8 +920,11 @@ func _update_drive(delta: float) -> void:
 			if _s >= _jungle_len - HANDOVER_BEFORE_M:
 				_drive = Drive.MANUAL
 				_idle_t = 0.0
-				_show_drive_hint()
+				if not _free_drive:
+					_show_drive_hint()
 		Drive.MANUAL:
+			if _free_drive:
+				_tick_bilal_beat()
 			_update_manual(dt)
 		Drive.PARKING:
 			_park_t += dt / _park_dur
@@ -961,9 +974,12 @@ func _update_manual(dt: float) -> void:
 	else:
 		_idle_t += dt
 	var cap := MAX_SPEED
-	if _s > _route_len - SLOW_ZONE_M:
+	var colony := _s >= _jungle_len - 4.0
+	if _free_drive:
+		cap = MAX_SPEED if colony else FOREST_BOOST
+	elif _s > _route_len - SLOW_ZONE_M:
 		cap = 6.5
-	if _idle_t > IDLE_AUTOPILOT_S:
+	if _idle_t > IDLE_AUTOPILOT_S and not _free_drive:
 		# autopilot: hold a steady pace and follow the road
 		throttle = 1.0 if _speed < minf(cap, 7.5) else 0.0
 		var tgt := _route_at(_s + 9.0)
@@ -984,7 +1000,11 @@ func _update_manual(dt: float) -> void:
 	var max_steer := lerpf(0.55, 0.17, clampf(absf(_speed) / MAX_SPEED, 0.0, 1.0))
 	_steer = move_toward(_steer, steer_in * max_steer, 2.6 * dt)
 	var yaw := atan2(_fwd.z, _fwd.x) + _speed / WHEELBASE * tan(_steer) * dt
+	var fwd_was := _fwd
 	_fwd = Vector3(cos(yaw), 0.0, sin(yaw))
+	if _free_drive and colony:
+		_free_move(dt, fwd_was)
+		return
 	_pos += _fwd * _speed * dt
 	# stay on the road: soft lateral limit around the route, and the heading may not turn the car back on itself
 	var ns := _nearest_s(_pos, _s)
@@ -1004,7 +1024,7 @@ func _update_manual(dt: float) -> void:
 		_fwd = Vector3(cos(yy), 0.0, sin(yy))
 	_s = ns
 	_pos.y = c.y
-	if _s >= _route_len - PARK_BEFORE_END_M:
+	if _s >= _route_len - PARK_BEFORE_END_M and not _free_drive:
 		_drive = Drive.PARKING
 		_park_t = 0.0
 		_park_from_pos = _pos
@@ -1013,6 +1033,82 @@ func _update_manual(dt: float) -> void:
 		var dist := Vector3(_end_pos.x - _pos.x, 0.0, _end_pos.z - _pos.z).length()
 		_park_dur = clampf(2.0 * dist / maxf(_park_from_speed, 1.5), 2.5, 9.0)
 		_hide_drive_hint()
+
+
+## Free driving in the colony: move unless the car's box would hit something solid (houses, walls, hedges, trees,
+## parked cars), follow the ground, and let the player get out with E once stopped within reach of Chachu's house.
+func _free_move(dt: float, fwd_was: Vector3) -> void:
+	var path := path_follow.get_parent() as Node3D
+	var to_world := path.global_transform if path != null else Transform3D.IDENTITY
+	var next := _pos + _fwd * _speed * dt
+	if absf(_speed) > 0.01 and _free_blocked(to_world, next, _fwd):
+		_fwd = fwd_was
+		if absf(_speed) > 3.0 and _audio_sfx != null and _door_click != null:
+			_audio_sfx.stream = _door_click   # a dull knock against the obstacle
+			_audio_sfx.pitch_scale = 0.55
+			_audio_sfx.volume_db = -8.0
+			_audio_sfx.play()
+		_speed = -_speed * 0.15
+	else:
+		_pos = next
+	_s = _nearest_s(_pos, _s)
+	var gy := _ground_y_at(to_world, _pos)
+	_pos.y = gy if gy > -INF else _route_at(_s).y
+	# getting out
+	var near := Vector2(_pos.x - _end_pos.x, _pos.z - _end_pos.z).length() < 32.0
+	if absf(_speed) < 0.6 and near:
+		if _hint_label != null and _hint_label.modulate.a < 0.5:
+			_hint_label.text = I18N.t("E  Get out")
+			_hint_label.modulate.a = 1.0
+		if Input.is_action_just_pressed("interact"):
+			_hide_drive_hint()
+			_speed = 0.0
+			_drive = Drive.DONE
+			_start_beat_2()
+	elif _hint_label != null and _hint_label.modulate.a > 0.5:
+		_hint_label.modulate.a = 0.0
+
+
+func _free_blocked(to_world: Transform3D, p: Vector3, fwd: Vector3) -> bool:
+	if _car_box == null:
+		_car_box = BoxShape3D.new()
+		_car_box.size = Vector3(1.75, 1.0, 4.3)
+		var parked := get_parent().get_node_or_null("CarModel") if get_parent() != null else null
+		for root: Node in [parked, car_root]:
+			if root == null:
+				continue
+			for co in root.find_children("*", "CollisionObject3D", true, false):
+				_free_excl.append((co as CollisionObject3D).get_rid())
+	var z := -fwd.normalized()
+	var x := Vector3.UP.cross(z).normalized()
+	var xf := to_world * Transform3D(Basis(x, Vector3.UP, z), p + Vector3(0, 0.95, 0))   # bottom 0.45 m up: kerbs and lawns pass
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _car_box
+	q.transform = xf
+	q.collision_mask = 1
+	q.exclude = _free_excl
+	for hit: Dictionary in get_world_3d().direct_space_state.intersect_shape(q, 8):
+		var body := hit.get("collider") as CollisionObject3D
+		if body == null:
+			return true
+		var owner_id := body.shape_find_owner(int(hit.get("shape", 0)))
+		var shape_node := body.shape_owner_get_owner(owner_id) as Node if owner_id >= 0 else null
+		var nm := String(shape_node.name) if shape_node != null else ""
+		# the ground slabs and the on-foot south limit (the road comes in across it) are not obstacles for the car
+		if nm.begins_with("Ground") or nm == "OuterLimitSouth":
+			continue
+		return true
+	return false
+
+
+func _ground_y_at(to_world: Transform3D, p: Vector3) -> float:
+	var g := to_world * p
+	var q := PhysicsRayQueryParameters3D.create(g + Vector3(0, 2.0, 0), g - Vector3(0, 3.0, 0), 1)
+	q.exclude = _free_excl
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return -INF
+	return (to_world.affine_inverse() * (hit.position as Vector3)).y
 
 
 func _show_drive_hint() -> void:

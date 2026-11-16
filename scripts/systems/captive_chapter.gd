@@ -642,7 +642,15 @@ func _make_hide_spots(cells: Array[Vector3]) -> void:
 	for node in house.find_children("Closet*", "MeshInstance3D", true, false):
 		if count >= 3:
 			break
-		var wp: Vector3 = (node as Node3D).global_position
+		var cmi := node as MeshInstance3D
+		if cmi.mesh == null:
+			continue
+		# the closet's real centre: the pack's mesh pivots are not on the mesh (one "closet" ended up in the middle of the
+		# house, another under a table - playtest 16 Nov)
+		var cbox: AABB = cmi.global_transform * cmi.mesh.get_aabb()
+		if cbox.size.y < 1.4 or maxf(cbox.size.x, cbox.size.z) < 0.6:
+			continue   # a shelf or a small cabinet: nobody fits in it
+		var wp: Vector3 = cbox.get_center()
 		# nearest reachable cell is where the Guest stands to open it; the player hides in place beside it
 		var best: Vector3 = cells[0]
 		var bd := 1e9
@@ -658,6 +666,7 @@ func _make_hide_spots(cells: Array[Vector3]) -> void:
 		sqd.get_parent().add_child(spot)
 		spot.global_position = Vector3(wp.x, best.y, wp.z)
 		spot.set("search_point", best)
+		spot.set("move_inside", true)
 		var ia: StaticBody3D = sqd._create_interactable("CaptiveHideIA%d" % count, Vector3(wp.x, best.y + 1.0, wp.z), Vector3(1.4, 2.0, 1.4), "Hide in the closet", func() -> void: sqd.toggle_hide_spot(spot, null))
 		spot.connect("hidden_changed", func(h: bool) -> void:
 			sqd.is_hiding = h

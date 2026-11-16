@@ -1,4 +1,5 @@
 extends Node3D
+const I18N := preload("res://scripts/systems/i18n.gd")
 ## KitchenAppliances: the physical fridge door and the upper-right microwave of the house model.
 ## Doors are the imported leaves (Refrigerator_Door_001, Microwave_door_02) swung about their real hinge edge (a vertical axis through the
 ## leaf origin) from their imported closed pose, so mirrored/negative scales never matter. The microwave gets a turntable, an interior lamp
@@ -39,6 +40,7 @@ var _lamp: OmniLight3D
 var _turntable: MeshInstance3D
 var _bowl: Node3D
 var _label: Label3D
+var _hud_last_t := -1
 var _window_glow: MeshInstance3D
 var _cook_left: float = 0.0
 var _cooking: bool = false
@@ -91,7 +93,7 @@ func set_fridge(open: bool, animate: bool = true) -> void:
 	fridge_open = open
 	if _fridge_inside != null:
 		_fridge_inside.visible = open
-		_fridge_light.light_energy = 0.8 if open else 0.0
+		_fridge_light.light_energy = 0.32 if open else 0.0
 	var target := FRIDGE_OPEN_DEG if open else 0.0
 	if _tween_f != null and _tween_f.is_valid():
 		_tween_f.kill()
@@ -126,6 +128,7 @@ func _build_microwave_interior() -> void:
 	_label.modulate = Color(0.45, 1.0, 0.55)
 	_label.outline_size = 0
 	_label.no_depth_test = false
+	_label.visible = false   # the countdown moved to the HUD
 	add_child(_label)
 	var side := MW_FRONT.cross(Vector3.UP).normalized()
 	_label.global_transform = Transform3D(basis, MW_CENTER + MW_FRONT * 0.43 - side * 0.15 + Vector3(0, 0.07, 0))
@@ -185,8 +188,8 @@ func _build_fridge_interior() -> void:
 	add_child(_fridge_inside)
 	_fridge_inside.global_position = Vector3(8.93, 1.38, -9.24)
 	var white := StandardMaterial3D.new()
-	white.albedo_color = Color(0.86, 0.88, 0.86)
-	white.roughness = 0.6
+	white.albedo_color = Color(0.62, 0.63, 0.6)   # 0.86 white under the light blew out to pure white
+	white.roughness = 0.75
 	var back := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = Vector3(0.02, 1.38, 0.84)
@@ -213,12 +216,12 @@ func _build_fridge_interior() -> void:
 		wall.position = Vector3(-0.13, 0, sz)
 		_fridge_inside.add_child(wall)
 	_fridge_light = OmniLight3D.new()
-	_fridge_light.light_color = Color(0.95, 0.97, 1.0)
+	_fridge_light.light_color = Color(1.0, 0.86, 0.6)   # an old fridge bulb: warm yellow, dim
 	_fridge_light.light_energy = 0.0
-	_fridge_light.omni_range = 1.8
+	_fridge_light.omni_range = 1.5
 	_fridge_light.shadow_enabled = false
 	_fridge_inside.add_child(_fridge_light)
-	_fridge_light.position = Vector3(-0.2, 0.55, 0)
+	_fridge_light.position = Vector3(-0.3, 0.55, 0)   # at the front edge: it lights the shelves and spills out of the door
 	_fridge_inside.visible = false
 
 
@@ -305,13 +308,44 @@ func _process(delta: float) -> void:
 	if micro_state == MW_COOKING and _cooking:
 		_cook_left = maxf(0.0, _cook_left - delta)
 		var t := int(ceil(_cook_left))
-		_label.text = "%d:%02d" % [t / 60, t % 60]
+		# the countdown is on the HUD (developer, 16 Nov), not floating text in the world
+		if t != _hud_last_t:
+			_hud_last_t = t
+			_hud_timer("%s  %d:%02d" % [I18N.t("Microwave"), t / 60, t % 60])
 		if _cook_left <= 0.0:
 			_finish_cook()
-	elif micro_state in [MW_DONE_CLOSED, MW_DONE_OPEN]:
-		_label.text = "END" if int(Time.get_ticks_msec() / 500) % 2 == 0 else ""
 	elif _label != null:
 		_label.text = ""
+		_hud_timer("")
+
+
+var _hud_layer: CanvasLayer = null
+var _hud_lbl: Label = null
+
+## A small timer at the top centre of the screen while the microwave runs ("" hides it).
+func _hud_timer(text: String) -> void:
+	if text == "":
+		if _hud_layer != null:
+			_hud_layer.visible = false
+		return
+	if _hud_layer == null:
+		_hud_layer = CanvasLayer.new()
+		_hud_layer.layer = 60
+		add_child(_hud_layer)
+		_hud_lbl = Label.new()
+		_hud_lbl.set_anchors_preset(Control.PRESET_CENTER_TOP)
+		_hud_lbl.offset_top = 64.0
+		_hud_lbl.offset_left = -160.0
+		_hud_lbl.offset_right = 160.0
+		_hud_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_hud_lbl.add_theme_font_size_override("font_size", 22)
+		_hud_lbl.add_theme_color_override("font_color", Color(0.95, 0.92, 0.85))
+		_hud_lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+		_hud_lbl.add_theme_constant_override("shadow_offset_x", 2)
+		_hud_lbl.add_theme_constant_override("shadow_offset_y", 2)
+		_hud_layer.add_child(_hud_lbl)
+	_hud_layer.visible = true
+	_hud_lbl.text = text
 
 
 func _finish_cook() -> void:

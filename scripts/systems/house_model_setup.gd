@@ -38,6 +38,7 @@ func _ready() -> void:
 			get_parent().add_child.call_deferred(sl)
 			(func() -> void: sl.call("setup", self)).call_deferred()
 		_flat_ground_no_snap()
+		_rain_shields()
 		_cutout_foliage()
 		_neighbour_glass()
 		(load("res://scripts/systems/lightmap_setup.gd") as GDScript).call("apply_house", self)
@@ -113,6 +114,36 @@ func _neighbour_glass() -> void:
 	print("[Glass] %d neighbour window surfaces made opaque + reflective" % n)
 
 
+## GPU rain stops at the roof through the heightfield, but drops slipped through between its cells and the indoor
+## curtain thinning (faint streaks in the living room, ripple rings upstairs). One particle collision box per storey,
+## just under that storey's ceilings, kills any drop inside the house. Built from the house's own ceiling meshes, so the
+## porch, the canopy and the yard stay outside.
+func _rain_shields() -> void:
+	var levels := {}   # ceiling height (0.5 m steps) -> AABB of the ceilings at that height
+	for n in find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null or not String(mi.name).to_lower().begins_with("ceiling"):
+			continue
+		var bb: AABB = mi.global_transform * mi.mesh.get_aabb()
+		if not CHACHU_HOUSE.has_point(bb.get_center()) or bb.size.x * bb.size.z < 2.0:
+			continue
+		var key := int(round(bb.position.y * 2.0))
+		levels[key] = (levels[key] as AABB).merge(bb) if levels.has(key) else bb
+	var made := 0
+	for key: int in levels:
+		var bb: AABB = levels[key]
+		var shield := GPUParticlesCollisionBox3D.new()
+		shield.name = "RainShield_%d" % made
+		var h := 3.1
+		shield.size = Vector3(bb.size.x - 0.3, h, bb.size.z - 0.3)   # just inside the outer walls
+		add_child(shield)
+		shield.global_position = Vector3(bb.get_center().x, bb.position.y - h * 0.5 + 0.02, bb.get_center().z)
+		made += 1
+		if made >= 4:
+			break
+	print("[RainShield] Chachu house: %d storey boxes" % made)
+
+
 func _cutout_foliage() -> void:
 	var seen := {}
 	var wind_shader := load("res://assets/shaders/foliage_wind.gdshader") as Shader
@@ -120,12 +151,22 @@ func _cutout_foliage() -> void:
 		var mi := n as MeshInstance3D
 		if mi.mesh == null:
 			continue
+		# Only outdoor plants sway. Books, magazines, phones and paper inside the house also use this blend mode,
+		# and the wind shader made them slide and shear (playtest 16 Nov).
+		var lname := String(mi.name).to_lower()
+		var indoors := CHACHU_HOUSE.has_point((mi.global_transform * mi.mesh.get_aabb()).get_center())
+		var plant := false
+		for w in ["tree", "bush", "plant", "leaf", "leaves", "fern", "grass", "hedge", "palm", "ivy", "flower", "shrub", "arbol", "planta", "hoja"]:
+			if lname.contains(w):
+				plant = true
+				break
+		var sway := plant and not indoors
 		for s in mi.mesh.get_surface_count():
 			var m := mi.get_active_material(s) as BaseMaterial3D
 			if m == null or m.transparency != BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS:
 				continue
 			var mid := m.get_instance_id()
-			if wind_shader != null:
+			if wind_shader != null and sway:
 				if not seen.has(mid):
 					var sm := ShaderMaterial.new()
 					sm.shader = wind_shader
@@ -139,8 +180,8 @@ func _cutout_foliage() -> void:
 					sm.set_shader_parameter("wind_strength", 0.035)
 					seen[mid] = sm
 				mi.set_surface_override_material(s, seen[mid])
-			elif not seen.has(mid):
-				seen[mid] = true
+			elif not seen.has(-mid):
+				seen[-mid] = true   # negative key: "made a still cut-out" (the positive key holds the wind material)
 				m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 				m.alpha_scissor_threshold = 0.5
 
@@ -172,6 +213,16 @@ func _batch_static() -> void:
 			(load("res://scripts/fx/shader_warmup.gd") as GDScript).call("run", get_parent() if get_parent() != null else self))
 
 func _reposition_table_obstructions() -> void:
+	# Chachu's chair at the west end of the dining table was pushed right under it: its back cut through him when he
+	# sat (playtest 16 Nov). Pull it 18 cm back from the table, before collision and static batching run.
+	for n in find_children("Chair*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var c: Vector3 = (mi.global_transform * mi.mesh.get_aabb()).get_center()
+		if Vector2(c.x - 6.25, c.z + 6.89).length() < 0.6 and c.y < 2.0:
+			mi.global_position.x -= 0.18
+			print("[HouseModelSetup] Chachu's dinner chair %s pulled back 18 cm" % mi.name)
 	for child in get_children():
 		if "flower" in child.name.to_lower() and "table" in child.name.to_lower():
 			child.position.z = -7.75

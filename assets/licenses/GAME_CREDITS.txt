@@ -215,3 +215,14 @@ Sound effects - Freesound.org, CC0 1.0:
   "Cardboard_Rummaging_02.wav" by BenDrain (https://freesound.org/people/BenDrain/sounds/487846/)
   "Rummaging through Pockets.wav" by Fugeni (https://freesound.org/people/Fugeni/sounds/416286/)
   "Screw_In_Bag-01.wav" by CallFlan (https://freesound.org/people/CallFlan/sounds/495088/)
+
+3D Models, PBR Ground/Prop Textures & Character Animations (Argon Asset Batch - CC0 1.0)
+-------------------------------------------------------------------------------------
+  Food & Dinner Props (assets/food/): Poly Haven (wooden_bowl_01, carved_wooden_plate) + ambientCG (3DBread011, Ground087) + in-house CC0 roti/salan 1K sets
+  Barricade Planks & Hardware (assets/props/boards/, assets/props/padlocks_keys/): Poly Haven (cross_pein_hammer, brass_pot_01) + ambientCG (Planks037A, Metal063, Metal049A) + in-house CC0 padlock/keys/chains
+  Diary & Loose Notes (assets/props/diary/): Poly Haven (binder_notebook, office_notepads) + ambientCG (Leather030, Paper003)
+  Ground & Yard PBR 1K Sets (assets/ground/): ambientCG (Grass001, Concrete034, Ground054, Asphalt031, Concrete031) by Lennart Demes
+  Kitchen Appliances (assets/props/fridge_oven/): ambientCG (Metal049A) + in-house CC0 hinged fridge/microwave meshes
+  Roadside Derelicts (assets/props/roadside/): Poly Haven (covered_car) + ambientCG (Metal063, Planks037A, CorrugatedSteel007A)
+  Humanoid Player Body & Animation Library (assets/characters/player_body/, assets/animations/argon_cc0/): Quaternius Universal Animation Library (CC0 1.0 via J-Ponzo/gltf-universal-animation-library)
+  Note: Adobe Mixamo animations remain royalty-free inside compiled builds per Adobe Mixamo Licensing FAQ; no raw Mixamo assets redistributed.

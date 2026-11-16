@@ -65,7 +65,7 @@ var owns_flashlight: bool = false
 ## Beam tuning history: 2.5 blew out everything → ~0.9 still hot on close
 ## walls → 0.35 (room-pass era) → ROUND 4: 0.30 — the live capture still
 ## saturated the pool's core to pure white on the close front door.
-@export var flashlight_energy: float = 0.26
+@export var flashlight_energy: float = 0.85   # 16 Nov: the beam pointed backwards all along; re-tuned for a forward beam
 var torch_scale: float = 1.0   # story scares dip / cut the torch through this (1 = normal)
 @export var flashlight_range: float = 12.0
 
@@ -139,6 +139,20 @@ func is_flashlight_on() -> bool:
 # The UI bar in game_manager.gd calls this each frame to read the current
 # stamina percentage (0..1) so the on-screen stamina bar reflects the
 # player_controller's internal _stamina state without poking at internals.
+## Seconds of sprint for the chosen difficulty; 0 means unlimited (no bar).
+static func stamina_for_difficulty() -> float:
+	var d := "normal"
+	if typeof(Game) != TYPE_NIL and Game != null:
+		d = String(Game.get("selected_difficulty"))
+	match d:
+		"hard":
+			return 8.0
+		"nightmare":
+			return 5.0
+		_:
+			return 0.0
+
+
 func get_stamina_normalized() -> float:
 	if stamina_max <= 0.0:
 		return 0.0
@@ -636,9 +650,8 @@ func _setup_flashlight() -> void:
 	# One evenly lit 32 degree disc with a crisp rim read as "a white circle, then the real light".
 	flashlight.spot_angle = 22.0
 	flashlight.spot_angle_attenuation = 2.4
-	# No specular highlight: a specular hotspot on a close wall reads as a
-	# blown-out white disc (a visible "glitch"). Diffuse light only.
-	flashlight.light_specular = 0.0
+	# A little specular so wet and glossy things glint in the beam; full specular blew close walls out to a white disc.
+	flashlight.light_specular = 0.35
 	flashlight.spot_attenuation = 1.2        # Inverse-square realistic decay
 	flashlight.light_energy = flashlight_energy if flashlight_on else 0.0
 	flashlight.light_color = Color(1.0, 0.94, 0.82) # Incandescent 90s bulb tint
@@ -771,7 +784,7 @@ func _calibrate_flashlight_mount() -> void:
 		bounds = local_bounds if first_mesh else bounds.merge(local_bounds)
 		first_mesh = false
 	if not first_mesh:
-		_torch_lens_local = Vector3(bounds.position.x, bounds.get_center().y, bounds.get_center().z)
+		_torch_lens_local = Vector3(bounds.end.x, bounds.get_center().y, bounds.get_center().z)   # the lens head is the +X end
 		_torch_lens_ready = true
 	if not flashlight_on:
 		_play_arms_clip(VM_LOWER_CLIP, 0.0)
@@ -786,8 +799,8 @@ func _update_flashlight_origin() -> void:
 	# Viewmodel geometry can approach a wall more closely than the camera.
 	# Keep its real emitter on this side instead of lighting the next room.
 	flashlight.global_position = desired if hit.is_empty() else hit.position-(desired-start).normalized()*.045
-	# The asset emits along -X; SpotLight3D emits along -Z.
-	flashlight.global_basis = flashlight_model.global_basis.orthonormalized() * Basis(Vector3.UP, PI * 0.5)
+	# The lens faces the model's +X; SpotLight3D emits along -Z, so turn -Z onto +X (a +90° turn pointed it back at the player).
+	flashlight.global_basis = flashlight_model.global_basis.orthonormalized() * Basis(Vector3.UP, -PI * 0.5)
 
 ## Story pickups and save restoration use this rather than changing a bool
 ## without updating the visible rig, animation and light.
@@ -1075,8 +1088,9 @@ func _process(delta: float) -> void:
 	var bob_speed_scale: float = 0.0
 	if is_on_floor() and horizontal_speed > 0.5 and not cine_lock and not seated:
 		bob_speed_scale = clamp(horizontal_speed / walk_speed, 0.6, 1.8)
-		# one step = PI of _bob_time; step length per gait (walk 1.9 m, sprint 1.5 m, crouch 2.2 m)
-		var step_len: float = 1.5 if is_sprinting else (2.2 if is_crouching else 1.9)
+		# one step = PI of _bob_time. Step length per gait (16 Nov): walk 1.35 m (~2.1 steps/s at 2.8 m/s), sprint 1.65 m,
+		# crouch 1.0 m. The old 1.9 / 1.5 / 2.2 m gave a slow thud that did not match the speed you moved at.
+		var step_len: float = 1.65 if is_sprinting else (1.0 if is_crouching else 1.35)
 		_bob_time += horizontal_speed * delta * PI / step_len
 		# footstep exactly when the head reaches the bottom of its dip (the foot plants): same clock as the bob
 		var step_i := int(floor(_bob_time / PI))
@@ -1445,6 +1459,10 @@ func _physics_process(delta: float) -> void:
 	# Seated at table / cinematic camera: body frozen.
 	if seated or cine_lock:
 		velocity = Vector3.ZERO
+		# seated, the hands still work: "Take a bite", "Stand up" (the interact check below was never reached, so the
+		# dinner bite prompt did nothing - playtest 16 Nov)
+		if seated and not cine_lock and Input.is_action_just_pressed("interact"):
+			_try_interact()
 		return
 	# Hide-spot transition: don't move the body, only animate the camera.
 	if _hide_transitioning or _in_hide:
@@ -1501,6 +1519,17 @@ func _physics_process(delta: float) -> void:
 
 	# 3. Check Sprint Input (Supports 'sprint' action or 'Shift' key)
 	#    Forced to walk if stamina cooldown is active.
+	# Stamina by difficulty (developer, 16 Nov): none on Practice and Normal; Hard 8 s, Nightmare 5 s of sprint.
+	var tank := stamina_for_difficulty()
+	if tank <= 0.0:
+		_stamina = stamina_max   # unlimited: the bar stays full and hidden
+		_sprint_cooldown_timer = 0.0
+	elif not is_equal_approx(stamina_max, tank):
+		_stamina = _stamina / maxf(stamina_max, 0.01) * tank
+		stamina_max = tank
+	# After running out you may sprint again once a fifth of the tank is back (it was a fixed 5 s lock-out).
+	if _sprint_cooldown_timer > 0.0 and _stamina >= stamina_max * 0.2:
+		_sprint_cooldown_timer = 0.0
 	var can_sprint: bool = _sprint_cooldown_timer <= 0.0
 	var sprint_pressed: bool = _movement_intent("sprint", A11y.sprint_toggle) and not is_crouching and can_sprint
 	is_sprinting = sprint_pressed and _get_input_dir().length_squared() > 0.01
@@ -1513,7 +1542,8 @@ func _physics_process(delta: float) -> void:
 		if typeof(Game) != TYPE_NIL and Game != null and Game.has_method("notify_sprint"):
 			Game.notify_sprint()
 		_stamina_recovery_wait = STAMINA_RECOVERY_DELAY
-		_stamina = maxf(0.0, _stamina - delta)
+		if tank > 0.0:
+			_stamina = maxf(0.0, _stamina - delta)
 		if _stamina <= 0.0:
 			# Forced cooldown — can't sprint for stamina_cooldown_duration.
 			_sprint_cooldown_timer = stamina_cooldown_duration

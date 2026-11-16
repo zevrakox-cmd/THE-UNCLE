@@ -44,7 +44,7 @@ const ITEMS := {
 		"desc": "Red paper shells. Load them into the shotgun."},
 	"gunpowder": {"name": "Gunpowder", "kind": "material", "len": 0.16, "src": [RETRO + "bottle.glb", []], "tint": Color(0.35, 0.33, 0.3),
 		"desc": "A bottle of black powder. With empty cases you could pack shells."},
-	"phone": {"name": "Your phone", "kind": "key", "len": 0.14, "src": [PHONE, []],
+	"phone": {"name": "Your phone", "kind": "key", "len": 0.14, "src": [PHONE, []], "up_surface": 1,   # surface 1 is the screen: it lay face down (a grey slab)
 		"desc": "Your own phone. He hid it. Two percent battery, no signal down here - upstairs, by an outside wall, maybe."},
 	"casings": {"name": "Empty shells", "kind": "material", "len": 0.07, "stack": true, "src": [SHOTGUN, ["ShellLowPolyGreen_006"]], "tex": SHELL_TEX, "tint": Color(0.55, 0.52, 0.45),
 		"desc": "Spent cases, primers still good. They need powder."},
@@ -87,7 +87,7 @@ static func make_model(id: String, director: Node = null) -> Node3D:
 		raw = Node3D.new()
 	if it.has("tint"):
 		_tint(raw, it.tint)
-	return _normalise(raw, float(it.get("len", 0.2)))
+	return _normalise(raw, float(it.get("len", 0.2)), int(it.get("up_surface", -1)))
 
 
 static func _from_scene(path: String, names: Array, tex: String) -> Node3D:
@@ -219,7 +219,7 @@ static func _flattest(raw: Node3D) -> Basis:
 	return best
 
 
-static func _normalise(raw: Node3D, length: float) -> Node3D:
+static func _normalise(raw: Node3D, length: float, up_surface: int = -1) -> Node3D:
 	var bb := AABB()
 	var first := true
 	for n in raw.find_children("*", "MeshInstance3D", true, false):
@@ -239,6 +239,8 @@ static func _normalise(raw: Node3D, length: float) -> Node3D:
 	# (some source models are tilted diagonally - a crowbar or hammer then stood up instead of lying flat)
 	if length > 0.12:
 		var flat := _flattest(raw)
+		if up_surface >= 0 and _surface_normal(raw, up_surface, flat).y < 0.0:
+			flat = Basis(Vector3(0, 0, 1), PI) * flat   # turn it over: that surface (a phone's screen) faces up
 		raw.basis = flat
 		bb = AABB()
 		var f2 := true
@@ -256,6 +258,22 @@ static func _normalise(raw: Node3D, length: float) -> Node3D:
 	raw.position = Vector3(-c.x, -bb.position.y * k, -c.z)
 	wrap.set_meta("item_size", bb.size * k)
 	return wrap
+
+
+## The area-weighted normal of surface `si` on the first mesh that has it, after turning the model by `turn`.
+static func _surface_normal(raw: Node3D, si: int, turn: Basis) -> Vector3:
+	for n in raw.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null or mi.mesh.get_surface_count() <= si:
+			continue
+		var arrays := mi.mesh.surface_get_arrays(si)
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL] if arrays[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
+		var b := turn * _rel_xf(mi, raw).basis
+		var sum := Vector3.ZERO
+		for nv in normals:
+			sum += (b * nv).normalized()
+		return sum
+	return Vector3.UP
 
 
 static func _rel_xf(node: Node3D, root: Node3D) -> Transform3D:

@@ -188,6 +188,9 @@ func _build_ground() -> void:
 	var z_north := maxv.z + 200.0
 	pm.size = Vector2(900.0, z_north - z_south)
 	mi.position = Vector3((minv.x + maxv.x) * 0.5, GROUND_Y, (z_south + z_north) * 0.5)
+	var real := _ground_material(pm.size, 3.5)
+	if real != null:
+		mi.material_override = real
 	add_child(mi)
 	# and a lower sheet of the same ground under the colony edge, so any gap between its lawns, kerbs and the forest is ground,
 	# not black sky (0.5 m down: never fights with the colony surfaces above it)
@@ -200,6 +203,26 @@ func _build_ground() -> void:
 	under.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	under.position = Vector3(mi.position.x, GROUND_Y - 0.5, minv.z - 50.0)
 	add_child(under)
+
+
+## The forest floor: ambientCG Ground054 (CC0) mud and leaf litter, tiled every `tile` metres. It was a flat
+## near-black noise colour, which read as a void next to the station forecourt and the road (playtest 16 Nov).
+func _ground_material(size: Vector2, tile: float) -> StandardMaterial3D:
+	const DIR := "res://assets/ground/mud/Ground054_1K-JPG_"
+	if not ResourceLoader.exists(DIR + "Color.jpg"):
+		return null
+	var m := StandardMaterial3D.new()
+	m.resource_name = "ForestFloor"
+	m.albedo_texture = load(DIR + "Color.jpg") as Texture2D
+	m.albedo_color = Color(0.78, 0.8, 0.72)
+	m.normal_enabled = true
+	m.normal_texture = load(DIR + "NormalGL.jpg") as Texture2D
+	m.normal_scale = 0.8
+	m.roughness_texture = load(DIR + "Roughness.jpg") as Texture2D
+	m.roughness = 1.0
+	m.uv1_scale = Vector3(size.x / tile, size.y / tile, 1.0)
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	return m
 
 
 func _load_tree_parts() -> void:

@@ -57,11 +57,25 @@ func _ready() -> void:
 	_setup_glass_frames()
 	# the GPU rain (rain_fx.gd) dies on the body: a particle collider the size of the car, so no drop ever reaches the
 	# cabin even while it drives under the falling rain (the heightfield alone lagged behind a moving roof)
-	var pc := GPUParticlesCollisionBox3D.new()
-	pc.name = "RainShield"
-	pc.size = Vector3(2.4, 1.95, 6.1)
-	pc.position = Vector3(0, 0.98, 0)
-	add_child(pc)
+	# Fitted to the body (16 Nov): the old 2.4 x 1.95 x 6.1 m box reached half a metre above the roof and past both
+	# bumpers, so the splash rings bloomed in the air around the car. Two boxes now follow the silhouette: the body up
+	# to the bonnet line, and the cabin up to the roof (a wagon roof runs to the tailgate).
+	var bb := _body_bounds()
+	if bb.size.length() < 1.0:
+		bb = AABB(Vector3(-0.9, 0.0, -2.3), Vector3(1.8, 1.45, 4.6))
+	var belt := bb.position.y + bb.size.y * 0.55
+	var low := GPUParticlesCollisionBox3D.new()
+	low.name = "RainShield"
+	low.size = Vector3(bb.size.x * 0.96, belt - bb.position.y, bb.size.z * 0.97)
+	low.position = Vector3(bb.get_center().x, (bb.position.y + belt) * 0.5, bb.get_center().z)
+	add_child(low)
+	var cab := GPUParticlesCollisionBox3D.new()
+	cab.name = "RainShieldCabin"
+	var cab_len := bb.size.z * 0.68
+	cab.size = Vector3(bb.size.x * 0.9, bb.end.y - 0.02 - bb.position.y, cab_len)
+	# the cabin is the rear two thirds (+Z is the back of the car)
+	cab.position = Vector3(bb.get_center().x, bb.position.y + cab.size.y * 0.5, bb.end.z - cab_len * 0.5 - bb.size.z * 0.02)
+	add_child(cab)
 
 
 func _materials(raw: Node3D) -> void:
@@ -360,3 +374,30 @@ func _process(delta: float) -> void:
 		g.set_shader_parameter("wiper_phase", _wphase)
 		g.set_shader_parameter("wiper_period", period)
 		g.set_shader_parameter("wipers_on", on)
+
+
+
+## The car body's bounds in this node's space (wheels included, the cabin camera and lights ignored).
+func _body_bounds() -> AABB:
+	var out := AABB()
+	var first := true
+	for n in find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var b := (global_transform.affine_inverse() * mi.global_transform) * mi.mesh.get_aabb() if is_inside_tree() else _rel(mi) * mi.mesh.get_aabb()
+		if b.size.length() > 12.0:
+			continue
+		out = b if first else out.merge(b)
+		first = false
+	return out
+
+
+func _rel(node: Node3D) -> Transform3D:
+	var xf := Transform3D.IDENTITY
+	var n: Node = node
+	while n != null and n != self:
+		if n is Node3D:
+			xf = (n as Node3D).transform * xf
+		n = n.get_parent()
+	return xf

@@ -22,9 +22,9 @@
     "duck_during_dialogue": -9
   },
   "footsteps": {
-    "walk": -12,
-    "sprint": -7,
-    "crouch": -19,
+    "walk": -17,
+    "sprint": -12,
+    "crouch": -24,
     "actor": -9
   },
   "doors": {

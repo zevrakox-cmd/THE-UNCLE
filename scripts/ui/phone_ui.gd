@@ -411,7 +411,22 @@ func _notification(what: int) -> void:
 
 
 func _can_open() -> bool:
-	return available and not _open and is_inside_tree() and not get_tree().paused and not _other_ui_open()
+	return available and not _open and is_inside_tree() and not get_tree().paused and not _other_ui_open() and not _screen_blacked_out()
+
+
+## No phone while the screen is black: a knock-out, a cut, a loading fade (playtest 16 Nov: it opened over the
+## knock-out screen).
+func _screen_blacked_out() -> bool:
+	if _director != null and is_instance_valid(_director):
+		var fade = _director.get("_fade_rect")
+		if fade is ColorRect and (fade as ColorRect).is_visible_in_tree() and (fade as ColorRect).color.a > 0.35:
+			return true
+		if _director.get("_catch_active") == true:
+			return true
+	for n in get_tree().get_nodes_in_group("loading_screen"):
+		if n is CanvasItem and (n as CanvasItem).is_visible_in_tree():
+			return true
+	return false
 
 
 var _inventory_cache: Node = null

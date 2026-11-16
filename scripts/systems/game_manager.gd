@@ -3315,10 +3315,10 @@ func _build_hud_polish() -> void:
 	_stamina_bar = Control.new()
 	_stamina_bar.name = "StaminaBar"
 	_stamina_bar.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_stamina_bar.offset_left = -200.0
+	_stamina_bar.offset_left = -290.0
 	_stamina_bar.offset_top = y_cursor
 	_stamina_bar.offset_right = -10.0
-	_stamina_bar.offset_bottom = y_cursor + 24.0
+	_stamina_bar.offset_bottom = y_cursor + 30.0
 	_stamina_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stamina_bar.visible = false
 	_ui.add_child(_stamina_bar)
@@ -3329,14 +3329,14 @@ func _build_hud_polish() -> void:
 	_stamina_bar.add_child(stam_panel)
 	var stam_shell := ColorRect.new()
 	stam_shell.color = Color(0.85, 0.82, 0.7, 1.0)
-	stam_shell.position = Vector2(8, 6)
-	stam_shell.size = Vector2(150, 10)
+	stam_shell.position = Vector2(8, 7)
+	stam_shell.size = Vector2(264, 16)
 	stam_shell.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stamina_bar.add_child(stam_shell)
 	_stamina_fill = ColorRect.new()
 	_stamina_fill.color = Color(0.95, 0.78, 0.35, 1.0)
-	_stamina_fill.position = Vector2(10, 8)
-	_stamina_fill.size = Vector2(146, 6)
+	_stamina_fill.position = Vector2(10, 9)
+	_stamina_fill.size = Vector2(260, 12)
 	_stamina_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stamina_bar.add_child(_stamina_fill)
 	y_cursor += 30.0
@@ -3450,11 +3450,11 @@ func _tick_hud_polish(delta: float) -> void:
 					stm_max = 1.0
 			var ratio: float = clampf(stm / stm_max, 0.0, 1.0)
 			var is_sprinting_now: bool = bool(player.get("is_sprinting"))
-			show_stamina = is_sprinting_now or ratio < 1.0
+			show_stamina = (is_sprinting_now or ratio < 0.999) and float(player.call("stamina_for_difficulty")) > 0.0
 			if _stamina_bar and _stamina_fill:
 				_stamina_bar.visible = show_stamina
 				if show_stamina:
-					_stamina_fill.size.x = 146.0 * ratio
+					_stamina_fill.size.x = 260.0 * ratio
 					if ratio > 0.5:
 						_stamina_fill.color = Color(0.95, 0.78, 0.35, 1.0)
 					elif ratio > 0.2:

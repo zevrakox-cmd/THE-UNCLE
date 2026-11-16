@@ -870,7 +870,7 @@ func run_story() -> void:
 	var cam: Camera3D = player.get_node("Head/Camera3D")
 	say("seated eye world y=%.3f (floor 0.6114 -> %.3f above floor)" % [cam.global_position.y, cam.global_position.y - 0.6114])
 	var w2 := 0.0
-	while sqd.current_stage != sqd.StoryStage.DINNER_FINISHED and w2 < 70.0:
+	while sqd.current_stage != sqd.StoryStage.DINNER_FINISHED and w2 < 150.0:
 		await get_tree().create_timer(0.5).timeout
 		w2 += 0.5
 	say("stage=%s after extra %.1fs; stand-up prompt=[%s]" % [stage_name(), w2, prompt_now()])
@@ -1209,7 +1209,7 @@ func _post_from_tv() -> void:
 		sofa_wait += 0.5
 	var oks: bool = await reach_and_press(sqd.get("sofa_interactable"), "Sofa", "sofa")
 	say("  sat on the sofa ok=%s uncle seated=%s" % [str(oks), str(sqd.get("_uncle_is_seated"))])
-	if not oks:
+	if not oks and sqd.get("sofa_interactable") != null:
 		sqd.call("_on_player_sit_sofa")
 	await get_tree().create_timer(3.0).timeout
 	await shot("post_02b_both_on_sofa")
@@ -1829,11 +1829,11 @@ func _c3_tail() -> void:
 	await get_tree().create_timer(5.0).timeout
 	say("  -> stage=%s" % stage_name())
 	await shot("c3_02_front_door_chained")
-	var r6: bool = await reach_and_press(sqd.kitchen_window_interactable, "Window", "kitchen window")
-	for tap in 2:   # the loose latch takes three tries
+	var r6: bool = await reach_and_press(sqd.kitchen_window_interactable, "Slide", "kitchen door (slides)")
+	for tap in 2:   # retries only if the first press did not land (it slides open on the first press now)
 		await get_tree().create_timer(1.2).timeout
 		if sqd.current_stage == sqd.StoryStage.FRONT_DOOR_CHAINED:
-			r6 = await reach_and_press(sqd.kitchen_window_interactable, "Latch", "kitchen latch try %d" % (tap + 2))
+			r6 = await reach_and_press(sqd.kitchen_window_interactable, "Slide", "kitchen door try %d" % (tap + 2))
 	await get_tree().create_timer(3.0).timeout
 	say("  -> stage=%s player=%s guest: %s" % [stage_name(), str(player.global_position), g_state()])
 	await shot("c3_03_backyard_stealth_start")

@@ -16,7 +16,7 @@ const ItemSfx := preload("res://scripts/systems/item_sfx.gd")
 const I18N := preload("res://scripts/systems/i18n.gd")
 
 const GS := "res://assets/environment/gas_station/Models/"
-const KEEP_RECT := Rect2(-10.0, -31.0, 31.0, 50.6)       # pack x / z: forecourt, canopy, shop; ends 0.4 m short of the road (z 19.6)
+const KEEP_RECT := Rect2(-10.0, -31.0, 38.0, 50.6)       # pack x / z: forecourt, canopy, shop and the toilet block (x 23); ends 0.4 m short of the road (z 19.6)
 const DROP_WORDS := ["tree", "bush", "grass", "plant", "road", "sign_road"]
 const SPAWN := Vector3(-2.45, 0.25, 3.0)                  # pack: between the driver's door and pump island 1
 const PUMP := Vector3(-1.2, 0.0, 1.2)                     # pack: Fuel_pump_03 (the car's pump)

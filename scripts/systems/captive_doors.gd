@@ -12,7 +12,7 @@ extends Node
 const LEAF := "res://assets/models/doors/door_wood_01.glb"
 const LEAF_W := 1.635
 const LEAF_H := 2.537
-const CLOSED_SHARE := 0.35
+const CLOSED_SHARE := 1.0   # developer, 16 Nov: every door starts closed
 
 var doors: Array[Node] = []
 var stats := {"cells": 0, "sides": 0, "width": 0, "jamb17": 0, "ahead": 0, "lintel": 0, "floor": 0, "ok": 0, "swing": 0}

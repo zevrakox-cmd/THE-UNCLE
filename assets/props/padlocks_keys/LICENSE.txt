@@ -1,0 +1,10 @@
+CC0 1.0 Universal (Public Domain Dedication)
+==========================================
+The 3D models and/or 1K PBR textures in this folder are released under CC0 1.0
+(https://creativecommons.org/publicdomain/zero/1.0/), free for commercial and
+non-commercial use without attribution required.
+
+Sources:
+- Poly Haven CC0 1.0 Model & Materials: cross_pein_hammer, brass_pot_01 (https://polyhaven.com)
+- ambientCG CC0 1.0 PBR Textures: Metal063, Metal049A (https://ambientcg.com)
+- Padlock, 4 keys & chains GLBs modeled in-house with CC0 textures (released CC0 1.0).

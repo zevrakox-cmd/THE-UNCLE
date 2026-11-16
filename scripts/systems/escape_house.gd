@@ -973,6 +973,9 @@ func _build_barriers() -> void:
 	_planks_body = sqd._static_box(sqd.get_parent(), Vector3(0.15, 2.2, 1.5), p + Vector3(0.12, 1.1, 0), "StairPlanks")
 	_planks_ia = sqd._create_interactable("EscPlanks", p + Vector3(0.6, 1.1, 0), Vector3(0.6, 1.6, 1.4), I18N.t("Boards nailed across the stairs"), _use_planks)
 	_planks_ia.remove_meta("enabled_at")
+	# developer, 16 Nov: the stairs are open from the start (both floors to explore); the house is gated by its
+	# padlocks and keys instead, so the stair boards are removed at once
+	_open_planks(false)
 
 
 func _use_grille() -> void:
@@ -1381,25 +1384,14 @@ func _build_side_door(root: Node3D, floor_y: float) -> void:
 	door.global_transform = Transform3D(Basis(Vector3.UP, yaw), Vector3(_door_pos.x, floor_y, _door_pos.z) - Basis(Vector3.UP, yaw) * Vector3(0, 0, 1.95))
 	_door_leaf = door.find_child("doorWood_001", true, false) as Node3D
 	_door_reveals(root, floor_y)
-	# boards nailed across it (planks: the kit's own wood material on thin boards)
+	# boards nailed across it: Argon's CC0 plank model (Planks037A wood, iron nails), not flat brown boxes (playtest 16 Nov)
 	_door_planks = Node3D.new()
 	root.add_child(_door_planks)
-	var wood := StandardMaterial3D.new()   # rough boards: the door's own wood texture, darker and weathered
-	wood.albedo_color = Color(0.55, 0.42, 0.3)
-	wood.roughness = 0.95
-	var dmi := door.find_child("doorWood", true, false) as MeshInstance3D
-	if dmi != null and dmi.mesh != null and dmi.get_active_material(0) is BaseMaterial3D:
-		wood.albedo_texture = (dmi.get_active_material(0) as BaseMaterial3D).albedo_texture
-		wood.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 	for k in 3:
-		var pm := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.05, 0.16, 1.75)
-		pm.mesh = bm
-		pm.material_override = wood
-		_door_planks.add_child(pm)
-		pm.global_position = Vector3(_door_pos.x + 0.32, floor_y + 0.75 + k * 0.62, _door_pos.z)
-		pm.rotation_degrees = Vector3(rng.randf_range(-9.0, 9.0), 0, 0)
+		var plank := _plank_piece(1.75)
+		_door_planks.add_child(plank)
+		plank.global_transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(rng.randf_range(-9.0, 9.0))) * plank.basis,
+			Vector3(_door_pos.x + 0.32, floor_y + 0.75 + k * 0.62, _door_pos.z))
 	var bulb := OmniLight3D.new()   # a dying bulb over the door: the way out is seen from across the yard
 	bulb.name = "SideDoorBulb"
 	bulb.light_color = Color(1.0, 0.8, 0.55)
@@ -1410,6 +1402,42 @@ func _build_side_door(root: Node3D, floor_y: float) -> void:
 	_door_block = sqd._static_box(sqd.get_parent(), Vector3(0.3, 3.0, 1.7), Vector3(_door_pos.x, floor_y + 1.5, _door_pos.z), "SideDoorBlock")
 	_door_ia = sqd._create_interactable("EscSideDoor", Vector3(_door_pos.x + 0.55, floor_y + 1.3, _door_pos.z), Vector3(0.6, 2.0, 1.6), I18N.t("A boarded door"), _use_door)
 	_door_ia.remove_meta("enabled_at")
+
+
+## One plank (assets/props/boards/plank_single.glb, CC0) `length` metres long, centred, lying along world Z with its
+## face toward X (as the boards were). Falls back to a plain box if the model is missing.
+func _plank_piece(length: float) -> Node3D:
+	var path := "res://assets/props/boards/plank_single.glb"
+	var holder := Node3D.new()
+	if not ResourceLoader.exists(path):
+		var pm := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.05, 0.16, length)
+		pm.mesh = bm
+		holder.add_child(pm)
+		return holder
+	var raw := (load(path) as PackedScene).instantiate() as Node3D
+	holder.add_child(raw)
+	var bb := AABB()
+	var first := true
+	for m in raw.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var xf := Transform3D.IDENTITY
+		var n: Node = mi
+		while n != null and n != raw:
+			if n is Node3D:
+				xf = (n as Node3D).transform * xf
+			n = n.get_parent()
+		var b2 := xf * mi.mesh.get_aabb()
+		bb = b2 if first else bb.merge(b2)
+		first = false
+	# model: length on X, thickness on Y, width on Z  ->  length along world Z, thickness along X, width up (Y)
+	var k := length / maxf(bb.size.x, 0.01)
+	raw.basis = Basis(Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 1, 0)) * Basis.from_scale(Vector3(k, 1.0, 1.0))
+	raw.position = -(raw.basis * bb.get_center())
+	return holder
 
 
 ## The kit wall is a flat plane: a door in it looks glued on. Brick jambs and a lintel 0.32 m deep (the wall's own

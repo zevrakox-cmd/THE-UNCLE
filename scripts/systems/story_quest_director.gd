@@ -1,6 +1,7 @@
 extends Node3D
 class_name StoryQuestDirector
 
+const PoliceReport := preload("res://scripts/ui/police_report.gd")
 const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
 
 ## StoryQuestDirector — Authoritative Domestic Narrative Arc & Gameplay Director
@@ -2569,6 +2570,10 @@ func _on_check_uncle_room() -> void:
 		get_tree().create_timer(2.5, false).timeout.connect(_trigger_downstairs_crash)
 
 
+var _last_downstairs := Vector3.INF
+var _upstairs_nag_at := -100000
+
+
 func _trigger_downstairs_crash() -> void:
 	if not has_cellar_key or current_stage != StoryStage.CHECK_UNCLE_ROOM:
 		return
@@ -2653,15 +2658,9 @@ func _latch_visual(attempt: int) -> void:
 func _on_interact_kitchen_window() -> void:
 	if current_stage != StoryStage.FRONT_DOOR_CHAINED:
 		return
-	_kitchen_latch_attempts += 1
+	# developer, 16 Nov: it is not locked - it slides open on the first try (no forcing a loose latch three times)
+	_kitchen_latch_attempts = 3
 	_play_latch_click_sfx()
-	_latch_visual(_kitchen_latch_attempts)
-	if _kitchen_latch_attempts < 3:
-		# feedback, so the first tries do not read as a broken prompt
-		show_subtitle("Noor", "Stuck... come on." if _kitchen_latch_attempts == 1 else "It's giving... once more.", 2.0)
-		if kitchen_window_interactable != null:
-			kitchen_window_interactable.set_meta("prompt", "Force the Loose Latch")
-		return
 	# Open the real patio leaf before crossing its threshold.
 	for candidate: Node in get_tree().get_nodes_in_group("door"):
 		if bool(candidate.get("is_sliding")) and not bool(candidate.get("is_open")):
@@ -2673,27 +2672,20 @@ func _on_interact_kitchen_window() -> void:
 	if kitchen_window_interactable and kitchen_window_interactable.has_method("set_enabled"):
 		kitchen_window_interactable.call("set_enabled", false)
 
-	_play_voice_line("res://assets/audio/voice/aarav_kitchen_window.wav", "Noor", "Loose latch. I can get through. Quietly now. Don't make a sound.", 3.8)
+	show_subtitle("Noor", "It slides. Quietly now. Don't make a sound.", 3.2)   # VOICE PENDING (Hydrogen): the old line said "loose latch"
 
-	# Noor climbs out: up onto the sill, through the open window (head ducked), a drop into the garden
+	# Noor steps through the slid-open door and down into the garden (it is a door: no climb over a sill)
 	if player:
 		var previous_lock: bool = bool(player.get("cine_lock"))
 		player.set("cine_lock", true)
+		var floor_y: float = player.global_position.y
 		var tw := create_tween()
 		tw.tween_interval(0.9)
-		tw.tween_callback(func() -> void:
-			_play_chair_slide_sfx()
-			if "_pitch" in player:
-				create_tween().tween_property(player, "_pitch", deg_to_rad(-28.0), 0.5))
-		tw.tween_property(player, "global_position", Vector3(6.75, 1.25, -12.05), 0.7).set_trans(Tween.TRANS_SINE)
-		tw.tween_property(player, "global_position", Vector3(6.7, 1.15, -13.15), 0.8).set_trans(Tween.TRANS_SINE)
-		tw.tween_callback(_play_door_shut_sfx)
-		tw.tween_property(player, "global_position", Vector3(6.2, 0.45, -14.50), 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_property(player, "global_position", Vector3(6.75, floor_y, -12.05), 0.7).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(player, "global_position", Vector3(6.7, floor_y, -13.15), 0.9).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(player, "global_position", Vector3(6.2, 0.45, -14.50), 0.7).set_trans(Tween.TRANS_SINE)
 		tw.tween_callback(func() -> void:
 			if is_instance_valid(player):
-				JumpScareFX.shake(player, 0.03, 0.25)   # landing
-				if "_pitch" in player:
-					create_tween().tween_property(player, "_pitch", 0.0, 0.6)
 				player.set("cine_lock", previous_lock))
 
 	get_tree().create_timer(2.2).timeout.connect(func() -> void:
@@ -2885,15 +2877,22 @@ func _trigger_uncle_catch_jumpscare() -> void:
 		lt.tween_property(g, "global_position", lunge_to, 0.2)
 		g.rotation.y = atan2(-face_dir.x, -face_dir.z)   # the hunter body faces -Z (guest_ai convention)
 		face_light = OmniLight3D.new()
-		face_light.light_color = Color(1.0, 0.82, 0.62)
-		face_light.light_energy = 1.6
-		face_light.omni_range = 1.6
+		face_light.light_color = Color(1.0, 0.78, 0.55)
+		face_light.light_energy = 0.75   # 1.6 burned his shirt to white
+		face_light.omni_range = 1.4
+		face_light.shadow_enabled = true
 		add_child(face_light)
-		face_light.global_position = lunge_to + Vector3(0, 0.95, 0) + face_dir.normalized() * 0.35
-		# his hands come for your face (two-bone IK, into the frame)
-		var hb: Node = (load("res://scripts/ai/hunter_body.gd") as GDScript).call("ensure", g)
-		if hb != null:
-			hb.call("reach", cam, 0.2)
+		face_light.global_position = lunge_to + Vector3(0, 0.55, 0) + face_dir.normalized() * 0.3   # from below: the face is lit up from his chest
+		# the monster skin (the doppelganger shows through) for the lunge only; the grab clip, not the IK reach that
+		# stretched his arms into a melted shape (playtest 16 Nov)
+		for mi: MeshInstance3D in g.find_children("*", "MeshInstance3D", true, false):
+			var keep: Array = []
+			for si in (mi.mesh.get_surface_count() if mi.mesh != null else 0):
+				keep.append(mi.get_surface_override_material(si))
+			mi.set_meta("pre_scare_overrides", keep)
+		preload("res://scripts/characters/character_appearance.gd").apply(g, "res://assets/characters/Uncle_Nadeem_monster_baked.png")
+		if g.has_method("_play_clip_direct"):
+			g.call("_play_clip_direct", &"grab", false)
 	if player != null and player.has_method("cine_follow") and g != null:
 		player.call("cine_follow", func() -> Vector3:
 			return g.global_position + Vector3(0, 1.58, 0) if is_instance_valid(g) else Vector3.ZERO, 50.0, 22.0)
@@ -2915,6 +2914,12 @@ func _trigger_uncle_catch_jumpscare() -> void:
 		var hb2 := g.get_node_or_null("HunterBody")
 		if hb2 != null:
 			hb2.call("release")
+		for mi: MeshInstance3D in g.find_children("*", "MeshInstance3D", true, false):
+			if mi.has_meta("pre_scare_overrides"):
+				var keep: Array = mi.get_meta("pre_scare_overrides")
+				for si in keep.size():
+					mi.set_surface_override_material(si, keep[si] as Material)
+				mi.remove_meta("pre_scare_overrides")
 	if player != null and player.has_method("cine_release"):
 		player.call("cine_release")
 	if current_stage == StoryStage.CAPTIVE_ESCAPE:
@@ -3351,6 +3356,9 @@ func _trigger_game_completion_ending() -> void:
 	if _subtitle_container != null: _subtitle_container.hide()
 	set_objective("")
 	await _play_epilogue(_ending_lines)
+	# the case file: the real Nadeem was dead before Noor arrived (the doppelganger reveal, developer 16 Nov)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	await PoliceReport.present(self)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if _end_screen:
 		_end_screen.visible = true
@@ -3417,6 +3425,18 @@ func _process(delta: float) -> void:
 			_on_player_entered_foyer()
 
 	# The upstairs startle is armed by the bedroom door interaction, not stair proximity.
+
+	# Before dinner and the evening with Chachu, the upstairs is not yours yet (playtest 16 Nov: going up skipped the
+	# meal and broke the flow). Half-way up the stairs you are turned back to where you last stood downstairs.
+	if current_stage >= StoryStage.ENTER_HOUSE and current_stage <= StoryStage.TV_EVENING and pos.x > -2.5 and pos.x < 13.5 and pos.z > -17.0 and pos.z < 5.0:
+		if pos.y < 1.4:
+			_last_downstairs = pos
+		elif pos.y > 2.2 and _last_downstairs != Vector3.INF:
+			player.global_position = _last_downstairs
+			player.velocity = Vector3.ZERO
+			if Time.get_ticks_msec() - _upstairs_nag_at > 6000:
+				_upstairs_nag_at = Time.get_ticks_msec()
+				show_subtitle("Chachu Nadeem", "Not up there yet, beta. Food first. Your room can wait.", 3.2)
 
 	# Uncle bedroom proximity check
 	if current_stage == StoryStage.CHECK_UNCLE_ROOM and not uncle_room_checked:
@@ -3606,7 +3626,7 @@ func _play_uncle_anim(clip: String, blend: float = 0.2) -> void:
 # MEASURED: at yaw 0 the Nadeem rig faces +X (hip L-R vector lies on Z, left hip at -Z).
 # Angles are degrees about ACTOR-space axes. Pitch axis = -Z (so negative angle swings a
 # down-pointing limb FORWARD and a positive angle leans the torso FORWARD), roll axis = +X.
-const UNCLE_SEAT_ROOT := Vector3(6.364, 0.6114, -6.888)   # +5 cm off the chair back
+const UNCLE_SEAT_ROOT := Vector3(6.30, 0.6114, -6.888)   # his chair moved 18 cm back (house_model_setup); he sits 6 cm further from the table
 const SEATED_BASE := {
 	"hips_back": 0.0,
 	"thigh_x": -90.0, "thigh_spread": 4.0,
@@ -3624,8 +3644,8 @@ const DINNER_BASE: Dictionary = {
 	"thigh_x": -90.0, "thigh_spread": 4.0, "shin_x": 94.0,
 	"spine_x": 3.0, "spine1_x": 2.0, "spine2_x": 1.0,
 	"neck_x": -2.0, "head_x": -3.0, "head_y": 0.0,
-	"l_arm_x": -35.0, "l_arm_z": -8.0, "l_fore_x": -90.0,
-	"r_arm_x": -35.0, "r_arm_z": 8.0, "r_fore_x": -90.0,
+	"l_arm_x": -44.0, "l_arm_z": -8.0, "l_fore_x": -78.0,   # forearms forward onto the tabletop (were under its edge)
+	"r_arm_x": -44.0, "r_arm_z": 8.0, "r_fore_x": -78.0,
 	"table_hands": 1.0,
 }
 
@@ -4435,7 +4455,7 @@ func _build_milestones_2_to_4_interactables() -> void:
 	)
 	chained_door_interactable.call("set_enabled", false)
 
-	kitchen_window_interactable = _create_interactable("KitchenWindowInteractable", Vector3(6.80, 1.40, -12.40), Vector3(1.2, 1.2, 0.8), "Unlatch Kitchen Window", func():
+	kitchen_window_interactable = _create_interactable("KitchenWindowInteractable", Vector3(6.80, 1.40, -12.40), Vector3(1.2, 1.2, 0.8), "Slide the Door Open", func():
 		_on_interact_kitchen_window()
 	)
 	kitchen_window_interactable.call("set_enabled", false)
@@ -4487,12 +4507,18 @@ func _setup_milestones_2_to_4_props() -> void:
 	cellar_key_world_mesh.position = Vector3(7.20, 4.20, -10.50)
 	add_child(cellar_key_world_mesh)
 	# sit it ON the side table (a ray down from just above), not floating / sunk in it
+	# (it waited for the player, which does not exist yet at this point, so the key stayed at y 4.20 inside the desk:
+	# "Pick up Brass Cellar Key" with no key to see - playtest 16 Nov. The house colliders need a physics frame or two.)
 	(func() -> void:
-		if player == null or not is_instance_valid(cellar_key_world_mesh):
+		for _i in 3:
+			await get_tree().physics_frame
+		if not is_instance_valid(cellar_key_world_mesh):
 			return
-		var hit := player.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(7.20, 5.0, -10.50), Vector3(7.20, 3.9, -10.50), 1))
+		var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(7.20, 5.0, -10.50), Vector3(7.20, 3.9, -10.50), 1))
 		if not hit.is_empty():
-			cellar_key_world_mesh.global_position = (hit["position"] as Vector3) + Vector3(0, 0.01, 0)).call_deferred()
+			cellar_key_world_mesh.global_position = (hit["position"] as Vector3) + Vector3(0, 0.004, 0)
+			if cellar_key_interactable != null:
+				cellar_key_interactable.global_position = cellar_key_world_mesh.global_position + Vector3(0, 0.15, 0)).call_deferred()
 
 	# Bolt Cutters in Cellar
 	bolt_cutters_world_mesh = _create_bolt_cutters_mesh()
@@ -4762,7 +4788,12 @@ func _create_key_mesh() -> Node3D:
 	var root_k := Node3D.new()
 	root_k.name = "CellarKeyMesh"
 	var items := load("res://scripts/systems/escape_items.gd") as GDScript
-	var key: Node3D = items.call("make_model", "key_basement", self) if items != null else null
+	var key: Node3D = null
+	var brass := "res://assets/props/padlocks_keys/key_brass.glb"   # Argon's CC0 brass key (16 Nov)
+	if items != null and ResourceLoader.exists(brass):
+		key = items.call("_normalise", (load(brass) as PackedScene).instantiate(), 0.11)
+	elif items != null:
+		key = items.call("make_model", "key_basement", self)
 	if key != null:
 		root_k.add_child(key)
 		key.scale *= 1.4
