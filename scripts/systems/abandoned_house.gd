@@ -84,7 +84,7 @@ func build() -> bool:
 	# the rain (GPU particles) dies on this house: its roof is open from above in places / single-sided, so the camera
 	# heightfield let drops fall into the rooms. A collider the size of the house body stops them on top and removes any
 	# drop inside it.
-	if house_aabb.size.length() > 1.0:
+	if false and house_aabb.size.length() > 1.0:   # 16 Nov: the rain is shader sheets now - no particles to stop
 		var shield := GPUParticlesCollisionBox3D.new()
 		shield.name = "RainShield"
 		shield.size = house_aabb.size + Vector3(0.2, 0.3, 0.2)

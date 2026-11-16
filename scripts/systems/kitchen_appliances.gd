@@ -121,6 +121,10 @@ func _swap_microwave() -> void:
 		old.visible = false
 	if mw_door != null:
 		(mw_door as Node3D).visible = false
+	# the old block's own turntable plate stood inside it: with the block hidden it hung in mid-air
+	var old_plate := house.find_child("Plate_food_001", true, false) as Node3D
+	if old_plate != null:
+		old_plate.visible = false
 	_mw_model.global_transform = Transform3D(Basis.looking_at(MW_FRONT, Vector3.UP).scaled(Vector3.ONE * k), Vector3(MW_CENTER.x, floor_y, MW_CENTER.z) + MW_FRONT * 0.03)
 	_mw_door_pivot = _mw_model.get_node_or_null("Door") as Node3D
 	for n in _mw_model.find_children("*", "MeshInstance3D", true, false):

@@ -1223,7 +1223,7 @@ func _physics_process(delta: float) -> void:
 	_sync_animation_state(delta)
 	var target_lean_x: float = 0.0
 	if state == State.CHASE:
-		target_lean_x = deg_to_rad(16.0)  # Aggressive predatory forward lurch
+		target_lean_x = deg_to_rad(6.0)  # a forward lurch; 16 deg from the feet put his head 0.44 m past the capsule, through walls (16 Nov)
 	# Slow the body by 20% when the player has been still for 60s+ â€” affects
 	# lean oscillation, not the patrol speed (which the sub-system sees via
 	# effective_patrol_speed). Implemented as a damped lean amplitude.

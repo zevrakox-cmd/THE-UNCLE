@@ -7,7 +7,7 @@ extends Node3D
 ##   Flags (Engine meta, readable from any script): "storm_active", "storm_intensity" 0..1 (drizzle .. downpour),
 ##   "storm_in_car" while Noor drives. Storm.strike(tree, close) for a story beat.
 
-const RainFx := preload("res://scripts/fx/rain_fx.gd")
+const RainFx := preload("res://scripts/fx/rain_sheets.gd")   # 16 Nov: shader rain sheets replace the GPU particle rain
 const S := "res://assets/audio/storm/"
 const BEDS := {
 	"out": "rain_ext_heavy", "out2": "rain_ext_night", "forest": "rain_forest_heavy",
@@ -68,8 +68,6 @@ func _ready() -> void:
 	add_child(_follow)
 	_rain = RainFx.new()
 	_rain.name = "StormRain"
-	_rain.set("drops", [500, 900, 1300, 1800][clampi(tier, 0, 3)])
-	_rain.set("splashes", [30, 60, 90, 120][clampi(tier, 0, 3)])
 	add_child(_rain)
 	_rain.call("setup", _follow)
 	# lightning: a cold key light from a random part of the sky; shadowed, so it only enters through windows and doors
@@ -248,6 +246,8 @@ func _strike(close: bool) -> void:
 
 func _set_sky_flash(v: float) -> void:
 	Engine.set_meta("storm_flash", v)
+	if _rain != null and is_instance_valid(_rain):
+		_rain.set("flash", clampf(v, 0.0, 1.0))
 	if _sky_mat != null and is_instance_valid(_sky_mat):
 		_sky_mat.set_shader_parameter("lightning", v)
 

@@ -733,7 +733,7 @@ func _search(i: int) -> void:
 	(c.ia as Node).call("set_enabled", false)
 	var id := String(c.item)
 	if id == "":
-		_say(_pick(["Nothing.", "Empty.", "Only dust and rags.", "Nothing useful."]))
+		_say(_pick(_empty_lines(String(spots[i].prompt))))
 		return
 	c.item = ""
 	if not inventory.call("add", id, _amount(id)):
@@ -1767,7 +1767,7 @@ func player_left(via: String) -> void:
 				var pp := (sqd.player as Node3D).global_position
 				if (g as Node3D).global_position.distance_to(pp) > 22.0:
 					var back := (cap.get("gate_pos") as Vector3) if via == "gate" else _door_pos
-					(g as Node3D).global_position = back + Vector3(0, 0.05, 0)   # he comes out the same way
+					(g as Node3D).global_position = _clear_spot(back + Vector3(0, 0.05, 0))   # he comes out the same way
 				g.set("state", 2)
 				sqd.show_subtitle("Chachu Nadeem", "NOOR!", 1.6))
 
@@ -1781,7 +1781,7 @@ func _tick_outside(delta: float) -> void:
 	if _car_spot != Vector3.INF and p.distance_to(_car_spot) > 30.0 and _outside_t > 9.0:
 		var g = sqd.guest_stalker
 		if g != null and is_instance_valid(g) and (g as Node3D).global_position.distance_to(p) > 6.0:
-			(g as Node3D).global_position = p - (-(sqd.player as Node3D).global_basis.z) * 5.0 + Vector3(0, 0.05, 0)
+			(g as Node3D).global_position = _clear_spot(p - (-(sqd.player as Node3D).global_basis.z) * 5.0 + Vector3(0, 0.05, 0))
 			g.set("state", 2)
 
 
@@ -1973,7 +1973,7 @@ func _police_pickup() -> void:
 	var g = sqd.guest_stalker
 	if g != null and is_instance_valid(g):
 		var gp: Vector3 = cap.get("gate_pos")
-		(g as Node3D).global_position = gp - (cap.get("gate_outward") as Vector3) * 6.0 + Vector3(0, 0.05, 0)
+		(g as Node3D).global_position = _clear_spot(gp - (cap.get("gate_outward") as Vector3) * 6.0 + Vector3(0, 0.05, 0))
 		(g as Node3D).visible = true   # he comes out of the dark to the bars - too late
 	_police_car.call("drive_away")
 	# ride along: the camera stays with the car as it goes
@@ -2118,6 +2118,52 @@ func _play_bark(line: String) -> void:
 		add_child(_bark_player)
 	_bark_player.stream = load(path) as AudioStream
 	_bark_player.play()
+
+
+## What is really inside an empty container (developer, 16 Nov: "every search point must be a real container with real
+## contents"): a line per kind of container instead of a bare "Nothing".
+const EMPTY_LINES := {
+	"fridge": ["Rotten milk. A smell like a drain.", "Mould on everything. Nothing I can use."],
+	"oven": ["Burnt crumbs. Cold.", "A blackened tray. Nothing else."],
+	"wardrobe": ["Old clothes. Mothballs. Not his size... not anyone's.", "Empty hangers, rattling."],
+	"chest": ["Moth-eaten blankets.", "Old papers, all wet."],
+	"box": ["Old newspapers and rags.", "Broken crockery wrapped in paper.", "Rusted tins. Empty."],
+	"basket": ["Dirty laundry. Damp.", "Clothes pegs and string."],
+	"washing machine": ["A grey wet sock. Nothing else.", "Empty. It smells of mildew."],
+	"dryer": ["Lint. Nothing.", "Empty."],
+	"cabinet": ["Cleaning bottles, all empty.", "Old batteries, leaking."],
+	"sideboard": ["Chipped plates.", "Candle stubs and matches - all used."],
+	"toolbox": ["Bent nails. Nothing useful."],
+	"drawer": ["Old receipts.", "Nothing but dust."],
+}
+
+func _empty_lines(prompt: String) -> Array:
+	var p := prompt.to_lower()
+	for k in EMPTY_LINES:
+		if p.contains(String(k)):
+			return EMPTY_LINES[k]
+	return ["Nothing.", "Empty.", "Only dust and rags.", "Nothing useful."]
+
+
+## Where Chachu may be put down: `at` when his capsule (r 0.36, h 1.8) fits there, else the nearest free spot on a small
+## ring around it (his teleports - out of the door behind you, behind you outside - landed him half inside walls).
+func _clear_spot(at: Vector3) -> Vector3:
+	var space := (sqd.player as Node3D).get_world_3d().direct_space_state
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.36
+	cap.height = 1.8
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = cap
+	q.collision_mask = 1
+	for ring in [0.0, 0.5, 1.0, 1.6, 2.4]:
+		var steps := 1 if ring == 0.0 else 8
+		for k in steps:
+			var a := TAU * float(k) / float(steps)
+			var p := at + Vector3(cos(a), 0.0, sin(a)) * float(ring)
+			q.transform = Transform3D(Basis.IDENTITY, p + Vector3(0, 0.95, 0))
+			if space.intersect_shape(q, 1).is_empty():
+				return p
+	return at
 
 
 ## A one-shot from a file at a place; false when the file does not exist yet (the caller plays its stand-in).

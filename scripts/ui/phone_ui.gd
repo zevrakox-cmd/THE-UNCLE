@@ -560,7 +560,7 @@ func _process(delta: float) -> void:
 func _update_icon() -> void:
 	if _icon == null or not is_inside_tree():
 		return
-	var want := available and not _open and not get_tree().paused and not _other_ui_open()
+	var want := available and not _open and not get_tree().paused and not _other_ui_open() and not _screen_blacked_out()   # nothing on the knock-out black (Argon 015734)
 	if _icon.visible != want:
 		_icon.visible = want
 

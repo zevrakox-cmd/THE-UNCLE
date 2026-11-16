@@ -651,7 +651,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			car_camera.rotation = Vector3(-0.15, 0, 0)
 			car_camera.fov = 72.0 if _cabin else 68.0
 	if _current_state == State.BEAT0_ARRIVAL and not _skipped:
-		var skip := event.is_action_pressed("ui_cancel") or (event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed and _state_time > 1.0)
+		var skip := event.is_action_pressed("ui_cancel") or (_touch_layer == null and event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed and _state_time > 1.0)
 		if skip:
 			_arr_s = float(_arr.size() - 1)
 			_arr_speed = 0.0
@@ -663,13 +663,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed("ui_cancel"):
 			_skip_to_night_card()
 			get_viewport().set_input_as_handled()
-		elif event is InputEventScreenTouch and event.pressed:
+		elif _touch_layer == null and event is InputEventScreenTouch and event.pressed:   # touch driving: a tap is a pedal, not "skip"
 			_skip_to_night_card()
 			get_viewport().set_input_as_handled()
 
 
 func _process(delta: float) -> void:
 	_state_time += delta
+	if _touch_layer != null:
+		_touch_layer.visible = _current_state == State.BEAT0_ARRIVAL or _current_state == State.BEAT1_DRIVE
 	if _current_state == State.BEAT0_ARRIVAL:
 		_update_arrival(delta)
 		_update_cabin_camera(delta)
@@ -837,8 +839,85 @@ func _build_route() -> void:
 	_fwd = _route_dir(3.0)
 	_speed = 0.0 if station_mode else AUTO_SPEED
 	_drive = Drive.AUTO
-	_free_drive = station_mode and OS.get_name() != "Android" and OS.get_name() != "iOS" and OS.get_cmdline_user_args().is_empty()
+	# phones drive too now (touch pedals and steering, _build_touch_drive): no autopilot anywhere in normal play
+	_free_drive = station_mode and OS.get_cmdline_user_args().is_empty()
 	_apply_pose()
+	if _free_drive and _is_touch():
+		_build_touch_drive()
+
+
+## Touch driving (developer: the player drives from the start, phones too): steer left / right on the left thumb,
+## brake / gas on the right thumb, GET OUT when stopped by the house. TouchScreenButtons press the same input actions as
+## the keyboard (ui_left / ui_right / ui_down / ui_up / interact), so the driving code is shared. Multi-touch works.
+var _touch_layer: CanvasLayer = null
+var _touch_out: TouchScreenButton = null
+
+static func _is_touch() -> bool:
+	return OS.get_name() == "Android" or OS.get_name() == "iOS" or DisplayServer.is_touchscreen_available() and OS.has_feature("mobile")
+
+
+func _touch_disc(r: int, col: Color) -> Texture2D:
+	var img := Image.create(r * 2, r * 2, false, Image.FORMAT_RGBA8)
+	for y in r * 2:
+		for x in r * 2:
+			var d := Vector2(x - r + 0.5, y - r + 0.5).length()
+			var a := 0.0
+			if d < r - 1.0:
+				a = col.a
+			elif d < r:
+				a = col.a * (r - d)
+			if d > r - 5.0 and d < r:
+				a = maxf(a, 0.85)   # a bright rim
+			img.set_pixel(x, y, Color(col.r, col.g, col.b, a))
+	return ImageTexture.create_from_image(img)
+
+
+func _build_touch_drive() -> void:
+	if _touch_layer != null:
+		return
+	_touch_layer = CanvasLayer.new()
+	_touch_layer.layer = 50
+	add_child(_touch_layer)
+	var vp := get_viewport().get_visible_rect().size
+	var r := int(clampf(vp.y * 0.085, 52.0, 96.0))
+	var tex := _touch_disc(r, Color(0.08, 0.08, 0.1, 0.45))
+	var m := float(r) * 0.6
+	var specs := [
+		["ui_left", Vector2(m, vp.y - m - r * 2.0), "<"],
+		["ui_right", Vector2(m + r * 2.4, vp.y - m - r * 2.0), ">"],
+		["ui_down", Vector2(vp.x - m - r * 4.4, vp.y - m - r * 2.0), "BRAKE"],
+		["ui_up", Vector2(vp.x - m - r * 2.0, vp.y - m - r * 2.0 - r * 0.6), "GAS"],
+	]
+	for sp in specs:
+		var b := TouchScreenButton.new()
+		b.texture_normal = tex
+		b.action = String(sp[0])
+		b.position = sp[1]
+		b.passby_press = true   # sliding a thumb from left to right steering works
+		_touch_layer.add_child(b)
+		var l := Label.new()
+		l.text = I18N.t(String(sp[2]))
+		l.size = Vector2(r * 2.0, r * 2.0)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.add_theme_font_size_override("font_size", int(r * 0.45))
+		l.add_theme_color_override("font_color", Color(0.95, 0.93, 0.88))
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(l)
+	_touch_out = TouchScreenButton.new()
+	_touch_out.texture_normal = _touch_disc(r, Color(0.45, 0.06, 0.05, 0.6))
+	_touch_out.action = "interact"
+	_touch_out.position = Vector2(vp.x * 0.5 - r, vp.y * 0.55)
+	_touch_out.visible = false
+	var ol := Label.new()
+	ol.text = I18N.t("GET OUT")
+	ol.size = Vector2(r * 2.0, r * 2.0)
+	ol.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ol.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	ol.add_theme_font_size_override("font_size", int(r * 0.32))
+	ol.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_touch_out.add_child(ol)
+	_touch_layer.add_child(_touch_out)
 
 
 func _route_at(s: float) -> Vector3:
@@ -1179,12 +1258,18 @@ func _free_move(dt: float, fwd_was: Vector3) -> void:
 	var near := Vector2(_pos.x - _end_pos.x, _pos.z - _end_pos.z).length() < 32.0
 	if absf(_speed) < 0.6 and near:
 		if _hint_label != null and _hint_label.modulate.a < 0.5:
-			_hint_label.text = I18N.t("E  Get out")
+			_hint_label.text = I18N.t("Get out") if _is_touch() else I18N.t("E  Get out")
 			_hint_label.modulate.a = 1.0
+		if _touch_out != null:
+			_touch_out.visible = true
 		if Input.is_action_just_pressed("interact"):
 			_hide_drive_hint()
 			_speed = 0.0
 			_drive = Drive.DONE
+			if _touch_layer != null:
+				_touch_layer.queue_free()
+				_touch_layer = null
+				_touch_out = null
 			_start_beat_2()
 	elif _hint_label != null and _hint_label.modulate.a > 0.5:
 		_hint_label.modulate.a = 0.0

@@ -6,7 +6,8 @@
 
 global uniform vec2 psx_snap_res;      // virtual vertex grid, e.g. (426, 240); (0, 0) = no snapping
 global uniform float psx_affine;       // 0 = perspective-correct, 1 = full PS1 affine warp
-global uniform float wet_asphalt;      // 0 = dry, 1 = rain-soaked outdoor asphalt / ground
+global uniform float wet_asphalt;
+global uniform float rain_clock;       // seconds of rain (rain_sheets.gd): drives the puddle ripples      // 0 = dry, 1 = rain-soaked outdoor asphalt / ground
 
 uniform sampler2D albedo_tex : source_color, filter_nearest_mipmap, repeat_enable;
 // the same texture with smooth (anisotropic) filtering: Medium and up (graphics_settings psx_smooth = 1) - the blocky
@@ -34,7 +35,8 @@ uniform float emission_energy = 0.0;
 uniform float alpha_cut : hint_range(0.0, 1.0) = 0.5;
 
 varying vec3 psx_affine_uv;   // (uv * w, w): interpolates to screen-linear UVs after the divide
-varying float psx_aff_k;      // affine weight, faded out near the camera (big ground quads smear there)
+varying float psx_aff_k;
+varying vec2 psx_world_xz;     // world XZ for the rain ripples      // affine weight, faded out near the camera (big ground quads smear there)
 
 void vertex() {
 	UV = UV * uv_scale.xy + uv_offset.xy;
@@ -48,6 +50,7 @@ void vertex() {
 		clip.xy = mix(snapped, clip.xy, smoothstep(6.0, 14.0, clip.w));
 	}
 	POSITION = clip;
+	psx_world_xz = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 	psx_affine_uv = vec3(UV * clip.w, clip.w);
 	psx_aff_k = psx_affine * psx_factor * smoothstep(1.0, 4.0, clip.w);
 }
@@ -91,10 +94,32 @@ float psx_roughness(vec2 uv_in) {
 	return mix(r, mix(damp, 0.14, psx_puddle(uv_in)), wet);
 }
 
+// Rain ripples (16 Nov, replacing splash particles): expanding rings from random points on two offset grids, only in
+// the puddles of wet outdoor ground. A few ALU ops per pixel; nothing on the CPU.
+float psx_ripples(vec2 p) {
+	float r = 0.0;
+	for (int i = 0; i < 2; i++) {
+		vec2 q = p * 1.6 + vec2(float(i) * 0.37, float(i) * 0.61);
+		vec2 cell = floor(q);
+		vec2 f = fract(q);
+		float h = fract(sin(dot(cell, vec2(12.9898, 78.233)) + float(i) * 4.1) * 43758.5453);
+		vec2 c = vec2(0.3 + 0.4 * h, 0.3 + 0.4 * fract(h * 7.13));
+		float t = fract(rain_clock * 0.85 + h);
+		float d = length(f - c);
+		float ring = 1.0 - smoothstep(0.0, 0.025, abs(d - t * 0.28));
+		r += ring * (1.0 - t);
+	}
+	return clamp(r, 0.0, 1.0);
+}
+
 vec3 psx_wet_albedo(vec3 col, vec2 uv_in) {
 	float wet = clamp(wet_asphalt * is_outdoor_ground * pbr_enabled, 0.0, 1.0);
 	if (wet > 0.001) {
-		col *= mix(1.0, 0.80 - 0.14 * psx_puddle(uv_in), wet);
+		float pud = psx_puddle(uv_in);
+		col *= mix(1.0, 0.80 - 0.14 * pud, wet);
+		if (pud > 0.05 && rain_clock > 0.0) {
+			col += vec3(0.07, 0.075, 0.08) * psx_ripples(psx_world_xz) * pud * wet;
+		}
 	}
 	return col;
 }

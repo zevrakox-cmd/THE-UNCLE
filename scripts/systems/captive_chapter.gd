@@ -643,6 +643,19 @@ func _open_gate() -> void:
 		g.set("state", 2)
 
 
+## A drop of more than 1.5 m within 1.2 m of the box (a stairwell or a balcony edge beside it).
+func _beside_drop(box: AABB) -> bool:
+	var space := (sqd.player as Node3D).get_world_3d().direct_space_state
+	var c := box.get_center()
+	var half := maxf(box.size.x, box.size.z) * 0.5 + 0.6
+	for d in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
+		var p: Vector3 = Vector3(c.x, box.position.y + 0.3, c.z) + (d as Vector3) * half
+		var h := space.intersect_ray(PhysicsRayQueryParameters3D.create(p, p - Vector3(0, 6.0, 0), 1))
+		if not h.is_empty() and (box.position.y - (h.position as Vector3).y) > 1.5:
+			return true
+	return false
+
+
 func _make_hide_spots(cells: Array[Vector3]) -> void:
 	var count := 0
 	for node in house.find_children("Closet*", "MeshInstance3D", true, false):
@@ -656,6 +669,8 @@ func _make_hide_spots(cells: Array[Vector3]) -> void:
 		var cbox: AABB = cmi.global_transform * cmi.mesh.get_aabb()
 		if cbox.size.y < 1.4 or maxf(cbox.size.x, cbox.size.z) < 0.6:
 			continue   # a shelf or a small cabinet: nobody fits in it
+		if _beside_drop(cbox):
+			continue   # beside the open stairwell: its prompt reached from the landing, you stepped "in" over the void (Argon 020319)
 		var wp: Vector3 = cbox.get_center()
 		# nearest reachable cell is where the Guest stands to open it; the player hides in place beside it
 		var best: Vector3 = cells[0]

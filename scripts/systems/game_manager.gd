@@ -2260,6 +2260,7 @@ func _tick_bathroom_stay(_delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_note_cooldown = maxf(0.0, _note_cooldown - delta)
+	_hide_crosshair_on_black()
 	_run_time += delta
 	if _clock:
 		_clock.text = Night.time_string()
@@ -4116,6 +4117,30 @@ func _show_prompt_pill(shown: String) -> void:
 		_pill_tw = create_tween().set_parallel(true)
 		_pill_tw.tween_property(_pill, "modulate:a", 1.0, 0.12)
 		_pill_tw.tween_property(_pill, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## The crosshair stayed on the knock-out / fade-to-black screens (Argon 015734): hide it while the story's black
+## fade covers the view (or a loading screen is up), give it back after.
+var _xhair_hidden_by_black := false
+
+func _hide_crosshair_on_black() -> void:
+	if _crosshair == null:
+		return
+	var black := false
+	var sqd := get_tree().get_first_node_in_group("story_director") if get_tree() != null else null
+	if sqd == null and player != null and player.get_parent() != null:
+		sqd = player.get_parent().get_node_or_null("StoryQuestDirector")
+	if sqd != null:
+		var fade = sqd.get("_fade_rect")
+		black = fade is ColorRect and (fade as ColorRect).is_visible_in_tree() and (fade as ColorRect).color.a > 0.35
+	if not black and get_tree() != null:
+		black = get_tree().get_first_node_in_group("loading_screen") != null
+	if black and _crosshair.visible:
+		_crosshair.visible = false
+		_xhair_hidden_by_black = true
+	elif not black and _xhair_hidden_by_black:
+		_crosshair.visible = true
+		_xhair_hidden_by_black = false
 
 
 ## Fullscreen readable text for notes and tapes.

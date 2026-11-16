@@ -60,22 +60,7 @@ func _ready() -> void:
 	# Fitted to the body (16 Nov): the old 2.4 x 1.95 x 6.1 m box reached half a metre above the roof and past both
 	# bumpers, so the splash rings bloomed in the air around the car. Two boxes now follow the silhouette: the body up
 	# to the bonnet line, and the cabin up to the roof (a wagon roof runs to the tailgate).
-	var bb := _body_bounds()
-	if bb.size.length() < 1.0:
-		bb = AABB(Vector3(-0.9, 0.0, -2.3), Vector3(1.8, 1.45, 4.6))
-	var belt := bb.position.y + bb.size.y * 0.55
-	var low := GPUParticlesCollisionBox3D.new()
-	low.name = "RainShield"
-	low.size = Vector3(bb.size.x * 0.96, belt - bb.position.y, bb.size.z * 0.97)
-	low.position = Vector3(bb.get_center().x, (bb.position.y + belt) * 0.5, bb.get_center().z)
-	add_child(low)
-	var cab := GPUParticlesCollisionBox3D.new()
-	cab.name = "RainShieldCabin"
-	var cab_len := bb.size.z * 0.68
-	cab.size = Vector3(bb.size.x * 0.9, bb.end.y - 0.02 - bb.position.y, cab_len)
-	# the cabin is the rear two thirds (+Z is the back of the car)
-	cab.position = Vector3(bb.get_center().x, bb.position.y + cab.size.y * 0.5, bb.end.z - cab_len * 0.5 - bb.size.z * 0.02)
-	add_child(cab)
+	# (16 Nov) the rain is shader sheets now (rain_sheets.gd): no particle colliders on the car
 
 
 func _materials(raw: Node3D) -> void:

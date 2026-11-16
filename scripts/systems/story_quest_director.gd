@@ -742,16 +742,21 @@ func _uncle_walk_path(points: Array, final_yaw: float, on_done: Callable = Calla
 		var to_y: float = target.y
 		tw.tween_callback(func() -> void:
 			_uncle_snap_ground = not explicit_y
+			if _uncle_anim:
+				_uncle_anim.speed_scale = 0.72 if explicit_y else 1.0   # the legs slow with him on the stairs
 			if explicit_y:
 				from_y[0] = uncle_actor.global_position.y
 		)
+		# stairs: slower, and a small dip at each tread (one ~0.2 m step per beat) instead of one straight slide
+		var stair_steps: int = maxi(1, roundi(absf(target.y - uncle_actor.global_position.y) / 0.2)) if explicit_y else 0
 		tw.tween_method(func(w: float) -> void:
 			var q := from_xz.lerp(to_xz, w)
 			uncle_actor.global_position.x = q.x
 			uncle_actor.global_position.z = q.y
 			if explicit_y:
-				uncle_actor.global_position.y = lerpf(float(from_y[0]), to_y, w)
-		, 0.0, 1.0, dist / UNCLE_WALK_SPEED)
+				var bob := 0.035 * (1.0 - absf(cos(w * float(stair_steps) * PI)))
+				uncle_actor.global_position.y = lerpf(float(from_y[0]), to_y, w) - bob
+		, 0.0, 1.0, dist / (UNCLE_WALK_SPEED * (0.7 if explicit_y else 1.0)))
 		cur = target
 	tw.tween_method(func(w: float) -> void:
 		var cy := uncle_actor.rotation_degrees.y
@@ -2529,7 +2534,7 @@ func _start_rain() -> void:
 		return
 	if _rain != null or player == null:
 		return
-	_rain = (load("res://scripts/fx/rain_fx.gd") as GDScript).new() as Node3D
+	_rain = (load("res://scripts/fx/rain_sheets.gd") as GDScript).new() as Node3D
 	_rain.name = "RainFX"
 	add_child(_rain)
 	_rain.call("setup", player)
@@ -3881,6 +3886,8 @@ func _spawn_uncle_nadeem() -> void:
 func _play_uncle_anim(clip: String, blend: float = 0.2) -> void:
 	if clip == "guest_idle" and _uncle_anim and _uncle_anim.has_animation("stand"):
 		clip = "stand"
+	if _uncle_anim and clip != "walk":
+		_uncle_anim.speed_scale = 1.0
 	if _uncle_anim and _uncle_anim.has_animation(clip):
 		if _uncle_anim.current_animation != clip or not _uncle_anim.is_playing():
 			_uncle_anim.play(clip, blend)

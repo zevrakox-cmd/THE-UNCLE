@@ -169,6 +169,7 @@ func _make_door(house: Node3D, space: PhysicsDirectSpaceState3D, d: Dictionary, 
 	var leaf := (load(LEAF) as PackedScene).instantiate() as Node3D
 	pivot.add_child(leaf)
 	leaf.scale = Vector3(w / LEAF_W, h / LEAF_H, 0.45)
+	_weather(leaf)
 	# the interactable leaf: a HouseDoor body at the leaf's centre, rotating with the pivot
 	var body := StaticBody3D.new()
 	body.name = "HouseDoor"
@@ -187,6 +188,28 @@ func _make_door(house: Node3D, space: PhysicsDirectSpaceState3D, d: Dictionary, 
 	if rng.randf() >= CLOSED_SHARE:
 		_open_silently(body)
 	return true
+
+
+## The pack's leaf is clean bright paint: in the abandoned house it glowed like a floating white slab in the dark rooms
+## (Argon 015858 / 015947). Old, dirty, darker paint (one shared material per surface).
+static var _weathered := {}
+
+static func _weather(leaf: Node3D) -> void:
+	for n in leaf.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for s in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(s)
+			if not (m is BaseMaterial3D):
+				continue
+			if not _weathered.has(m):
+				var d := (m as BaseMaterial3D).duplicate() as BaseMaterial3D
+				d.albedo_color = (m as BaseMaterial3D).albedo_color * Color(0.58, 0.54, 0.48)
+				d.roughness = maxf(d.roughness, 0.9)
+				d.metallic_specular = 0.25
+				_weathered[m] = d
+			mi.set_surface_override_material(s, _weathered[m])
 
 
 func _open_silently(body: Node) -> void:

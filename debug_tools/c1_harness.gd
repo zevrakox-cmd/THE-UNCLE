@@ -3095,11 +3095,25 @@ func _captive_items_gate() -> void:
 	say("  outside=%s objective=%s" % [str(cc.escape.get("outside")), str(sqd.get("_objective_source"))])
 	await shot("outside_car")
 	var car_ia: Node = cc.escape.get("_car_ia")
-	for k in 3:   # key in, then start
-		if sqd.game_ended or car_ia == null or not bool(car_ia.get_meta("enabled", true)):
+	for attempt in 3:
+		# a catch out here sends Noor back inside and takes the last find (the car keys): fetch them again, out again
+		var inv2: Node = sqd.get("inventory")
+		var cs: Dictionary = cc.escape.get("car_state")
+		if not bool(cs.get("key", false)) and inv2 != null and not inv2.call("has", "key_car"):
+			say("  car keys were taken back (catch outside): fetching them again")
+			await get_tree().create_timer(2.0).timeout
+			while sqd._catch_active or bool(player.get("cine_lock")):
+				await get_tree().create_timer(0.25).timeout
+			await _cap_collect("key_car", cc.escape, inv2, {})
+			player.global_position = cc.gate_exit_point + Vector3(0, 0.1, 0)
+			await get_tree().create_timer(0.5).timeout
+		for k in 3:   # key in, then start
+			if sqd.game_ended or car_ia == null or not bool(car_ia.get_meta("enabled", true)):
+				break
+			await reach_and_press(car_ia, "car", "car step %d" % k, player.global_position.y + 0.4)   # stand on the ground, not on the car
+			await get_tree().create_timer(1.0).timeout
+		if sqd.game_ended or bool((cc.escape.get("car_state") as Dictionary).get("gone", false)):
 			break
-		await reach_and_press(car_ia, "car", "car step %d" % k, player.global_position.y + 0.4)   # stand on the ground, not on the car
-		await get_tree().create_timer(1.0).timeout
 	var te := 0.0
 	while te < 15.0 and not sqd.game_ended:
 		await get_tree().create_timer(0.25).timeout
@@ -3702,6 +3716,25 @@ func _place_and_shot(pos: Vector3, look: Vector3, name: String, settle: int = 12
 		look_at_point(look)
 		await get_tree().process_frame
 	await shot(name)
+
+## The "needs seeing" spots from docs/OPEN_ISSUES_2026-11-16.md: foyer door, the corner above the TV, the yard, the stove.
+func run_spots() -> void:
+	_shot_prefix = "spot_"
+	await get_tree().create_timer(6.0).timeout
+	player.set_physics_process(false)
+	var fd = sqd.get("front_door")
+	if fd != null and fd.has_method("open"):
+		fd.set("enabled", true)
+		fd.call("open")
+	await get_tree().create_timer(1.8).timeout
+	await _place_and_shot(Vector3(2.05, 0.65, 0.6), Vector3(2.05, 1.5, -3.0), "foyer_enter")
+	await _place_and_shot(Vector3(2.05, 0.65, -1.0), Vector3(2.0, 1.5, -4.0), "foyer_inside")
+	await _place_and_shot(Vector3(2.4, 0.65, -2.8), Vector3(1.8, 1.6, -1.6), "foyer_back_to_door")
+	await _place_and_shot(Vector3(6.3, 0.65, -2.6), Vector3(9.4, 2.7, -2.2), "tv_corner")
+	await _place_and_shot(Vector3(2.0, 0.65, 1.2), Vector3(2.5, 0.4, 9.0), "yard_from_porch")
+	await _place_and_shot(Vector3(7.9, 0.65, -11.4), Vector3(9.0, 1.75, -11.6), "stove_lids")
+	_finish()
+
 
 ## Motion capture for animation fixes (Claude cannot watch video): plays one scripted moment and saves frames at a fixed
 ## rate, then tools/video/frames_at.py-style sheets are made from them with tools/video/sheet_dir.py.

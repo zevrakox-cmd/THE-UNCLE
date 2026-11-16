@@ -14,6 +14,8 @@ func _ready() -> void:
 	_fix_tv_green_screens()
 	_fix_window_transparency()
 	_fix_juicer_jar()
+	_material_touchups()
+	get_tree().create_timer(0.2).timeout.connect(_material_touchups)
 	_reposition_table_obstructions()
 	if not Engine.is_editor_hint():
 		_place_kitchen_island()
@@ -39,7 +41,7 @@ func _ready() -> void:
 			get_parent().add_child.call_deferred(sl)
 			(func() -> void: sl.call("setup", self)).call_deferred()
 		_flat_ground_no_snap()
-		_rain_shields()
+		# (16 Nov) no rain shields: the rain is shader sheets now, hidden under roofs by rain_sheets.gd
 		_cutout_foliage()
 		_neighbour_glass()
 		(load("res://scripts/systems/lightmap_setup.gd") as GDScript).call("apply_house", self)
@@ -274,6 +276,36 @@ func _check_and_fix_tv_mesh(node: Node, dark_glass: Material) -> void:
 							mi.add_to_group("tv_screens")
 	for child in node.get_children():
 		_check_and_fix_tv_mesh(child, dark_glass)
+
+## Argon's screenshot audit, 16 Nov: the sofa set was flat bright white (Fabric_15), the garage doors near-black and
+## glossy. Tint / matte them on whichever material they carry (StandardMaterial before the PS1 conversion, its shader
+## material after it). Runs now and again two frames later so both cases are covered.
+const MAT_TOUCH := {
+	"Fabric_15": {"color": Color(0.74, 0.66, 0.56), "rough": 1.0},   # a worn beige cotton, not a white render
+	"Garage_Door": {"color": Color(0.62, 0.62, 0.6), "rough": 0.9},  # painted steel, matte
+}
+
+func _material_touchups() -> void:
+	var done := {}
+	for n in find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for s in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(s)
+			if m == null or not MAT_TOUCH.has(String(m.resource_name)) or done.has(m):
+				continue
+			done[m] = true
+			var t: Dictionary = MAT_TOUCH[String(m.resource_name)]
+			if m is BaseMaterial3D:
+				var b := m as BaseMaterial3D
+				b.albedo_color = Color(t.color)
+				b.roughness = float(t.rough)
+				b.metallic = 0.0
+			elif m is ShaderMaterial:
+				(m as ShaderMaterial).set_shader_parameter("albedo_color", Color(t.color))
+				(m as ShaderMaterial).set_shader_parameter("roughness_v", float(t.rough))
+
 
 ## The juicer's jar used the near-invisible window glass (developer, 16 Nov: "the juicer is missing its plastic"):
 ## clear, slightly milky plastic you can see.

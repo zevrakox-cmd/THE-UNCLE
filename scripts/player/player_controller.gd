@@ -170,7 +170,8 @@ func apply_look_delta(relative: Vector2, sensitivity: float) -> void:
 	rotate_y(-relative.x*sensitivity*look_mult)
 	if seated:
 		rotation.y = _seated_yaw+clampf(wrapf(rotation.y-_seated_yaw,-PI,PI),-SEATED_YAW_LIMIT,SEATED_YAW_LIMIT)
-	_pitch = clampf(_pitch+relative.y*sensitivity*look_mult*invert_y,deg_to_rad(-85),deg_to_rad(85))
+	var pitch_min := deg_to_rad(-35.0) if seated else deg_to_rad(-85.0)   # seated at a table: no looking down through the table top (16 Nov)
+	_pitch = clampf(_pitch+relative.y*sensitivity*look_mult*invert_y,pitch_min,deg_to_rad(85))
 	head.rotation = Vector3(clampf(_pitch+_crouch_tilt_current,deg_to_rad(-88),deg_to_rad(88)),0,0)
 	_look_delta += relative
 
