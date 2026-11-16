@@ -1120,19 +1120,27 @@ func _start_car() -> void:
 	await get_tree().create_timer(0.6).timeout
 	# 2. the key; the starter grinds twice - loud - then catches
 	_say("Come on... come on...")
-	ItemSfx.play(get_tree(), "load")
+	# Hydrogen's one-file start (grind at 0 s, grind at 1.4 s, the catch at 2.5 s) matches the shakes below
+	const START_ESC := "res://assets/audio/real/horror/car_start_escape.ogg"
+	var one_file := ResourceLoader.exists(START_ESC)
+	if one_file:
+		_car_sfx(START_ESC, -2.0)
+	else:
+		ItemSfx.play(get_tree(), "load")
 	_noise(_car_spot, 1.0)
 	_shake_cab(0.6, 0.004)
 	await get_tree().create_timer(1.4).timeout
-	ItemSfx.play(get_tree(), "load")
+	if not one_file:
+		ItemSfx.play(get_tree(), "load")
 	_shake_cab(0.6, 0.004)
 	await get_tree().create_timer(1.1).timeout
-	var eng := AudioStreamPlayer3D.new()
-	eng.stream = load("res://assets/audio/real/horror/car_start.ogg")
-	eng.unit_size = 10.0
-	eng.bus = "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
-	_car.add_child(eng)
-	eng.play()
+	if not one_file:
+		var eng := AudioStreamPlayer3D.new()
+		eng.stream = load("res://assets/audio/real/horror/car_start.ogg")
+		eng.unit_size = 10.0
+		eng.bus = "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
+		_car.add_child(eng)
+		eng.play()
 	_shake_cab(1.2, 0.008)
 	var idle := _car_loop("res://assets/audio/real/horror/car_idle_loop.ogg", -9.0)
 	_car_light = SpotLight3D.new()
@@ -1188,7 +1196,9 @@ func _start_car() -> void:
 		if idle != null:
 			idle.pitch_scale = lerpf(1.0, 1.6, k)
 			idle.volume_db = lerpf(-9.0, -5.0, k), 0.0, 1.0, 6.0)
-	ItemSfx.play(get_tree(), "load")
+	const REV := "res://assets/audio/real/horror/car_rev_away.ogg"   # 0 -> 40 km/h in the cabin, 6 s (Hydrogen)
+	if ResourceLoader.exists(REV):
+		_car_sfx(REV, -4.0)
 	await get_tree().create_timer(3.6).timeout
 	# 5. into the trees: black, and the story is told (the epilogue fades in over 1.4 s while the car still drives)
 	if not bool(sqd.get("game_ended")):

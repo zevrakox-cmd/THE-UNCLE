@@ -7500,6 +7500,11 @@ func _tick_dynamic_music_layers(delta: float) -> void:
 		target_pulse = float(levels.pulse_pad)
 		target_breath = float(levels.breath_drone)
 		target_choir = float(levels.glass_choir)
+		# one score at a time: Hydrogen's matched adaptive stems (AudioDirector) replace these three when enabled
+		if bool((load("res://scripts/audio/audio_mix.gd") as GDScript).call("flag", "adaptive_music.enabled", true)):
+			target_pulse = DYN_MUSIC_SILENCE_DB
+			target_breath = DYN_MUSIC_SILENCE_DB
+			target_choir = DYN_MUSIC_SILENCE_DB
 	var step: float = clampf(delta / maxf(0.001, DYN_CROSSFADE_SECONDS), 0.0, 1.0)
 	for id in DYN_MUSIC_REGISTRY.keys():
 		var cur: float = float(_dyn_music_vols.get(id, DYN_MUSIC_SILENCE_DB))

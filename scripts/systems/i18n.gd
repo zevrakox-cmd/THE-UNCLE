@@ -158,12 +158,21 @@ static func voice_path(path: String) -> String:
 	if ResourceLoader.exists(processed):
 		return processed
 	if voice_lang() != "ur":
-		return path
+		return _ogg_if_gone(path)
 	var ur := path.replace("/audio/voice/", "/audio/voice_ur/")
 	for ext in [".mp3", ".wav", ".ogg"]:
 		var cand: String = ur.get_basename() + String(ext)
 		if ResourceLoader.exists(cand):
 			return cand
+	return _ogg_if_gone(path)
+
+
+## The audio pass (Hydrogen, 16 Nov) turned the .wav voice takes into .ogg beside them: an old .wav path still plays.
+static func _ogg_if_gone(path: String) -> String:
+	if path.ends_with(".wav") and not ResourceLoader.exists(path):
+		var ogg := path.get_basename() + ".ogg"
+		if ResourceLoader.exists(ogg):
+			return ogg
 	return path
 
 

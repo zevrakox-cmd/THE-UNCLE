@@ -6,7 +6,8 @@ extends Node3D
 ## All loops are recorded CC0 files already in the project (assets/audio/ambience, see its README).
 
 const CRICKETS := "res://assets/audio/ambience/crickets_night.ogg"
-const WIND := ["res://assets/audio/ambience/wind_outside_a.mp3", "res://assets/audio/ambience/wind_outside_b.mp3"]
+# Hydrogen 16 Nov: one recorded wind moan replaces the two generated wind beds (wind_outside_a/b.mp3)
+const WIND := ["res://assets/audio/ambience/captive/captive_wind_moan_loop.ogg"]
 const CLOCK := "res://assets/audio/ambience/fs_clock_tick_loop.ogg"
 const DRIP := "res://assets/audio/amb_pipes_drip.tres"
 const HUM := "res://assets/audio/ambience/fs_fridge_hum.ogg"

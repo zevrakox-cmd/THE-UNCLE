@@ -3405,7 +3405,7 @@ func _cellar_trap() -> void:
 	_take_out_belonging()
 	await get_tree().create_timer(0.7).timeout
 	_take_out_belonging()
-	await _say("", "Noor", "Shoes. A school ID. Bilal Ahmed... seventeen.", 3.6, 0.6)
+	await _say("res://assets/audio/voice/aarav_box_1_v3.wav", "Noor", "Shoes. A school ID. Bilal Ahmed... seventeen.", 3.6, 0.6)
 	_take_out_belonging()
 	await _say("res://assets/audio/voice/aarav_box_2_n2.wav", "Noor", "A woman's bangle. A bus pass. Gulshan Enclave. Every one of them.", 3.8, 0.6)
 	_take_out_belonging()
@@ -3562,7 +3562,10 @@ var _ending_lines: Array = ENDING_A_LINES
 var _ending_title: String = "ENDING A — THE OPEN GATE"
 var _ending_description: String = "You reached the road. The house is still there."
 
+var _ending_route := ""
+
 func select_escape_ending(route_id: String) -> void:
+	_ending_route = route_id
 	match route_id:
 		"door":
 			_ending_lines = ENDING_DOOR_LINES
@@ -3595,6 +3598,28 @@ func _trigger_bad_ending() -> void:
 	select_escape_ending("caught")
 	_trigger_game_completion_ending()
 
+
+
+## Hydrogen's original ending themes (assets/audio/music/endings, 64-72 s, each fades out to silence), one per route:
+## a = the gate, b = the side door, c = the car, d = the police, e = caught. Plays once under the end screen.
+const ENDING_THEMES := {"gate": "a", "door": "b", "car": "c", "police": "d", "caught": "e"}
+
+func _play_ending_theme() -> void:
+	var path := "res://assets/audio/music/endings/ending_%s.ogg" % String(ENDING_THEMES.get(_ending_route, "a"))
+	if not ResourceLoader.exists(path):
+		return
+	var st := (load(path) as AudioStream).duplicate() as AudioStream
+	if st is AudioStreamOggVorbis:
+		(st as AudioStreamOggVorbis).loop = false
+	var m := AudioStreamPlayer.new()
+	m.name = "EndingTheme"
+	m.stream = st
+	m.bus = &"Music" if AudioServer.get_bus_index("Music") >= 0 else &"Master"
+	m.volume_db = -30.0
+	m.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(m)
+	m.play()
+	create_tween().tween_property(m, "volume_db", -3.0, 3.0)
 
 
 ## Text on black, one line at a time (the reference's epilogue). Crisp UI font over nothing.
@@ -3667,6 +3692,7 @@ func _trigger_game_completion_ending() -> void:
 	_silence_before_reveal(2.6)
 	await get_tree().create_timer(2.4).timeout
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_play_ending_theme()
 	if _end_screen:
 		_end_screen.visible = true
 		var actions := _end_screen.find_children("*","Button",true,false)

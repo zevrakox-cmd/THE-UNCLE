@@ -79,7 +79,11 @@ var large_buttons: bool = false
 ## item (tape / pickup / fuse).
 var show_direction_to_objective: bool = false
 ## Reduce jump scare intensity: 50% volume on stinger, no flash.
-var reduce_jump_scares: bool = false
+var reduce_jump_scares: bool = false:
+	set(v):
+		reduce_jump_scares = v
+		# the audio side of it (Hydrogen): soft scare variants, stingers capped at -6 dB
+		(load("res://scripts/audio/audio_mix.gd") as GDScript).call("set_gentle_scares", v)
 ## Disables blood splatter, drag trails, wound bursts and the catch splatter (GoreFX).
 var reduce_gore: bool = false
 ## Hold-vs-toggle for jump action.
