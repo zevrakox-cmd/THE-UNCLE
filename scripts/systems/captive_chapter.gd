@@ -301,8 +301,8 @@ func _place_probes(all_cells: Array[Vector3]) -> void:
 
 
 # ---- 3. the other house --------------------------------------------------------------------------------------------------
-## Developer, 16 Nov: the storm belongs to the first night. In the other house the rain has stopped: dry and quiet
-## outside, only the drip of it (the ground stays damp).
+## Developer, 16 Nov: in the other house it does not rain - a dry thunderstorm: clouds, lightning and thunder,
+## no rain and no rain sound (the ground stays damp).
 func _end_the_rain() -> void:
 	for n in get_tree().root.find_children("Storm", "Node3D", true, false):
 		if n.has_method("set_raining"):

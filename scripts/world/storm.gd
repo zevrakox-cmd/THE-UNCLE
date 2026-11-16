@@ -38,7 +38,7 @@ var _thunder: Array[AudioStreamPlayer] = []
 var _thunder_cache: Dictionary = {}   # path -> AudioStream, loaded in _ready (no decode stall on a strike)
 var _sky_look := 0.0
 var _last_close := -1
-var raining := true   # false: the storm has passed (the captive house chapter, developer 16 Nov) - no rain, no rain sound, no strikes
+var raining := true   # false: a dry thunderstorm (the captive house chapter, developer 16 Nov) - lightning and thunder, no rain, no rain sound
 
 
 ## Stop / restart the rain (and its sound and lightning). The ground stays damp.
@@ -49,11 +49,9 @@ func set_raining(on: bool) -> void:
 		_rain.set("density", 0.0 if not on else clampf(0.35 + _intensity() * 0.65, 0.0, 1.0))
 		_rain.visible = on
 		_rain.set_process(on)
-	if not on:
-		_set_sky_flash(0.0)
-		_next_strike = 1.0e9
-	else:
-		_next_strike = randf_range(10.0, 25.0)
+	# a dry thunderstorm when the rain stops (developer, 16 Nov): clouds, lightning and thunder carry on, only the rain
+	# and its sound go
+	_next_strike = minf(_next_strike, randf_range(8.0, 20.0))
 	refresh_mix()
 var _last_far := -1
 var _puddles: Array[Decal] = []
