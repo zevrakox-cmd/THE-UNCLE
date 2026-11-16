@@ -345,10 +345,28 @@ func _fix_window_transparency() -> void:
 		sm.metallic = 0.1
 		glass_mat = sm
 
+	# window panes get rain running down them (assets/shaders/window_rain_glass.gdshader); other glass stays plain
+	var rain_glass: Material = glass_mat
+	var sh := load("res://assets/shaders/window_rain_glass.gdshader") as Shader
+	if sh != null:
+		var rg := ShaderMaterial.new()
+		rg.shader = sh
+		rg.resource_name = "glass_window_rain"
+		rain_glass = rg
 	for child in get_children():
-		_apply_glass_materials(child, glass_mat)
+		_apply_glass_materials(child, glass_mat, rain_glass)
 
-func _apply_glass_materials(node: Node, glass_mat: Material) -> void:
+## A window pane (not a drinking glass or a cabinet door): a big, flat piece of glass.
+static func _is_pane(mi: MeshInstance3D) -> bool:
+	if mi.mesh == null:
+		return false
+	var s := (mi.global_transform.basis * mi.mesh.get_aabb().size).abs()
+	var big := maxf(s.x, maxf(s.y, s.z))
+	var thin := minf(s.x, minf(s.y, s.z))
+	return big > 0.5 and thin < 0.12
+
+
+func _apply_glass_materials(node: Node, glass_mat: Material, rain_glass: Material = null) -> void:
 	if node is MeshInstance3D:
 		var mi := node as MeshInstance3D
 		if mi.mesh != null:
@@ -359,9 +377,11 @@ func _apply_glass_materials(node: Node, glass_mat: Material) -> void:
 					mat = mi.mesh.surface_get_material(s)
 				if mat != null:
 					var m_name := mat.resource_name.to_lower()
-					if m_name == "windows" or m_name == "glass":
-						mi.set_surface_override_material(s, glass_mat)
+					if m_name == "windows":
+						mi.set_surface_override_material(s, rain_glass if rain_glass != null else glass_mat)
+					elif m_name == "glass":
+						mi.set_surface_override_material(s, rain_glass if (rain_glass != null and _is_pane(mi)) else glass_mat)
 				elif node_name_lower.begins_with("glass"):
-					mi.set_surface_override_material(s, glass_mat)
+					mi.set_surface_override_material(s, rain_glass if (rain_glass != null and _is_pane(mi)) else glass_mat)
 	for child in node.get_children():
-		_apply_glass_materials(child, glass_mat)
+		_apply_glass_materials(child, glass_mat, rain_glass)

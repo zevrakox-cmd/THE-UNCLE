@@ -38,6 +38,23 @@ var _thunder: Array[AudioStreamPlayer] = []
 var _thunder_cache: Dictionary = {}   # path -> AudioStream, loaded in _ready (no decode stall on a strike)
 var _sky_look := 0.0
 var _last_close := -1
+var raining := true   # false: the storm has passed (the captive house chapter, developer 16 Nov) - no rain, no rain sound, no strikes
+
+
+## Stop / restart the rain (and its sound and lightning). The ground stays damp.
+func set_raining(on: bool) -> void:
+	raining = on
+	Engine.set_meta("storm_active", on)
+	if _rain != null and is_instance_valid(_rain):
+		_rain.set("density", 0.0 if not on else clampf(0.35 + _intensity() * 0.65, 0.0, 1.0))
+		_rain.visible = on
+		_rain.set_process(on)
+	if not on:
+		_set_sky_flash(0.0)
+		_next_strike = 1.0e9
+	else:
+		_next_strike = randf_range(10.0, 25.0)
+	refresh_mix()
 var _last_far := -1
 var _puddles: Array[Decal] = []
 var _puddle_at := Vector3.INF
@@ -124,7 +141,8 @@ func _process(delta: float) -> void:
 	if cam == null:
 		return
 	_follow.global_position = cam.global_position
-	_rain.set("density", clampf(0.35 + _intensity() * 0.65, 0.0, 1.0))
+	if raining:
+		_rain.set("density", clampf(0.35 + _intensity() * 0.65, 0.0, 1.0))
 	_gutter_wait -= delta
 	if _gutter_wait <= 0.0 and (_gutter_scan_at == Vector3.INF or _gutter_scan_at.distance_to(cam.global_position) > 90.0):
 		_gutter_scan_at = cam.global_position
@@ -186,7 +204,7 @@ func _update_area(cam: Camera3D) -> void:
 		return
 	_area = a
 	Engine.set_meta("storm_area", a)
-	var mix: Dictionary = MIX[a]
+	var mix: Dictionary = MIX[a] if raining else {}
 	for id in _beds:
 		var target: float = float(mix.get(id, -80.0))
 		if target > -79.0:

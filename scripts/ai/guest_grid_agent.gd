@@ -153,7 +153,44 @@ func _replan() -> void:
 	var now := Time.get_ticks_msec()
 	if not _path.is_empty() and _plan_target != Vector3.INF and _target.distance_to(_plan_target) < 1.2 and now - _plan_ms < 250 and not is_navigation_finished():
 		return
+	# never more than 5 plans a second: a partial path (the target off the grid, e.g. outside after the escape) finished
+	# at once and replanned EVERY frame - 18+ ms each, the game fell to 7-30 fps outside (perfcap, 16 Nov)
+	if _plan_ms > 0 and now - _plan_ms < 200 and not _path.is_empty():
+		return
+	# open ground with a clear straight line to the target: walk straight at it, no search at all
+	if _direct_line_ok():
+		_plan_ms = now
+		_plan_target = _target
+		_path = [_target]
+		_idx = 0
+		_reachable = true
+		_partial = false
+		return
 	_plan(_target)
+
+
+## A clear straight walk: close enough, about level, and nothing solid at knee or chest height on the way.
+func _direct_line_ok() -> bool:
+	if _target == Vector3.INF or _body == null or not _body.is_inside_tree():
+		return false
+	var a := _body.global_position
+	var b := _target
+	if absf(a.y - b.y) > 0.7 or a.distance_to(b) > 45.0:
+		return false
+	var space := _body.get_world_3d().direct_space_state
+	for hgt in [0.35, 1.1]:
+		var q := PhysicsRayQueryParameters3D.create(a + Vector3(0, hgt, 0), b + Vector3(0, hgt, 0), 1)
+		q.exclude = [_body.get_rid()]
+		if not space.intersect_ray(q).is_empty():
+			return false
+	# the ground must carry him the whole way (no stairwell or ditch in between): sample the floor every 2 m
+	var steps := int(a.distance_to(b) / 2.0)
+	for i in range(1, steps + 1):
+		var p := a.lerp(b, float(i) / float(steps + 1))
+		var f := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3(0, 0.6, 0), p - Vector3(0, 1.0, 0), 1))
+		if f.is_empty() or absf((f.position as Vector3).y - p.y) > 0.5:
+			return false
+	return true
 
 func _plan(_t: Vector3) -> void:
 	var began := Time.get_ticks_usec()

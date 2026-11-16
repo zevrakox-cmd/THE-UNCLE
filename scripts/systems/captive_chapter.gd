@@ -301,7 +301,16 @@ func _place_probes(all_cells: Array[Vector3]) -> void:
 
 
 # ---- 3. the other house --------------------------------------------------------------------------------------------------
+## Developer, 16 Nov: the storm belongs to the first night. In the other house the rain has stopped: dry and quiet
+## outside, only the drip of it (the ground stays damp).
+func _end_the_rain() -> void:
+	for n in get_tree().root.find_children("Storm", "Node3D", true, false):
+		if n.has_method("set_raining"):
+			n.call("set_raining", false)
+
+
 func _start_captive() -> void:
+	_end_the_rain()
 	var player: CharacterBody3D = sqd.player
 	var spawn_hint: Vector3 = house.spawn_point_world()
 	var all_cells: Array[Vector3] = house.flood(spawn_hint)   # all four levels: the stair ramps join them
@@ -472,6 +481,7 @@ func capture_state() -> Dictionary:
 	return state
 
 func restore_state(state: Dictionary) -> void:
+	_end_the_rain()
 	_restore_data = state
 	active = true
 	_build_house()

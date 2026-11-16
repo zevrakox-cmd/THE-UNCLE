@@ -3733,6 +3733,8 @@ func run_spots() -> void:
 	await _place_and_shot(Vector3(6.3, 0.65, -2.6), Vector3(9.4, 2.7, -2.2), "tv_corner")
 	await _place_and_shot(Vector3(2.0, 0.65, 1.2), Vector3(2.5, 0.4, 9.0), "yard_from_porch")
 	await _place_and_shot(Vector3(7.9, 0.65, -11.4), Vector3(9.0, 1.75, -11.6), "stove_lids")
+	await get_tree().create_timer(2.0).timeout
+	await _place_and_shot(Vector3(8.7, 0.65, -4.2), Vector3(9.6, 1.6, -4.2), "window_close")
 	_finish()
 
 
@@ -3751,7 +3753,7 @@ func _capture(tag: String, seconds: float, fps: float) -> void:
 
 func run_capture() -> void:
 	var what := "sofa"
-	for w in ["sofa", "stairs", "bed"]:
+	for w in ["sofa", "stairs", "bed", "monster"]:
 		if w in OS.get_cmdline_user_args():
 			what = w
 	await get_tree().create_timer(5.0).timeout
@@ -3759,6 +3761,20 @@ func run_capture() -> void:
 	var a := sqd.uncle_actor as Node3D
 	a.visible = true
 	match what:
+		"monster":
+			# the catch face at arm's length, lit from below like the scare
+			preload("res://scripts/characters/character_appearance.gd").apply(a, "res://assets/characters/Uncle_Nadeem_monster_v2.png")
+			sqd._reset_uncle_skeletal_pose()
+			sqd._play_uncle_anim("guest_idle", 0.0)
+			a.global_position = Vector3(5.0, 0.62, -6.0)
+			a.rotation_degrees = Vector3(0, -90.0, 0)   # facing +Z (the rig faces +X at yaw 0)
+			var fl := OmniLight3D.new()
+			fl.light_color = Color(1.0, 0.78, 0.55)
+			fl.light_energy = 0.75
+			fl.omni_range = 1.4
+			sqd.add_child(fl)
+			fl.global_position = Vector3(5.0, 1.2, -5.4)
+			await _place_and_shot(Vector3(5.0, 0.65, -4.9), Vector3(5.0, 1.62, -6.0), "monster_face", 8)
 		"sofa":
 			# from the dinner chair round to the sofa, sit, remote, turn to Noor, pat the cushion
 			a.global_position = sqd.UNCLE_SEAT_ROOT
@@ -5151,6 +5167,163 @@ func run_secretcheck() -> void:
 		say("GUEST safe_cells=%d" % ((g.get("safe_cells") as Dictionary).size() if g != null else -1))
 	say("[C1-RESULT] failures=%d secretcheck" % bad)
 	get_tree().quit(0)
+
+
+## Collision holes: stand the real player on walkable spots of both houses, let physics run, and report every spot where
+## he falls through the floor, sinks, or is stuck inside something. Chachu's house is flood-filled from the front door
+## (0.6 m cells), the captive house uses its own reachable cells. Prints [HOLE] lines and a [HOLES] summary.
+func run_holes() -> void:
+	await get_tree().create_timer(5.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	var space := player.get_world_3d().direct_space_state
+	# Chachu's house: flood fill on standable cells (ground floor and upstairs, via the stairs ramps)
+	var cells: Array = []
+	var seen := {}
+	var queue: Array = [Vector3(2.05, 0.65, -2.5), Vector3(5.0, 4.0, -8.0)]
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.3
+	cap.height = 1.6
+	while not queue.is_empty() and cells.size() < 900:
+		var p: Vector3 = queue.pop_front()
+		var key := Vector3i(roundi(p.x / 0.6), roundi(p.z / 0.6), roundi(p.y / 1.5))
+		if seen.has(key):
+			continue
+		seen[key] = true
+		if p.x < -5.0 or p.x > 10.5 or p.z < -15.0 or p.z > 1.0:
+			continue
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3(0, 0.8, 0), p - Vector3(0, 1.2, 0), 1))
+		if hit.is_empty():
+			continue
+		var fy := (hit.position as Vector3).y
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = cap
+		q.collision_mask = 1
+		q.transform = Transform3D(Basis.IDENTITY, Vector3(p.x, fy + 0.85, p.z))
+		if not space.intersect_shape(q, 1).is_empty():
+			continue
+		var c := Vector3(p.x, fy, p.z)
+		cells.append(c)
+		for d in [Vector3(0.6, 0, 0), Vector3(-0.6, 0, 0), Vector3(0, 0, 0.6), Vector3(0, 0, -0.6)]:
+			queue.append(c + d + Vector3(0, 0.25, 0))
+	say("HOLES house cells=%d" % cells.size())
+	var bad := await _hole_test(cells, "house")
+	# the captive house
+	sqd.call("_ensure_captive")
+	var capc: Node = sqd.get("captive")
+	capc.set("active", true)
+	capc.call("_start_captive")
+	await get_tree().create_timer(3.0).timeout
+	if sqd.guest_stalker != null:
+		sqd.guest_stalker.set_physics_process(false)
+		sqd.guest_stalker.visible = false
+	var reach: Array = (capc.get("house") as Node).get("reachable")
+	var sample: Array = []
+	for i in range(0, reach.size(), maxi(1, reach.size() / 500)):
+		sample.append(reach[i])
+	say("HOLES captive cells=%d (of %d)" % [sample.size(), reach.size()])
+	bad += await _hole_test(sample, "captive")
+	say("HOLES total bad=%d" % bad)
+	_finish()
+
+
+func _hole_test(cells: Array, tag: String) -> int:
+	var bad := 0
+	player.set_physics_process(true)
+	for c in cells:
+		var start: Vector3 = (c as Vector3) + Vector3(0, 0.05, 0)
+		player.global_position = start
+		player.velocity = Vector3.ZERO
+		for k in 12:
+			await get_tree().physics_frame
+		var p := player.global_position
+		var drop := start.y - p.y
+		var moved := Vector2(p.x - start.x, p.z - start.z).length()
+		if drop > 0.6:
+			bad += 1
+			say("HOLE %s fell %.2f m at %s" % [tag, drop, str(start.snapped(Vector3.ONE * 0.01))])
+		elif moved > 0.6:
+			bad += 1
+			say("HOLE %s pushed %.2f m (inside something) at %s" % [tag, moved, str(start.snapped(Vector3.ONE * 0.01))])
+	return bad
+
+
+## Frame timing with no screenshots (screenshots stall a frame): the captive house with Chachu hunting, then outside by
+## the car after the escape. Prints [PERFCAP] lines: average / worst frame per 5 s window.
+func run_perfcap() -> void:
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	cap.set("active", true)
+	cap.call("_start_captive")
+	await get_tree().create_timer(3.0).timeout
+	player.set_physics_process(false)
+	player.call("equip_flashlight", true)
+	await _perf_window("captive_spawn", 10.0)
+	# find the periodic stall: switch candidates off one by one
+	var g = sqd.guest_stalker
+	if g != null:
+		g.set_physics_process(false)
+		g.set_process(false)
+	await _perf_window("no_guest", 6.0)
+	for n in get_tree().root.find_children("Storm", "Node3D", true, false):
+		n.set_process(false)
+	await _perf_window("no_guest_no_storm", 6.0)
+	var pm := get_tree().root.find_child("PerfMonitor", true, false)
+	if pm != null:
+		pm.set_process(false)
+	await _perf_window("no_guest_storm_perfmon", 6.0)
+	var esc0: Node = cap.get("escape")
+	esc0.set_process(false)
+	cap.set_process(false)
+	await _perf_window("no_escape_logic_too", 6.0)
+	sqd.set_process(false)
+	sqd.set_physics_process(false)
+	await _perf_window("no_story_director_too", 6.0)
+	sqd.set_process(true)
+	sqd.set_physics_process(true)
+	esc0.set_process(true)
+	cap.set_process(true)
+	for n in get_tree().root.find_children("Storm", "Node3D", true, false):
+		n.set_process(true)
+	if g != null:
+		g.set_physics_process(true)
+		g.set_process(true)
+	var esc: Node = cap.get("escape")
+	var cs: Vector3 = esc.get("_car_spot")
+	if cs != Vector3.INF:
+		player.global_position = cs + (esc.get("_car_dir") as Vector3) * -4.0 + Vector3(0, 0.2, 0)
+		esc.call("player_left", "gate")
+		look_at_point(cs + Vector3(0, 1.0, 0))
+		await get_tree().create_timer(2.0).timeout
+		await _perf_window("outside_car", 10.0)
+		look_at_point(cs + (esc.get("_car_dir") as Vector3) * 30.0 + Vector3(0, 1.5, 0))
+		await _perf_window("outside_forest", 8.0)
+		await get_tree().create_timer(4.0).timeout   # he comes out after 9 s and hunts
+		await _perf_window("outside_hunted", 8.0)
+		if g != null:
+			g.set_physics_process(false)
+			g.set_process(false)
+		await _perf_window("outside_no_guest", 6.0)
+	_finish()
+
+
+func _perf_window(tag: String, seconds: float) -> void:
+	var t := 0.0
+	var n := 0
+	var worst := 0.0
+	var spikes := 0
+	while t < seconds:
+		await get_tree().process_frame
+		var d := get_process_delta_time()
+		t += d
+		n += 1
+		worst = maxf(worst, d)
+		if d > 0.05:
+			spikes += 1
+	say("PERFCAP %s: avg %.1f ms (%.0f fps) worst %.0f ms, %d frames over 50 ms, draws %d" % [tag, t / n * 1000.0, n / t, worst * 1000.0, spikes, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
 
 
 func run_escape() -> void:

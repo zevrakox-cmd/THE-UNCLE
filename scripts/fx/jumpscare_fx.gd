@@ -130,7 +130,7 @@ static func uncle_behind(director: Node, player: Node3D, hold: float = 0.55) -> 
 		pos.y = float(h["position"].y)
 	var was_visible := uncle.visible
 	var previous_transform := uncle.global_transform
-	preload("res://scripts/characters/character_appearance.gd").apply(uncle, "res://assets/characters/Uncle_Nadeem_monster_baked.png")
+	preload("res://scripts/characters/character_appearance.gd").apply(uncle, "res://assets/characters/Uncle_Nadeem_monster_v2.png")
 	uncle.global_position = pos
 	var to_player := player.global_position - pos
 	# rig faces +X at yaw 0 (see story_quest_director): yaw = atan2(-dz, dx) maps +X onto the direction to the player

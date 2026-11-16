@@ -3158,7 +3158,7 @@ func _trigger_uncle_catch_jumpscare() -> void:
 			for si in (mi.mesh.get_surface_count() if mi.mesh != null else 0):
 				keep.append(mi.get_surface_override_material(si))
 			mi.set_meta("pre_scare_overrides", keep)
-		preload("res://scripts/characters/character_appearance.gd").apply(g, "res://assets/characters/Uncle_Nadeem_monster_baked.png")
+		preload("res://scripts/characters/character_appearance.gd").apply(g, "res://assets/characters/Uncle_Nadeem_monster_v2.png")   # Argon, 16 Nov: the real monster face (the old "monster" texture was his normal face)
 		if g.has_method("_play_clip_direct"):
 			g.call("_play_clip_direct", &"grab", false)
 	if player != null and player.has_method("cine_follow") and g != null:
@@ -3171,7 +3171,24 @@ func _trigger_uncle_catch_jumpscare() -> void:
 	GoreFX.screen_splatter(self, 1.6)
 	if Audio != null and Audio.has_method("play_sfx"):
 		Audio.play_sfx(RecordedSFX.stream("gore_knife_stab"), -5.0)
-	await get_tree().create_timer(0.55).timeout
+		# a second, lower layer under the sting: a metal shriek (the burst felt thin - playtest 16 Nov)
+		var shriek := "res://assets/audio/real/horror/metal_sting_%d.ogg" % (randi() % 5)
+		if ResourceLoader.exists(shriek):
+			Audio.play_sfx(load(shriek) as AudioStream, -3.0)
+	# the camera punches in on his face and rolls a little; the light on it stutters like a dying torch
+	if cam != null:
+		var fov0 := cam.fov
+		var ct := create_tween().set_parallel(true)
+		ct.tween_property(cam, "fov", fov0 - 14.0, 0.12).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		ct.tween_property(cam, "rotation:z", deg_to_rad(randf_range(-6.0, 6.0)), 0.12)
+		ct.chain().tween_interval(0.7)
+		ct.chain().tween_property(cam, "fov", fov0, 0.01)
+		ct.chain().tween_property(cam, "rotation:z", 0.0, 0.01)
+	if face_light != null:
+		var fl := create_tween()
+		for k in 7:
+			fl.tween_property(face_light, "light_energy", randf_range(0.05, 1.1), randf_range(0.04, 0.1))
+	await get_tree().create_timer(0.8).timeout
 	if _fade_rect:
 		_fade_rect.color = Color(0, 0, 0, 1.0)   # hard cut
 	if face_light != null:

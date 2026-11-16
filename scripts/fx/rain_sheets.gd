@@ -1,11 +1,11 @@
 extends Node3D
-## RainSheets: the storm's rain, rebuilt (16 Nov) - no particles, no collision, no roof shields.
+## RainSheets: the storm's rain, light and layered (16 Nov, rewritten) - no particles, no collision, no roof shields.
 ##
 ## Like PS1/PS2-era and mobile horror games (and RE Engine's far rain): rain is a few open cylinders centred on the camera,
-## each painted with procedural falling streaks by one tiny unshaded shader (one draw call per layer). Near layers give
-## the fat close streaks, far layers the curtain. The depth test does the rest: walls and roofs hide the far layers, so
-## rain is seen through windows and doorways and never inside a room. Under a roof (a ray up every 0.25 s) the near and
-## middle layers switch off, so nothing can fall indoors, under a porch or inside the car.
+## each painted with procedural falling streaks by one small unshaded shader (one draw call per layer, no texture).
+## Each streak column re-seeds its hash every fall cycle, so no streak comes back at the same spot; the far layer is
+## finer and slower, which gives parallax. Under a roof (a ray up every 0.25 s) the near and middle layers switch off,
+## and the far ring widens to 24 m so the house walls hide it: rain shows only through windows and doorways.
 ## Splashes are not particles either: puddle ripples are drawn by the ground shader (psx_world.gdshaderinc, rain_clock).
 ##
 ##   var r := RainSheets.new(); add_child(r); r.setup(anchor_node)     # same API as the old RainFX
@@ -16,58 +16,80 @@ var splashes := 0     # old RainFX API (ignored)
 var density := 1.0
 var flash := 0.0      # set by the storm during a lightning strike (0..1)
 
-# radius (m), height (m), streak columns around the ring, streak length (0..1 of a cell), fall speed (cells/s),
-# alpha, width (0..1 of a column)
-## (docs/RAIN_RESEARCH.md: near ~2.5 m / mid ~6 m / far ~12 m; thin, sparse and dim - bright dense rain reads as
-## "milk drops", Capcom's own lesson from RE4's remake)
+# radius (m), height (m), streak columns round the ring, pitch (m between streak cells), fall speed (m/s),
+# alpha, streak width (fraction of a column), streak length (fraction of a pitch)
+## Light rain (docs/RAIN_TOP10.md entries 1+2): few, thin, dim streaks. Bright dense rain reads as "milk drops"
+## (RAIN_RESEARCH.md, Capcom's RE4 lesson). Fall speed ~7 m/s in world terms; the far layer falls slower (parallax).
 const LAYERS := [
-	[2.5, 7.0, 46.0, 0.22, 2.6, 0.22, 0.06],    # near: few, long
-	[6.0, 12.0, 170.0, 0.16, 2.0, 0.17, 0.05],  # middle
-	[12.0, 20.0, 340.0, 0.12, 1.4, 0.14, 0.045],# far curtain
+	[2.5, 7.0, 34.0, 2.3, 7.0, 0.16, 0.035, 0.28],     # near: few, fat, brightest
+	[6.0, 12.0, 110.0, 3.4, 7.0, 0.12, 0.04, 0.26],    # middle
+	[12.0, 20.0, 220.0, 5.0, 5.5, 0.09, 0.03, 0.22],   # far: more and finer columns, slower
 ]
-const WIND_TILT := 0.12   # streak slant (radians-ish, in UV)
+const WIND_K := 0.16                # horizontal drift per metre of fall (about 9 degrees of slant)
+const FAR_COVERED_RADIUS := 24.0    # under a roof the far ring sits outside the house walls
 
 var _anchor: Node3D = null
 var _layers: Array[MeshInstance3D] = []
 var _mats: Array[ShaderMaterial] = []
 var _check := 0.0
 var _covered := false
-var _enclosed := false
 var _clock := 0.0
+var _time := 0.0
 var _tier := 2
+var _mid_index := -1       # -1 on Low (near + far only)
+var _far_radius := 12.0
+var _far_wide := false
 
 const SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
 uniform float columns = 120.0;
-uniform float streak_len = 0.16;
-uniform float speed = 2.0;
-uniform float alpha = 0.2;
-uniform float width = 0.06;
-uniform float tilt = 0.12;
+uniform float cyl_h = 12.0;
+uniform float pitch = 3.0;       // metres between streak cells down the cylinder
+uniform float fall = 7.0;        // fall speed, metres per second
+uniform float streak_len = 0.25; // streak length, fraction of a pitch
+uniform float alpha = 0.12;
+uniform float width = 0.04;      // streak width, fraction of a column
+uniform float tilt = 0.4;        // wind slant, columns per metre of height
+uniform float gust = 1.0;        // slow swell of the slant (set per frame by the script)
 uniform float density = 1.0;
 uniform float seed = 0.0;
 uniform vec3 tint : source_color = vec3(0.72, 0.78, 0.86);
-uniform float flash = 0.0;   // lightning: the streaks light up with the sky
+uniform float flash = 0.0;       // lightning: the streaks light up with the sky
 
-float h1(float x) { return fract(sin(x * 127.1 + seed * 31.7) * 43758.5453); }
+varying float vy;                // height on the cylinder, metres (fall is measured in world height)
+
+float hash12(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7)) + seed * 31.7) * 43758.5453); }
+
+void vertex() {
+	vy = VERTEX.y;
+}
 
 void fragment() {
-	// UV.x runs round the ring, UV.y down its height. The streaks slant with the wind and fall with TIME.
-	float u = UV.x * columns + UV.y * tilt * columns * 0.08;
+	// the wind leans every column; the slant swells with the gust, so the sheets never look locked in place
+	float u = UV.x * columns + vy * tilt * gust;
 	float col = floor(u);
 	float fx = fract(u);
-	float r = h1(col);
-	if (r > density) { discard; }                       // drizzle: fewer columns carry rain
-	float v = UV.y * (3.0 + r * 2.0) - TIME * speed * (0.8 + r * 0.5) + r * 17.0;
-	float seg = fract(v);
-	float line = 1.0 - smoothstep(0.0, width, abs(fx - 0.5 - (r - 0.5) * 0.5));
-	float streak = smoothstep(0.0, 0.03, seg) * (1.0 - smoothstep(streak_len * 0.6, streak_len, seg));
-	float a = line * streak * alpha;
-	// fade at the top and bottom of the cylinder (no hard edge) and very close to the eye
-	a *= smoothstep(0.0, 0.18, UV.y) * (1.0 - smoothstep(0.82, 1.0, UV.y));
-	if (a < 0.01) { discard; }
+	// per column (one hash): does it rain, its fall speed (+-25 %) and its phase
+	float hc = hash12(vec2(col, 1.0));
+	if (hc > density) { discard; }                // drizzle: fewer columns carry rain
+	float speed = fall * (0.75 + 0.5 * fract(hc * 17.3));
+	float s = vy / pitch + TIME * speed / pitch + hc * 7.0;
+	// n changes every fall cycle, so each streak gets a new hash: new offset, length and brightness
+	float n = floor(s);
+	float f = fract(s);                           // 0 = head (lowest point of the streak), tail above it
+	float hn = hash12(vec2(col, n + 0.5));
+	float len = streak_len * (0.6 + 0.8 * fract(hn * 7.13));
+	float cx = 0.15 + 0.7 * fract(hn * 3.71);
+	float w = width * (0.7 + 0.6 * fract(hn * 11.9));
+	float line = 1.0 - smoothstep(0.0, w, abs(fx - cx));
+	float body = 1.0 - smoothstep(len * 0.8, len, f);   // soft tail, sharp head
+	float shade = 0.5 + 0.5 * clamp(1.0 - f / len, 0.0, 1.0); // heads brighter than tails
+	// no hard edge at the top and bottom of the cylinder
+	float edge = clamp(min(vy / cyl_h + 0.5, 0.5 - vy / cyl_h) * 5.0, 0.0, 1.0);
+	float a = line * body * shade * edge * alpha * (0.5 + 0.5 * fract(hn * 13.7));
+	if (a < 0.004) { discard; }
 	ALBEDO = tint * (1.0 + flash * 2.5);
 	ALPHA = clamp(a * (1.0 + flash * 1.5), 0.0, 1.0);
 }
@@ -81,13 +103,17 @@ func setup(anchor: Node3D) -> void:
 		_tier = int(gs.call("current_tier"))
 	var sh := Shader.new()
 	sh.code = SHADER
-	var count := 2 if _tier <= 0 else 3   # Low: near + middle only
+	var count := 2 if _tier <= 0 else 3   # Low: near + far only (no middle layer)
+	_mid_index = 1 if count == 3 else -1
+	_far_radius = float(LAYERS[2][0])
 	for i in count:
 		var L: Array = LAYERS[i] if count == 3 else [LAYERS[0], LAYERS[2]][i]
+		var R: float = float(L[0])
+		var H: float = float(L[1])
 		var cm := CylinderMesh.new()
-		cm.top_radius = float(L[0])
-		cm.bottom_radius = float(L[0])
-		cm.height = float(L[1])
+		cm.top_radius = R
+		cm.bottom_radius = R
+		cm.height = H
 		cm.radial_segments = 16 if _tier <= 1 else 24
 		cm.rings = 1
 		cm.cap_top = false
@@ -95,11 +121,14 @@ func setup(anchor: Node3D) -> void:
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		m.set_shader_parameter("columns", float(L[2]))
-		m.set_shader_parameter("streak_len", float(L[3]))
-		m.set_shader_parameter("speed", float(L[4]))
+		m.set_shader_parameter("cyl_h", H)
+		m.set_shader_parameter("pitch", float(L[3]))
+		m.set_shader_parameter("fall", float(L[4]))
 		m.set_shader_parameter("alpha", float(L[5]))
 		m.set_shader_parameter("width", float(L[6]))
-		m.set_shader_parameter("tilt", WIND_TILT)
+		m.set_shader_parameter("streak_len", float(L[7]))
+		# WIND_K is a horizontal drift per metre; columns are a fraction of the ring, so convert to columns per metre
+		m.set_shader_parameter("tilt", WIND_K * float(L[2]) / (TAU * R))
 		m.set_shader_parameter("seed", float(i) * 3.17)
 		var mi := MeshInstance3D.new()
 		mi.name = "RainLayer%d" % i
@@ -128,23 +157,30 @@ func _process(delta: float) -> void:
 	if _check <= 0.0:
 		_check = 0.25
 		_update_cover(at)
+	_time += delta
+	# gust: a slow swell of the slant (0.5..1.1), shared by every layer
+	var gust: float = 0.7 + 0.3 * sin(_time * 0.4) + 0.1 * sin(_time * 1.1 + 2.0 * sin(_time * 0.23))
+	# the far ring widens under a roof, so only the rain seen through windows and doors is left
+	if _covered != _far_wide:
+		_far_wide = _covered
+		var k: float = FAR_COVERED_RADIUS / _far_radius if _covered else 1.0
+		_layers[_layers.size() - 1].scale = Vector3(k, 1.0, k)
 	var in_car := bool(Engine.get_meta("storm_in_car", false))
 	for i in _layers.size():
-		var near := i == 0
-		var mid := i == 1 and _layers.size() == 3
 		var show := true
-		if near and (_covered or in_car):
+		if i == 0 and (_covered or in_car):
 			show = false
-		if mid and _enclosed:
+		if i == _mid_index and _covered:
 			show = false
 		_layers[i].visible = show and density > 0.02
 		_mats[i].set_shader_parameter("density", clampf(0.25 + density * 0.75, 0.0, 1.0))
 		_mats[i].set_shader_parameter("flash", flash)
+		_mats[i].set_shader_parameter("gust", gust)
 	_clock += delta * clampf(density, 0.0, 1.0)
 	RenderingServer.global_shader_parameter_set("rain_clock", _clock)
 
 
-## Under a roof (porch, canopy, house, car): the near layer goes. Enclosed (a room): the middle layer goes too.
+## Under a roof (porch, canopy, house, car): the near and middle layers go and the far ring widens (see _process).
 func _update_cover(at: Vector3) -> void:
 	var w := get_world_3d()
 	if w == null:
@@ -157,4 +193,3 @@ func _update_cover(at: Vector3) -> void:
 	var q := PhysicsRayQueryParameters3D.create(at, at + Vector3(0, 12.0, 0), 1)
 	q.exclude = ex
 	_covered = not ss.intersect_ray(q).is_empty()
-	_enclosed = _covered and (load("res://scripts/world/storm.gd") as GDScript).call("is_enclosed", w, at, ex)

@@ -53,7 +53,10 @@ func enter_hide(p: Node) -> void:
 		var out := get_search_point() - global_position
 		out.y = 0.0
 		var yaw := atan2(-out.x, -out.z) if out.length() > 0.05 else body.rotation.y   # -Z forward faces the way out
-		_tween_body(body, Vector3(global_position.x, body.global_position.y, global_position.z), yaw, 0.55)
+		# a little deeper than the centre, away from the door: at the centre the camera's near plane poked through the
+		# closet front into the furniture beside it (Argon 020139)
+		var deeper := -out.normalized() * 0.12 if out.length() > 0.05 else Vector3.ZERO
+		_tween_body(body, Vector3(global_position.x + deeper.x, body.global_position.y, global_position.z + deeper.z), yaw, 0.55)
 	_show_veil(true)
 	# Tell every Guest whether it watched the player conceal themselves (a valid reason to wait outside).
 	for g in get_tree().get_nodes_in_group("guest"):

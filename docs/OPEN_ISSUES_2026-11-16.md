@@ -69,3 +69,12 @@ the washroom clothes, a scarier monster face, the captive stair handrail gap.
   indoors; the far layer is hidden by walls, so rain shows through windows. Lightning lights the streaks. Puddles ripple
   in the ground shader (`rain_clock`). Research: `docs/RAIN_RESEARCH.md`.
 - Checked: screenshots outdoors and indoors; full playthrough check passes. Not yet seen on a phone.
+
+## H. 16 Nov evening
+- Rain: light redesign (per-cycle re-seeded streaks, varied speed/length, gusts; under a roof only a 24 m far ring shows through windows). No rain at all in the captive house chapter (storm.set_raining(false)): no rain sound, no lightning. Research: docs/RAIN_TOP10.md.
+- Rain drops on house window panes (assets/shaders/window_rain_glass.gdshader).
+- Outside after the escape: Chachu's route search replanned every frame (7-34 fps); now a straight walk on open ground and at most 5 plans a second (57-58 fps).
+- Hole check (harness "holes"): 906 spots in both houses, no holes found.
+- Jump scare: Argon's monster face v2, a second metal-shriek layer, camera punch-in and roll, flickering face light, longer hold.
+- Hiding: the body sits 12 cm deeper in the closet (camera no longer pokes into furniture).
+- Known: a regular ~140 ms hitch in the windowed test process even with all game systems off (test setup, not game code) - check in your own play.
