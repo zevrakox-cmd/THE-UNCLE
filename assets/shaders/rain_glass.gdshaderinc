@@ -1,5 +1,5 @@
 // Shared by rain_glass.gdshader (phones: alpha glass) and rain_glass_pc.gdshader (PC: refracts the view behind it).
-// Water on car glass: beads that appear and fade, drips that run down (and back up the windscreen at speed), and the
+// Water on car glass: beads that appear and fade, drips that run down (held nearly still on the windscreen at speed), and the
 // windscreen cleared by the two wiper blades (wagon_model.gd moves the real blades with the same phase).
 // All in the glass mesh's own space, so the water stays on the glass while the car moves. Original code (the refraction
 // idea is the common "screen-space rain on glass" technique; no third-party code).
@@ -110,7 +110,9 @@ Wet wet_glass() {
 	vec3 upp = normalize(cross(n, across));
 	vec2 uv = vec2(dot(m, across), dot(m, up_o)) * drops_per_m;
 	float windscreen = step(0.35, abs(dot(n, fwd_o))) * step(0.0, dot(obj - ws_center, fwd_o) + 0.05 * units_per_m);
-	float flow = mix(-1.0, mix(-0.3, 1.6, windscreen), speed);
+	// positive flow = the drip falls (its trail stays above it). It was negated: at rest and while driving the drips ran
+	// UP the glass (playtest 16 Nov). Driving: side glass runs faster (the wind), the windscreen is nearly held still.
+	float flow = mix(1.0, mix(1.4, 0.25, windscreen), speed);
 	float t = TIME;
 	float w = water_at(uv, t, flow, speed);
 	// a smooth slope from two extra samples (screen-space derivatives made the drops blocky)

@@ -3115,7 +3115,7 @@ func _captive_items_gate() -> void:
 		if sqd.game_ended or bool((cc.escape.get("car_state") as Dictionary).get("gone", false)):
 			break
 	var te := 0.0
-	while te < 15.0 and not sqd.game_ended:
+	while te < 25.0 and not sqd.game_ended:
 		await get_tree().create_timer(0.25).timeout
 		te += 0.25
 	await get_tree().create_timer(3.0).timeout
@@ -5326,6 +5326,70 @@ func _perf_window(tag: String, seconds: float) -> void:
 	say("PERFCAP %s: avg %.1f ms (%.0f fps) worst %.0f ms, %d frames over 50 ms, draws %d" % [tag, t / n * 1000.0, n / t, worst * 1000.0, spikes, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
 
 
+## The car escape filmed: the car and track from outside, the get-in glide, the seat, the glance back, the drive, the fade.
+func run_escdrive() -> void:
+	_shot_prefix = "drv_"
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	cap.set("active", true)
+	cap.call("_start_captive")
+	await get_tree().create_timer(1.5).timeout
+	var esc: Node = cap.get("escape")
+	sqd.guest_stalker.set_physics_process(false)
+	sqd.guest_stalker.visible = false
+	player.set_physics_process(false)
+	var csp: Vector3 = esc.get("_car_spot")
+	var cdir: Vector3 = esc.get("_car_dir")
+	if csp == Vector3.INF:
+		say("DRV no car")
+		get_tree().quit()
+		return
+	var side := Vector3(-cdir.z, 0, cdir.x)
+	var car: Node3D = esc.get("_car")
+	say("DRV car spot=%s dir=%s car_y=%.3f" % [str(csp), str(cdir), car.global_position.y])
+	var hit := player.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(csp + Vector3(0, 3, 0), csp - Vector3(0, 4, 0), 1))
+	say("DRV ground under car: %s" % (str(hit.position) if not hit.is_empty() else "none"))
+	for n in get_tree().root.find_children("ForestTrack", "MeshInstance3D", true, false):
+		say("DRV track at y=%.3f" % (n as MeshInstance3D).global_position.y)
+	var trees := 0
+	var mmis := 0
+	for n in get_tree().root.find_children("*", "MultiMeshInstance3D", true, false):
+		mmis += 1
+		trees += (n as MultiMeshInstance3D).multimesh.instance_count
+	say("DRV multimeshes=%d instances=%d" % [mmis, trees])
+	player.call("equip_flashlight", true)
+	await _place_and_shot(csp - cdir * 5.5 + side * 3.0 + Vector3(0, 0.6, 0), csp + Vector3(0, 0.6, 0), "car_side", 8)
+	await _place_and_shot(csp + side * 1.4 + Vector3(0, 0.6, 0), csp + cdir * 2.0 + Vector3(0, 0.8, 0), "car_door", 8)
+	await _place_and_shot(csp - cdir * 3.0 + Vector3(0, 0.6, 0), csp + cdir * 30.0 + Vector3(0, 1.0, 0), "track_ahead", 8)
+	await _place_and_shot(csp + cdir * 2.0 + Vector3(0, 0.6, 0), csp - cdir * 30.0 + Vector3(0, 1.0, 0), "track_back", 8)
+	var gp: Vector3 = cap.get("gate_pos")
+	await _place_and_shot(gp + (cap.get("gate_outward") as Vector3) * 1.0 + Vector3(0, 0.6, 0), csp + Vector3(0, 0.8, 0), "gate_to_car", 8)
+	# stand at the driver's door and start it
+	player.global_position = csp + side * 1.35 + Vector3(0, 0.2, 0)
+	look_at_point(csp + Vector3(0, 0.9, 0))
+	await get_tree().process_frame
+	(esc.get("car_state") as Dictionary).key = true
+	sqd.guest_stalker.visible = true
+	esc.call("_use_car")
+	var marks := [[0.9, "glide_mid"], [2.4, "seated"], [4.6, "starter"], [7.2, "glance_back"], [9.0, "pull_off"], [11.0, "driving"], [12.6, "fading"]]
+	var t0 := Time.get_ticks_msec()
+	for m in marks:
+		while (Time.get_ticks_msec() - t0) / 1000.0 < float(m[0]):
+			await get_tree().process_frame
+		var cam := get_viewport().get_camera_3d()
+		var top := -1.0
+		if car != null:
+			top = (car.global_transform * AABB(Vector3(-1.2, 0, -3.1), Vector3(2.4, 2.0, 6.2))).end.y
+		say("DRV %s cam=%s (%s) car=%s roof~%.2f glance=%.2f guest=%s" % [m[1], str(cam.global_position.snapped(Vector3(0.01, 0.01, 0.01))), cam.name, str(car.global_position.snapped(Vector3(0.01, 0.01, 0.01))), top, float(esc.get("_glance")), str(sqd.guest_stalker.global_position.snapped(Vector3(0.1, 0.1, 0.1)))])
+		await shot(String(m[1]))
+	await get_tree().create_timer(3.0).timeout
+	say("DRV ended=%s" % str(sqd.game_ended))
+	get_tree().quit()
+
+
 func run_escape() -> void:
 	_shot_prefix = "esc_"
 	await get_tree().create_timer(4.0).timeout
@@ -5400,7 +5464,7 @@ func run_escape() -> void:
 		esc.call("_use_car")
 	say("ESC car=%s" % str(esc.get("car_state")))
 	esc.call("_use_car")
-	await get_tree().create_timer(7.0).timeout
+	await get_tree().create_timer(16.0).timeout
 	say("ESC after start: gone=%s game_ended=%s" % [str((esc.get("car_state") as Dictionary).gone), str(sqd.game_ended)])
 	var saved: Dictionary = esc.call("capture")
 	say("ESC capture keys=%s seed=%d" % [str(saved.keys()), int(saved.seed)])

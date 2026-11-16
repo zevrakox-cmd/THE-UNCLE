@@ -2116,7 +2116,11 @@ func _spawn_police_officer() -> void:
 	tw.tween_callback(func() -> void:
 		officer_actor.call("play", "idle", 0.3)
 		_play_police_knock_sfx()
-		show_subtitle("Noor", "Who could that be at this hour?", 3.0)
+		# the knock is the Act 2 scare: the house goes quiet around it and Noor only speaks after a beat (pacing research 6)
+		_silence_before_reveal(4.0)
+		get_tree().create_timer(2.4).timeout.connect(func() -> void:
+			if current_stage == StoryStage.POLICE_ENCOUNTER:
+				show_subtitle("Noor", "Who could that be at this hour?", 3.0))
 		set_objective("Someone is knocking. Answer the door.")
 		# the story's own door interaction must be the only way to answer: the door rig's generic "open" would skip the whole police scene
 		if front_door != null:
@@ -2754,6 +2758,21 @@ func _on_interact_window_look() -> void:
 	window_looked = true
 	_window_watch = false
 	_silence_before_reveal(2.4)
+	# a thin static rising under the silence, cut dead as the lightning shows him (Silent Hill's radio warning, pacing
+	# research 8)
+	var hiss := AudioStreamPlayer.new()
+	hiss.stream = RecordedSFX.stream("tv_static_loop")
+	hiss.bus = "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
+	hiss.volume_db = -40.0
+	add_child(hiss)
+	if hiss.stream != null:
+		hiss.play()
+		var ht := create_tween()
+		ht.tween_property(hiss, "volume_db", -17.0, 1.5).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+		ht.tween_callback(hiss.stop)
+		ht.tween_callback(hiss.queue_free)
+	else:
+		hiss.queue_free()
 	# Camera: swing to the window, ease in towards the road, hold through the lightning, then give control back.
 	_talk_cam_on(func() -> Vector3: return WINDOW_LOOK_POS, 48.0)
 	get_tree().create_timer(5.2).timeout.connect(_talk_cam_off)
@@ -3644,6 +3663,9 @@ func _trigger_game_completion_ending() -> void:
 	# the case file: the real Nadeem was dead before Noor arrived (the doppelganger reveal, developer 16 Nov)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	await PoliceReport.present(self)
+	# a held silence after the last line of the case file, before the end screen and its music (pacing research 16)
+	_silence_before_reveal(2.6)
+	await get_tree().create_timer(2.4).timeout
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if _end_screen:
 		_end_screen.visible = true

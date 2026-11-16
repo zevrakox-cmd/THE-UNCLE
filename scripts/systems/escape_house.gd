@@ -1039,56 +1039,275 @@ func _car_prompt() -> void:
 	_car_ia.set_meta("prompt", I18N.t("Start the car") if ready else I18N.t("Noor's car"))
 
 
+## The car escape, after the petrol station's get-in (developer, 16 Nov: "the player passed up through the roof while it
+## drove; fix getting in; drive ahead, then black, then the story"):
+##  1. the driver's door swings open; a cabin camera glides from Noor's eyes, down through the door, into the seat
+##  2. the door shuts; the key, the starter grinds twice, catches; headlights on the track ahead
+##  3. Chachu comes round the wall, running; Noor glances back at him, then the road; the car pulls away down the track
+##  4. the camera is placed from the car's DriverEye every frame (the body is hidden and parked): it can never leave the
+##     cabin, so no roof clipping; free look with the mouse / a finger, easing back to the road
+##  5. 6 s down the track into the trees, the fade to black and the ending's lines.
+var _drive_cam: Camera3D = null
+var _cab_yaw := 0.0
+var _cab_pitch := 0.0
+var _cab_idle := 0.0
+var _glance := 0.0            # 0..1: eyes on Chachu behind the car
+var _drive_t := 0.0
+var _driving := false
+
 func _start_car() -> void:
 	sqd.select_escape_ending("car")
 	sqd.set("_escape_committed", true)
 	sqd.player.set("cine_lock", true)
 	car_state.gone = true
+	_done = true   # committed: the ending is coming, nothing else may end the game now
 	(_car_ia as Node).call("set_enabled", false)
 	var p := (sqd.player as Node3D)
-	if p.has_method("set_seated"):
-		p.call("set_seated", true, 1.15)
-	p.global_position = _car_spot + Vector3(-_car_dir.z, 0, _car_dir.x) * 0.45 + Vector3(0, 0.25, 0)
-	p.rotation.y = atan2(-_car_dir.x, -_car_dir.z)
-	# the starter grinds twice - loud - then catches
+	var g = sqd.guest_stalker
+	if g != null and is_instance_valid(g):
+		g.set_meta("story_cinematic_lock", true)   # he can no longer catch: the car is the end
+	p.set_physics_process(false)
+	p.set_process_input(false)
+	p.set("velocity", Vector3.ZERO)
+	for layer: CanvasLayer in p.find_children("*", "CanvasLayer", true, false):
+		layer.hide()   # no prompt / crosshair over the cabin
+	sqd.set_objective("")
+	var oc = sqd.get("_obj_container")
+	if oc is CanvasItem:
+		(oc as CanvasItem).hide()
+	var door := _car.get_node_or_null("LDoor") as Node3D
+	var eye := _car.get_node_or_null("DriverEye") as Node3D
+	var sign := float(_car.get_meta("door_open_sign", 1.0))
+	_car_sfx("res://assets/audio/real/horror/car_door_open.ogg", -6.0)
+	if door != null:
+		create_tween().tween_property(door, "rotation_degrees:y", 62.0 * sign, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	# 1. the glide into the seat (an arc: out to the open door, a dip as he ducks under the roof line, into the seat)
+	var pcam := p.get_node_or_null("Head/Camera3D") as Camera3D
+	_drive_cam = Camera3D.new()
+	_drive_cam.name = "EscapeCarCamera"
+	_drive_cam.fov = pcam.fov if pcam != null else 72.0
+	_drive_cam.near = 0.03   # the cabin is small: the pillars and the roof lining stay out of the near plane
+	sqd.get_parent().add_child(_drive_cam)
+	_drive_cam.global_transform = pcam.global_transform if pcam != null else p.global_transform
+	_drive_cam.make_current()
+	await get_tree().create_timer(0.35).timeout
+	var from := _drive_cam.global_transform
+	var to := _seat_transform(eye)
+	var door_pt := (door.global_position if door != null else to.origin) + Vector3(0, 0.05, 0)
+	var outside_pt := from.origin.lerp(door_pt, 0.6)
+	var duck := door_pt.lerp(to.origin, 0.5) + Vector3(0, -0.12, 0)
+	var q0 := from.basis.get_rotation_quaternion()
+	var q1 := to.basis.get_rotation_quaternion()
+	var gl := create_tween()
+	gl.tween_method(func(k: float) -> void:
+		# quadratic Bezier, from -> outside the door -> ducked -> seat
+		var c1 := from.origin.lerp(outside_pt, k).lerp(outside_pt.lerp(duck, k), k)
+		var c2 := outside_pt.lerp(duck, k).lerp(duck.lerp(to.origin, k), k)
+		var pos := c1.lerp(c2, k)
+		var tilt := Basis(Vector3.RIGHT, -sin(k * PI) * 0.12)   # the head bows going under the roof
+		_drive_cam.global_transform = Transform3D(Basis(q0.slerp(q1, k)) * tilt, pos), 0.0, 1.0, 1.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await gl.finished
+	# the body rides along, hidden (its flashlight off with it): the guest, the sound and the save all stay sane
+	p.visible = false
+	p.global_position = to.origin - Vector3(0, 1.1, 0)
+	_driving = true
+	_drive_t = 0.0
+	if door != null:
+		create_tween().tween_property(door, "rotation_degrees:y", 0.0, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await get_tree().create_timer(0.3).timeout
+	_car_sfx("res://assets/audio/real/horror/car_door_close.ogg", -3.0)
+	Engine.set_meta("storm_in_car", true)
+	await get_tree().create_timer(0.6).timeout
+	# 2. the key; the starter grinds twice - loud - then catches
+	_say("Come on... come on...")
+	ItemSfx.play(get_tree(), "load")
+	_noise(_car_spot, 1.0)
+	_shake_cab(0.6, 0.004)
+	await get_tree().create_timer(1.4).timeout
+	ItemSfx.play(get_tree(), "load")
+	_shake_cab(0.6, 0.004)
+	await get_tree().create_timer(1.1).timeout
 	var eng := AudioStreamPlayer3D.new()
 	eng.stream = load("res://assets/audio/real/horror/car_start.ogg")
 	eng.unit_size = 10.0
 	eng.bus = "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
 	_car.add_child(eng)
-	ItemSfx.play(get_tree(), "load")
-	_noise(_car_spot, 1.0)
-	_done = true   # committed: the ending is coming, nothing else may end the game now
-	var g = sqd.guest_stalker
-	if g != null and is_instance_valid(g):
-		g.set("state", 2)
-		g.set_meta("story_cinematic_lock", true)   # he runs at the noise, too late
-	_say("Come on... come on...")
-	await get_tree().create_timer(1.6).timeout
-	ItemSfx.play(get_tree(), "load")
-	await get_tree().create_timer(1.2).timeout
 	eng.play()
+	_shake_cab(1.2, 0.008)
+	var idle := _car_loop("res://assets/audio/real/horror/car_idle_loop.ogg", -9.0)
 	_car_light = SpotLight3D.new()
-	_car_light.spot_range = 14.0
-	_car_light.spot_angle = 35.0
-	_car_light.light_energy = 3.0
+	_car_light.spot_range = 26.0
+	_car_light.spot_angle = 32.0
+	_car_light.spot_attenuation = 0.8
+	_car_light.light_energy = 3.2
 	_car_light.light_color = Color(1.0, 0.95, 0.8)
-	sqd.get_parent().add_child(_car_light)
-	_car_light.global_transform = Transform3D(Basis.looking_at(_car_dir, Vector3.UP), _car_spot + _car_dir * 2.4 + Vector3(0, 0.8, 0))
-	await get_tree().create_timer(0.8).timeout
-	# he comes round the wall, running - too late: the car pulls away down the track, gravel, the headlights in the trees
+	_car_light.shadow_enabled = false
+	_car.add_child(_car_light)
+	_car_light.global_transform = Transform3D(Basis.looking_at(_car_dir + Vector3(0, -0.08, 0), Vector3.UP), _car_spot + _car_dir * 2.5 + Vector3(0, 0.75, 0))
+	# the tail lights: a red wash on the track behind (it is what lights him when Noor looks back). A spot aimed back
+	# from the bumper, so none of the red spills forward into the cabin.
+	var tail := SpotLight3D.new()
+	tail.light_color = Color(1.0, 0.12, 0.08)
+	tail.light_energy = 2.2
+	tail.spot_range = 11.0
+	tail.spot_angle = 55.0
+	tail.shadow_enabled = false
+	_car.add_child(tail)
+	tail.global_transform = Transform3D(Basis.looking_at(-_car_dir + Vector3(0, -0.15, 0), Vector3.UP), _car_spot - _car_dir * 2.4 + Vector3(0, 0.55, 0))
+	await get_tree().create_timer(0.9).timeout
+	# 3. he comes round the wall, running - too late. Noor looks back at him, then at the road
 	if g != null and is_instance_valid(g):
-		g.global_position = _car_spot - _car_dir * 9.0 + Vector3(0, 0.05, 0)
+		# out of the gate, beside the car: the look goes through the side glass, not into the B-pillar
+		var gp: Vector3 = cap.get("gate_pos")
+		var at: Vector3 = gp + (cap.get("gate_outward") as Vector3) * 1.5
+		var hit := p.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 3, 0), at - Vector3(0, 4, 0), 1))
+		g.global_position = (hit.position as Vector3) + Vector3(0, 0.05, 0) if not hit.is_empty() else at
 		g.look_at(Vector3(_car_spot.x, g.global_position.y, _car_spot.z), Vector3.UP)
 		g.visible = true
+		g.set("state", 2)
+	var gt := create_tween()
+	gt.tween_property(self, "_glance", 1.0, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	gt.tween_interval(0.8)
+	gt.tween_property(self, "_glance", 0.0, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_say("GO. GO!")
-	var tw := create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.tween_property(_car, "global_position", _car.global_position + _car_dir * 45.0, 4.5)
-	tw.parallel().tween_property(p, "global_position", p.global_position + _car_dir * 45.0, 4.5)
-	tw.parallel().tween_property(_car_light, "global_position", _car_light.global_position + _car_dir * 45.0, 4.5)
-	await get_tree().create_timer(3.2).timeout
+	await get_tree().create_timer(1.0).timeout
+	_car_sfx("res://assets/audio/real/horror/car_gear.ogg", -4.0)
+	const GRAVEL := "res://assets/audio/real/horror/car_gravel_loop.ogg"   # Hydrogen 0-100 part 6 (the dirt track)
+	var roll := _car_loop(GRAVEL if ResourceLoader.exists(GRAVEL) else "res://assets/audio/real/horror/car_asphalt_loop.ogg", -30.0)
+	# 4. down the track: 0 -> ~40 km/h in 6 s, the tyres on the gravel rise as the idle fades into the rev
+	var start := _car.global_position
+	var dist := 34.0
+	var dv := create_tween()
+	dv.tween_method(func(k: float) -> void:
+		var d := dist * k * k   # constant acceleration
+		_car.global_position = start + _car_dir * d
+		p.global_position = _seat_transform(eye).origin - Vector3(0, 1.1, 0)
+		if roll != null:
+			roll.volume_db = lerpf(-30.0, -8.0, minf(k * 2.0, 1.0))
+			roll.pitch_scale = lerpf(0.7, 1.15, k)
+		if idle != null:
+			idle.pitch_scale = lerpf(1.0, 1.6, k)
+			idle.volume_db = lerpf(-9.0, -5.0, k), 0.0, 1.0, 6.0)
+	ItemSfx.play(get_tree(), "load")
+	await get_tree().create_timer(3.6).timeout
+	# 5. into the trees: black, and the story is told (the epilogue fades in over 1.4 s while the car still drives)
 	if not bool(sqd.get("game_ended")):
 		sqd._trigger_game_completion_ending()
+	await get_tree().create_timer(4.0).timeout
+	for a in [idle, roll]:
+		if a != null and is_instance_valid(a):
+			create_tween().tween_property(a, "volume_db", -60.0, 2.0)
+
+
+## The driver's eyes looking down the track (the DriverEye marker of the wagon model; a fallback above the seat).
+func _seat_transform(eye: Node3D) -> Transform3D:
+	var pos := eye.global_position if eye != null else _car.global_position + Vector3(0, 1.15, 0)
+	# 6 cm lower and a little down: the wheel and the dash in the bottom of the view, the track ahead in the middle
+	return Transform3D(Basis.looking_at(_car_dir, Vector3.UP) * Basis(Vector3.RIGHT, -0.11), pos + Vector3(0, -0.06, 0))
+
+
+var _cab_shake := 0.0
+var _cab_shake_amp := 0.0
+
+func _shake_cab(seconds: float, amp: float) -> void:
+	_cab_shake = maxf(_cab_shake, seconds)
+	_cab_shake_amp = maxf(_cab_shake_amp, amp)
+
+
+## The cabin camera, every frame while seated: the eyes from the car's own marker (so the view rides inside the cabin),
+## the free look, the glance back at Chachu, the engine shiver and the road bumps once moving.
+func _update_drive_cam(delta: float) -> void:
+	if not _driving or _drive_cam == null or not is_instance_valid(_drive_cam) or _car == null:
+		return
+	_drive_t += delta
+	var oc = sqd.get("_obj_container")
+	if oc is CanvasItem and (oc as CanvasItem).visible:
+		(oc as CanvasItem).hide()   # the director's HUD layout shows it again on its own; not over the cabin
+	var eye := _car.get_node_or_null("DriverEye") as Node3D
+	var seat := _seat_transform(eye)
+	_cab_idle += delta
+	if _cab_idle > 1.6:
+		_cab_yaw = lerpf(_cab_yaw, 0.0, 1.0 - exp(-1.8 * delta))
+		_cab_pitch = lerpf(_cab_pitch, 0.0, 1.0 - exp(-1.8 * delta))
+	var yaw := _cab_yaw
+	var g = sqd.guest_stalker if sqd != null else null
+	if _glance > 0.001 and g != null and is_instance_valid(g):
+		var to: Vector3 = (g as Node3D).global_position + Vector3(0, 1.4, 0) - seat.origin
+		var fl := Vector3(to.x, 0, to.z)
+		if fl.length() > 0.1:
+			var rel := wrapf(atan2(-fl.x, -fl.z) - atan2(-_car_dir.x, -_car_dir.z), -PI, PI)
+			yaw = lerpf(yaw, clampf(rel, -2.0, 2.0), _glance)   # over the shoulder, as far as a neck turns
+	var calm := A11y.reduce_motion_strength > 0.5
+	var spd := clampf(_self_speed() / 11.0, 0.0, 1.0)
+	var bump := Vector3(sin(_drive_t * 29.0) * 0.001, sin(_drive_t * 21.0) * 0.0015 + sin(_drive_t * 2.7) * 0.006 * spd, 0.0)
+	if _cab_shake > 0.0:
+		_cab_shake -= delta
+		bump += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _cab_shake_amp
+	else:
+		_cab_shake_amp = 0.0
+	if calm:
+		bump *= 0.2
+	var sw := _car.get_node_or_null("SteeringWheel") as Node3D
+	if sw != null and spd > 0.05:
+		sw.rotation.z = sin(_drive_t * 1.3) * 0.12 * spd + sin(_drive_t * 3.7) * 0.03 * spd   # small corrections on the ruts
+	var b := seat.basis * Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, _cab_pitch)
+	_drive_cam.global_transform = Transform3D(b, seat.origin + b * bump)
+
+
+var _last_car_pos := Vector3.INF
+var _car_speed := 0.0
+
+func _self_speed() -> float:
+	if _car == null:
+		return 0.0
+	var pnow := _car.global_position
+	if _last_car_pos != Vector3.INF:
+		var dt := get_process_delta_time()
+		if dt > 0.0:
+			_car_speed = lerpf(_car_speed, pnow.distance_to(_last_car_pos) / dt, 0.2)
+	_last_car_pos = pnow
+	return _car_speed
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _driving:
+		return
+	var rel := Vector2.ZERO
+	if event is InputEventMouseMotion:
+		rel = (event as InputEventMouseMotion).relative * 0.0025
+	elif event is InputEventScreenDrag:
+		rel = (event as InputEventScreenDrag).relative * 0.004
+	if rel != Vector2.ZERO:
+		_cab_idle = 0.0
+		_cab_yaw = clampf(_cab_yaw - rel.x, -1.6, 1.6)
+		_cab_pitch = clampf(_cab_pitch - rel.y, -0.45, 0.35)
+
+
+func _car_sfx(path: String, db: float) -> void:
+	if not ResourceLoader.exists(path):
+		return
+	var a := AudioStreamPlayer.new()
+	a.stream = load(path)
+	a.volume_db = db
+	a.bus = &"SFX" if AudioServer.get_bus_index("SFX") >= 0 else &"Master"
+	a.finished.connect(a.queue_free)
+	add_child(a)
+	a.play()
+
+
+func _car_loop(path: String, db: float) -> AudioStreamPlayer:
+	if not ResourceLoader.exists(path):
+		return null
+	var a := AudioStreamPlayer.new()
+	var st := load(path)
+	if st is AudioStreamOggVorbis:
+		(st as AudioStreamOggVorbis).loop = true
+	a.stream = st
+	a.volume_db = db
+	a.bus = &"SFX" if AudioServer.get_bus_index("SFX") >= 0 else &"Master"
+	add_child(a)
+	a.play()
+	return a
 
 
 # ---- stair barriers: an iron grille over the cellar stairs (rusted key), planks across the stairs up (crowbar / hammer) --
@@ -1347,35 +1566,25 @@ func _build_walls(cells: Array[Vector3]) -> void:
 ## PSX trees + the Halloween pack's dead trees) as MultiMeshes, thinning out into the depth fog. Nothing stands in front of
 ## the gate or the side door, so both ways out read as paths into the trees.
 const FOREST_TREES := [
-	["res://assets/props/trees/slr/dead_tree_rt_2.glb", 7.5, 16], ["res://assets/props/trees/slr/tree_rt_1.glb", 9.0, 12],
-	["res://assets/props/trees/slr/tree_rt_3.glb", 10.0, 12], ["res://assets/props/trees/slr/tree_rt_2.glb", 8.5, 10],
-	["res://assets/props/trees/slr/small_tree_rt_1.glb", 2.2, 18],
+	["res://assets/props/trees/slr/dead_tree_rt_2.glb", 7.5, 30], ["res://assets/props/trees/slr/tree_rt_1.glb", 9.0, 24],
+	["res://assets/props/trees/slr/tree_rt_3.glb", 10.0, 24], ["res://assets/props/trees/slr/tree_rt_2.glb", 8.5, 20],
+	["res://assets/props/trees/slr/small_tree_rt_1.glb", 2.2, 40],
 ]
 const FOREST_RING_M := 34.0     # trees stand in a ring this far out from the plot (was 55 m: hundreds drawn into the fog)
 
 
-func _build_forest(a: AABB, floor_y: float) -> void:
+func _build_forest(a: AABB, _floor_y: float) -> void:
 	var root := Node3D.new()
 	root.name = "CaptiveForest"
 	sqd.get_parent().add_child(root)
 	root.set_meta("psx_disable", true)
-	# ground: four strips round the plot (not under it: the pool and patio have their own floors)
-	var mat := StandardMaterial3D.new()
-	const MUD := "res://assets/ground/mud/Ground054_1K-JPG_"
-	if ResourceLoader.exists(MUD + "Color.jpg"):
-		mat.albedo_texture = load(MUD + "Color.jpg") as Texture2D
-		mat.albedo_color = Color(0.72, 0.74, 0.66)
-		mat.normal_enabled = true
-		mat.normal_texture = load(MUD + "NormalGL.jpg") as Texture2D
-		mat.normal_scale = 0.8
-		mat.roughness_texture = load(MUD + "Roughness.jpg") as Texture2D
-		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-		mat.uv1_scale = Vector3(24, 24, 1)
-	else:
-		mat.albedo_color = Color(0.16, 0.15, 0.11)
-	mat.roughness = 1.0
-	var R := 70.0
-	var gy := floor_y + 0.25
+	# ground: four strips round the plot (not under it: the pool and patio have their own floors). Mud broken by dead
+	# grass in one shader (assets/shaders/forest_ground.gdshader) over textures already in memory.
+	var mat := _forest_ground_mat(false)
+	var R := 100.0   # wide enough for the drive down the track (the far edge is deep in the fog)
+	# the floor is drawn where the walkable collider is (the gate height): the car, the track and the player all stand on
+	# it (it was drawn 10 cm lower, so the car seemed to float)
+	var gy: float = (cap.get("gate_pos") as Vector3).y - 0.015
 	for strip in [
 		[Vector3((a.position.x + a.end.x) * 0.5, gy, a.position.z - R * 0.5 - 0.5), Vector2(a.size.x + 2.0 * R + 2.0, R)],
 		[Vector3((a.position.x + a.end.x) * 0.5, gy, a.end.z + R * 0.5 + 0.5), Vector2(a.size.x + 2.0 * R + 2.0, R)],
@@ -1411,8 +1620,11 @@ func _build_forest(a: AABB, floor_y: float) -> void:
 	var gate_pos: Vector3 = cap.get("gate_pos")
 	var gate_out: Vector3 = cap.get("gate_outward")
 	var lanes := [[gate_pos, gate_out], [_door_pos, _door_out]]
+	var track_lanes: Array = []
 	if _car_spot != Vector3.INF:
-		lanes.append([_car_spot + _car_dir * 5.0, _car_dir])
+		_build_track(root, gate_pos, gate_out, gy)
+		track_lanes = [[_car_spot - _car_dir * TRACK_BACK_M, _car_dir, TRACK_BACK_M + TRACK_AHEAD_M, 3.4],
+				[gate_pos, gate_out, gate_pos.distance_to(_car_spot) + 2.0, 2.6]]
 	var inner := a.grow(2.5)
 	var outer := a.grow(FOREST_RING_M)
 	for t in FOREST_TREES:
@@ -1451,21 +1663,124 @@ func _build_forest(a: AABB, floor_y: float) -> void:
 				var along := rel.dot(d)
 				if along > -1.0 and along < 26.0 and absf(rel.dot(Vector3(-d.z, 0, d.x))) < 3.5:
 					blocked = true
+			for ln in track_lanes:
+				var rel2 := Vector3(p.x - (ln[0] as Vector3).x, 0, p.z - (ln[0] as Vector3).z)
+				var al: float = rel2.dot(ln[1])
+				if al > -1.0 and al < float(ln[2]) and absf(rel2.dot(Vector3(-(ln[1] as Vector3).z, 0, (ln[1] as Vector3).x))) < float(ln[3]):
+					blocked = true
 			if blocked:
 				continue
 			var k := base_k * rng.randf_range(0.8, 1.25)
 			xforms.append(Transform3D(Basis(Vector3.UP, rng.randf_range(-PI, PI)).scaled(Vector3.ONE * k), p - Vector3(0, bb.position.y * k, 0)))
+		# the belt along the track beyond the ring: the drive runs between trees, not into open fog
+		if _car_spot != Vector3.INF:
+			var belt := int(t[2]) * 2
+			var side_v := Vector3(-_car_dir.z, 0, _car_dir.x)
+			var placed_b := 0
+			var tries_b := 0
+			while placed_b < belt and tries_b < belt * 10:
+				tries_b += 1
+				var al := rng.randf_range(8.0, TRACK_AHEAD_M + 10.0)
+				var off := rng.randf_range(3.8, 16.0) * (1.0 if rng.randf() < 0.5 else -1.0)
+				var pb := _car_spot + _car_dir * al + side_v * off
+				pb.y = gy - 0.05
+				if outer.grow(-2.0).has_point(Vector3(pb.x, outer.get_center().y, pb.z)):
+					continue   # inside the ring: the ring already has its trees there
+				var kb := base_k * rng.randf_range(0.8, 1.3)
+				xforms.append(Transform3D(Basis(Vector3.UP, rng.randf_range(-PI, PI)).scaled(Vector3.ONE * kb), pb - Vector3(0, bb.position.y * kb, 0)))
+				placed_b += 1
+		_add_tree_chunks(root, parts, xforms)
+
+
+const TRACK_BACK_M := 25.0
+const TRACK_AHEAD_M := 95.0
+const TREE_CHUNK_M := 28.0
+const TREE_DRAW_M := 75.0
+var _ground_mats := {}
+
+
+## One material per kind (floor / track) shared by every strip; the textures are the same Texture2D resources the rest of
+## the game uses (one copy in VRAM).
+func _forest_ground_mat(track: bool) -> Material:
+	if _ground_mats.has(track):
+		return _ground_mats[track]
+	var sh := load("res://assets/shaders/forest_ground.gdshader") as Shader
+	var m: Material
+	const MUD := "res://assets/ground/mud/Ground054_1K-JPG_"
+	const GRASS := "res://assets/ground/grass/Grass001_1K-JPG_Color.jpg"
+	if sh != null and ResourceLoader.exists(MUD + "Color.jpg"):
+		var sm := ShaderMaterial.new()
+		sm.shader = sh
+		sm.set_shader_parameter("mud_tex", load(MUD + "Color.jpg"))
+		sm.set_shader_parameter("mud_nrm", load(MUD + "NormalGL.jpg"))
+		sm.set_shader_parameter("grass_tex", load(GRASS) if ResourceLoader.exists(GRASS) else load(MUD + "Color.jpg"))
+		sm.set_shader_parameter("is_track", 1.0 if track else 0.0)
+		m = sm
+	else:
+		var st := StandardMaterial3D.new()
+		st.albedo_color = Color(0.16, 0.15, 0.11)
+		st.roughness = 1.0
+		m = st
+	_ground_mats[track] = m
+	return m
+
+
+## The dirt track the car stands on: a spur out of the gate, and the track itself running past the car into the trees
+## (where the car drives off). Flat planes a hair above the forest floor; their edges are ragged in the shader.
+func _build_track(root: Node3D, gate_pos: Vector3, gate_out: Vector3, gy: float) -> void:
+	var mat := _forest_ground_mat(true)
+	var segs := [
+		[_car_spot - _car_dir * TRACK_BACK_M, _car_dir, TRACK_BACK_M + TRACK_AHEAD_M, 4.2],
+		[gate_pos + gate_out * 0.6, gate_out, maxf(gate_pos.distance_to(_car_spot) - 1.0, 2.0), 3.0],
+	]
+	var lift := 0.015
+	for sg in segs:
+		var o: Vector3 = sg[0]
+		var d: Vector3 = sg[1]
+		var length: float = sg[2]
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(float(sg[3]) * 1.15, length)
+		pm.subdivide_depth = int(length / 6.0)   # vertex lighting on Low: the headlights need vertices along it
+		var mi := MeshInstance3D.new()
+		mi.name = "ForestTrack"
+		mi.mesh = pm
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.set_meta("psx_disable", true)
+		root.add_child(mi)
+		# PlaneMesh: X across, Z along. Basis with Z = d
+		var z := Vector3(d.x, 0, d.z).normalized()
+		var x := Vector3.UP.cross(z).normalized()
+		var mid := o + d * (length * 0.5)
+		mi.global_transform = Transform3D(Basis(x, Vector3.UP, z), Vector3(mid.x, gy + lift, mid.z))
+		lift += 0.01   # the spur over the track where they cross (no z-fighting)
+
+
+## Trees of one kind as MultiMeshes in square chunks of the ground: a chunk outside the view or past TREE_DRAW_M is not
+## drawn at all (one MultiMesh for the whole ring had an AABB the size of the forest, so every tree always drew). The
+## meshes and materials are shared by all chunks: one copy in memory, however dense.
+func _add_tree_chunks(root: Node3D, parts: Array, xforms: Array[Transform3D]) -> void:
+	var chunks := {}
+	for xf in xforms:
+		var key := Vector2i(floori(xf.origin.x / TREE_CHUNK_M), floori(xf.origin.z / TREE_CHUNK_M))
+		if not chunks.has(key):
+			chunks[key] = []
+		(chunks[key] as Array).append(xf)
+	for key in chunks:
+		var list: Array = chunks[key]
 		for part in parts:
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
 			mm.mesh = part[0]
-			mm.instance_count = xforms.size()
-			for i in xforms.size():
-				mm.set_instance_transform(i, xforms[i] * (part[1] as Transform3D))
+			mm.instance_count = list.size()
+			for i in list.size():
+				mm.set_instance_transform(i, (list[i] as Transform3D) * (part[1] as Transform3D))
 			var mmi := MultiMeshInstance3D.new()
 			mmi.multimesh = mm
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			mmi.visibility_range_end = 60.0
+			mmi.visibility_range_end = TREE_DRAW_M
+			mmi.visibility_range_end_margin = 6.0
+			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 			root.add_child(mmi)
 
 
@@ -1735,6 +2050,7 @@ func _process(delta: float) -> void:
 			_progress_signature = current
 			if is_instance_valid(sqd):
 				sqd.request_story_checkpoint()
+	_update_drive_cam(delta)
 	if sqd != null and sqd.player != null:
 		_tick_police(delta)
 		_tick_outside(delta)

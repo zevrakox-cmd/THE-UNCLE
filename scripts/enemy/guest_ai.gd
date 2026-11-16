@@ -1172,6 +1172,7 @@ func _physics_process(delta: float) -> void:
 	# which state is currently active (other than CHASE / ENCOUNTER, which
 	# have explicit guards in _maybe_start_encounter).
 	_maybe_start_encounter(delta)
+	_tick_menace(delta)
 
 	# If we got stuck, kick the agent to replan.
 	if is_on_floor() and get_slide_collision_count() > 0:
@@ -2002,6 +2003,10 @@ func _can_see_player_through_hide() -> bool:
 func _enter_chase() -> void:
 	if not is_blackout_active():
 		return
+	# the guaranteed quiet after a chase or a retreat: he searches, he does not run you down again (unless you walk into him)
+	if state != State.CHASE and Time.get_ticks_msec() / 1000.0 < _quiet_until and Game.player != null \
+			and global_position.distance_to(Game.player.global_position) > 3.0:
+		return
 	if state != State.CHASE:
 		state = State.CHASE
 		_lunging = false
@@ -2009,6 +2014,76 @@ func _enter_chase() -> void:
 		_behavior.stop_stalk()
 		_stalking = false
 		_patience_for_player = false
+
+## Pacing, after Alien: Isolation's menace gauge and Outlast 2's chase rhythm (docs/research/STALKER_AI.md, items 2, 3,
+## 13, 14). The menace rises while he is close and seen (+12/s) or chasing (+20/s) and falls 5/s otherwise. A chase ends
+## after CHASE_CAP_SEC, or at full menace he breaks off and searches somewhere else; then CHASE_QUIET_SEC (or a 25-40 s
+## retreat) with no new chase, so the hunt has rests instead of one exhausting run. Shared as Engine meta
+## "hunter_menace" (0..100) for the sound.
+const CHASE_CAP_SEC := 35.0
+const CHASE_QUIET_SEC := 40.0
+var menace: float = 0.0
+var _chase_t: float = 0.0
+var _quiet_until: float = 0.0
+var _menace_ray_t: float = 0.0
+var _menace_seen: bool = false
+
+func _menace_gain_mult() -> float:
+	var diff: String = str(Game.selected_difficulty) if Game != null else "normal"
+	match diff:
+		"practice", "easy":
+			return 0.7
+		"hard":
+			return 1.3
+		"nightmare":
+			return 1.5
+	return 1.0
+
+
+func _tick_menace(delta: float) -> void:
+	var player = Game.player if Game != null else null
+	if player == null or not is_blackout_active():
+		return
+	var d: float = global_position.distance_to((player as Node3D).global_position)
+	_menace_ray_t -= delta
+	if _menace_ray_t <= 0.0:
+		_menace_ray_t = 0.2   # the line-of-sight ray 5 times a second, not every frame
+		_menace_seen = d < 6.0 and _has_clear_line_to_player()
+	var gain := 20.0 if state == State.CHASE else (12.0 if _menace_seen else 0.0)
+	menace = clampf(menace + (gain * _menace_gain_mult() if gain > 0.0 else -5.0) * delta, 0.0, 100.0)
+	Engine.set_meta("hunter_menace", menace)
+	if state != State.CHASE:
+		_chase_t = 0.0
+		return
+	_chase_t += delta
+	if d < 3.0:
+		return   # within reach: the chase ends in a catch, not a retreat
+	if _chase_t > CHASE_CAP_SEC or menace >= 100.0:
+		_break_off(menace >= 100.0)
+
+
+## He stops running: searches away from the player for a while (a retreat at full menace, a quiet spell after a long chase).
+func _break_off(retreat: bool) -> void:
+	var now := float(Time.get_ticks_msec()) / 1000.0
+	var hold := randf_range(25.0, 40.0) if retreat else CHASE_QUIET_SEC
+	hold /= _menace_gain_mult()   # easy: longer rests, hard: shorter
+	_quiet_until = now + hold
+	menace = 35.0
+	_chase_t = 0.0
+	_lunging = false
+	_stalking = false
+	_patience_for_player = false
+	var player = Game.player
+	var away: Vector3 = global_position
+	if player != null:
+		var off: Vector3 = global_position - (player as Node3D).global_position
+		off.y = 0.0
+		away = global_position + (off.normalized() * 6.0 if off.length() > 0.1 else Vector3.ZERO)
+	_build_spot_queue(away)
+	_search_started_at = now
+	state = State.SEARCH
+	_state_timer = minf(hold, 18.0)
+
 
 ## Multiplier applied to patrol_speed + chase_speed at runtime. Called from
 ## scare_scheduler via call_group("guest", "set_speed_multiplier", 1.15) when
