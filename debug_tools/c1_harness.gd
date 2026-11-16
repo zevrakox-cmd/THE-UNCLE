@@ -1720,7 +1720,11 @@ func reach_and_press(proxy: Node3D, prompt_part: String, label: String, max_floo
 	if cell.is_empty():
 		say("%s: UNREACHABLE (no standable cell with a clear interact ray within 2.4 m of %s)" % [label, str(proxy.global_position)])
 		return false
-	var ok: bool = await walk_via(cell.pos, 0.4)
+	# already standing there (e.g. after a teleport upstairs): no walk - the stair logic of walk_via failed on an upper
+	# floor even 12 cm from the cell and looped the search forever (q_full18, Caja_016)
+	var here := Vector2(player.global_position.x - cell.pos.x, player.global_position.z - cell.pos.z).length() < 0.6 \
+		and absf(player.global_position.y - float(cell.pos.y)) < 0.6
+	var ok: bool = true if here else await walk_via(cell.pos, 0.4)
 	if not ok:
 		say("%s: could not walk to %s (at %s)" % [label, str(cell.pos), str(player.global_position)])
 		return false
