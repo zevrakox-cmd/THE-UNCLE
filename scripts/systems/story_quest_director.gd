@@ -937,6 +937,8 @@ func _ensure_actor_collider(actor: Node3D) -> StaticBody3D:
 
 
 func _sync_actor_colliders() -> void:
+	if _uncle_skeleton != null and not _uncle_skeleton.has_node("PoseFade"):
+		PoseFade.install(_uncle_skeleton)   # records his final pose so a released pose can melt away
 	for a in [uncle_actor, officer_actor]:
 		if a != null and is_instance_valid(a):
 			var b := _ensure_actor_collider(a)
@@ -2486,7 +2488,10 @@ func _choose_food(eaten: bool) -> void:
 	current_stage = StoryStage.OVEN_RETRIEVED
 	if food_container_mesh != null:
 		food_container_mesh.visible = false
-	show_subtitle("Noor", "Just a few mouthfuls. Then bed." if eaten else "No. I'm not eating this.", 3.0)
+	if eaten:
+		_say("res://assets/audio/voice/noor_meal_eat.ogg", "Noor", "Just a few mouthfuls. Then bed.", 2.8)
+	else:
+		_say("res://assets/audio/voice/noor_meal_refuse.ogg", "Noor", "No. I'm not eating this.", 2.2)
 	if fridge_interactable != null and fridge_interactable.has_meta("story_fridge"):   # the kitchen chores are over: an ordinary fridge again
 		fridge_interactable.remove_meta("story_fridge")
 		_fridge_ambient()
@@ -5715,7 +5720,7 @@ func _build_cold_room_freezer() -> void:
 	label.position = Vector3(-0.20, 0.44, 0.326)
 	freezer.add_child(label)
 	var inspect: Node = _create_interactable("InspectColdRoomFreezer", Vector3(2.9, -1.8, -23.6), Vector3(1.2, 0.65, 0.3), "Inspect the padlocked freezer", func() -> void:
-		show_subtitle("Noor", "A padlock on a freezer. 'Mutton from the cold room'... Don't open it. Just go.", 4.6))
+		_say("res://assets/audio/voice/noor_freezer_discovery.ogg", "Noor", "A padlock on the freezer. 'Mutton from the cold room'... Don't open it. Just leave.", 5.0))
 	inspect.remove_meta("enabled_at")
 
 

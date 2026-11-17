@@ -1245,7 +1245,7 @@ func _physics_process(delta: float) -> void:
 		# inside and the Guest is still outside the threshold, the catch
 		# fails. The player is safe in their childhood room.
 		var dist := global_position.distance_to(player.global_position)
-		if dist <= catch_distance:
+		if dist <= catch_distance and _windup_left <= 0.0:
 			if _is_bedroom_safe() and _point_in_bedroom(player.global_position):
 				# Lose direct chase: player reached safe childhood room.
 				# Uncle Nadeem holds threshold outside the door, watching, before giving up.
@@ -1427,6 +1427,12 @@ func _do_chase(delta: float) -> void:
 	if seen and not _lunging and global_position.distance_to(player.global_position) <= catch_distance * 1.9:
 		_lunging = true
 		_play_clip_direct(&"attack", false)
+		# H9 anticipation: he plants his weight - the floor groans, he checks for a beat - then he springs. The beat is
+		# the player's chance to read it and dodge; the grab can't land until it is over.
+		_windup_left = LUNGE_WINDUP_SEC
+		var creak: AudioStreamPlayer3D = preload("res://scripts/audio/recorded_sfx.gd").play_at(self, "wood_creak_a", -6.0)
+		if creak != null:
+			creak.pitch_scale = 0.72
 	elif _lunging and global_position.distance_to(player.global_position) > catch_distance * 2.6:
 		_lunging = false   # player broke away: abandon the lunge and resume the run cycle
 		if _anim_current == &"attack" and _anim_player != null:
@@ -1440,6 +1446,10 @@ func _do_chase(delta: float) -> void:
 	# moving with intent to cut off the player's exit, not just react.
 	if _active_hunt_mode == HuntMode.CORRIDOR_HUNT:
 		chase_spd *= 1.15
+	if _windup_left > 0.0:
+		_windup_left -= delta
+		chase_spd *= 0.3          # the gather (then his normal chase speed: the wind-up gives the player a beat, it never
+								  # makes him faster - a 120 % spring caught players who were already clear, 17 Nov run)
 	var vel: Vector3 = _nav.tick_movement(chase_spd, delta)
 	velocity.x = vel.x
 	velocity.z = vel.z
@@ -2249,6 +2259,7 @@ func _catch_player() -> void:
 	# Contact moment: his voice speaks at the blackout's edge. The "catch" id
 	# routes through Audio's override loader, so a recorded
 	# voice/custom/catch.ogg replaces the procedural synth with no code edits.
+	preload("res://scripts/audio/recorded_sfx.gd").play_at(self, "monster_catch_shift", -4.0)
 	if Audio != null and Audio.has_method("play_voice"):
 		Audio.call("play_voice", "catch", -2.0)
 
@@ -2985,6 +2996,8 @@ func _variant_hearing_mult() -> float:
 var _anim_player: AnimationPlayer = null
 var _anim_current: StringName = &""
 var _lunging: bool = false
+const LUNGE_WINDUP_SEC := 0.38
+var _windup_left := 0.0
 
 const ANIM_CLIP_NAMES := {
 	State.CHASE:     ["run", "sprint", "chase", "fast"],

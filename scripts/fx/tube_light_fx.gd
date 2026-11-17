@@ -98,9 +98,12 @@ func setup(ceiling_pos: Vector3, switch_pos: Vector3, floor_y: float, wall_norma
 	_tube.material_override = _mat
 	add_child(_tube)
 	_glow = OmniLight3D.new()
-	_glow.light_color = Color(0.85, 0.95, 1.0)
+	# an old tube in a Pakistani bedroom: cool, a touch green, bright under it and gone by the corners - it washed the
+	# room and the hall outside flat white at 1.5 (17 Nov review)
+	_glow.light_color = Color(0.86, 0.96, 0.92)
 	_glow.light_energy = 0.0
-	_glow.omni_range = 6.0
+	_glow.omni_range = 5.0
+	_glow.omni_attenuation = 1.5
 	_glow.shadow_enabled = false
 	_glow.position = Vector3(0, -0.35, 0)
 	add_child(_glow)
@@ -180,7 +183,7 @@ func power_cut() -> void:
 
 func _set_light(e: float) -> void:
 	_mat.emission_energy_multiplier = e * 2.4
-	_glow.light_energy = e * 1.5
+	_glow.light_energy = e * 0.95
 
 
 ## The whole interaction. Awaitable; emits burst_done at the end.

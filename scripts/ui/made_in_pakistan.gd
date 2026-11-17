@@ -214,29 +214,54 @@ static func waving_flag(width: float = 1.5, height: float = 1.0) -> MeshInstance
 	pm.subdivide_width = 16
 	pm.subdivide_depth = 4
 	var sh := Shader.new()
+	# Cloth, not a card (developer, 17 Nov: "the flag is not good"): the wave is measured in metres of the flag (any size
+	# waves the same way), the normal follows the folds so the light rolls across them, fold valleys darken, the fabric
+	# has a weave and a soft sheen, and the back shows the design the right way round - a sewn, double-sided flag.
 	sh.code = """shader_type spatial;
 render_mode cull_disabled;
 uniform sampler2D flag : source_color, filter_linear_mipmap;
 uniform float wind = 1.0;
+uniform float width_m = 1.5;
+varying float fold;
+float wave(float x, float y, float t) {
+	return sin(t - x * 7.0) * 0.08 + sin(t * 0.6 - x * 3.0 + y * 2.0) * 0.05 + sin(t * 1.7 - x * 13.0 + y * 4.0) * 0.012;
+}
 void vertex() {
 	float k = UV.x;   // 0 at the pole, 1 at the free edge
 	float t = TIME * 3.2;
-	VERTEX.z += (sin(t - UV.x * 7.0) * 0.08 + sin(t * 0.6 - UV.x * 3.0 + UV.y * 2.0) * 0.05) * k * wind;
-	VERTEX.y -= k * k * 0.05;
+	float a = width_m / 1.5 * wind;
+	float w = wave(UV.x, UV.y, t);
+	VERTEX.z += w * k * a;
+	VERTEX.y -= k * k * 0.05 * width_m / 1.5;
+	// slope of the cloth along x → the normal leans with each fold
+	float dw = (wave(UV.x + 0.01, UV.y, t) * (k + 0.01) - w * k) / 0.01;
+	NORMAL = normalize(vec3(-dw * a / width_m, 0.0, 1.0));
+	fold = clamp(0.5 + dw * 0.9, 0.0, 1.0);
 }
 void fragment() {
-	vec4 c = texture(flag, UV);
-	ALBEDO = c.rgb;
-	ROUGHNESS = 0.85;
-	// the folds catch the light: a cheap shading from the wave phase
-	ALBEDO *= 0.82 + 0.18 * sin(TIME * 3.2 - UV.x * 7.0);
-	// a faint self-light: at night the dark green read as black; this keeps the flag's colours without a lamp on it
-	EMISSION = c.rgb * 0.06;
+	vec2 uv = UV;
+	if (!FRONT_FACING) {
+		NORMAL = -NORMAL;
+		if (uv.x > 0.25) uv.x = 1.25 - uv.x;   // the green field reads correctly from behind; the white stays at the pole
+	}
+	vec3 c = texture(flag, uv).rgb;
+	c = mix(c, c * vec3(0.93, 0.92, 0.88), step(0.6, c.g * c.r));   // cloth white, not paper white
+	float weave = 0.94 + 0.06 * sin(uv.x * 900.0) * sin(uv.y * 600.0);
+	ALBEDO = c * weave * mix(0.72, 1.0, fold);
+	ROUGHNESS = 0.78;
+	SPECULAR = 0.25;
+	RIM = 0.25;
+	RIM_TINT = 0.6;
+	BACKLIGHT = c * 0.18;   // thin fabric: light from behind glows through
+	EMISSION = c * 0.025;   // just enough that the green never reads as black at night
 }
 """
 	var mat := ShaderMaterial.new()
 	mat.shader = sh
 	mat.set_shader_parameter("flag", flag_texture())
+	mat.set_shader_parameter("width_m", width)
+	pm.subdivide_width = maxi(16, int(width * 24.0))
+	pm.subdivide_depth = maxi(4, int(height * 10.0))
 	var mi := MeshInstance3D.new()
 	mi.name = "PakistanFlag"
 	mi.mesh = pm

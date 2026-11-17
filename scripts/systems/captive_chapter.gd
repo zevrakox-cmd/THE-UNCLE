@@ -146,7 +146,7 @@ func _blow_from_behind(player: CharacterBody3D) -> void:
 	if anim != null:
 		anim.play()
 	await get_tree().create_timer(2.2).timeout
-	await sqd._say("res://assets/audio/voice/uncle_abduct.wav", "Uncle Nadeem", "Shh. Sleep now, beta. Family stays.", 3.5)
+	await sqd._say("res://assets/audio/voice/uncle_abduct.wav", "Uncle Nadeem", "Shh... sleep now, beta. Family stays.", 3.5)
 	sqd.has_bolt_cutters = false
 	sqd.set("has_shotgun", false)
 	var gs: Node = sqd.get("gun_system")
@@ -276,7 +276,7 @@ func _open_door() -> void:
 		fade.color = Color(0, 0, 0, 0.0)
 		create_tween().tween_property(fade, "color:a", 1.0, 0.18)
 	await get_tree().create_timer(0.4).timeout
-	await sqd._say("res://assets/audio/voice/uncle_abduct.wav", "Uncle Nadeem", "Shh. Sleep now, beta. Family stays.", 3.5)
+	await sqd._say("res://assets/audio/voice/uncle_abduct.wav", "Uncle Nadeem", "Shh... sleep now, beta. Family stays.", 3.5)
 	sqd.has_bolt_cutters = false
 	sqd.set("has_shotgun", false)
 	var gs: Node = sqd.get("gun_system")
@@ -453,10 +453,10 @@ func _start_captive() -> void:
 	var wake := "res://assets/audio/voice/aarav_wake_captive_v4.wav"
 	if not ResourceLoader.exists(I18N.voice_path(wake)) or not I18N.voice_path(wake).contains("_v4"):
 		wake = "res://assets/audio/voice/aarav_wake_captive_v3.wav"
-	sqd._play_voice_line(wake, "Noor", "My head... This isn't Chachu's house. Windows boarded up. All this dust. He's taken me somewhere else.", 5.5)
+	sqd._play_voice_line(wake, "Noor", "My head. Not Chachu's house. Boarded windows, dust everywhere. He took me somewhere else.", 5.5)
 	get_tree().create_timer(6.4).timeout.connect(func() -> void:
 		if is_instance_valid(sqd):
-			sqd._play_voice_line("res://assets/audio/voice/aarav_captive_arrive.wav", "Noor", "Quiet. He could be anywhere. Find a way out.", 3.0))
+			sqd._play_voice_line("res://assets/audio/voice/aarav_captive_arrive.wav", "Noor", "Keep quiet. He could be right outside... find a way out.", 3.0))
 	await get_tree().create_timer(5.0).timeout
 	if is_instance_valid(player):
 		player.call("set_seated", false)
@@ -644,7 +644,7 @@ func _open_gate() -> void:
 	else:
 		_gate_ready = true
 	sqd._play_firm_knock_sfx()
-	sqd._play_voice_line("res://assets/audio/voice/aarav_escape_success.wav", "Noor", "It's open. Run. Don't look back. Keep running.", 3.0)
+	sqd._play_voice_line("res://assets/audio/voice/aarav_escape_success.wav", "Noor", "Gate's open. Run—don't look back!", 3.0)
 	sqd.set_objective("Run.")
 	JumpScareFX.sting(sqd, 0.6)
 	# the Uncle roars awake: force a chase
@@ -857,13 +857,13 @@ func _start_meal_consequence() -> void:
 			if _restore_data.is_empty():
 				get_tree().create_timer(13.0, false).timeout.connect(func() -> void:
 					if _meal_seconds > 0.0 and is_instance_valid(sqd) and not bool(sqd.get("game_ended")) and not bool(sqd.get("_catch_active")):
-						sqd.show_subtitle("Noor", "My legs... that food. I should have listened.", 4.0))
+						sqd._say("res://assets/audio/voice/noor_after_meal_effect.ogg", "Noor", "My legs... That food. I should've listened.", 4.0))
 			else:
-				sqd.show_subtitle("Noor", "My legs... that food. I should have listened.", 4.0)
+				sqd._say("res://assets/audio/voice/noor_after_meal_effect.ogg", "Noor", "My legs... That food. I should've listened.", 4.0)
 	elif int(sqd.get("micro_state")) == int(sqd.MEAL_REFUSED) and _restore_data.is_empty():
 		get_tree().create_timer(13.0, false).timeout.connect(func() -> void:
 			if is_instance_valid(sqd) and not bool(sqd.get("game_ended")) and not bool(sqd.get("_catch_active")):
-				sqd.show_subtitle("Chachu Nadeem", "You didn't eat.", 3.0))
+				sqd._say("res://assets/audio/voice/v2_chachu_didnt_eat.ogg", "Chachu Nadeem", "You didn't eat.", 3.0))
 
 func _tick_meal_consequence(delta: float) -> void:
 	if _meal_seconds <= 0.0 or get_tree().paused or not active or not is_instance_valid(sqd):

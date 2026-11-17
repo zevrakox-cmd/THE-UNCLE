@@ -1,6 +1,6 @@
 {
   "version": "dialogue_master_1",
-  "count": 190,
+  "count": 195,
   "lines": [
     {
       "id": "cc_memory_car",
@@ -3637,6 +3637,96 @@
         "en": "assets/audio/voice_final/en/uncle_stairs_coming.ogg",
         "en_dg": "assets/audio/voice_final/en_dg/uncle_stairs_coming.ogg",
         "ur": "assets/audio/voice_final/ur/uncle_stairs_coming.ogg"
+      },
+      "flags": []
+    },
+    {
+      "id": "noor_meal_eat",
+      "speaker": "Noor",
+      "en": "Just a few mouthfuls. Then bed.",
+      "ur": "بس چند نوالے... پھر سو جاؤں گا۔",
+      "direction": "Quiet, tired self-talk before eating; natural, not ominous.",
+      "kind": "voiced",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:2489"
+      ],
+      "stem": "noor_meal_eat",
+      "takes": {
+        "en": "assets/audio/voice_final/en/noor_meal_eat.ogg",
+        "ur": "assets/audio/voice_final/ur/noor_meal_eat.ogg"
+      },
+      "flags": []
+    },
+    {
+      "id": "noor_meal_refuse",
+      "speaker": "Noor",
+      "en": "No. I'm not eating this.",
+      "ur": "نہیں۔ میں یہ نہیں کھاؤں گا۔",
+      "direction": "A restrained refusal after noticing something wrong; disgust and caution, not a theatrical outburst.",
+      "kind": "voiced",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:2502"
+      ],
+      "stem": "noor_meal_refuse",
+      "takes": {
+        "en": "assets/audio/voice_final/en/noor_meal_refuse.ogg",
+        "ur": "assets/audio/voice_final/ur/noor_meal_refuse.ogg"
+      },
+      "flags": []
+    },
+    {
+      "id": "noor_after_meal_effect",
+      "speaker": "Noor",
+      "en": "My legs... That food. I should've listened.",
+      "ur": "میرے پاؤں... یہ سب اسی کھانے کی وجہ سے ہے۔ مجھے تب ہی نہیں کھانا چاہیے تھا۔",
+      "direction": "Dazed, physically weakened, realizing the food affected him; keep breaths natural.",
+      "kind": "voiced",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/captive_chapter.gd:861"
+      ],
+      "stem": "noor_after_meal_effect",
+      "takes": {
+        "en": "assets/audio/voice_final/en/noor_after_meal_effect.ogg",
+        "ur": "assets/audio/voice_final/ur/noor_after_meal_effect.ogg"
+      },
+      "flags": []
+    },
+    {
+      "id": "noor_freezer_discovery",
+      "speaker": "Noor",
+      "en": "A padlock on the freezer. 'Mutton from the cold room'... Don't open it. Just leave.",
+      "ur": "فریزر پر تالا لگا ہے۔ 'کولڈ روم کا گوشت'... اسے مت کھولو۔ بس یہاں سے نکل جاؤ۔",
+      "direction": "Low, urgent self-warning after reading the phrase; do not over-act.",
+      "kind": "voiced",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:5718"
+      ],
+      "stem": "noor_freezer_discovery",
+      "takes": {
+        "en": "assets/audio/voice_final/en/noor_freezer_discovery.ogg",
+        "ur": "assets/audio/voice_final/ur/noor_freezer_discovery.ogg"
+      },
+      "flags": []
+    },
+    {
+      "id": "noor_gate_escape",
+      "speaker": "Noor",
+      "en": "It's open... the trees. Go. Now.",
+      "ur": "کھل گیا... سامنے درخت ہیں۔ ابھی بھاگو!",
+      "direction": "A breathless urgent realization during escape; short phrases with immediate urgency.",
+      "kind": "voiced",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/escape_house.gd:2123"
+      ],
+      "stem": "noor_gate_escape",
+      "takes": {
+        "en": "assets/audio/voice_final/en/noor_gate_escape.ogg",
+        "ur": "assets/audio/voice_final/ur/noor_gate_escape.ogg"
       },
       "flags": []
     }

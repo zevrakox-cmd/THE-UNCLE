@@ -1,0 +1,47 @@
+{
+  "version": "the_uncle_pending_voice_lines_1",
+  "status": "PENDING_RUNTIME_MAPPING_NOT_APPROVED_FOR_BATCH_GENERATION",
+  "note": "These five lines are taken from the latest story-work report but are not fully represented as stable active voice rows in the supplied rewrite package. Gemini must locate their exact runtime/caption triggers and proposed stem IDs without editing production code. If no stable call site exists, leave them pending for Codex.",
+  "lines": [
+    {
+      "proposed_id": "noor_meal_eat",
+      "speaker": "Noor",
+      "en": "Just a few mouthfuls. Then bed.",
+      "ur": "بس چند نوالے... پھر سو جاؤں گا۔",
+      "direction": "Quiet, tired self-talk before eating; natural, not ominous.",
+      "needs_runtime_mapping": true
+    },
+    {
+      "proposed_id": "noor_meal_refuse",
+      "speaker": "Noor",
+      "en": "No. I'm not eating this.",
+      "ur": "نہیں۔ میں یہ نہیں کھاؤں گا۔",
+      "direction": "A restrained refusal after noticing something wrong; disgust and caution, not a theatrical outburst.",
+      "needs_runtime_mapping": true
+    },
+    {
+      "proposed_id": "noor_after_meal_effect",
+      "speaker": "Noor",
+      "en": "My legs... That food. I should've listened.",
+      "ur": "میرے پاؤں... یہ سب اسی کھانے کی وجہ سے ہے۔ مجھے تب ہی نہیں کھانا چاہیے تھا۔",
+      "direction": "Dazed, physically weakened, realizing the food affected him; keep breaths natural.",
+      "needs_runtime_mapping": true
+    },
+    {
+      "proposed_id": "noor_freezer_discovery",
+      "speaker": "Noor",
+      "en": "A padlock on the freezer. 'Mutton from the cold room'... Don't open it. Just leave.",
+      "ur": "فریزر پر تالا لگا ہے۔ 'کولڈ روم کا گوشت'... اسے مت کھولو۔ بس یہاں سے نکل جاؤ۔",
+      "direction": "Low, urgent self-warning after reading the phrase; do not over-act.",
+      "needs_runtime_mapping": true
+    },
+    {
+      "proposed_id": "noor_gate_escape",
+      "speaker": "Noor",
+      "en": "It's open... the trees. Go. Now.",
+      "ur": "کھل گیا... سامنے درخت ہیں۔ ابھی بھاگو!",
+      "direction": "A breathless urgent realization during escape; short phrases with immediate urgency.",
+      "needs_runtime_mapping": true
+    }
+  ]
+}

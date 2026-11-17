@@ -1,0 +1,2718 @@
+{
+  "manifest_version": "the_uncle_audio_generation_manifest_1",
+  "created": "2026-11-17",
+  "game": "The Uncle",
+  "language_system": {
+    "default_language": "en",
+    "available_languages": [
+      "en",
+      "ur"
+    ],
+    "player_selects_language_at_game_start": true,
+    "english_audio_and_text": "Use the independently authored English field.",
+    "urdu_audio_and_text": "Use the independently authored Pakistani Urdu field in Urdu script.",
+    "hindi": "Not a game language, not a subtitle option, and not a TTS input.",
+    "parallel_text_rule": "English and Urdu preserve the same scene facts, intent, clues, and character relationships but are independently written; never translate one field mechanically into the other."
+  },
+  "tts_engine": {
+    "provider": "ElevenLabs",
+    "model": "eleven_v4",
+    "policy": "Use Eleven v4 directly; do not perform a model bake-off. Verify that the configured API endpoint and current account support this model and Urdu. If a hard API limitation prevents the selected model/language combination, stop and report the exact error; do not silently switch to Hindi or another model."
+  },
+  "target_audio_format": {
+    "channels": 1,
+    "sample_rate": 44100,
+    "codec": "libvorbis",
+    "ogg_quality": 5,
+    "loudness_lufs": -16.0,
+    "true_peak_dbtp_max": -1.0,
+    "max_edge_silence_s": 0.15
+  },
+  "generation_count": 88,
+  "audio_file_count": 176,
+  "generation_entries": [
+    {
+      "line_id": "cc_memory_car",
+      "stem": "cc_memory_car",
+      "scope": "main",
+      "speaker": "Chachu",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "bark",
+      "english": {
+        "language_code": "en",
+        "text": "The car again, beta? Still thinking of leaving?",
+        "output_relative_path": "en/cc_memory_car.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "پھر گاڑی کے پاس، بیٹا؟ ابھی تک جانے کا ارادہ ہے؟",
+        "output_relative_path": "ur/cc_memory_car.ogg"
+      },
+      "performance_direction": "Calm, familiar; the concern sounds affectionate but carries quiet control.",
+      "whisper": false,
+      "timing_critical": false,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/barks/cc_memory_car.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/barks/cc_memory_car.ogg",
+        "ur": "assets/audio/voice_final/ur/barks/cc_memory_car.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "cc_memory_door",
+      "stem": "cc_memory_door",
+      "scope": "main",
+      "speaker": "Chachu",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "bark",
+      "english": {
+        "language_code": "en",
+        "text": "The side door again? I made sure it was locked this time.",
+        "output_relative_path": "en/cc_memory_door.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "پھر سائیڈ والے دروازے پر؟ اس بار اچھی طرح بند کیا ہے۔",
+        "output_relative_path": "ur/cc_memory_door.ogg"
+      },
+      "performance_direction": "Patient, knowing; no anger, just certainty.",
+      "whisper": false,
+      "timing_critical": false,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/barks/cc_memory_door.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/barks/cc_memory_door.ogg",
+        "ur": "assets/audio/voice_final/ur/barks/cc_memory_door.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "cc_memory_gate",
+      "stem": "cc_memory_gate",
+      "scope": "main",
+      "speaker": "Chachu",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "bark",
+      "english": {
+        "language_code": "en",
+        "text": "That gate belongs to me, Noor.",
+        "output_relative_path": "en/cc_memory_gate.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "وہ گیٹ میرا ہے، نور۔",
+        "output_relative_path": "ur/cc_memory_gate.ogg"
+      },
+      "performance_direction": "Low, matter-of-fact possessiveness; do not shout.",
+      "whisper": false,
+      "timing_critical": false,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/barks/cc_memory_gate.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/barks/cc_memory_gate.ogg",
+        "ur": "assets/audio/voice_final/ur/barks/cc_memory_gate.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "cc_memory_hide",
+      "stem": "cc_memory_hide",
+      "scope": "main",
+      "speaker": "Chachu",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "bark",
+      "english": {
+        "language_code": "en",
+        "text": "I know all your hiding places, Noor.",
+        "output_relative_path": "en/cc_memory_hide.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "تمہاری چھپنے کی ساری جگہیں مجھے معلوم ہیں، نور۔",
+        "output_relative_path": "ur/cc_memory_hide.ogg"
+      },
+      "performance_direction": "Quiet, intimate certainty; restrained threat.",
+      "whisper": true,
+      "timing_critical": false,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/barks/cc_memory_hide.ogg",
+        "en_whisper": "assets/audio/voice_final/en/barks/cc_memory_hide_whisper.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/barks/cc_memory_hide.ogg",
+        "en_dg_whisper": "assets/audio/voice_final/en_dg/barks/cc_memory_hide_whisper.ogg",
+        "ur": "assets/audio/voice_final/ur/barks/cc_memory_hide.ogg",
+        "ur_whisper": "assets/audio/voice_final/ur/barks/cc_memory_hide_whisper.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "aarav_arrive_1",
+      "stem": "aarav_arrive_1",
+      "scope": "main",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Ten years. I haven't seen Chachu since Abbu's funeral.",
+        "output_relative_path": "en/aarav_arrive_1.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "دس سال ہو گئے... ابو کے جنازے کے بعد چاچو سے ملاقات ہی نہیں ہوئی۔",
+        "output_relative_path": "ur/aarav_arrive_1.ogg"
+      },
+      "performance_direction": "Quiet, reflective; tired from the drive, not melodramatic.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/aarav_arrive_1.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/aarav_arrive_1.ogg",
+        "ur": "assets/audio/voice_final/ur/aarav_arrive_1.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "aarav_arrive_2",
+      "stem": "aarav_arrive_2",
+      "scope": "main",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Then, out of nowhere, he called last week. 'Come stay the night, beta.'",
+        "output_relative_path": "en/aarav_arrive_2.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "پھر پچھلے ہفتے اچانک ان کا فون آ گیا... کہنے لگے، 'بیٹا، آج رات یہیں رک جاؤ۔'",
+        "output_relative_path": "ur/aarav_arrive_2.ogg"
+      },
+      "performance_direction": "Understated and slightly puzzled; quote the invitation as remembered speech.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/aarav_arrive_2.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/aarav_arrive_2.ogg",
+        "ur": "assets/audio/voice_final/ur/aarav_arrive_2.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "aarav_blood_trail",
+      "stem": "aarav_blood_trail",
+      "scope": "main",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Blood. Someone's been dragged through here... towards the garden.",
+        "output_relative_path": "en/aarav_blood_trail.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "یہ خون ہے... کسی کو یہاں سے گھسیٹ کر باغ کی طرف لے گئے ہیں۔",
+        "output_relative_path": "ur/aarav_blood_trail.ogg"
+      },
+      "performance_direction": "Very quiet; the realization lands in stages.",
+      "whisper": true,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/aarav_blood_trail.ogg",
+        "en_whisper": "assets/audio/voice_final/en/aarav_blood_trail_whisper.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/aarav_blood_trail.ogg",
+        "en_dg_whisper": "assets/audio/voice_final/en_dg/aarav_blood_trail_whisper.ogg",
+        "ur": "assets/audio/voice_final/ur/aarav_blood_trail.ogg",
+        "ur_whisper": "assets/audio/voice_final/ur/aarav_blood_trail_whisper.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "aarav_box_1_v3",
+      "stem": "aarav_box_1_v3",
+      "scope": "main",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Shoes. A school ID. Bilal Ahmed... seventeen.",
+        "output_relative_path": "en/aarav_box_1_v3.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "جوتے... اسکول کا شناختی کارڈ۔ بلال احمد... سترہ سال کا۔",
+        "output_relative_path": "ur/aarav_box_1_v3.ogg"
+      },
+      "performance_direction": "Hushed; Noor reads the name and age, then lets the discovery sink in.",
+      "whisper": true,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/aarav_box_1_v3.ogg",
+        "en_whisper": "assets/audio/voice_final/en/aarav_box_1_v3_whisper.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/aarav_box_1_v3.ogg",
+        "en_dg_whisper": "assets/audio/voice_final/en_dg/aarav_box_1_v3_whisper.ogg",
+        "ur": "assets/audio/voice_final/ur/aarav_box_1_v3.ogg",
+        "ur_whisper": "assets/audio/voice_final/ur/aarav_box_1_v3_whisper.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "aarav_box_2_n2",
+      "stem": "aarav_box_2_n2",
+      "scope": "main",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "A woman's bangle. A bus pass... Gulgasht Colony. These belonged to people here.",
+        "output_relative_path": "en/aarav_box_2_n2.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "ایک عورت کی چوڑی... بس کا پاس... گلگشت کالونی کا۔ یہ سب یہیں کے لوگوں کی چیزیں ہیں۔",
+        "output_relative_path": "ur/aarav_box_2_n2.ogg"
+      },
+      "performance_direction": "Quiet shock; do not explain the whole reveal.",
+      "whisper": true,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/aarav_box_2_n2.ogg",
+        "en_whisper": "assets/audio/voice_final/en/aarav_box_2_n2_whisper.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/aarav_box_2_n2.ogg",
+        "en_dg_whisper": "assets/audio/voice_final/en_dg/aarav_box_2_n2_whisper.ogg",
+        "ur": "assets/audio/voice_final/ur/aarav_box_2_n2.ogg",
+        "ur_whisper": "assets/audio/voice_final/ur/aarav_box_2_n2_whisper.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "aarav_box_3",
+      "stem": "aarav_box_3",
+      "scope": "main",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "And at the bottom... a photo of me. From Ammi's album.",
+        "output_relative_path": "en/aarav_box_3.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "اور سب سے نیچے... میری تصویر؟ یہ تو امی کے البم میں تھی۔",
+        "output_relative_path": "ur/aarav_box_3.ogg"
+      },
+      "performance_direction": "A shaken whisper; disbelief, not a dramatic gasp.",
+      "whisper": true,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/aarav_box_3.ogg",
+        "en_whisper": "assets/audio/voice_final/en/aarav_box_3_whisper.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/aarav_box_3.ogg",
+        "en_dg_whisper": "assets/audio/voice_final/en_dg/aarav_box_3_whisper.ogg",
+        "ur": "assets/audio/voice_final/ur/aarav_box_3.ogg",
+        "ur_whisper": "assets/audio/voice_final/ur/aarav_box_3_whisper.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "aarav_cellar_open",
+      "stem": "aarav_cellar_open",
+      "scope": "main",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "It's open. It's freezing down here... and it smells of metal.",
+        "output_relative_path": "en/aarav_cellar_open.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "تالا کھل گیا... نیچے بہت ٹھنڈ ہے۔ یہ دھات جیسی بو کہاں سے آ رہی ہے؟",
+        "output_relative_path": "ur/aarav_cellar_open.ogg"
+      },
+      "performance_direction": "Low, tense whisper; don't overplay disgust.",
+      "whisper": true,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/aarav_cellar_open.ogg",
+        "en_whisper": "assets/audio/voice_final/en/aarav_cellar_open_whisper.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/aarav_cellar_open.ogg",
+        "en_dg_whisper": "assets/audio/voice_final/en_dg/aarav_cellar_open_whisper.ogg",
+        "ur": "assets/audio/voice_final/ur/aarav_cellar_open.ogg",
+        "ur_whisper": "assets/audio/voice_final/ur/aarav_cellar_open_whisper.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "aarav_comforting",
+      "stem": "aarav_comforting",
+      "scope": "main",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Well, that's reassuring.",
+        "output_relative_path": "en/aarav_comforting.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "ہاں، یہ سن کر تو بڑی تسلی ہوئی۔",
+        "output_relative_path": "ur/aarav_comforting.ogg"
+      },
+      "performance_direction": "Dry, tired mutter; a small trace of sarcasm.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/aarav_comforting.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/aarav_comforting.ogg",
+        "ur": "assets/audio/voice_final/ur/aarav_comforting.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "aarav_crash_react",
+      "stem": "aarav_crash_react",
+      "scope": "main",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "What was that? Something heavy fell downstairs.",
+        "output_relative_path": "en/aarav_crash_react.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "یہ کیسی آواز تھی؟ نیچے کوئی بھاری چیز گری ہے۔",
+        "output_relative_path": "ur/aarav_crash_react.ogg"
+      },
+      "performance_direction": "A sharp startle held under control; no shouted exposition.",
+      "whisper": true,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/aarav_crash_react.ogg",
+        "en_whisper": "assets/audio/voice_final/en/aarav_crash_react_whisper.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/aarav_crash_react.ogg",
+        "en_dg_whisper": "assets/audio/voice_final/en_dg/aarav_crash_react_whisper.ogg",
+        "ur": "assets/audio/voice_final/ur/aarav_crash_react.ogg",
+        "ur_whisper": "assets/audio/voice_final/ur/aarav_crash_react_whisper.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "aarav_dinner_line1",
+      "stem": "aarav_dinner_line1",
+      "scope": "main",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "She's fine, Chachu. Just keeping busy at home. She sends her salam.",
+        "output_relative_path": "en/aarav_dinner_line1.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "وہ ٹھیک ہیں، چاچو۔ گھر کے کاموں میں مصروف رہتی ہیں۔ آپ کو سلام کہا ہے۔",
+        "output_relative_path": "ur/aarav_dinner_line1.ogg"
+      },
+      "performance_direction": "Polite, relaxed reply; no forced cheerfulness.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/aarav_dinner_line1.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/aarav_dinner_line1.ogg",
+        "ur": "assets/audio/voice_final/ur/aarav_dinner_line1.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "aarav_door_reply",
+      "stem": "aarav_door_reply",
+      "scope": "main",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Sorry I'm late, Chachu. The rain's flooded the roads, and I kept losing my way.",
+        "output_relative_path": "en/aarav_door_reply.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "معاف کیجیے چاچو، دیر ہو گئی۔ بارش سے سڑکوں پر پانی کھڑا تھا، اور اندھیرے میں راستہ بھی سمجھ نہیں آ رہا تھا۔",
+        "output_relative_path": "ur/aarav_door_reply.ogg"
+      },
+      "performance_direction": "Tired, apologetic, conversational; not frightened yet.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/aarav_door_reply.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/aarav_door_reply.ogg",
+        "ur": "assets/audio/voice_final/ur/aarav_door_reply.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "aarav_escape_success",
+      "stem": "aarav_escape_success",
+      "scope": "main",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "It's open. Go, Noor. Don't look back.",
+        "output_relative_path": "en/aarav_escape_success.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "گیٹ کھل گیا... بھاگ، نور! پیچھے مڑ کر مت دیکھنا۔",
+        "output_relative_path": "ur/aarav_escape_success.ogg"
+      },
+      "performance_direction": "Urgent and breathless, but intelligible; one clean burst.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/aarav_escape_success.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/aarav_escape_success.ogg",
+        "ur": "assets/audio/voice_final/ur/aarav_escape_success.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "aarav_front_door_chained",
+      "stem": "aarav_front_door_chained",
+      "scope": "main",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Chained from the outside... He's locked me in.",
+        "output_relative_path": "en/aarav_front_door_chained.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "باہر سے زنجیر لگی ہے... اس نے مجھے اندر بند کر دیا۔",
+        "output_relative_path": "ur/aarav_front_door_chained.ogg"
+      },
+      "performance_direction": "Whispered disbelief; the second clause is a realization.",
+      "whisper": true,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/aarav_front_door_chained.ogg",
+        "en_whisper": "assets/audio/voice_final/en/aarav_front_door_chained_whisper.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/aarav_front_door_chained.ogg",
+        "en_dg_whisper": "assets/audio/voice_final/en_dg/aarav_front_door_chained_whisper.ogg",
+        "ur": "assets/audio/voice_final/ur/aarav_front_door_chained.ogg",
+        "ur_whisper": "assets/audio/voice_final/ur/aarav_front_door_chained_whisper.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "aarav_hallway_startle_v3",
+      "stem": "aarav_hallway_startle_v3",
+      "scope": "main",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Chachu? You startled me. I thought you'd gone to bed.",
+        "output_relative_path": "en/aarav_hallway_startle_v3.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "چاچو؟ آپ نے تو ڈرا دیا۔ مجھے لگا تھا آپ سو گئے ہیں۔",
+        "output_relative_path": "ur/aarav_hallway_startle_v3.ogg"
+      },
+      "performance_direction": "A genuine startle followed by a quick attempt to sound normal.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/aarav_hallway_startle_v3.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/aarav_hallway_startle_v3.ogg",
+        "ur": "assets/audio/voice_final/ur/aarav_hallway_startle_v3.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "aarav_police_reply",
+      "stem": "aarav_police_reply",
+      "scope": "main",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "No, sir. I only arrived tonight. I'm staying with my Chachu, Nadeem.",
+        "output_relative_path": "en/aarav_police_reply.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "نہیں سر، میں آج ہی رات یہاں پہنچا ہوں۔ اپنے چاچو ندیم کے گھر ٹھہرا ہوں۔",
+        "output_relative_path": "ur/aarav_police_reply.ogg"
+      },
+      "performance_direction": "Respectful, slightly guarded; ordinary speech.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/aarav_police_reply.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/aarav_police_reply.ogg",
+        "ur": "assets/audio/voice_final/ur/aarav_police_reply.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "aarav_police_thanks",
+      "stem": "aarav_police_thanks",
+      "scope": "main",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "All right. Thank you, sir.",
+        "output_relative_path": "en/aarav_police_thanks.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "جی، ٹھیک ہے۔ شکریہ سر۔",
+        "output_relative_path": "ur/aarav_police_thanks.ogg"
+      },
+      "performance_direction": "Brief, polite; don't sound relieved.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/aarav_police_thanks.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/aarav_police_thanks.ogg",
+        "ur": "assets/audio/voice_final/ur/aarav_police_thanks.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "aarav_station_after",
+      "stem": "aarav_station_after",
+      "scope": "main",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "He paid this morning? How did he know I'd stop here?",
+        "output_relative_path": "en/aarav_station_after.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "انہوں نے صبح ہی پیسے دے دیے تھے؟ انہیں کیسے پتا تھا کہ میں یہیں رکوں گا؟",
+        "output_relative_path": "ur/aarav_station_after.ogg"
+      },
+      "performance_direction": "Quiet suspicion; Noor is thinking aloud, not accusing anyone.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/aarav_station_after.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/aarav_station_after.ogg",
+        "ur": "assets/audio/voice_final/ur/aarav_station_after.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "aarav_station_phone",
+      "stem": "aarav_station_phone",
+      "scope": "main",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Ammi worries about everything.",
+        "output_relative_path": "en/aarav_station_phone.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "امی ہر بات کی فکر کرتی ہیں۔",
+        "output_relative_path": "ur/aarav_station_phone.ogg"
+      },
+      "performance_direction": "A fond, slightly amused mutter; understated.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/aarav_station_phone.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/aarav_station_phone.ogg",
+        "ur": "assets/audio/voice_final/ur/aarav_station_phone.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "aarav_station_reply",
+      "stem": "aarav_station_reply",
+      "scope": "main",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Gulgasht Colony. I'm on my way to my Chachu Nadeem's place.",
+        "output_relative_path": "en/aarav_station_reply.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "گلگشت کالونی۔ چاچو ندیم کے گھر جا رہا ہوں۔",
+        "output_relative_path": "ur/aarav_station_reply.ogg"
+      },
+      "performance_direction": "Clear and casual, as if answering the attendant.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/aarav_station_reply.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/aarav_station_reply.ogg",
+        "ur": "assets/audio/voice_final/ur/aarav_station_reply.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "aarav_uncle_room_empty",
+      "stem": "aarav_uncle_room_empty",
+      "scope": "main",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Chachu?... No one's here. The bed's cold. It doesn't look as though anyone slept here.",
+        "output_relative_path": "en/aarav_uncle_room_empty.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "چاچو؟... یہاں کوئی نہیں۔ بستر ٹھنڈا ہے۔ لگتا نہیں کہ وہ آج رات یہاں سوئے ہیں۔",
+        "output_relative_path": "ur/aarav_uncle_room_empty.ogg"
+      },
+      "performance_direction": "Low, cautious; let the empty room do the work.",
+      "whisper": true,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/aarav_uncle_room_empty.ogg",
+        "en_whisper": "assets/audio/voice_final/en/aarav_uncle_room_empty_whisper.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/aarav_uncle_room_empty.ogg",
+        "en_dg_whisper": "assets/audio/voice_final/en_dg/aarav_uncle_room_empty_whisper.ogg",
+        "ur": "assets/audio/voice_final/ur/aarav_uncle_room_empty.ogg",
+        "ur_whisper": "assets/audio/voice_final/ur/aarav_uncle_room_empty_whisper.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "aarav_wake_captive_v3",
+      "stem": "aarav_wake_captive_v3",
+      "scope": "main",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "My head... This isn't Chachu's house. The windows are boarded up. There's dust everywhere. He brought me somewhere else.",
+        "output_relative_path": "en/aarav_wake_captive_v3.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "سر... یہ چاچو کا گھر نہیں ہے۔ کھڑکیوں پر تختے لگے ہیں، ہر طرف دھول ہے۔ وہ مجھے کہیں اور لے آیا ہے۔",
+        "output_relative_path": "ur/aarav_wake_captive_v3.ogg"
+      },
+      "performance_direction": "Dazed, breath catching; the facts register one by one.",
+      "whisper": true,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/aarav_wake_captive_v3.ogg",
+        "en_whisper": "assets/audio/voice_final/en/aarav_wake_captive_v3_whisper.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/aarav_wake_captive_v3.ogg",
+        "en_dg_whisper": "assets/audio/voice_final/en_dg/aarav_wake_captive_v3_whisper.ogg",
+        "ur": "assets/audio/voice_final/ur/aarav_wake_captive_v3.ogg",
+        "ur_whisper": "assets/audio/voice_final/ur/aarav_wake_captive_v3_whisper.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "aarav_window_silhouette",
+      "stem": "aarav_window_silhouette",
+      "scope": "main",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Wait. Someone's at the gate... standing in the rain, staring at the house.",
+        "output_relative_path": "en/aarav_window_silhouette.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "رکو... گیٹ پر کوئی کھڑا ہے۔ بارش میں بھیگتا ہوا... بس گھر کو دیکھ رہا ہے۔",
+        "output_relative_path": "ur/aarav_window_silhouette.ogg"
+      },
+      "performance_direction": "Quiet alarm; do not turn it into a horror-trailer whisper.",
+      "whisper": true,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/aarav_window_silhouette.ogg",
+        "en_whisper": "assets/audio/voice_final/en/aarav_window_silhouette_whisper.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/aarav_window_silhouette.ogg",
+        "en_dg_whisper": "assets/audio/voice_final/en_dg/aarav_window_silhouette_whisper.ogg",
+        "ur": "assets/audio/voice_final/ur/aarav_window_silhouette.ogg",
+        "ur_whisper": "assets/audio/voice_final/ur/aarav_window_silhouette_whisper.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "bark_breathing",
+      "stem": "bark_breathing",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "I can hear you breathing, beta...",
+        "output_relative_path": "en/bark_breathing.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "بیٹا... تمہاری سانسوں کی آواز آ رہی ہے۔",
+        "output_relative_path": "ur/bark_breathing.ogg"
+      },
+      "performance_direction": "Close, low and patient; he is listening, not growling.",
+      "whisper": true,
+      "timing_critical": false,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/barks/bark_breathing.ogg",
+        "en_whisper": "assets/audio/voice_final/en/barks/bark_breathing_whisper.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/barks/bark_breathing.ogg",
+        "en_dg_whisper": "assets/audio/voice_final/en_dg/barks/bark_breathing_whisper.ogg",
+        "ur": "assets/audio/voice_final/ur/barks/bark_breathing.ogg",
+        "ur_whisper": "assets/audio/voice_final/ur/barks/bark_breathing_whisper.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "bark_comeback",
+      "stem": "bark_comeback",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Come back, Noor. Don't make me come after you.",
+        "output_relative_path": "en/bark_comeback.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "واپس آ جاؤ، نور۔ مجھے تمہارے پیچھے آنے پر مجبور مت کرو۔",
+        "output_relative_path": "ur/bark_comeback.ogg"
+      },
+      "performance_direction": "Controlled warning; warmth has begun to harden.",
+      "whisper": false,
+      "timing_critical": false,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/barks/bark_comeback.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/barks/bark_comeback.ogg",
+        "ur": "assets/audio/voice_final/ur/barks/bark_comeback.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "bark_dontrun",
+      "stem": "bark_dontrun",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Don't run from your own family, beta.",
+        "output_relative_path": "en/bark_dontrun.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "اپنوں سے بھاگتے نہیں، بیٹا۔",
+        "output_relative_path": "ur/bark_dontrun.ogg"
+      },
+      "performance_direction": "Calm, almost reasonable; the control is in the certainty.",
+      "whisper": false,
+      "timing_critical": false,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/barks/bark_dontrun.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/barks/bark_dontrun.ogg",
+        "ur": "assets/audio/voice_final/ur/barks/bark_dontrun.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "bark_hear",
+      "stem": "bark_hear",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "What was that?... Noor?",
+        "output_relative_path": "en/bark_hear.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "یہ کیسی آواز تھی؟... نور؟",
+        "output_relative_path": "ur/bark_hear.ogg"
+      },
+      "performance_direction": "Listening pause; softly alert.",
+      "whisper": false,
+      "timing_critical": false,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/barks/bark_hear.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/barks/bark_hear.ogg",
+        "ur": "assets/audio/voice_final/ur/barks/bark_hear.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "bark_hear_2",
+      "stem": "bark_hear_2",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "I heard that.",
+        "output_relative_path": "en/bark_hear_2.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "آواز تو آئی تھی۔",
+        "output_relative_path": "ur/bark_hear_2.ogg"
+      },
+      "performance_direction": "Quiet confirmation; no extra menace.",
+      "whisper": true,
+      "timing_critical": false,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/barks/bark_hear_2.ogg",
+        "en_whisper": "assets/audio/voice_final/en/barks/bark_hear_2_whisper.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/barks/bark_hear_2.ogg",
+        "en_dg_whisper": "assets/audio/voice_final/en_dg/barks/bark_hear_2_whisper.ogg",
+        "ur": "assets/audio/voice_final/ur/barks/bark_hear_2.ogg",
+        "ur_whisper": "assets/audio/voice_final/ur/barks/bark_hear_2_whisper.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "bark_hide",
+      "stem": "bark_hide",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Go on, hide. We have the whole night.",
+        "output_relative_path": "en/bark_hide.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "چھپ جاؤ، بیٹا۔ ابھی تو پوری رات باقی ہے۔",
+        "output_relative_path": "ur/bark_hide.ogg"
+      },
+      "performance_direction": "Patient and unnervingly relaxed.",
+      "whisper": false,
+      "timing_critical": false,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/barks/bark_hide.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/barks/bark_hide.ogg",
+        "ur": "assets/audio/voice_final/ur/barks/bark_hide.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "bark_house",
+      "stem": "bark_house",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "This house tells me where you are, beta.",
+        "output_relative_path": "en/bark_house.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "یہ گھر مجھے بتا دیتا ہے کہ تم کہاں ہو، بیٹا۔",
+        "output_relative_path": "ur/bark_house.ogg"
+      },
+      "performance_direction": "Low, matter-of-fact; no supernatural voice effect.",
+      "whisper": false,
+      "timing_critical": false,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/barks/bark_house.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/barks/bark_house.ogg",
+        "ur": "assets/audio/voice_final/ur/barks/bark_house.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "bark_hurt",
+      "stem": "bark_hurt",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Ah! You... you shot your own Chachu?",
+        "output_relative_path": "en/bark_hurt.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "آہ... تم نے اپنے ہی چاچو پر گولی چلا دی؟",
+        "output_relative_path": "ur/bark_hurt.ogg"
+      },
+      "performance_direction": "Pain first, then wounded disbelief; not a villain's monologue.",
+      "whisper": false,
+      "timing_critical": false,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/barks/bark_hurt.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/barks/bark_hurt.ogg",
+        "ur": "assets/audio/voice_final/ur/barks/bark_hurt.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "bark_in_here",
+      "stem": "bark_in_here",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Are you in here, beta? Hmm?",
+        "output_relative_path": "en/bark_in_here.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "بیٹا، یہیں کہیں ہو؟ ہمم؟",
+        "output_relative_path": "ur/bark_in_here.ogg"
+      },
+      "performance_direction": "Soft search-call; the question is genuine but controlling.",
+      "whisper": true,
+      "timing_critical": false,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/barks/bark_in_here.ogg",
+        "en_whisper": "assets/audio/voice_final/en/barks/bark_in_here_whisper.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/barks/bark_in_here.ogg",
+        "en_dg_whisper": "assets/audio/voice_final/en_dg/barks/bark_in_here_whisper.ogg",
+        "ur": "assets/audio/voice_final/ur/barks/bark_in_here.ogg",
+        "ur_whisper": "assets/audio/voice_final/ur/barks/bark_in_here_whisper.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "bark_know",
+      "stem": "bark_know",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "I know you're in this room.",
+        "output_relative_path": "en/bark_know.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "مجھے پتا ہے، تم اسی کمرے میں ہو۔",
+        "output_relative_path": "ur/bark_know.ogg"
+      },
+      "performance_direction": "Quiet certainty; keep the voice close and steady.",
+      "whisper": true,
+      "timing_critical": false,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/barks/bark_know.ogg",
+        "en_whisper": "assets/audio/voice_final/en/barks/bark_know_whisper.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/barks/bark_know.ogg",
+        "en_dg_whisper": "assets/audio/voice_final/en_dg/barks/bark_know_whisper.ogg",
+        "ur": "assets/audio/voice_final/ur/barks/bark_know.ogg",
+        "ur_whisper": "assets/audio/voice_final/ur/barks/bark_know_whisper.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "bark_lost",
+      "stem": "bark_lost",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Hiding again? I'll find you, Noor.",
+        "output_relative_path": "en/bark_lost.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "پھر چھپ گئے؟ ڈھونڈ لوں گا تمہیں، نور۔",
+        "output_relative_path": "ur/bark_lost.ogg"
+      },
+      "performance_direction": "Patient pursuit; don't shout unless gameplay requires it.",
+      "whisper": false,
+      "timing_critical": false,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/barks/bark_lost.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/barks/bark_lost.ogg",
+        "ur": "assets/audio/voice_final/ur/barks/bark_lost.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "bark_night",
+      "stem": "bark_night",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Looks like we'll have another night together, beta.",
+        "output_relative_path": "en/bark_night.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "لگتا ہے آج کی رات بھی ساتھ ہی گزرے گی، بیٹا۔",
+        "output_relative_path": "ur/bark_night.ogg"
+      },
+      "performance_direction": "Affectionate on the surface, quietly possessive underneath.",
+      "whisper": true,
+      "timing_critical": false,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/barks/bark_night.ogg",
+        "en_whisper": "assets/audio/voice_final/en/barks/bark_night_whisper.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/barks/bark_night.ogg",
+        "en_dg_whisper": "assets/audio/voice_final/en_dg/barks/bark_night_whisper.ogg",
+        "ur": "assets/audio/voice_final/ur/barks/bark_night.ogg",
+        "ur_whisper": "assets/audio/voice_final/ur/barks/bark_night_whisper.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "bark_see",
+      "stem": "bark_see",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "There you are. I can see you.",
+        "output_relative_path": "en/bark_see.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "وہ رہے تم... مجھے نظر آ گئے۔",
+        "output_relative_path": "ur/bark_see.ogg"
+      },
+      "performance_direction": "A small satisfied recognition, not a scream.",
+      "whisper": false,
+      "timing_critical": false,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/barks/bark_see.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/barks/bark_see.ogg",
+        "ur": "assets/audio/voice_final/ur/barks/bark_see.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "bark_there",
+      "stem": "bark_there",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Found you.",
+        "output_relative_path": "en/bark_there.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "مل گئے تم۔",
+        "output_relative_path": "ur/bark_there.ogg"
+      },
+      "performance_direction": "Short, decisive catch cue.",
+      "whisper": false,
+      "timing_critical": false,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/barks/bark_there.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/barks/bark_there.ogg",
+        "ur": "assets/audio/voice_final/ur/barks/bark_there.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "bark_where_1",
+      "stem": "bark_where_1",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Noor... where are you?",
+        "output_relative_path": "en/bark_where_1.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "نور... کہاں ہو تم؟",
+        "output_relative_path": "ur/bark_where_1.ogg"
+      },
+      "performance_direction": "Calling gently into the house; allow the room to answer.",
+      "whisper": false,
+      "timing_critical": false,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/barks/bark_where_1.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/barks/bark_where_1.ogg",
+        "ur": "assets/audio/voice_final/ur/barks/bark_where_1.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "bark_where_2",
+      "stem": "bark_where_2",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Beta, come out. Chachu isn't angry.",
+        "output_relative_path": "en/bark_where_2.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "بیٹا، باہر آ جاؤ۔ چاچو ناراض نہیں ہیں۔",
+        "output_relative_path": "ur/bark_where_2.ogg"
+      },
+      "performance_direction": "Reassuring and patient; unsettling because he means to control Noor.",
+      "whisper": false,
+      "timing_critical": false,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/barks/bark_where_2.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/barks/bark_where_2.ogg",
+        "ur": "assets/audio/voice_final/ur/barks/bark_where_2.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "catch",
+      "stem": "catch",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "There you are. Dinner's getting cold.",
+        "output_relative_path": "en/catch.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "مل گئے تم۔ کھانا ٹھنڈا ہو رہا ہے۔",
+        "output_relative_path": "ur/catch.ogg"
+      },
+      "performance_direction": "Warm and ordinary, as though this were a family dinner.",
+      "whisper": false,
+      "timing_critical": false,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/catch.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/catch.ogg",
+        "ur": "assets/audio/voice_final/ur/catch.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "ending_a",
+      "stem": "ending_a",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Come home, Noor. You're home now.",
+        "output_relative_path": "en/ending_a.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "گھر آ جاؤ، نور۔ اب تم اپنے گھر ہو۔",
+        "output_relative_path": "ur/ending_a.ogg"
+      },
+      "performance_direction": "Soft, certain, intimate.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/ending_a.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/ending_a.ogg",
+        "ur": "assets/audio/voice_final/ur/ending_a.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "ending_b",
+      "stem": "ending_b",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "You were never meant to leave, Noor.",
+        "output_relative_path": "en/ending_b.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "تمہیں کبھی یہاں سے جانا ہی نہیں تھا، نور۔",
+        "output_relative_path": "ur/ending_b.ogg"
+      },
+      "performance_direction": "Quiet finality; no raised voice.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/ending_b.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/ending_b.ogg",
+        "ur": "assets/audio/voice_final/ur/ending_b.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "ending_c",
+      "stem": "ending_c",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Just come home, beta.",
+        "output_relative_path": "en/ending_c.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "بس گھر واپس آ جاؤ، بیٹا۔",
+        "output_relative_path": "ur/ending_c.ogg"
+      },
+      "performance_direction": "A simple plea that carries possession.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/ending_c.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/ending_c.ogg",
+        "ur": "assets/audio/voice_final/ur/ending_c.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "ending_d",
+      "stem": "ending_d",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "There you are, beta. I knew you'd come back.",
+        "output_relative_path": "en/ending_d.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "وہ آ گئے تم، بیٹا۔ مجھے پتا تھا واپس آؤ گے۔",
+        "output_relative_path": "ur/ending_d.ogg"
+      },
+      "performance_direction": "Restrained satisfaction; distinct from the catch line.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/ending_d.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/ending_d.ogg",
+        "ur": "assets/audio/voice_final/ur/ending_d.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "landline_1",
+      "stem": "landline_1",
+      "scope": "main",
+      "speaker": "Unknown Caller",
+      "character_identity_key": "unknown_caller",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Shh. He's asleep.",
+        "output_relative_path": "en/landline_1.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "شش... وہ سو گئے ہیں۔",
+        "output_relative_path": "ur/landline_1.ogg"
+      },
+      "performance_direction": "Filtered telephone voice; close and hushed.",
+      "whisper": true,
+      "timing_critical": false,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/landline_1.ogg",
+        "en_whisper": "assets/audio/voice_final/en/landline_1_whisper.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/landline_1.ogg",
+        "en_dg_whisper": "assets/audio/voice_final/en_dg/landline_1_whisper.ogg",
+        "ur": "assets/audio/voice_final/ur/landline_1.ogg",
+        "ur_whisper": "assets/audio/voice_final/ur/landline_1_whisper.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "landline_2",
+      "stem": "landline_2",
+      "scope": "main",
+      "speaker": "Unknown Caller",
+      "character_identity_key": "unknown_caller",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "It was never locked. You just never tried the handle.",
+        "output_relative_path": "en/landline_2.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "دروازہ کبھی بند ہی نہیں تھا۔ تم نے بس ہینڈل گھما کر دیکھا نہیں۔",
+        "output_relative_path": "ur/landline_2.ogg"
+      },
+      "performance_direction": "Calm, matter-of-fact telephone delivery; do not add effects to the text.",
+      "whisper": true,
+      "timing_critical": false,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/landline_2.ogg",
+        "en_whisper": "assets/audio/voice_final/en/landline_2_whisper.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/landline_2.ogg",
+        "en_dg_whisper": "assets/audio/voice_final/en_dg/landline_2_whisper.ogg",
+        "ur": "assets/audio/voice_final/ur/landline_2.ogg",
+        "ur_whisper": "assets/audio/voice_final/ur/landline_2_whisper.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "landline_3",
+      "stem": "landline_3",
+      "scope": "main",
+      "speaker": "Unknown Caller",
+      "character_identity_key": "unknown_caller",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Go downstairs. He kept your food warm.",
+        "output_relative_path": "en/landline_3.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "نیچے جاؤ۔ تمہارا کھانا ابھی تک گرم رکھا ہے۔",
+        "output_relative_path": "ur/landline_3.ogg"
+      },
+      "performance_direction": "Quiet, almost helpful; slight unease.",
+      "whisper": true,
+      "timing_critical": false,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/landline_3.ogg",
+        "en_whisper": "assets/audio/voice_final/en/landline_3_whisper.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/landline_3.ogg",
+        "en_dg_whisper": "assets/audio/voice_final/en_dg/landline_3_whisper.ogg",
+        "ur": "assets/audio/voice_final/ur/landline_3.ogg",
+        "ur_whisper": "assets/audio/voice_final/ur/landline_3_whisper.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "police_farhan_ask",
+      "stem": "police_farhan_ask",
+      "scope": "main",
+      "speaker": "Sub-Inspector Farhan Ali",
+      "character_identity_key": "sub_inspector_farhan_ali",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "We're checking the houses along Briar Lane. Have you seen anyone or anything unusual tonight?",
+        "output_relative_path": "en/police_farhan_ask.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "ہم برائر لین کے گھروں کی چیکنگ کر رہے ہیں۔ آج رات کوئی مشکوک شخص یا غیر معمولی بات نظر آئی؟",
+        "output_relative_path": "ur/police_farhan_ask.ogg"
+      },
+      "performance_direction": "Tired but attentive; a routine question with a small pause.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/police_farhan_ask.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/police_farhan_ask.ogg",
+        "ur": "assets/audio/voice_final/ur/police_farhan_ask.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "police_farhan_farewell",
+      "stem": "police_farhan_farewell",
+      "scope": "main",
+      "speaker": "Sub-Inspector Farhan Ali",
+      "character_identity_key": "sub_inspector_farhan_ali",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Lock the door, son. Now.",
+        "output_relative_path": "en/police_farhan_farewell.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "بیٹا، دروازہ اندر سے بند کر لو۔ ابھی۔",
+        "output_relative_path": "ur/police_farhan_farewell.ogg"
+      },
+      "performance_direction": "Low, direct urgency; not an action-film bark.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/police_farhan_farewell.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/police_farhan_farewell.ogg",
+        "ur": "assets/audio/voice_final/ur/police_farhan_farewell.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "police_farhan_greet",
+      "stem": "police_farhan_greet",
+      "scope": "main",
+      "speaker": "Sub-Inspector Farhan Ali",
+      "character_identity_key": "sub_inspector_farhan_ali",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Assalam-o-Alaikum. Sub-Inspector Farhan Ali, local patrol. Sorry to disturb you this late.",
+        "output_relative_path": "en/police_farhan_greet.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "السلام علیکم۔ سب انسپکٹر فرحان علی، مقامی گشت سے۔ اتنی رات کو زحمت دینے پر معذرت۔",
+        "output_relative_path": "ur/police_farhan_greet.ogg"
+      },
+      "performance_direction": "Professional, tired and courteous; natural doorstep conversation.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/police_farhan_greet.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/police_farhan_greet.ogg",
+        "ur": "assets/audio/voice_final/ur/police_farhan_greet.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "police_farhan_warn",
+      "stem": "police_farhan_warn",
+      "scope": "main",
+      "speaker": "Sub-Inspector Farhan Ali",
+      "character_identity_key": "sub_inspector_farhan_ali",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Nadeem?... Right. Is he inside with you now? ...All right. Keep the doors locked tonight. If anything feels wrong, call the station directly.",
+        "output_relative_path": "en/police_farhan_warn.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "ندیم؟... اچھا۔ وہ اس وقت گھر میں آپ کے ساتھ ہیں؟ ...ٹھیک ہے۔ آج رات دروازے اچھی طرح بند رکھیے گا۔ کوئی بات مشکوک لگے تو سیدھا تھانے فون کیجیے گا۔",
+        "output_relative_path": "ur/police_farhan_warn.ogg"
+      },
+      "performance_direction": "The half-question is the first crack. Keep the rest measured; do not explain the suspicion.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/police_farhan_warn.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/police_farhan_warn.ogg",
+        "ur": "assets/audio/voice_final/ur/police_farhan_warn.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "radio_bulletin",
+      "stem": "radio_bulletin",
+      "scope": "main",
+      "speaker": "Radio Announcer",
+      "character_identity_key": "radio_announcer",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "City FM. The Meteorological Department has warned of heavy rain overnight. Water may collect on low-lying roads. Police are still searching for two residents reported missing near Gulgasht Colony. Drivers are advised to avoid poorly lit roads tonight.",
+        "output_relative_path": "en/radio_bulletin.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "سٹی ایف ایم۔ محکمۂ موسمیات کے مطابق رات بھر تیز بارش کا امکان ہے۔ نشیبی سڑکوں پر پانی جمع ہو سکتا ہے۔ پولیس گلگشت کالونی کے قریب لاپتا ہونے والے دو رہائشیوں کی تلاش جاری رکھے ہوئے ہے۔ شہریوں سے گزارش ہے کہ رات کو کم روشنی والی سڑکوں پر سفر سے گریز کریں۔",
+        "output_relative_path": "ur/radio_bulletin.ogg"
+      },
+      "performance_direction": "Neutral local radio bulletin; clear broadcast phrasing, no dramatic horror emphasis.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/radio_bulletin.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/radio_bulletin.ogg",
+        "ur": "assets/audio/voice_final/ur/radio_bulletin.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "shh",
+      "stem": "shh",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Shh. Keep your voice down. He's asleep.",
+        "output_relative_path": "en/shh.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "شش... ذرا آہستہ بولو، وہ سو رہے ہیں۔",
+        "output_relative_path": "ur/shh.ogg"
+      },
+      "performance_direction": "Gentle hush, as if speaking to family.",
+      "whisper": true,
+      "timing_critical": false,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/shh.ogg",
+        "en_whisper": "assets/audio/voice_final/en/shh_whisper.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/shh.ogg",
+        "en_dg_whisper": "assets/audio/voice_final/en_dg/shh_whisper.ogg",
+        "ur": "assets/audio/voice_final/ur/shh.ogg",
+        "ur_whisper": "assets/audio/voice_final/ur/shh_whisper.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "station_attendant_1",
+      "stem": "station_attendant_1",
+      "scope": "main",
+      "speaker": "Attendant",
+      "character_identity_key": "attendant",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Forty litres?... Going a long way tonight, beta?",
+        "output_relative_path": "en/station_attendant_1.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "چالیس لیٹر؟... بیٹا، آج رات دور کا سفر ہے کیا؟",
+        "output_relative_path": "ur/station_attendant_1.ogg"
+      },
+      "performance_direction": "Older attendant, ordinary curiosity; no ominous emphasis.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/station_attendant_1.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/station_attendant_1.ogg",
+        "ur": "assets/audio/voice_final/ur/station_attendant_1.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "station_attendant_2",
+      "stem": "station_attendant_2",
+      "scope": "main",
+      "speaker": "Attendant",
+      "character_identity_key": "attendant",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Nadeem sahib... Oh, you're his nephew. He said you'd be coming tonight.",
+        "output_relative_path": "en/station_attendant_2.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "ندیم صاحب... اچھا، تو آپ ان کے بھتیجے ہیں۔ انہوں نے بتایا تھا کہ آپ آج رات آئیں گے۔",
+        "output_relative_path": "ur/station_attendant_2.ogg"
+      },
+      "performance_direction": "Recognizes the name; mild surprise, then conversational.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/station_attendant_2.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/station_attendant_2.ogg",
+        "ur": "assets/audio/voice_final/ur/station_attendant_2.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "station_attendant_3",
+      "stem": "station_attendant_3",
+      "scope": "main",
+      "speaker": "Attendant",
+      "character_identity_key": "attendant",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "He comes every Thursday. Forty litres and two cold drinks. Says they're for the family.",
+        "output_relative_path": "en/station_attendant_3.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "وہ ہر جمعرات آتے ہیں۔ چالیس لیٹر پٹرول ڈلواتے ہیں اور دو ٹھنڈی بوتلیں بھی لیتے ہیں۔ کہتے ہیں، گھر والوں کے لیے ہیں۔",
+        "output_relative_path": "ur/station_attendant_3.ogg"
+      },
+      "performance_direction": "Matter-of-fact routine; the detail should feel casually remembered.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/station_attendant_3.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/station_attendant_3.ogg",
+        "ur": "assets/audio/voice_final/ur/station_attendant_3.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "station_attendant_4",
+      "stem": "station_attendant_4",
+      "scope": "main",
+      "speaker": "Attendant",
+      "character_identity_key": "attendant",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "He lives on his own, beta... No, keep the money. He paid for your petrol this morning. Go straight there. Don't stop on the forest road.",
+        "output_relative_path": "en/station_attendant_4.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "مگر وہ تو اکیلے رہتے ہیں، بیٹا... ارے، پیسے رہنے دو۔ تمہارے پٹرول کے پیسے وہ صبح ہی دے گئے تھے۔ سیدھے گھر جانا، جنگل والی سڑک پر کہیں مت رکنا۔",
+        "output_relative_path": "ur/station_attendant_4.ogg"
+      },
+      "performance_direction": "A small hesitation, then kind concern; do not turn it into a warning speech.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/station_attendant_4.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/station_attendant_4.ogg",
+        "ur": "assets/audio/voice_final/ur/station_attendant_4.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "tv_news_bulletin_n2",
+      "stem": "tv_news_bulletin_n2",
+      "scope": "main",
+      "speaker": "TV Anchor",
+      "character_identity_key": "tv_anchor",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Police have asked residents of Gulgasht Colony to lock their doors after dark. Two people have been missing since Tuesday. Anyone with information should contact the nearest police station.",
+        "output_relative_path": "en/tv_news_bulletin_n2.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "پولیس نے گلگشت کالونی کے رہائشیوں سے کہا ہے کہ رات کے بعد اپنے دروازے اچھی طرح بند رکھیں۔ منگل سے دو افراد لاپتا ہیں۔ کسی کے پاس ان کے بارے میں معلومات ہوں تو قریبی تھانے سے رابطہ کریں۔",
+        "output_relative_path": "ur/tv_news_bulletin_n2.ogg"
+      },
+      "performance_direction": "Clear, neutral television news delivery; remove the unsupported third missing-person report.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/tv_news_bulletin_n2.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/tv_news_bulletin_n2.ogg",
+        "ur": "assets/audio/voice_final/ur/tv_news_bulletin_n2.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "uncle_abduct",
+      "stem": "uncle_abduct",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Shh... close your eyes, beta. Family stays.",
+        "output_relative_path": "en/uncle_abduct.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "شش... آنکھیں بند کر لو، بیٹا۔ اپنے کبھی چھوڑ کر نہیں جاتے۔",
+        "output_relative_path": "ur/uncle_abduct.ogg"
+      },
+      "performance_direction": "Very close and gentle; the kindness is what makes it disturbing.",
+      "whisper": true,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/uncle_abduct.ogg",
+        "en_whisper": "assets/audio/voice_final/en/uncle_abduct_whisper.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/uncle_abduct.ogg",
+        "en_dg_whisper": "assets/audio/voice_final/en_dg/uncle_abduct_whisper.ogg",
+        "ur": "assets/audio/voice_final/ur/uncle_abduct.ogg",
+        "ur_whisper": "assets/audio/voice_final/ur/uncle_abduct_whisper.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "uncle_bedtime_n2",
+      "stem": "uncle_bedtime_n2",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "I'm going upstairs, Noor. These knees aren't what they used to be. Lock the front door before bed. If you hear a creak, don't worry. It's an old house.",
+        "output_relative_path": "en/uncle_bedtime_n2.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "میں اوپر جا رہا ہوں، نور۔ اب یہ گھٹنے پہلے جیسے نہیں رہے۔ سونے سے پہلے سامنے والا دروازہ بند کر لینا۔ رات کو چرچراہٹ سنائی دے تو گھبرانا نہیں، پرانا گھر ہے۔",
+        "output_relative_path": "ur/uncle_bedtime_n2.ogg"
+      },
+      "performance_direction": "Warm, tired uncle; the reassurance should sound completely ordinary.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/uncle_bedtime_n2.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/uncle_bedtime_n2.ogg",
+        "ur": "assets/audio/voice_final/ur/uncle_bedtime_n2.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "uncle_catch_whisper",
+      "stem": "uncle_catch_whisper",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Where did you think you were going, beta? No one's coming for you tonight. Family stays.",
+        "output_relative_path": "en/uncle_catch_whisper.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "کہاں جانے کا ارادہ تھا، بیٹا؟ آج رات تمہیں لینے کوئی نہیں آئے گا۔ اپنے یہیں رہتے ہیں۔",
+        "output_relative_path": "ur/uncle_catch_whisper.ogg"
+      },
+      "performance_direction": "Low, close, absolutely certain; never a monster growl.",
+      "whisper": true,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/uncle_catch_whisper.ogg",
+        "en_whisper": "assets/audio/voice_final/en/uncle_catch_whisper_whisper.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/uncle_catch_whisper.ogg",
+        "en_dg_whisper": "assets/audio/voice_final/en_dg/uncle_catch_whisper_whisper.ogg",
+        "ur": "assets/audio/voice_final/ur/uncle_catch_whisper.ogg",
+        "ur_whisper": "assets/audio/voice_final/ur/uncle_catch_whisper_whisper.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "uncle_dinner_finish",
+      "stem": "uncle_dinner_finish",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "No rush, beta. Finish your food, then go upstairs. Your room is ready. You'll sleep well tonight... everyone does in this house.",
+        "output_relative_path": "en/uncle_dinner_finish.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "آرام سے کھاؤ، بیٹا۔ فارغ ہو کر اوپر چلے جانا۔ تمہارا کمرہ تیار ہے۔ آج رات تمہیں بھی گہری نیند آئے گی... اس گھر میں سب کو آتی ہے۔",
+        "output_relative_path": "ur/uncle_dinner_finish.ogg"
+      },
+      "performance_direction": "Gentle hospitality; let the final sentence become slightly still, not openly threatening.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/uncle_dinner_finish.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/uncle_dinner_finish.ogg",
+        "ur": "assets/audio/voice_final/ur/uncle_dinner_finish.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "uncle_dinner_line1",
+      "stem": "uncle_dinner_line1",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Have a little more, beta. You've got so thin. Your mother called on Sunday. She sounded tired... she worries about you.",
+        "output_relative_path": "en/uncle_dinner_line1.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "اور لو، بیٹا۔ کتنے دبلے ہو گئے ہو۔ اتوار کو تمہاری امی کا فون آیا تھا۔ تھکی ہوئی لگ رہی تھیں... تمہاری بہت فکر کرتی ہیں۔",
+        "output_relative_path": "ur/uncle_dinner_line1.ogg"
+      },
+      "performance_direction": "Warm, attentive and unhurried; avoid a scripted 'villain' tone.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/uncle_dinner_line1.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/uncle_dinner_line1.ogg",
+        "ur": "assets/audio/voice_final/ur/uncle_dinner_line1.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "uncle_dinner_line2",
+      "stem": "uncle_dinner_line2",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Good, isn't it? The mutton was in the cold room downstairs. Dadi used to make it this way. Nothing goes to waste in this house.",
+        "output_relative_path": "en/uncle_dinner_line2.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "اچھا بنا ہے نا؟ گوشت نیچے کولڈ روم میں رکھا تھا۔ دادی بھی اسی طرح پکاتی تھیں۔ اس گھر میں کچھ ضائع نہیں ہوتا۔",
+        "output_relative_path": "ur/uncle_dinner_line2.ogg"
+      },
+      "performance_direction": "Proud host, casual and almost affectionate; keep the last sentence understated.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/uncle_dinner_line2.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/uncle_dinner_line2.ogg",
+        "ur": "assets/audio/voice_final/ur/uncle_dinner_line2.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "uncle_dinner_line3",
+      "stem": "uncle_dinner_line3",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Briar Lane is quiet at night. No one looks into anyone else's business. No one asks questions. People should stay where they belong.",
+        "output_relative_path": "en/uncle_dinner_line3.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "رات کو برائر لین میں بڑا سکون رہتا ہے۔ کوئی کسی کے معاملے میں نہیں پڑتا، کوئی سوال نہیں کرتا۔ ہر کسی کو اپنی جگہ رہنا چاہیے۔",
+        "output_relative_path": "ur/uncle_dinner_line3.ogg"
+      },
+      "performance_direction": "A calm personal belief, not an explicit threat.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/uncle_dinner_line3.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/uncle_dinner_line3.ogg",
+        "ur": "assets/audio/voice_final/ur/uncle_dinner_line3.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "uncle_dinner_ready",
+      "stem": "uncle_dinner_ready",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Leave your shoes by the mat, beta. Dinner's ready. I made enough for two... I always do.",
+        "output_relative_path": "en/uncle_dinner_ready.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "جوتے چٹائی کے پاس اتار دو، بیٹا۔ کھانا تیار ہے۔ دو لوگوں کا بنایا ہے... میں ہمیشہ دو ہی کا بناتا ہوں۔",
+        "output_relative_path": "ur/uncle_dinner_ready.ogg"
+      },
+      "performance_direction": "Warm host, natural rhythm; pause briefly before the final thought.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/uncle_dinner_ready.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/uncle_dinner_ready.ogg",
+        "ur": "assets/audio/voice_final/ur/uncle_dinner_ready.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "uncle_door_greeting_n2",
+      "stem": "uncle_door_greeting_n2",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Noor, you're here. Masha'Allah, you have your father's face. Come in, beta. You're soaked.",
+        "output_relative_path": "en/uncle_door_greeting_n2.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "نور، آ گئے تم۔ ماشاءاللہ، بالکل اپنے ابو جیسے لگتے ہو۔ اندر آؤ، بیٹا۔ بارش میں بھیگ گئے ہوگے۔",
+        "output_relative_path": "ur/uncle_door_greeting_n2.ogg"
+      },
+      "performance_direction": "Genuine welcome with a possessive undertone; no repeated 'come in'.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/uncle_door_greeting_n2.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/uncle_door_greeting_n2.ogg",
+        "ur": "assets/audio/voice_final/ur/uncle_door_greeting_n2.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "uncle_hallway_reply_n2",
+      "stem": "uncle_hallway_reply_n2",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "I don't sleep much. This house makes sounds when it's hungry. Go to bed, Noor. Don't wander around in the dark.",
+        "output_relative_path": "en/uncle_hallway_reply_n2.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "مجھے ویسے بھی کم نیند آتی ہے۔ جب اس گھر کو بھوک لگتی ہے تو یہ آوازیں کرنے لگتا ہے۔ جاؤ، نور، اب سو جاؤ۔ اندھیرے میں مت گھومو۔",
+        "output_relative_path": "ur/uncle_hallway_reply_n2.ogg"
+      },
+      "performance_direction": "Quiet, matter-of-fact; the strange phrase is delivered as though it is ordinary.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/uncle_hallway_reply_n2.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/uncle_hallway_reply_n2.ogg",
+        "ur": "assets/audio/voice_final/ur/uncle_hallway_reply_n2.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "uncle_knock_response",
+      "stem": "uncle_knock_response",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Coming... just a moment, beta. Don't stand out in the rain.",
+        "output_relative_path": "en/uncle_knock_response.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "آ رہا ہوں، بیٹا... بس ایک لمحہ۔ بارش میں باہر مت کھڑے رہو۔",
+        "output_relative_path": "ur/uncle_knock_response.ogg"
+      },
+      "performance_direction": "He calls from inside naturally, not as a theatrical whisper.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/uncle_knock_response.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/uncle_knock_response.ogg",
+        "ur": "assets/audio/voice_final/ur/uncle_knock_response.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "uncle_tv_line1",
+      "stem": "uncle_tv_line1",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Come sit, beta. Let's see what's on the news.",
+        "output_relative_path": "en/uncle_tv_line1.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "آؤ بیٹا، بیٹھو۔ دیکھتے ہیں خبروں میں کیا آ رہا ہے۔",
+        "output_relative_path": "ur/uncle_tv_line1.ogg"
+      },
+      "performance_direction": "Casual, familiar, welcoming.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/uncle_tv_line1.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/uncle_tv_line1.ogg",
+        "ur": "assets/audio/voice_final/ur/uncle_tv_line1.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "uncle_tv_react",
+      "stem": "uncle_tv_react",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Missing... people go missing all the time. Some leave without a word. They come back... or they don't.",
+        "output_relative_path": "en/uncle_tv_react.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "لاپتا... لوگ تو کہیں بھی غائب ہو جاتے ہیں۔ کچھ بنا بتائے چلے جاتے ہیں۔ پھر واپس آ بھی جاتے ہیں... اور کبھی نہیں آتے۔",
+        "output_relative_path": "ur/uncle_tv_react.ogg"
+      },
+      "performance_direction": "Mildly dismissive, calm; let the pause do the unsettling work.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/uncle_tv_react.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/uncle_tv_react.ogg",
+        "ur": "assets/audio/voice_final/ur/uncle_tv_react.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "v2_chachu_didnt_eat",
+      "stem": "v2_chachu_didnt_eat",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "You didn't eat, beta.",
+        "output_relative_path": "en/v2_chachu_didnt_eat.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "تم نے کھانا نہیں کھایا، بیٹا۔",
+        "output_relative_path": "ur/v2_chachu_didnt_eat.ogg"
+      },
+      "performance_direction": "Quiet observation; concern with a hint of control.",
+      "whisper": false,
+      "timing_critical": false,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/v2_chachu_didnt_eat.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/v2_chachu_didnt_eat.ogg",
+        "ur": "assets/audio/voice_final/ur/v2_chachu_didnt_eat.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "v2_chachu_rage_noor",
+      "stem": "v2_chachu_rage_noor",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Noor!",
+        "output_relative_path": "en/v2_chachu_rage_noor.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "نور!",
+        "output_relative_path": "ur/v2_chachu_rage_noor.ogg"
+      },
+      "performance_direction": "One sharp call; do not distort or layer.",
+      "whisper": false,
+      "timing_critical": false,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/v2_chachu_rage_noor.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/v2_chachu_rage_noor.ogg",
+        "ur": "assets/audio/voice_final/ur/v2_chachu_rage_noor.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "v2_chachu_sit_with_me",
+      "stem": "v2_chachu_sit_with_me",
+      "scope": "main",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Noor. Come and sit with me.",
+        "output_relative_path": "en/v2_chachu_sit_with_me.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "نور، آؤ میرے پاس بیٹھو۔",
+        "output_relative_path": "ur/v2_chachu_sit_with_me.ogg"
+      },
+      "performance_direction": "Gentle invitation, firm expectation.",
+      "whisper": false,
+      "timing_critical": false,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/v2_chachu_sit_with_me.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/v2_chachu_sit_with_me.ogg",
+        "ur": "assets/audio/voice_final/ur/v2_chachu_sit_with_me.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "v2_noor_hiding_whisper",
+      "stem": "v2_noor_hiding_whisper",
+      "scope": "main",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Keep walking... don't stop here... please, Ya Allah.",
+        "output_relative_path": "en/v2_noor_hiding_whisper.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "چلتا رہ... یہاں مت رک... یا اللہ، بس آگے بڑھتا رہے۔",
+        "output_relative_path": "ur/v2_noor_hiding_whisper.ogg"
+      },
+      "performance_direction": "True close whisper; restrained breath, urgent but controlled.",
+      "whisper": true,
+      "timing_critical": false,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/v2_noor_hiding_whisper.ogg",
+        "en_whisper": "assets/audio/voice_final/en/v2_noor_hiding_whisper_whisper.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/v2_noor_hiding_whisper.ogg",
+        "en_dg_whisper": "assets/audio/voice_final/en_dg/v2_noor_hiding_whisper_whisper.ogg",
+        "ur": "assets/audio/voice_final/ur/v2_noor_hiding_whisper.ogg",
+        "ur_whisper": "assets/audio/voice_final/ur/v2_noor_hiding_whisper_whisper.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "aarav_captive_arrive",
+      "stem": "aarav_captive_arrive",
+      "scope": "main",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Quiet. He could be just outside... I need a way out.",
+        "output_relative_path": "en/aarav_captive_arrive.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "خاموش... ہو سکتا ہے وہ باہر ہی ہو۔ مجھے یہاں سے نکلنے کا راستہ ڈھونڈنا ہوگا۔",
+        "output_relative_path": "ur/aarav_captive_arrive.ogg"
+      },
+      "performance_direction": "Low, alert and economical; fear is held in.",
+      "whisper": true,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/aarav_captive_arrive.ogg",
+        "en_whisper": "assets/audio/voice_final/en/aarav_captive_arrive_whisper.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/aarav_captive_arrive.ogg",
+        "en_dg_whisper": "assets/audio/voice_final/en_dg/aarav_captive_arrive_whisper.ogg",
+        "ur": "assets/audio/voice_final/ur/aarav_captive_arrive.ogg",
+        "ur_whisper": "assets/audio/voice_final/ur/aarav_captive_arrive_whisper.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "uncle_sofa_pat",
+      "stem": "uncle_sofa_pat",
+      "scope": "main",
+      "speaker": "Chachu Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Come, beta. Sit with me. The news is about to start.",
+        "output_relative_path": "en/uncle_sofa_pat.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "آؤ بیٹا، میرے پاس بیٹھو۔ خبریں شروع ہونے والی ہیں۔",
+        "output_relative_path": "ur/uncle_sofa_pat.ogg"
+      },
+      "performance_direction": "A familiar invitation; gentle and ordinary.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/uncle_sofa_pat.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/uncle_sofa_pat.ogg",
+        "ur": "assets/audio/voice_final/ur/uncle_sofa_pat.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "aarav_window_look",
+      "stem": "aarav_window_look",
+      "scope": "main",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "I saw someone at the gate... standing in the rain. They were watching the house.",
+        "output_relative_path": "en/aarav_window_look.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "گیٹ پر کوئی کھڑا تھا... بارش میں۔ وہ گھر کی طرف دیکھ رہا تھا۔",
+        "output_relative_path": "ur/aarav_window_look.ogg"
+      },
+      "performance_direction": "Distinct alternate take from the earlier silhouette line; unsettled, not certain.",
+      "whisper": true,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/aarav_window_look.ogg",
+        "en_whisper": "assets/audio/voice_final/en/aarav_window_look_whisper.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/aarav_window_look.ogg",
+        "en_dg_whisper": "assets/audio/voice_final/en_dg/aarav_window_look_whisper.ogg",
+        "ur": "assets/audio/voice_final/ur/aarav_window_look.ogg",
+        "ur_whisper": "assets/audio/voice_final/ur/aarav_window_look_whisper.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "aarav_kitchen_slide",
+      "stem": "aarav_kitchen_slide",
+      "scope": "main",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "It's moving... slowly. Don't let it creak.",
+        "output_relative_path": "en/aarav_kitchen_slide.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "کھل رہا ہے... آہستہ۔ چرچراہٹ نہیں ہونی چاہیے۔",
+        "output_relative_path": "ur/aarav_kitchen_slide.ogg"
+      },
+      "performance_direction": "Very quiet, focused whisper; one careful breath.",
+      "whisper": true,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/aarav_kitchen_slide.ogg",
+        "en_whisper": "assets/audio/voice_final/en/aarav_kitchen_slide_whisper.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/aarav_kitchen_slide.ogg",
+        "en_dg_whisper": "assets/audio/voice_final/en_dg/aarav_kitchen_slide_whisper.ogg",
+        "ur": "assets/audio/voice_final/ur/aarav_kitchen_slide.ogg",
+        "ur_whisper": "assets/audio/voice_final/ur/aarav_kitchen_slide_whisper.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "uncle_stairs_coming",
+      "stem": "uncle_stairs_coming",
+      "scope": "main",
+      "speaker": "Chachu Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": "voiced",
+      "english": {
+        "language_code": "en",
+        "text": "Coming, coming... these stairs are older than you, beta.",
+        "output_relative_path": "en/uncle_stairs_coming.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "آ رہا ہوں، آ رہا ہوں... یہ سیڑھیاں تو تم سے بھی پرانی ہیں، بیٹا۔",
+        "output_relative_path": "ur/uncle_stairs_coming.ogg"
+      },
+      "performance_direction": "Warm, slightly breathless from the stairs; no horror effect.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {
+        "en": "assets/audio/voice_final/en/uncle_stairs_coming.ogg",
+        "en_dg": "assets/audio/voice_final/en_dg/uncle_stairs_coming.ogg",
+        "ur": "assets/audio/voice_final/ur/uncle_stairs_coming.ogg"
+      },
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "aarav_drive_start",
+      "stem": "aarav_drive_start",
+      "scope": "extra_in_game_lines",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": null,
+      "english": {
+        "language_code": "en",
+        "text": "Fuel light's been on for ten kilometres. Please let the pump ahead of the forest be open.",
+        "output_relative_path": "en/aarav_drive_start.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "دس کلومیٹر سے پٹرول کی لائٹ جل رہی ہے۔ جنگل سے پہلے والا پمپ کھلا ہو تو اچھا ہے۔",
+        "output_relative_path": "ur/aarav_drive_start.ogg"
+      },
+      "performance_direction": "Tired, anxious thought while driving; restrained and natural.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {},
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "aarav_phone_buzz_drive",
+      "stem": "aarav_phone_buzz_drive",
+      "scope": "extra_in_game_lines",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": null,
+      "english": {
+        "language_code": "en",
+        "text": "That's Ammi. I shouldn't check it while driving. I'll pull over first.",
+        "output_relative_path": "en/aarav_phone_buzz_drive.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "امی کا پیغام ہے۔ گاڑی چلاتے ہوئے نہیں دیکھنا چاہیے۔ پہلے گاڑی سائیڈ پر روک لوں۔",
+        "output_relative_path": "ur/aarav_phone_buzz_drive.ogg"
+      },
+      "performance_direction": "Quick thought as the phone buzzes; no spoken reading of the message.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {},
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "aarav_phone_ignore",
+      "stem": "aarav_phone_ignore",
+      "scope": "extra_in_game_lines",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": null,
+      "english": {
+        "language_code": "en",
+        "text": "I'll check it when I get to Chachu's.",
+        "output_relative_path": "en/aarav_phone_ignore.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "چاچو کے گھر پہنچ کر دیکھ لوں گا۔",
+        "output_relative_path": "ur/aarav_phone_ignore.ogg"
+      },
+      "performance_direction": "Brief self-reminder; eyes stay on the road.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {},
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "aarav_phone_stop_read",
+      "stem": "aarav_phone_stop_read",
+      "scope": "extra_in_game_lines",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": null,
+      "english": {
+        "language_code": "en",
+        "text": "'Don't stop on the way, beta.' All right, Ammi. Straight there.",
+        "output_relative_path": "en/aarav_phone_stop_read.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "'راستے میں کہیں مت رکنا، بیٹا۔' جی امی، سیدھا وہیں جا رہا ہوں۔",
+        "output_relative_path": "ur/aarav_phone_stop_read.ogg"
+      },
+      "performance_direction": "Reads the message quietly after pulling over; not performed as narration.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {},
+      "production_status": "READY_FOR_TTS"
+    },
+    {
+      "line_id": "aarav_wake_captive_v4",
+      "stem": "aarav_wake_captive_v4",
+      "scope": "extra_in_game_lines",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": null,
+      "english": {
+        "language_code": "en",
+        "text": "My head... This isn't Chachu's house. The windows are boarded up. Dust everywhere. He's brought me somewhere else.",
+        "output_relative_path": "en/aarav_wake_captive_v4.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "سر... یہ چاچو کا گھر نہیں ہے۔ کھڑکیوں پر تختے لگے ہیں، ہر طرف دھول ہے۔ وہ مجھے کسی اور جگہ لے آیا ہے۔",
+        "output_relative_path": "ur/aarav_wake_captive_v4.ogg"
+      },
+      "performance_direction": "Dazed and alerting himself to the surroundings; same character identity as Noor's other lines.",
+      "whisper": true,
+      "timing_critical": true,
+      "existing_take_paths": {},
+      "production_status": "READY_FOR_TTS"
+    }
+  ],
+  "do_not_generate_categories": [
+    "CUT_GHOST_CLICHE_DO_NOT_GENERATE",
+    "HUD_SILENT_ONLY_DO_NOT_GENERATE",
+    "TEXT_ONLY_DO_NOT_GENERATE"
+  ],
+  "staging_output_root": "G:\\Games For Playstore\\_the_uncle_voice_staging_2026-11-17",
+  "non_destructive_policy": [
+    "Never overwrite or delete existing production audio.",
+    "Generate into the staging output root outside the the-uncle Git repository.",
+    "Do not edit scenes, scripts, project settings, autoloads, or gameplay systems.",
+    "Preserve all internal dialogue IDs and legacy aarav_* file stems even though the player-facing character is Noor.",
+    "Record actual voice IDs, model ID, language code, API usage, duration, output checksum, and generation status for every file."
+  ],
+  "holdback_count": 6,
+  "holdback_entries": [
+    {
+      "line_id": "aarav_sofa_q_alone",
+      "stem": "aarav_sofa_q_alone",
+      "scope": "extra_in_game_lines",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": null,
+      "english": {
+        "language_code": "en",
+        "text": "Do you live here on your own now, Chachu?",
+        "output_relative_path": "en/aarav_sofa_q_alone.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "چاچو، اب آپ یہاں اکیلے ہی رہتے ہیں؟",
+        "output_relative_path": "ur/aarav_sofa_q_alone.ogg"
+      },
+      "performance_direction": "Natural, polite curiosity; relaxed family conversation.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {},
+      "production_status": "HOLD_UNTIL_RUNTIME_CALLSITE_VERIFIED"
+    },
+    {
+      "line_id": "uncle_sofa_a_alone",
+      "stem": "uncle_sofa_a_alone",
+      "scope": "extra_in_game_lines",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": null,
+      "english": {
+        "language_code": "en",
+        "text": "On my own? No, beta. This house is never really empty.",
+        "output_relative_path": "en/uncle_sofa_a_alone.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "اکیلا؟ نہیں بیٹا، یہ گھر کبھی خالی نہیں رہتا۔",
+        "output_relative_path": "ur/uncle_sofa_a_alone.ogg"
+      },
+      "performance_direction": "Warm and lightly amused; do not sound sinister.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {},
+      "production_status": "HOLD_UNTIL_RUNTIME_CALLSITE_VERIFIED"
+    },
+    {
+      "line_id": "aarav_sofa_q_dadi",
+      "stem": "aarav_sofa_q_dadi",
+      "scope": "extra_in_game_lines",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": null,
+      "english": {
+        "language_code": "en",
+        "text": "Do you still have Dadi's photo album, Chachu?",
+        "output_relative_path": "en/aarav_sofa_q_dadi.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "چاچو، دادی کا فوٹو البم اب بھی آپ کے پاس ہے؟",
+        "output_relative_path": "ur/aarav_sofa_q_dadi.ogg"
+      },
+      "performance_direction": "Nostalgic, easy question.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {},
+      "production_status": "HOLD_UNTIL_RUNTIME_CALLSITE_VERIFIED"
+    },
+    {
+      "line_id": "uncle_sofa_a_dadi",
+      "stem": "uncle_sofa_a_dadi",
+      "scope": "extra_in_game_lines",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": null,
+      "english": {
+        "language_code": "en",
+        "text": "Upstairs. I keep everything where it belongs. Nothing leaves this house.",
+        "output_relative_path": "en/uncle_sofa_a_dadi.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "اوپر رکھا ہے۔ ہر چیز اپنی جگہ پر ہے۔ اس گھر سے کچھ باہر نہیں جاتا۔",
+        "output_relative_path": "ur/uncle_sofa_a_dadi.ogg"
+      },
+      "performance_direction": "Affectionate pride; the last sentence stays casual.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {},
+      "production_status": "HOLD_UNTIL_RUNTIME_CALLSITE_VERIFIED"
+    },
+    {
+      "line_id": "aarav_sofa_q_missing",
+      "stem": "aarav_sofa_q_missing",
+      "scope": "extra_in_game_lines",
+      "speaker": "Noor",
+      "character_identity_key": "noor",
+      "kind": null,
+      "english": {
+        "language_code": "en",
+        "text": "I heard something on the radio on the way here. People have gone missing around here?",
+        "output_relative_path": "en/aarav_sofa_q_missing.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "آتے ہوئے ریڈیو پر خبر سنی تھی۔ یہاں آس پاس کچھ لوگ لاپتا ہوئے ہیں؟",
+        "output_relative_path": "ur/aarav_sofa_q_missing.ogg"
+      },
+      "performance_direction": "Hesitant but direct; Noor is trying not to sound accusatory.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {},
+      "production_status": "HOLD_UNTIL_RUNTIME_CALLSITE_VERIFIED"
+    },
+    {
+      "line_id": "uncle_sofa_a_missing",
+      "stem": "uncle_sofa_a_missing",
+      "scope": "extra_in_game_lines",
+      "speaker": "Uncle Nadeem",
+      "character_identity_key": "chachu_nadeem",
+      "kind": null,
+      "english": {
+        "language_code": "en",
+        "text": "The news makes everything sound worse than it is. Come on, let's hear what they say.",
+        "output_relative_path": "en/uncle_sofa_a_missing.ogg"
+      },
+      "urdu": {
+        "language_code": "ur",
+        "script": "Urdu",
+        "text": "خبروں والے ہر بات کو بڑھا چڑھا کر پیش کرتے ہیں۔ آؤ، خود ہی سن لیتے ہیں۔",
+        "output_relative_path": "ur/uncle_sofa_a_missing.ogg"
+      },
+      "performance_direction": "Dismissive, calm, and completely ordinary.",
+      "whisper": false,
+      "timing_critical": true,
+      "existing_take_paths": {},
+      "production_status": "HOLD_UNTIL_RUNTIME_CALLSITE_VERIFIED"
+    }
+  ],
+  "production_note": "Generate only entries in generation_entries. Do not generate holdback_entries until their active runtime call sites are proven."
+}

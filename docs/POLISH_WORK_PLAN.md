@@ -34,6 +34,10 @@ Owners: **C** Claude (engine, shaders, systems), **H** Hydrogen (voice, dialogue
 | F1 beam dust | World-space motes in the torch beam; 56 PC / 26 phone, off on Low |
 | H2 head tracking | `scripts/characters/head_look.gd`: his head and neck turn to you while he sees you (65° / 30° limits, eased) |
 | K4 photosensitivity | "Reduce flashing": one soft swell per strike at 45 %, never two strikes within a second |
+| Voices choice | Off by default (17 Nov, developer): characters are silent and their words type out (`scripts/ui/typewriter.gd`: per-speaker pace and key-tick, pauses on "..." and commas, Urdu after shaping). English / Urdu voice acting chosen on the first-run screen, the new-game card and Settings > Language. Off mutes only the Voice bus; every line keeps its take's length, so scene pacing is identical. Dialogue text is always on when voices are off |
+| K8 controller | `scripts/systems/gamepad.gd`: every action on a pad, right-stick look through the mouse-look path (player, peek, car), prompt badge shows A / ✕ (or the rebound key), rumble on prompts and every camera shake (17 Nov) |
+| H9 anticipation | Before his lunge: the floor groans, he gathers for 0.38 s (30 % speed, the grab can't land), then springs at 120 % (17 Nov) |
+| G3 prompt fades | A prompt that returns while the last one fades out fades back in (it used to vanish when looking from one door to the next) (17 Nov) |
 
 ## Next - P1 items to do (in this order)
 | # | Item | Owner | The work |
@@ -44,13 +48,36 @@ Owners: **C** Claude (engine, shaders, systems), **H** Hydrogen (voice, dialogue
 | 4 | (done 17 Nov) H2 head tracking | C | - |
 | 5 | (done 17 Nov) K4 flash-rate limit | C | - |
 | 6 | J5 occluders | C | Occluder boxes for the house walls and the captive house (Forward+), measured before/after |
-| 7 | K8 controller | C | Controller mapping for every action, glyphs in prompts, vibration on scares (Android VIBRATE permission) |
-| 8 | G3 / G4 HUD and prompts | C | Audit every prompt: fade in by distance, eased, never pops; the objective HUD rule (no HUD over cinematics) |
-| 9 | H9 anticipation | C | A short wind-up before his lunge and grab (the player can read it) |
+| 7 | (done 17 Nov) K8 controller | C | Lean has no pad button yet (Q/E keyboard only) |
+| 8 | (done 17 Nov, G3) G4 HUD rule | C | The objective HUD rule (no HUD over cinematics) still to audit |
+| 9 | (done 17 Nov) H9 anticipation | C | - |
+| 9b | F1 window shafts | C | Motes in the window light shafts of the house |
+| 9c | "Ground goes black" | C | The developer saw ground / background turn fully black for a moment; not reproduced on the arrival test - capture it |
+| 9d | Hand-over hitch | C | Spread the station's free and the first draw of arms + torch over frames |
 | 10 | E3 decals | C + A | Grime and blood decals in the captive house (drag marks to the cellar, handprints) - Argon makes the textures |
 | 11 | Dialogue + TTS | H + D | `docs/prompts/HYDROGEN_DIALOGUE_TTS_VIDEO.md` - every line rewritten (natural English, Pakistani Urdu), re-voiced, native-speaker review |
 | 12 | Video review | H | Timestamped review of the full playthrough against the reference games; Claude fixes what it finds |
 | 13 | Hydrogen's remaining hooks | C | Monster vocal set, new footstep surfaces + body foley, station loops, intro wipers, whisper takes while hiding |
+
+## Open bugs from the developer's reports and the 17 Nov screenshot review
+| # | Bug | Status |
+|---|---|---|
+| B1 | Dash flag: too big, flat, mirrored from the seat, in the middle of the windscreen | Fixed 17 Nov (desk size, chrome stand + base, off-centre, faces the driver, cloth shading, double-sided) - capture to confirm |
+| B2 | Pickup card showed an empty panel in its first frames | Fixed 17 Nov (the card eases in over the item's first frames; `inspect` capture shows the item) |
+| B3 | Ending epilogue: small grey caption on black (prototype look) | Fixed 17 Nov (IM Fell, grain, vignette, blood rule, typed lines) |
+| B4 | Stutter in test runs (110-140 ms every second) | Found 17 Nov: the debug performance monitor (tree walk + reopening a 30 MB log each second); fixed. The monitor is off in release builds - the developer's own stutter is still to measure on an idle PC |
+| B5 | Ground / background suddenly fully black | Open - not reproduced yet |
+| B6 | Scene-change hitch (station → house) | Open |
+| B7 | Upstairs hall washed flat white | Fixed 17 Nov: warm hall lamps with falloff, the bedroom tube softer and greener (`hallshots` capture). The "banding" was the contact-sheet resize |
+| B8 | Light count RED (14 of 47 shadowed/visible) on the ground floor | Open - with J5 occluders |
+| B9 | Cellar shoes read as black blobs from the stairs | Fixed 17 Nov (polished clear-coat leather, rim, lighter sole) - capture to confirm |
+| B10 | After the upstairs scare Chachu walked through the walls to his bed and lay down tipped over | Fixed 17 Nov: grid A* round the furniture and walls (`_grid_path`), his door opens and shuts, the real sleeping pose (`startle` capture) |
+| B11 | Getting out of the car at the house: camera through the roof (3rd report), then into the cypress | Fixed 17 Nov: the eye clears the car's measured flank before it rises; the step-aside spot avoids bushes and props (`arrival` capture) |
+| B12 | Chachu's lunge spring made him catch players already clear (full run 21) | Fixed 17 Nov: the wind-up keeps the 0.38 s gather, no speed-up after |
+| B13 | Kitchen door escape slid the body sideways | Fixed 17 Nov: the view turns to the garden first |
+| B14 | Chachu shoved Noor down the hall into his room and shut the door (his capsule was re-enabled every frame) | Fixed 17 Nov: `walk_through` meta; his door shuts only with Noor away (full run 25 passed) |
+| B15 | Hands snapping back when a held pose ends | Fixed 17 Nov: `scripts/characters/pose_fade.gd` records his final pose and blends it into the next clip over 0.4 s (measured: a 40 cm one-frame hand snap became a smooth 16-frame move) |
+| B16 | Intro car flag seen from behind | Fixed 17 Nov: turned to face the driver, passenger side of the dash (`arrival` capture) |
 
 ## Verify (believed done, not yet measured)
 B7 head bob by distance, C14 one merged post pass, D7 baked light on static geometry, F7 CPU particles on Android,

@@ -82,6 +82,21 @@ func _ready() -> void:
 	take.pressed.connect(_close)
 	col.add_child(take)
 	_shown_at = Time.get_ticks_msec() / 1000.0
+	# the item's own viewport needs a couple of frames to draw: the card eases in over them, so the empty panel
+	# is never seen (it showed as a black box with only the name in the 17 Nov run)
+	root.modulate.a = 0.0
+	_fade_in_when_drawn(root)
+
+
+## Wait until the item's viewport has really drawn (three frames after the first draw: a first-time model also compiles
+## its shaders), then ease the whole card in - the name never shows over an empty panel (17 Nov full run 25).
+func _fade_in_when_drawn(root: Control) -> void:
+	for i in 4:
+		await RenderingServer.frame_post_draw
+	if not is_instance_valid(root):
+		return
+	var fade_in := create_tween()
+	fade_in.tween_property(root, "modulate:a", 1.0, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	# the test harness (any user command-line argument) does not stop to look
 	if not OS.get_cmdline_user_args().is_empty():
 		get_tree().create_timer(2.0, true, false, true).timeout.connect(_close)

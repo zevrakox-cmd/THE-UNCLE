@@ -4250,6 +4250,51 @@
       "why": "Clean.",
       "stem_old": "esc_nothing_useful",
       "stem_new": "esc_nothing_i_can_use"
+    },
+    {
+      "id": "noor_meal_eat",
+      "stem": "noor_meal_eat",
+      "speaker": "Noor",
+      "en": "Just a few mouthfuls. Then bed.",
+      "ur": "بس چند نوالے... پھر سو جاؤں گا۔",
+      "direction": "Quiet, tired self-talk before eating; natural, not ominous.",
+      "whisper": true
+    },
+    {
+      "id": "noor_meal_refuse",
+      "stem": "noor_meal_refuse",
+      "speaker": "Noor",
+      "en": "No. I'm not eating this.",
+      "ur": "نہیں۔ میں یہ نہیں کھاؤں گا۔",
+      "direction": "A restrained refusal after noticing something wrong; disgust and caution, not a theatrical outburst.",
+      "whisper": false
+    },
+    {
+      "id": "noor_after_meal_effect",
+      "stem": "noor_after_meal_effect",
+      "speaker": "Noor",
+      "en": "My legs... That food. I should've listened.",
+      "ur": "میرے پاؤں... یہ سب اسی کھانے کی وجہ سے ہے۔ مجھے تب ہی نہیں کھانا چاہیے تھا۔",
+      "direction": "Dazed, physically weakened, realizing the food affected him; keep breaths natural.",
+      "whisper": true
+    },
+    {
+      "id": "noor_freezer_discovery",
+      "stem": "noor_freezer_discovery",
+      "speaker": "Noor",
+      "en": "A padlock on the freezer. 'Mutton from the cold room'... Don't open it. Just leave.",
+      "ur": "فریزر پر تالا لگا ہے۔ 'کولڈ روم کا گوشت'... اسے مت کھولو۔ بس یہاں سے نکل جاؤ۔",
+      "direction": "Low, urgent self-warning after reading the phrase; do not over-act.",
+      "whisper": true
+    },
+    {
+      "id": "noor_gate_escape",
+      "stem": "noor_gate_escape",
+      "speaker": "Noor",
+      "en": "It's open... the trees. Go. Now.",
+      "ur": "کھل گیا... سامنے درخت ہیں۔ ابھی بھاگو!",
+      "direction": "A breathless urgent realization during escape; short phrases with immediate urgency.",
+      "whisper": true
     }
   ]
 }

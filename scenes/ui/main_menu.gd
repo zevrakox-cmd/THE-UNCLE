@@ -362,6 +362,8 @@ func _build_overlays() -> void:
 		sv.add_child(b)
 		_diff_buttons[d[0]] = b
 	sv.add_child(UI.divider())
+	_build_voice_choice(sv)
+	sv.add_child(UI.divider())
 	var row := HBoxContainer.new()
 	sv.add_child(row)
 	var back := UI.button("BACK", 20)
@@ -414,6 +416,51 @@ func _build_overlays() -> void:
 	leave.add_theme_color_override("font_color", UI.BLOOD_HI)
 	leave.pressed.connect(func() -> void: get_tree().quit())
 	qrow.add_child(leave)
+
+
+## How the characters speak this night, picked on the same card as the difficulty (also in Settings > Language).
+var _voice_buttons := {}
+
+func _build_voice_choice(parent: VBoxContainer) -> void:
+	parent.add_child(UI.label("HOW THEY SPEAK", 15, UI.BLOOD_HI))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	parent.add_child(row)
+	_voice_buttons.clear()
+	for o in [["off", "Text only"], ["en", "English voices"], ["ur", "اردو آوازیں"]]:
+		var b := UI.button(String(o[1]), 17, false)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(_pick_voices.bind(String(o[0])))
+		row.add_child(b)
+		_voice_buttons[o[0]] = b
+	var hint := UI.label("Text only is the intended way: silent characters, words that type out, only the house makes a sound.", 13, UI.DIM)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.custom_minimum_size.x = 560
+	parent.add_child(hint)
+	_mark_voices()
+
+
+func _pick_voices(id: String) -> void:
+	var a := get_node_or_null("/root/A11y")
+	if a == null:
+		return
+	a.set("voices_on", id != "off")
+	if id != "off":
+		a.set("voice_language", id)
+	a.call("mark_dirty")
+	_mark_voices()
+
+
+func _mark_voices() -> void:
+	var a := get_node_or_null("/root/A11y")
+	var cur := "off"
+	if a != null and bool(a.get("voices_on")):
+		cur = String(a.get("voice_language"))
+	for k in _voice_buttons:
+		var b: Button = _voice_buttons[k]
+		var on: bool = k == cur
+		b.add_theme_color_override("font_color", UI.BONE if on else UI.DIM)
+		b.add_theme_stylebox_override("normal", UI.flat(Color(UI.BLOOD, 0.28) if on else Color(0, 0, 0, 0), UI.BLOOD_HI if on else UI.LINE, 1, Vector2(10, 6)))
 
 
 func _pick_difficulty(id: String) -> void:

@@ -35,6 +35,8 @@ func _ready() -> void:
 	var args: Array = Array(OS.get_cmdline_user_args()).filter(func(arg: String) -> bool: return not arg.begins_with("qa-"))
 	if args.size() > 0: mode = args[0]
 	_mode = mode
+	# Checks and recordings hear the voices (the shipped default is text only); "textmode" plays it the default way.
+	A11y.voices_on = not ("textmode" in args)
 	if "ur" in args:
 		A11y.voice_language = "ur"
 		A11y.subtitle_language = "ur"
@@ -65,11 +67,16 @@ func _ready() -> void:
 func run_notescheck() -> void:
 	await get_tree().create_timer(3.0).timeout
 	var notes := get_tree().get_nodes_in_group("authored_notes")
-	if notes.size() != 8:
-		say("FAILED: expected eight authored readable notes, got %d" % notes.size())
+	if notes.size() != 13:
+		say("FAILED: expected thirteen authored readable notes, got %d" % notes.size())
 		_finish()
 		return
-	var gates := {"fridge-reminder": 8, "dadi-prayer-card": 10, "missing-person-flyer": 8, "grocery-list-two": 13, "mothers-unsent-letter": 22, "guest-ledger": 26, "box-note": 26, "other-house-note": 26}
+	var gates := {
+		"fridge-reminder": 8, "dadi-prayer-card": 10, "missing-person-flyer": 8, "grocery-list-two": 13,
+		"mothers-unsent-letter": 22, "chachu-diary": 22, "guest-ledger": 26, "box-note": 26,
+		"other-house-note": 26, "missing-boy-diary": 26, "bus-pass-note": 26, "chachu-room-list": 26,
+		"family-photo-back": 26
+	}
 	var data: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/notes.json"))
 	player.set("cine_lock", true)
 	for stage in [0, 8, 10, 13, 22, 26]:
@@ -91,8 +98,13 @@ func run_notescheck() -> void:
 						entry = row
 				note.call("interact")
 				await get_tree().create_timer(0.6).timeout
-				if not Game.is_note_open() or String(Game.get("_note_title").text) != String(entry["title_" + language]) or String(Game.get("_note_body").text) != String(entry["text_" + language]):
-					say("FAILED: note %s content/language %s" % [id, language])
+				var body_text := String(Game.get("_note_body").text)
+				var right_text := String(Game.get("_note_body_right").text)
+				if right_text != "":
+					var sep: String = "\n\n" if String(entry["text_" + language]).contains("\n\n") else " "
+					body_text = (body_text + sep + right_text).strip_edges()
+				if not Game.is_note_open() or String(Game.get("_note_title").text) != String(entry["title_" + language]) or body_text != String(entry["text_" + language]).strip_edges():
+					say("FAILED: note %s content/language %s (got title '%s', body '%s' vs '%s')" % [id, language, Game.get("_note_title").text, body_text.substr(0, 30), String(entry["text_" + language]).substr(0, 30)])
 				if id in ["mothers-unsent-letter", "other-house-note"]:
 					await shot("notes_%s_%s" % [id, language])
 				Game.call("_close_note")
@@ -460,7 +472,7 @@ func say(s: String) -> void:
 func shot(name: String) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
-	if DisplayServer.get_name() == "headless":
+	if DisplayServer.get_name() == "headless" or "noshots" in OS.get_cmdline_user_args():
 		say("headless checkpoint " + name)
 		return
 	if _shot_prefix != "":
@@ -3968,7 +3980,7 @@ func run_posetest() -> void:
 	var u: Node3D = sqd.uncle_actor
 	var acting: Node = sqd.get("_uncle_acting")
 	var spot := Vector3(6.2, 0.65, -3.4)
-	sqd.call("_reset_uncle_skeletal_pose")
+	sqd.call("_reset_uncle_skeletal_pose", not ("nofade" in OS.get_cmdline_user_args()))
 	sqd.set("_uncle_pose_hold", false)
 	sqd.set("_uncle_is_seated", false)
 	sqd.call("_play_uncle_anim", "guest_idle", 0.0)
@@ -4630,7 +4642,7 @@ func run_uncleshots() -> void:
 		t.kill()
 	var u: Node3D = sqd.uncle_actor
 	var spot := Vector3(6.2, 0.65, -3.4)
-	sqd.call("_reset_uncle_skeletal_pose")
+	sqd.call("_reset_uncle_skeletal_pose", not ("nofade" in OS.get_cmdline_user_args()))
 	sqd.set("_uncle_pose_hold", false)
 	sqd.set("_uncle_is_seated", false)
 	sqd.call("_play_uncle_anim", "guest_idle", 0.0)
@@ -5505,6 +5517,8 @@ func run_arrival() -> void:
 	say("ARR car at %s parked at %s" % [str(croot.global_position.snapped(Vector3.ONE * 0.01)), str(parked.global_position.snapped(Vector3.ONE * 0.01))])
 	await get_tree().create_timer(1.0).timeout
 	await shot("seated")
+	if "noperf" in OS.get_cmdline_user_args():
+		get_node("/root/Perf").process_mode = Node.PROCESS_MODE_DISABLED
 	intro.call("_start_beat_3")
 	var t := 0.0
 	var next_shot := 0.3
@@ -5520,7 +5534,7 @@ func run_arrival() -> void:
 		var jump := 0.0 if last_cam == Vector3.INF else cp.distance_to(last_cam)
 		last_cam = cp
 		if d > 0.045 or jump > 0.12:
-			say("ARR t=%.2f frame=%.0f ms jump=%.2f m cam=%s (%s) phys=%s" % [t, d * 1000.0, jump, str(cp.snapped(Vector3.ONE * 0.01)), cam.name, str(player.is_physics_processing())])
+			say("ARR t=%.2f frame=%.0f ms proc=%.1f phys=%.1f nav=%.1f objs=%d draws=%d jump=%.2f m cam=%s (%s)" % [t, d * 1000.0, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_NAVIGATION_PROCESS) * 1000.0, int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), jump, str(cp.snapped(Vector3.ONE * 0.01)), cam.name])
 		if t >= next_shot:
 			next_shot += 0.45 if t < 6.0 else 1.5
 			await shot("t%04.1f" % t)
@@ -5573,6 +5587,316 @@ func run_pkshots() -> void:
 		while (Time.get_ticks_msec() - t0) / 1000.0 < float(mark[0]):
 			await get_tree().process_frame
 		await shot(String(mark[1]))
+	get_tree().quit()
+
+
+## Find what makes the periodic 120-140 ms frame spikes: pause one system at a time and count spikes.
+func _spikes(secs: float) -> Array:
+	var n := 0
+	var worst := 0.0
+	var t0 := Time.get_ticks_usec()
+	var last := t0
+	while Time.get_ticks_usec() - t0 < int(secs * 1e6):
+		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		var d := (now - last) / 1000.0
+		last = now
+		if d > 70.0:
+			n += 1
+		worst = maxf(worst, d)
+	return [n, worst]
+
+
+## Look at one escape spot (seed=... in the args replays a layout): what blocks the cutters' box on seed 41504827.
+func run_lookspot() -> void:
+	_shot_prefix = "ls_"
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	cap.set("active", true)
+	cap.call("_start_captive")
+	await get_tree().create_timer(4.0).timeout
+	var fade: ColorRect = sqd.get("_fade_rect")
+	if fade != null:
+		fade.color.a = 0.0
+	sqd.guest_stalker.set_physics_process(false)
+	sqd.guest_stalker.visible = false
+	player.call("equip_flashlight", true)
+	var box := Vector3(361.51, 3.61, -127.77)
+	await _place_and_shot(Vector3(362.7, 3.45, -127.2), box, "near", 8)
+	say("LS prompt=%s pos=%s" % [prompt_now(), str(player.global_position)])
+	await _place_and_shot(Vector3(363.6, 3.45, -129.0), box, "wide", 8)
+	get_tree().quit()
+
+
+## The held-pose release: his left hand's path per frame when he stands up from the sofa (a snap = one big jump).
+func run_posefade() -> void:
+	await get_tree().create_timer(4.0).timeout
+	sqd.call("_uncle_sit_on_sofa", false)
+	await get_tree().create_timer(3.0).timeout
+	var sk: Skeleton3D = sqd.get("_uncle_skeleton")
+	var att := BoneAttachment3D.new()
+	att.bone_name = "mixamorig_LeftHand"
+	sk.add_child(att)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var prev := att.global_position
+	sqd.call("_reset_uncle_skeletal_pose", not ("nofade" in OS.get_cmdline_user_args()))
+	sqd.call("_play_uncle_anim", "guest_idle", 0.2)
+	var steps: Array[String] = []
+	var worst := 0.0
+	for i in 30:
+		await get_tree().process_frame
+		var p := att.global_position
+		var d := p.distance_to(prev)
+		worst = maxf(worst, d)
+		steps.append("%.3f" % d)
+		prev = p
+	say("POSE hand moves per frame (m): %s  worst=%.3f" % [", ".join(steps), worst])
+	get_tree().quit()
+
+
+## Sleep → blackout → wake-up on its own (the full run stalled at the wake-up, 17 Nov).
+func run_wake() -> void:
+	await get_tree().create_timer(4.0).timeout
+	var stages: Dictionary = (sqd.get_script() as GDScript).get_script_constant_map()["StoryStage"]
+	sqd.set("current_stage", int(stages["UPSTAIRS_STARTLE"]))
+	player.global_position = Vector3(4.55, 4.0, -2.8)
+	sqd.call("_on_player_sleep")
+	for i in 70:
+		await get_tree().create_timer(1.0, true, false, true).timeout
+		var seq: Node = sqd.get("_sleep_seq")
+		var tw := get_tree().get_processed_tweens()
+		say("WAKE t=%d paused=%s lock=%s pos=%s stage=%d seq=%s tweens=%d torch=%s" % [i, str(get_tree().paused), str(player.get("cine_lock")), str(player.global_position.snapped(Vector3.ONE * 0.01)), int(sqd.get("current_stage")), str(seq != null and is_instance_valid(seq)), tw.size(), str(sqd.flashlight_pickup_interactable.get_meta("enabled", false))])
+		if bool(sqd.flashlight_pickup_interactable.get_meta("enabled", false)) and not bool(player.get("cine_lock")):
+			say("WAKE done at t=%d" % i)
+			break
+	get_tree().quit()
+
+
+## The upstairs hall before the blackout (it read as a flat white wash) and the cellar shoes.
+func run_hallshots() -> void:
+	_shot_prefix = "hall_"
+	await get_tree().create_timer(5.0).timeout
+	player.set_physics_process(false)
+	await _place_and_shot(Vector3(4.6, 4.05, -3.2), Vector3(5.2, 5.4, -9.6), "hall_toward_uncle", 6)
+	await _place_and_shot(Vector3(5.3, 4.05, -6.0), Vector3(4.2, 5.0, -1.8), "hall_toward_front", 6)
+	get_tree().quit()
+
+
+func run_printcost() -> void:
+	await get_tree().create_timer(5.0).timeout
+	var line := "x".repeat(200)
+	for k in 5:
+		var t0 := Time.get_ticks_usec()
+		print("[PROBE] ", line)
+		var t1 := Time.get_ticks_usec()
+		await get_tree().process_frame
+		var t2 := Time.get_ticks_usec()
+		await get_tree().process_frame
+		var t3 := Time.get_ticks_usec()
+		await get_tree().process_frame
+		var t4 := Time.get_ticks_usec()
+		say("PRINT cost=%.2f ms frames after: %.1f %.1f %.1f ms" % [(t1 - t0) / 1000.0, (t2 - t1) / 1000.0, (t3 - t2) / 1000.0, (t4 - t3) / 1000.0])
+		await get_tree().create_timer(0.7).timeout
+	var r: Array = await _spikes(5.0)
+	say("PRINT idle 5 s, no prints: spikes=%d worst=%.0f" % [r[0], r[1]])
+	get_tree().quit()
+
+
+func run_spikehunt() -> void:
+	await get_tree().create_timer(6.0).timeout
+	var base: Array = await _spikes(5.0)
+	say("SPIKE baseline spikes=%d worst=%.0f ms" % [base[0], base[1]])
+	var cands: Array[Node] = []
+	for c in get_tree().root.get_children():
+		if c != self and c.name != "C1Harness":
+			cands.append(c)
+	var house := get_tree().root.find_child("House", true, false)
+	if house != null:
+		for c in house.get_children():
+			cands.append(c)
+	for c in cands:
+		if c == player:
+			continue
+		var pm := c.process_mode
+		c.process_mode = Node.PROCESS_MODE_DISABLED
+		var r: Array = await _spikes(3.0)
+		c.process_mode = pm
+		if int(r[0]) <= 1 or float(r[1]) < float(base[1]) * 0.6:
+			say("SPIKE without %s: spikes=%d worst=%.0f ms  <-- suspect" % [c.get_path(), r[0], r[1]])
+		else:
+			say("SPIKE without %s: spikes=%d worst=%.0f" % [c.name, r[0], r[1]])
+	get_tree().quit()
+
+
+## Draw-call census outside the house (the arrival stutter): visible mesh surfaces grouped by their owner under the
+## scene root, nearest first, and how many cast shadows.
+func run_census() -> void:
+	await get_tree().create_timer(6.0).timeout
+	var cam := get_viewport().get_camera_3d()
+	var groups := {}
+	var total := 0
+	for n in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+		var gi := n as GeometryInstance3D
+		if not gi.is_visible_in_tree():
+			continue
+		var d := gi.global_position.distance_to(cam.global_position)
+		if gi.visibility_range_end > 0.0 and d > gi.visibility_range_end:
+			continue
+		var surf := 1
+		if gi is MeshInstance3D and (gi as MeshInstance3D).mesh != null:
+			surf = (gi as MeshInstance3D).mesh.get_surface_count()
+		var key := ""
+		var p: Node = gi
+		var chain: Array[String] = []
+		while p != null and p != get_tree().root:
+			chain.push_front(String(p.name))
+			p = p.get_parent()
+		key = "/".join(chain.slice(0, mini(3, chain.size())))
+		var g: Array = groups.get(key, [0, 0, 0])
+		g[0] += surf
+		g[1] += surf if gi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF else 0
+		g[2] += 1
+		groups[key] = g
+		total += surf
+	var keys := groups.keys()
+	keys.sort_custom(func(a, b) -> bool: return int(groups[a][0]) > int(groups[b][0]))
+	say("CENSUS total surfaces=%d draws_now=%d" % [total, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))])
+	for k in keys.slice(0, 30):
+		say("CENSUS %5d surf %5d shadow %4d nodes  %s" % [groups[k][0], groups[k][1], groups[k][2], k])
+	for n in get_tree().root.find_children("*", "Light3D", true, false):
+		var l := n as Light3D
+		if l.is_visible_in_tree() and l.light_energy > 0.0 and l.shadow_enabled:
+			say("CENSUS shadow light %s %s e=%.2f at %s dist=%.1f" % [l.get_class(), l.name, l.light_energy, str(l.global_position.snapped(Vector3.ONE * 0.1)), l.global_position.distance_to(cam.global_position)])
+	var t0 := Time.get_ticks_usec()
+	for i in 30:
+		await get_tree().process_frame
+	say("CENSUS 30 frames avg %.1f ms (cam %s)" % [(Time.get_ticks_usec() - t0) / 30000.0, str(cam.global_position.snapped(Vector3.ONE * 0.1))])
+	for n in get_tree().root.find_children("*", "Light3D", true, false):
+		var l := n as Light3D
+		if not (l is DirectionalLight3D):
+			l.set_meta("_cs", l.shadow_enabled)
+			l.shadow_enabled = false
+	t0 = Time.get_ticks_usec()
+	for i in 30:
+		await get_tree().process_frame
+	say("CENSUS 30 frames, no local shadows: avg %.1f ms draws=%d" % [(Time.get_ticks_usec() - t0) / 30000.0, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))])
+	var hm := get_tree().root.find_child("HouseModel", true, false)
+	var hidden := 0
+	for n in hm.find_children("*", "GeometryInstance3D", true, false):
+		var gi := n as GeometryInstance3D
+		var bb := gi.get_aabb()
+		if gi.visible and maxf(bb.size.x, maxf(bb.size.y, bb.size.z)) < 2.2:
+			gi.visible = false
+			hidden += 1
+	t0 = Time.get_ticks_usec()
+	for i in 30:
+		await get_tree().process_frame
+	say("CENSUS 30 frames, small props hidden (%d): avg %.1f ms draws=%d" % [hidden, (Time.get_ticks_usec() - t0) / 30000.0, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))])
+	get_tree().quit()
+
+
+## The upstairs startle: Chachu's walk back to his room (the path, doors, never through a wall) and how he lies in bed.
+func run_startle() -> void:
+	_shot_prefix = "stl_"
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	var stages: Dictionary = (sqd.get_script() as GDScript).get_script_constant_map()["StoryStage"]
+	sqd.set("current_stage", int(stages["OVEN_RETRIEVED"]))
+	player.global_position = Vector3(5.48, 4.0, -8.13) if "inhall" in OS.get_cmdline_user_args() else Vector3(4.7, 4.1, -1.6)
+	await get_tree().create_timer(0.5).timeout
+	sqd.call("_trigger_upstairs_startle")
+	await get_tree().create_timer(2.0).timeout
+	await shot("face")
+	await get_tree().create_timer(9.0).timeout   # the lines, then the walk starts
+	var u: Node3D = sqd.get("uncle_actor")
+	var cam := Camera3D.new()
+	cam.fov = 95.0
+	get_tree().root.add_child(cam)
+	for i in 14:
+		await get_tree().create_timer(1.0).timeout
+		var cols: Array[String] = []
+		for co in u.find_children("*", "CollisionObject3D", true, false):
+			cols.append("%s:%d" % [co.name, (co as CollisionObject3D).collision_layer])
+		say("STL t=%d uncle=%s player=%s cols=%s" % [i, str(u.global_position), str(player.global_position.snapped(Vector3.ONE * 0.01)), str(cols)])
+		if i % 2 == 0:
+			cam.make_current()
+			cam.global_position = u.global_position + Vector3(0.0, 2.15, 0.6)
+			cam.look_at(u.global_position + Vector3(0, 0.3, 0), Vector3.UP)
+			await shot("walk_%d" % i)
+	await get_tree().create_timer(2.0).timeout
+	cam.global_position = Vector3(6.9, 6.1, -9.9)
+	cam.look_at(Vector3(5.9, 4.6, -11.8), Vector3.UP)
+	await shot("in_bed")
+	say("STL end uncle=%s" % str(u.global_position))
+	get_tree().quit()
+
+
+## The pickup card (Wire cutters / Brass padlock key showed an empty black panel in the full run) and the dash flag.
+func run_inspect() -> void:
+	_shot_prefix = "ins_"
+	await get_tree().create_timer(4.0).timeout
+	for id in ["cutters", "key_padlock", "wrench"]:
+		var card := (load("res://scripts/ui/item_inspect.gd") as GDScript).new() as CanvasLayer
+		card.set("item_id", id)
+		card.set("director", sqd)
+		get_tree().root.add_child(card)
+		await get_tree().create_timer(0.8, true, false, true).timeout
+		var vp := card.find_children("*", "SubViewport", true, false)
+		var info := "none"
+		if not vp.is_empty():
+			var sv := vp[0] as SubViewport
+			var cam := sv.get_camera_3d()
+			var meshes := sv.find_children("*", "MeshInstance3D", true, false)
+			var aabb := AABB()
+			for m in meshes:
+				var mi := m as MeshInstance3D
+				if mi.mesh != null:
+					aabb = mi.global_transform * mi.get_aabb() if aabb.size == Vector3.ZERO else aabb.merge(mi.global_transform * mi.get_aabb())
+			info = "size=%s cam=%s meshes=%d aabb=%s" % [str(sv.size), str(cam != null), meshes.size(), str(aabb)]
+		say("INS %s %s" % [id, info])
+		await shot("card_" + id)
+		await get_tree().create_timer(2.0, true, false, true).timeout
+	get_tree().quit()
+
+
+## Voices off (the default): the words type out with ticks, per speaker; Urdu too; the Settings > Language page.
+func run_typewriter() -> void:
+	_shot_prefix = "tw_"
+	A11y.voices_on = false
+	await get_tree().create_timer(4.0).timeout
+	var voice_bus := AudioServer.get_bus_index("Voice")
+	say("TW voice bus muted=%s sub_lang(off)=%s" % [str(AudioServer.is_bus_mute(voice_bus)), I18N_PATH.sub_lang()])
+	var lab: Label = sqd.get("_subtitle_text")
+	for spec in [["en", "Chachu Nadeem", "Beta... you came. Come inside, quickly - the rain will soak you."],
+			["en", "Noor", "Chachu? Is that you? Why is the door open?"],
+			["ur", "Noor", "That door... was not there before."]]:
+		A11y.subtitle_language = String(spec[0])
+		A11y.ui_language = String(spec[0])
+		sqd.call("show_subtitle", spec[1], spec[2], 4.5)
+		var marks: Array[String] = []
+		for t in [0.35, 0.9]:
+			await get_tree().create_timer(t if marks.is_empty() else t - 0.35).timeout
+			marks.append("%d/%d" % [lab.visible_characters, lab.get_total_character_count()])
+			await shot("%s_%s_%d" % [spec[0], String(spec[1]).get_slice(" ", 0).to_lower(), marks.size()])
+		await get_tree().create_timer(2.6).timeout
+		var ticks := lab.get_node_or_null("TypeTicks") != null
+		say("TW %s %s reveal=%s end=%d ticks=%s" % [spec[0], spec[1], ",".join(marks), lab.visible_characters, str(ticks)])
+	A11y.subtitle_language = "en"
+	A11y.ui_language = "en"
+	var s: Control = (load("res://scripts/ui/settings_menu.gd") as GDScript).new()
+	get_tree().root.add_child(s)
+	s.call("show_menu")
+	await get_tree().process_frame
+	s.call("_select_tab", 5)
+	await get_tree().create_timer(0.6).timeout
+	await shot("settings_language")
+	A11y.voices_on = true
+	say("TW voices on: bus muted=%s" % str(AudioServer.is_bus_mute(voice_bus)))
 	get_tree().quit()
 
 

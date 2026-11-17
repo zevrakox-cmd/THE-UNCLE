@@ -1610,6 +1610,41 @@
       "en": "Keep walking... don't stop here... please, Ya Allah.",
       "ur_caption": "چلتا رہ... یہاں مت رک... یا اللہ، بس آگے بڑھتا رہے۔",
       "direction": "Genuine close terrified whisper while hiding."
+    },
+    {
+      "stem": "noor_meal_eat",
+      "speaker": "Noor",
+      "en": "Just a few mouthfuls. Then bed.",
+      "ur_caption": "بس چند نوالے... پھر سو جاؤں گا۔",
+      "whisper": true
+    },
+    {
+      "stem": "noor_meal_refuse",
+      "speaker": "Noor",
+      "en": "No. I'm not eating this.",
+      "ur_caption": "نہیں۔ میں یہ نہیں کھاؤں گا۔",
+      "whisper": false
+    },
+    {
+      "stem": "noor_after_meal_effect",
+      "speaker": "Noor",
+      "en": "My legs... That food. I should've listened.",
+      "ur_caption": "میرے پاؤں... یہ سب اسی کھانے کی وجہ سے ہے۔ مجھے تب ہی نہیں کھانا چاہیے تھا۔",
+      "whisper": true
+    },
+    {
+      "stem": "noor_freezer_discovery",
+      "speaker": "Noor",
+      "en": "A padlock on the freezer. 'Mutton from the cold room'... Don't open it. Just leave.",
+      "ur_caption": "فریزر پر تالا لگا ہے۔ 'کولڈ روم کا گوشت'... اسے مت کھولو۔ بس یہاں سے نکل جاؤ۔",
+      "whisper": true
+    },
+    {
+      "stem": "noor_gate_escape",
+      "speaker": "Noor",
+      "en": "It's open... the trees. Go. Now.",
+      "ur_caption": "کھل گیا... سامنے درخت ہیں۔ ابھی بھاگو!",
+      "whisper": true
     }
   ]
 }

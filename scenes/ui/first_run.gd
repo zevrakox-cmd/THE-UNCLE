@@ -96,15 +96,22 @@ func _show_page(i: int) -> void:
 				_put("subtitle_language", "ur" if v == "en" else "en")   # suggested default: the other language
 				_show_page(1))
 		1:
-			_set_title("Voice language")
-			_hint("Choose the language of the voices")
-			_choices([["en", "English"], ["ur", "اردو"]], func(v) -> void:
-				_put("voice_language", v)
+			_set_title("VOICES")
+			_hint("Off is how the game is meant to be played: the characters stay silent and their words type out on screen.")
+			_hint("You can change this any time in Settings > Language.")
+			_choices([["off", I18N.t("Off - text only (recommended)")], ["en", I18N.t("English voices")], ["ur", "اردو آوازیں"]], func(v) -> void:
+				_put("voices_on", v != "off")
+				if v != "off":
+					_put("voice_language", v)
 				_show_page(2))
 		2:
-			_set_title("Subtitles")
-			_hint("Choose subtitles")
-			_choices([["en", "English"], ["ur", "اردو"], ["off", I18N.t("Off")]], func(v) -> void:
+			var voiced: bool = _a11y == null or bool(_a11y.get("voices_on"))
+			_set_title("Subtitles" if voiced else "DIALOGUE TEXT")
+			_hint("Choose subtitles" if voiced else "Choose the language the characters' words appear in")
+			var opts: Array = [["en", "English"], ["ur", "اردو"]]
+			if voiced:
+				opts.append(["off", I18N.t("Off")])
+			_choices(opts, func(v) -> void:
 				_put("subtitle_language", v)
 				_show_page(3))
 		3:

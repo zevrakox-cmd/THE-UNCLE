@@ -292,10 +292,16 @@ func _tab_language(a: Node) -> void:
 	_content.add_child(UI.label("Menus and objectives change the next time a menu or scene opens. Voices and subtitles change at once.", int(14 * _dp), UI.DIM))
 	var langs := ["en", "ur"]
 	_option("UI language", ["English", "Urdu"], maxi(0, langs.find(a.ui_language)), func(i): _put(a, "ui_language", langs[i]))
-	_option("Voice language", ["English", "Urdu"], maxi(0, langs.find(a.voice_language)), func(i): _put(a, "voice_language", langs[i]))
-	_content.add_child(UI.label("English voice cast: directed recordings.", int(14 * _dp), UI.DIM))
+	var voice_i := (1 + maxi(0, langs.find(a.voice_language))) if bool(a.get("voices_on")) else 0
+	var pick_voice := func(i: int) -> void:
+		_put(a, "voices_on", i > 0)
+		if i > 0:
+			_put(a, "voice_language", langs[i - 1])
+	_option("Voices", ["Off - text only", "English", "Urdu"], voice_i, pick_voice,
+		"Off is how the game is meant to be played: the characters stay silent and their words type out on screen.")
 	var subs := ["en", "ur", "off"]
-	_option("Subtitles", ["English", "Urdu", "Off"], maxi(0, subs.find(a.subtitle_language)), func(i): _put(a, "subtitle_language", subs[i]))
+	_option("Subtitles", ["English", "Urdu", "Off"], maxi(0, subs.find(a.subtitle_language)), func(i): _put(a, "subtitle_language", subs[i]),
+		"With the voices off, the dialogue text is always shown.")
 
 
 # ---- row builders ---------------------------------------------------------------------------------------------

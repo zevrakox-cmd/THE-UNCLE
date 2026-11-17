@@ -60,6 +60,9 @@ var _thump_next: float = 1.5
 var _weep_timer: float = 0.0
 var _weep_next: float = 12.0
 var _last_recognize_time: float = -10000.0
+var _prev_state: String = ""
+var _monster_player: AudioStreamPlayer3D = null
+var _cue_last_ms: Dictionary = {}
 
 # Ambient vocalization timer — fire one of 25 hum variants at random.
 var _vocal_timer: float = 0.0
@@ -127,22 +130,38 @@ func _ready() -> void:
 	_recognize_stream = load(RECOGNIZE_PATH) if ResourceLoader.exists(RECOGNIZE_PATH) else null
 
 ## Per-frame tick — called by guest_ai._physics_process.
-## Cheap: one timer decrement per sound + one distance check.
+## Plays RecordedSFX 3D monster cues rate-limited so never two play at once.
 func tick(delta: float, is_moving: bool, state_name: String) -> void:
 	var player := Game.player
-	if player == null:
+	if player == null or _body == null or not is_instance_valid(_body):
 		return
 	var dist: float = _body.global_position.distance_to(player.global_position)
 
-	# --- Breathing: only when within 6m and not during a long chase jump-scare
+	# State-transition cues: chase start & losing sight
+	if state_name != _prev_state:
+		if state_name == "CHASE":
+			_play_monster_cue("monster_chase_scream", 10.0, -4.0, true)
+		elif _prev_state == "CHASE" and (state_name == "SEARCH" or state_name == "PATROL"):
+			_play_monster_cue("monster_lose_hiss", 7.0, -7.0, true)
+		_prev_state = state_name
+
+	# Breathing / search cues (strictly non-overlapping + per-cue cooldown)
 	_breath_timer += delta
-	if _breath_timer >= _breath_next and dist <= breath_distance \
-			and state_name != "CHASE" and state_name != "ENCOUNTER":
+	if _breath_timer >= _breath_next and state_name != "CHASE" and state_name != "ENCOUNTER":
 		_breath_timer = 0.0
 		_breath_next = randf_range(breath_min_interval, breath_max_interval)
-		_play_breath(dist)
+		if state_name == "SEARCH":
+			if dist <= 9.0:
+				var k_cb: float = clampf(1.0 - (dist / 9.0), 0.0, 1.0)
+				_play_monster_cue("monster_click_breath", 5.0, lerpf(-20.0, -7.0, k_cb))
+			elif dist <= 16.0:
+				var k_sg: float = clampf(1.0 - (dist / 16.0), 0.0, 1.0)
+				_play_monster_cue("monster_search_growl", 8.0, lerpf(-22.0, -9.0, k_sg))
+		elif dist <= breath_distance:
+			var k_ib: float = clampf(1.0 - (dist / breath_distance), 0.0, 1.0)
+			_play_monster_cue("monster_idle_breath", 6.5, lerpf(-22.0, -8.0, k_ib))
 
-	# --- Thump: every 1-2s while actually moving
+	# Thump footsteps while moving
 	if is_moving:
 		_thump_timer += delta
 		if _thump_timer >= _thump_next:
@@ -150,52 +169,46 @@ func tick(delta: float, is_moving: bool, state_name: String) -> void:
 			_thump_next = randf_range(thump_min_interval, thump_max_interval)
 			_play_thump(state_name == "CHASE")
 	else:
-		# Reset the timer when not moving so we don't all-fire on resume.
 		_thump_timer = 0.0
 		_thump_next = randf_range(thump_min_interval, thump_max_interval)
 
-	# --- Weeping: only when DORMANT and player within 4m
+	# DORMANT nearby search growl/weep replacement
 	_weep_timer += delta
 	if state_name == "DORMANT" and dist <= weep_distance and _weep_timer >= _weep_next:
 		_weep_timer = 0.0
 		_weep_next = randf_range(weep_min_interval, weep_max_interval)
 		_play_weep(dist)
 
-	# --- Ambient vocalization: 5-10s cooldown, only when player within 10m,
-	# not CHASE, not DORMANT. Picks one of 25 procedural hum variants.
+	# Search growl / ambient monster presence when searching further away
 	_vocal_timer += delta
 	if _vocal_timer >= _vocal_next and dist <= vocal_distance \
 			and state_name != "CHASE" and state_name != "DORMANT" \
 			and state_name != "ENCOUNTER":
-		# ENCOUNTER is deliberately silent: the standoff scene owns its beat
-		# (one opening vocal from _start_encounter, then discipline — the
-		# hums going quiet is itself part of the scene's dread).
 		_vocal_timer = 0.0
 		_vocal_next = randf_range(vocal_min_interval, vocal_max_interval)
-		_play_ambient_vocalization(dist)
+		if state_name == "SEARCH":
+			var k_vg: float = clampf(1.0 - (dist / vocal_distance), 0.0, 1.0)
+			_play_monster_cue("monster_search_growl", 8.0, lerpf(vocal_min_volume_db, vocal_max_volume_db, k_vg))
+		elif not _is_monster_playing():
+			_play_ambient_vocalization(dist)
 
 # --- Public triggers (called from guest_ai at meaningful moments) ---------------
 
-## The Guest just lost LOS on the player; plays a recognition "oh" if more than
-## 30s have passed since the previous sight.
+## The Guest just spotted the player; plays monster_spot rate-limited.
 func try_recognize() -> void:
 	var now: float = float(Time.get_ticks_msec()) / 1000.0
 	if (now - _last_recognize_time) < recognize_los_gap:
 		return
 	_last_recognize_time = now
-	if _recognize_stream:
-		# Use play_stinger so it bypasses the regular SFX voice and gets the
-		# slight bump — feels more "noticed".
-		Audio.play_stinger(_recognize_stream, -2.0)
+	_play_monster_cue("monster_spot", 8.0, -3.0, true)
 
-## Guest is trying a closed door. Fires 3 metallic clicks.
+## Guest is trying a closed door. Fires recorded handle rattle.
 func play_door_jiggle(door_position: Vector3) -> void:
-	if _door_jiggle_stream == null:
-		return
-	# Use play_sfx (positional via a one-off 3D source would be nicer, but
-	# play_sfx is owned by AudioManager and respects Master volume).
-	Audio.play_sfx(_door_jiggle_stream, -6.0)
-	# Cheap positional fallback: a creak from the same location.
+	var sfx: AudioStream = RecordedSFX.stream("handle_rattle")
+	if sfx != null:
+		Audio.play_sfx_3d(sfx, door_position, -6.0, randf_range(0.95, 1.05))
+	elif _door_jiggle_stream != null:
+		Audio.play_sfx(_door_jiggle_stream, -6.0)
 	Audio.play_creak(door_position)
 
 ## Public reset for new run.
@@ -206,6 +219,11 @@ func reset_run() -> void:
 	_vocal_timer = 0.0
 	_vocal_next = randf_range(vocal_min_interval, vocal_max_interval)
 	_last_recognize_time = -10000.0
+	_prev_state = ""
+	_cue_last_ms.clear()
+	if is_instance_valid(_monster_player):
+		_monster_player.stop()
+	_monster_player = null
 
 ## Pin a specific ambient vocalization id (used by Guest variant assignment).
 ## Empty string clears the pin and falls back to random selection.
@@ -218,27 +236,41 @@ func get_vocal_id() -> String:
 
 # --- Internal playback --------------------------------------------------------
 
-func _play_breath(dist: float) -> void:
-	if _breath_stream == null:
+func _is_monster_playing() -> bool:
+	return _monster_player != null and is_instance_valid(_monster_player) and _monster_player.playing
+
+func _play_monster_cue(cue_id: String, min_gap_s: float, db: float, interrupt: bool = false) -> void:
+	if _body == null or not is_instance_valid(_body) or not _body.is_inside_tree():
 		return
-	# Volume scales with distance: loud at 1m, almost inaudible at 6m.
+	var now_ms: int = Time.get_ticks_msec()
+	var prev_ms: int = int(_cue_last_ms.get(cue_id, -1000000))
+	if (now_ms - prev_ms) < int(min_gap_s * 1000.0):
+		return
+	if _is_monster_playing():
+		if not interrupt:
+			return
+		_monster_player.stop()
+	_cue_last_ms[cue_id] = now_ms
+	_monster_player = RecordedSFX.play_at(_body, cue_id, db)
+	if _monster_player != null and OS.is_debug_build():
+		print("[MonsterSFX] cue=%s db=%.1f state=%s" % [cue_id, db, _prev_state])
+
+func _play_breath(dist: float) -> void:
 	var k: float = clampf(1.0 - (dist / breath_distance), 0.0, 1.0)
-	var vol: float = lerpf(-24.0, -8.0, k)
-	Audio.play_sfx(_breath_stream, vol)
+	_play_monster_cue("monster_idle_breath", 6.5, lerpf(-22.0, -8.0, k))
 
 func _play_thump(louder: bool) -> void:
-	if _thump_stream == null:
+	var step_s: AudioStream = RecordedSFX.footstep("wood")
+	if step_s == null:
+		step_s = _thump_stream
+	if step_s == null:
 		return
 	var vol: float = -6.0 if louder else -12.0
-	Audio.play_footstep(_body.global_position, _thump_stream, vol)
+	Audio.play_footstep(_body.global_position, step_s, vol)
 
 func _play_weep(dist: float) -> void:
-	if _weep_stream == null:
-		return
 	var k: float = clampf(1.0 - (dist / weep_distance), 0.0, 1.0)
-	# Very quiet — should sit just under the ambient drone.
-	var vol: float = lerpf(-26.0, -18.0, k)
-	Audio.play_sfx(_weep_stream, vol)
+	_play_monster_cue("monster_idle_breath", 8.0, lerpf(-24.0, -14.0, k))
 
 ## Pick one of the 25 procedural hum variants at random and play it at the
 ## Guest's current position. Volume scales with distance.

@@ -9,6 +9,13 @@ extends Node
 const AudioMix := preload("res://scripts/audio/audio_mix.gd")
 const ROOT_AUDIO: String = "res://assets/audio/real/horror/"
 
+const PRE_STORM_STREET_EVENTS := [
+	"res://assets/audio/pakistani/rickshaw_pass.ogg",
+	"res://assets/audio/pakistani/far_horn.ogg",
+	"res://assets/audio/real/ambience/dog_distant.ogg",
+	"res://assets/audio/real/ambience/district_dog_bark.ogg",
+]
+
 const HOUSE_EVENTS := [
 	"res://assets/audio/ambience/house/pipe_groan_01.ogg",
 	"res://assets/audio/ambience/house/pipe_groan_02.ogg",
@@ -19,6 +26,7 @@ const HOUSE_EVENTS := [
 	"res://assets/audio/real/horror/night_event_5.ogg",
 	"res://assets/audio/real/horror/night_event_6.ogg",
 	"res://assets/audio/real/horror/night_event_7.ogg",
+	"res://assets/audio/real/ambience/dog_distant.ogg",
 ]
 
 const CAPTIVE_INSIDE_EVENTS := [
@@ -161,6 +169,14 @@ func _process(delta: float) -> void:
 		return
 
 	var pool: Array = FOREST_OUTSIDE_EVENTS if (_in_captive and _exterior) else (CAPTIVE_INSIDE_EVENTS if _in_captive else HOUSE_EVENTS)
+	if not _in_captive and not bool(Engine.get_meta("storm_active", false)):
+		# Street before the storm peaks: distant rickshaw, far horns, street dogs barking far off.
+		_event_left = randf_range(12.0, 22.0)
+		var street_pick: String = String(PRE_STORM_STREET_EVENTS[randi() % PRE_STORM_STREET_EVENTS.size()])
+		if street_pick == _last_path and PRE_STORM_STREET_EVENTS.size() > 1:
+			street_pick = String(PRE_STORM_STREET_EVENTS[(PRE_STORM_STREET_EVENTS.find(street_pick) + 1) % PRE_STORM_STREET_EVENTS.size()])
+		_play_3d_pool_item(street_pick, ppos, true)
+		return
 	if not _in_captive and _exterior:
 		# Chapter 1 exterior uses night_event_0..4
 		_event_left = randf_range(24.0, 48.0)

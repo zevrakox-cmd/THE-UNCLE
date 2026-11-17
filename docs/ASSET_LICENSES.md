@@ -1349,3 +1349,5 @@ All new shaders, procedural tileable PBR surface maps, and lightmap probe resour
 | `assets/audio/voice_final/ur/esc_bent_nails_nothing_useful.ogg` | Gemini TTS (Achird, gemini-3.8-flash-lite-tts) Pakistani Urdu container line |
 | `assets/audio/voice_final/ur/esc_old_receipts.ogg` | Gemini TTS (Achird, gemini-3.8-flash-lite-tts) Pakistani Urdu container line |
 | `assets/audio/voice_final/ur/esc_nothing_but_dust.ogg` | Gemini TTS (Achird, gemini-3.8-flash-lite-tts) Pakistani Urdu container line |
+| `assets/audio/ui/text_tick_01..04.wav` | Own synthesis (tools/build/make_text_ticks.py, 17 Nov): the key-ticks of dialogue typing out when the voices are off. No outside source; CC0 |
+| `assets/audio/voice_final/{en,ur}/noor_meal_eat, noor_meal_refuse, noor_after_meal_effect, noor_freezer_discovery, noor_gate_escape .ogg` | ElevenLabs `eleven_v4` (Hydrogen, 17 Nov), mastered -16 LUFS. In the game by the developer's decision (17 Nov). Commercial use follows the ElevenLabs plan they were made under: confirm a paid-plan account before a store release |

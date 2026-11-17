@@ -241,7 +241,12 @@
     "esc_the_hinge_screws_come_out_one_by": "کپڑوں کے کلپ اور رسی۔",
     "esc_the_cover_is_screwed_shut_four_screws": "ڈھکن چار پیچوں سے کسا ہوا ہے۔",
     "esc_clothes_pegs_and_string": "کپڑوں کے کلپ اور رسی۔",
-    "esc_lint_nothing": "بس ریشہ اور دھول، کچھ نہیں۔"
+    "esc_lint_nothing": "بس ریشہ اور دھول، کچھ نہیں۔",
+    "noor_meal_eat": "بس چند نوالے... پھر سو جاؤں گا۔",
+    "noor_meal_refuse": "نہیں۔ میں یہ نہیں کھاؤں گا۔",
+    "noor_after_meal_effect": "میرے پاؤں... یہ سب اسی کھانے کی وجہ سے ہے۔ مجھے تب ہی نہیں کھانا چاہیے تھا۔",
+    "noor_freezer_discovery": "فریزر پر تالا لگا ہے۔ 'کولڈ روم کا گوشت'... اسے مت کھولو۔ بس یہاں سے نکل جاؤ۔",
+    "noor_gate_escape": "کھل گیا... سامنے درخت ہیں۔ ابھی بھاگو!"
   },
   "strings": {
     "A GAME BY": "ایک گیم از",
@@ -2196,16 +2201,16 @@
     "TURN": "مڑیں",
     "Drag the item to turn it.": "چیز کو گھمانے کے لیے انگلی پھیریں۔",
     "The chain is on the other side. Find another way out.": "زنجیر دوسری طرف لگی ہے۔ نکلنے کا کوئی اور راستہ ڈھونڈو۔",
-    "My legs... that food. I should have listened.": "میری ٹانگیں۔۔۔ وہ کھانا۔ مجھے بات مان لینی چاہیے تھی۔",
+    "My legs... that food. I should have listened.": "میرے پاؤں... یہ سب اسی کھانے کی وجہ سے ہے۔ مجھے تب ہی نہیں کھانا چاہیے تھا۔",
     "You didn't eat.": "تم نے کھانا نہیں کھایا۔",
     "Sana's phone": "ثنا کا فون",
     "A chain... cutters. Search the rooms.": "زنجیر۔۔۔ کٹر چاہئیں۔ کمروں میں تلاش کرو۔",
     "Imran's work note": "عمران کا کام کا نوٹ",
-    "It's open... the trees. Go. Now.": "کھل گیا۔۔۔ آگے درخت ہیں۔ نکلو۔ ابھی۔",
+    "It's open... the trees. Go. Now.": "کھل گیا... سامنے درخت ہیں۔ ابھی بھاگو!",
     "The gate needs power. Find the fuse box.": "گیٹ کے لیے بجلی چاہیے۔ فیوز باکس ڈھونڈو۔",
     "The gate's padlock needs a key.": "گیٹ کا تالا کھولنے کے لیے چابی چاہیے۔",
     "The winch is seized. Find a wrench.": "ونچ جام ہے۔ رینچ ڈھونڈو۔",
-    "A padlock on a freezer. 'Mutton from the cold room'... Don't open it. Just go.": "فریزر پر تالا۔ 'کولڈ روم کا گوشت'۔۔۔ اسے مت کھولو۔ بس نکلو۔",
+    "A padlock on a freezer. 'Mutton from the cold room'... Don't open it. Just go.": "فریزر پر تالا لگا ہے۔ 'کولڈ روم کا گوشت'... اسے مت کھولو۔ بس یہاں سے نکل جاؤ۔",
     "COLD ROOM": "کولڈ روم",
     "Chachu? It's Noor.": "چاچو؟ ...میں ہوں، نور۔",
     "Check Chachu's Room": "چاچو کا کمرہ دیکھو",
@@ -2217,7 +2222,7 @@
     "Farhan reached you. Chachu is still missing.": "فرحان تم تک پہنچ گیا۔ چاچو اب بھی لاپتا ہے۔",
     "Find the cellar key - Chachu's room.": "تہہ خانے کی چابی ڈھونڈو — چاچو کے کمرے میں۔",
     "Inspect the padlocked freezer": "تالا لگا فریزر دیکھو",
-    "Just a few mouthfuls. Then bed.": "بس دو چار نوالے۔ پھر سو جاؤں گا۔",
+    "Just a few mouthfuls. Then bed.": "بس چند نوالے... پھر سو جاؤں گا۔",
     "Leave the food untouched": "کھانا ویسے ہی چھوڑ دو",
     "No. I'm not eating this.": "نہیں۔ میں یہ نہیں کھاؤں گا۔",
     "The food is warm. The warning is still on your phone.": "کھانا گرم ہے۔ فون پر وہ تنبیہ اب بھی موجود ہے۔",
@@ -2542,6 +2547,9 @@
     "I'll check it at Chachu's.": "چاچو کے گھر جا کے دیکھ لوں گا۔",
     "Chachu, do you still have Dadi's photo album?": "چاچو، دادی کا پرانا فوٹو البم ابھی بھی ہے آپ کے پاس؟",
     "Heard on the car radio earlier... people have gone missing around here?": "راستے میں ریڈیو پہ خبر سنی تھی... یہاں سے لوگ لاپتہ ہو رہے ہیں؟",
-    "Gulgasht Colony police": "گلگشت کالونی پولیس"
+    "Gulgasht Colony police": "گلگشت کالونی پولیس",
+    "My legs... That food. I should've listened.": "میرے پاؤں... یہ سب اسی کھانے کی وجہ سے ہے۔ مجھے تب ہی نہیں کھانا چاہیے تھا۔",
+    "A padlock on the freezer. 'Mutton from the cold room'... Don't open it. Just leave.": "فریزر پر تالا لگا ہے۔ 'کولڈ روم کا گوشت'... اسے مت کھولو۔ بس یہاں سے نکل جاؤ۔",
+    "Nadeem's diary, the last page": "ندیم کی ڈائری، آخری صفحہ"
   }
 }

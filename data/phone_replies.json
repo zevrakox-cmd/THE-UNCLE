@@ -1,11 +1,11 @@
 {
- "ammi": [
-  "Reached the petrol pump. Almost there.",
-  "Don't worry Ammi, I'll call you.",
-  "Ok"
- ],
- "chacha": [
-  "On my way, Chachu.",
-  "Thank you Chachu, see you soon."
- ]
+  "ammi": [
+    "At the petrol pump now. Almost there.",
+    "Don't worry, Ammi. I'll call once I get in.",
+    "Ok"
+  ],
+  "chacha": [
+    "Just leaving the pump, Chachu. Be there soon.",
+    "Thanks, Chachu. See you in a bit."
+  ]
 }

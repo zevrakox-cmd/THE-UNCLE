@@ -313,17 +313,21 @@ func _emit_summary() -> void:
 		print("[RenderCost] CPU=%.2fms GPU=%.2fms setup=%.2fms" % [RenderingServer.viewport_get_measured_render_time_cpu(viewport), RenderingServer.viewport_get_measured_render_time_gpu(viewport), RenderingServer.get_frame_setup_time_cpu()])
 	_append_log(line)
 
+## One handle for the whole run (opening, seeking and closing a 30 MB log every second made Windows re-scan the file:
+## a 110-140 ms hitch each time, 17 Nov). Started fresh above 4 MB; flushed, never closed, between lines.
+var _log_file: FileAccess = null
+
 func _append_log(line: String) -> void:
 	# user:// may not be writable in headless / exported; fail silent.
-	var f: FileAccess = FileAccess.open(LOG_PATH, FileAccess.READ_WRITE)
-	if f == null:
-		f = FileAccess.open(LOG_PATH, FileAccess.WRITE)
-	else:
-		f.seek_end()
-	if f == null:
-		return
-	f.store_line(line)
-	f.close()
+	if _log_file == null:
+		var big := FileAccess.file_exists(LOG_PATH) and FileAccess.get_size(LOG_PATH) > 4 * 1024 * 1024
+		_log_file = FileAccess.open(LOG_PATH, FileAccess.WRITE if big else FileAccess.READ_WRITE)
+		if _log_file == null:
+			_log_file = FileAccess.open(LOG_PATH, FileAccess.WRITE)
+		if _log_file == null:
+			return
+		_log_file.seek_end()
+	_log_file.store_line(line)
 
 # ----------------------------------------------------------------------------
 # Spike detection (post-launch performance telemetry)
@@ -424,18 +428,21 @@ func _log_spike_event(frame_ms: float) -> void:
 ## against the window camera, not the viewport's own camera.
 ## The scene-tree walk is the expensive (O nodes) part, so the candidate list is
 ## cached; only the O(lights) distance test runs per frame.
-func _census_lights(delta: float) -> Dictionary:
-	_light_cache_age += delta
-	var st: SceneTree = get_tree()
-	var scene_id: int = -1
-	if st != null and st.current_scene != null:
-		scene_id = st.current_scene.get_instance_id()
-	if scene_id != _light_cache_scene_id:
-		_light_cache_scene_id = scene_id
-		_light_cache_age = LIGHT_CACHE_INTERVAL  # a scene swap invalidates the census
-	if _light_cache_age >= LIGHT_CACHE_INTERVAL:
-		_light_cache_age = 0.0
+## The light list is kept by the tree's own add / remove signals: one walk at start, never again. The old timed walk
+## of the whole tree (5000+ nodes in GDScript) was itself the 110-140 ms hitch every few seconds in debug runs, and a
+## spike forced another walk (17 Nov spike hunt: without this monitor, 0 spikes and a 15 ms worst frame).
+var _light_tracking := false
+
+func _census_lights(_delta: float) -> Dictionary:
+	if not _light_tracking:
+		_light_tracking = true
 		_refresh_light_cache()
+		get_tree().node_added.connect(func(n: Node) -> void:
+			if n is Light3D:
+				_light_cache.append(n))
+		get_tree().node_removed.connect(func(n: Node) -> void:
+			if n is Light3D:
+				_light_cache.erase(n))
 	return _measure_lights(_viewpoint_origin())
 
 

@@ -58,6 +58,15 @@ var locale: String = "en"
 var ui_language: String = "en"
 var voice_language: String = "en"
 var voice_set: String = "original"   # English voices: "original" or "deepgram" (assets/audio/voice_final/en_dg)
+## Voices (developer, 17 Nov): off by default - the characters are silent and their words type out on screen, the way the
+## classic PSX horror games tell a story. English or Urdu voice acting is the player's choice (first run, the new-game
+## card, Settings > Language). Off mutes the Voice bus only; every line still runs on its take's length, so the pacing
+## of every scene is the same in all three modes.
+var voices_on: bool = false:
+	set(v):
+		voices_on = v
+		if settings_loaded:
+			apply_audio()
 var subtitle_language: String = "en"
 var first_run_done: bool = false
 
@@ -218,6 +227,9 @@ func _ready() -> void:
 		_apply_action_remap(action, int(remapped_keys[action]))
 	settings_loaded = true
 	apply_audio()
+	var pad := Gamepad.new()   # controller: every action, right-stick look, glyphs, rumble (lives as long as the game)
+	pad.name = "Gamepad"
+	add_child(pad)
 	# Cache the platform's TTS capability so narrate_scene() can skip work
 	# without re-querying OS.has_feature() every frame.
 	_detect_tts_support()
@@ -275,6 +287,7 @@ func load_settings() -> void:
 	ui_language = cf.get_value("language", "ui_language", ui_language)
 	voice_language = cf.get_value("language", "voice_language", voice_language)
 	voice_set = cf.get_value("language", "voice_set", voice_set)
+	voices_on = cf.get_value("language", "voices_on", voices_on)
 	subtitle_language = cf.get_value("language", "subtitle_language", subtitle_language)
 	first_run_done = cf.get_value("language", "first_run_done", first_run_done)
 	jump_toggle = cf.get_value("gameplay", "jump_toggle", jump_toggle)
@@ -338,6 +351,7 @@ func save_settings() -> void:
 	cf.set_value("language", "ui_language", ui_language)
 	cf.set_value("language", "voice_language", voice_language)
 	cf.set_value("language", "voice_set", voice_set)
+	cf.set_value("language", "voices_on", voices_on)
 	cf.set_value("language", "subtitle_language", subtitle_language)
 	cf.set_value("language", "first_run_done", first_run_done)
 	cf.set_value("gameplay", "jump_toggle", jump_toggle)
@@ -570,6 +584,8 @@ func vibrate(id: String = "light", intensity: float = 1.0) -> void:
 	# New signature: vibrate(id: String, intensity: float = 1.0).
 	# `id` may be one of HAPTIC_PATTERNS; `intensity` is an extra scale on top of
 	# the player's saved `haptic_strength` (use 0.0 to cancel / no-op).
+	if haptic_enabled and Gamepad.using_pad:
+		Gamepad.rumble(id, clampf(haptic_strength * intensity, 0.0, 1.0))
 	if not haptic_enabled or not OS.has_feature("android"):
 		return
 	var effective_strength: float = clampf(haptic_strength * intensity, 0.0, 1.0)
@@ -652,6 +668,9 @@ func apply_audio() -> void:
 	for bus: String in ["Master", "Music", "SFX", "Voice", "Ambient"]:
 		var index := AudioServer.get_bus_index(bus)
 		if index >= 0: AudioServer.set_bus_volume_db(index, effective_audio_db(bus))
+	var voice_bus := AudioServer.get_bus_index("Voice")
+	if voice_bus >= 0:
+		AudioServer.set_bus_mute(voice_bus, not voices_on)
 
 func effective_audio_db(bus: String, dynamic_offset: float = 0.0) -> float:
 	var preferences := {"Master":master_volume_db, "Music":music_volume_db, "SFX":sfx_volume_db, "Voice":voice_volume_db, "Ambient":ambient_volume_db}

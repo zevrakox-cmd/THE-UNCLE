@@ -23,6 +23,9 @@ var _noise := FastNoiseLite.new()
 static func add(from: Node, amount: float) -> void:
 	if from == null or not from.is_inside_tree() or amount <= 0.0:
 		return
+	# the hands feel what the eyes see: a pad rumbles with every shake (scares, thunder, the catch), even with shake off
+	if Gamepad.using_pad:
+		Gamepad.rumble("scare_pulse" if amount >= 0.5 else "medium", clampf(amount * 1.4, 0.0, 1.0) * float(A11y.get("haptic_strength")) * (1.0 if bool(A11y.get("haptic_enabled")) else 0.0))
 	if not bool(A11y.get("screen_shake_enabled")):
 		return
 	if bool(A11y.get("reduce_motion")):

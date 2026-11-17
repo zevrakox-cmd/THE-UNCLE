@@ -1693,6 +1693,8 @@ func _physics_process(delta: float) -> void:
 			_stamina = maxf(0.0, _stamina - delta)
 		if _stamina <= 0.0:
 			# Forced cooldown — can't sprint for stamina_cooldown_duration.
+			if _sprint_cooldown_timer <= 0.0:
+				_play_body_variant("stumble", 2, -11.0)
 			_sprint_cooldown_timer = stamina_cooldown_duration
 			is_sprinting = false
 			_movement_latches["sprint"] = false
@@ -1751,6 +1753,7 @@ func _physics_process(delta: float) -> void:
 
 	# 6. Handle Crouch Smooth Height & Capsule Resize + tilt change
 	if crouch_changed:
+		_play_body_variant("cloth_crouch", 3, -17.0)
 		# Picking an uncrouch transition: play an elastic overshoot on the tilt.
 		if not is_crouching:
 			_crouch_overshoot_t = 0.0
@@ -1786,11 +1789,19 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, deceleration * walk_speed * delta)
 
 	# 10. Perform Physics Movement & Collision Resolution
-	var y_before := global_position.y
-	var was_floor := is_on_floor()
+	var y_before: float = global_position.y
+	var was_floor: bool = is_on_floor()
+	if not was_floor:
+		_air_time += delta
+		_air_vy_peak = minf(_air_vy_peak, velocity.y)
 	move_and_slide()
+	if not was_floor and is_on_floor() and (_air_time > 0.16 or _air_vy_peak < -2.4):
+		_play_landing_sound()
+	if is_on_floor():
+		_air_time = 0.0
+		_air_vy_peak = 0.0
 	# going down stairs the floor snap drops the body a tread at a time: let the eyes glide down instead
-	var dy := global_position.y - y_before
+	var dy: float = global_position.y - y_before
 	if was_floor and is_on_floor() and dy < -0.05 and dy > -0.4:
 		_step_smooth = clampf(_step_smooth - dy, 0.0, 0.4)
 	_apply_step_up(delta, direction)
@@ -1901,84 +1912,135 @@ func _apply_step_up(_delta: float, wish_dir: Vector3 = Vector3.ZERO) -> void:
 			global_position += dir_norm * 0.06
 			_step_smooth = clampf(_step_smooth - (step_h + 0.02), -0.4, 0.0)
 
-var _last_heavy_breath_ms := -100000
+var _last_heavy_breath_ms: int = -100000
+var _air_time: float = 0.0
+var _air_vy_peak: float = 0.0
+var _was_holding_breath: bool = false
+var _ambient_breath_t: float = 3.5
+var _last_body_take: Dictionary = {}
+
+func _load_ogg_cached(path: String) -> AudioStream:
+	if not _step_streams.has(path):
+		_step_streams[path] = load(path) if ResourceLoader.exists(path) else null
+	return _step_streams[path] as AudioStream
+
+func _play_body_variant(stem: String, count: int, db: float, pitch_spread: float = 0.04) -> void:
+	var pick: int = randi() % count
+	var prev: int = int(_last_body_take.get(stem, -1))
+	if count > 1 and pick == prev:
+		pick = (pick + 1 + (randi() % (count - 1))) % count
+	_last_body_take[stem] = pick
+	var p: String = "res://assets/audio/real/body/%s_%02d.ogg" % [stem, pick + 1]
+	var s: AudioStream = _load_ogg_cached(p)
+	if s == null:
+		return
+	var audio_mgr: Node = get_node_or_null("/root/Audio")
+	if audio_mgr != null and audio_mgr.has_method("play_sfx_3d"):
+		audio_mgr.call("play_sfx_3d", s, global_position, db, randf_range(1.0 - pitch_spread, 1.0 + pitch_spread))
+	else:
+		Audio.play_sfx(s, db)
+
+func _play_landing_sound() -> void:
+	var pick: int = randi() % 4
+	var prev: int = int(_last_body_take.get("landing", -1))
+	if pick == prev:
+		pick = (pick + 1 + (randi() % 3)) % 4
+	_last_body_take["landing"] = pick
+	var p: String = "res://assets/audio/footsteps/landing/land_%02d.ogg" % [pick + 1]
+	var s: AudioStream = _load_ogg_cached(p)
+	if s == null:
+		return
+	var audio_mgr: Node = get_node_or_null("/root/Audio")
+	if audio_mgr != null and audio_mgr.has_method("play_sfx_3d"):
+		audio_mgr.call("play_sfx_3d", s, global_position, -10.0, randf_range(0.96, 1.04))
+	else:
+		Audio.play_sfx(s, -10.0)
 
 func _play_heavy_breath() -> void:
 	# never two breaths on top of each other (the gasp, the stamina breath and cutscenes all call this)
-	var now := Time.get_ticks_msec()
+	var now: int = Time.get_ticks_msec()
 	if now - _last_heavy_breath_ms < 1800:
 		return
 	_last_heavy_breath_ms = now
-	Audio.play_sfx(RecordedSFX.stream("breath_player"), -14.0)
+	var is_exh: bool = _breath_exhausted or _sprint_cooldown_timer > 0.0 or (stamina_max > 0.0 and _stamina < stamina_max * 0.35)
+	_play_body_variant("breath_exhausted" if is_exh else "breath_scared", 3, -13.0 if is_exh else -15.0)
 
 
-## Recorded footsteps (Kenney Impact Sounds, CC0) chosen by the surface under the player; never the same take twice.
+## Recorded footsteps per surface, gait, and stairs; never same take twice, +/-4% pitch.
 const STEP_DIR := "res://assets/audio/sfx/footsteps/footstep_%s_%03d.ogg"
 const AudioMix := preload("res://scripts/audio/audio_mix.gd")
 var _step_streams: Dictionary = {}
-var _last_step_take: int = -1
+var _last_step_take: Dictionary = {}
 
 func _footstep_surface() -> String:
 	if global_position.y < -1.0:
-		return "concrete"   # cellar
-	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 0.3, 0), global_position - Vector3(0, 0.6, 0), 1)
+		return "cellar_stone"
+	var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 0.3, 0), global_position - Vector3(0, 0.6, 0), 1)
 	q.exclude = [get_rid()]
-	var h := get_world_3d().direct_space_state.intersect_ray(q)
+	var h: Dictionary = get_world_3d().direct_space_state.intersect_ray(q)
 	if h.is_empty():
-		return "wood"
+		return "wood_upstairs" if global_position.y > 3.0 else "wood"
 	var col: Object = h.get("collider")
-	var shape_name := ""
+	var shape_name: String = ""
 	if col is CollisionObject3D and h.has("shape"):
 		var owner_id: int = (col as CollisionObject3D).shape_find_owner(int(h["shape"]))
 		var owner_node: Object = (col as CollisionObject3D).shape_owner_get_owner(owner_id)
 		if owner_node is Node:
 			shape_name = String((owner_node as Node).name)
-	var n := (shape_name + " " + (String((col as Node).name) if col is Node else "")).to_lower()
-	if n.contains("ground"):
-		return "grass"
-	if n.contains("porch") or n.contains("drive") or n.contains("road") or n.contains("step") or n.contains("cellar") or n.contains("concrete"):
+	var n: String = (shape_name + " " + (String((col as Node).name) if col is Node else "")).to_lower()
+	if n.contains("stair"):
+		return "stairs"
+	if n.contains("cellar") or n.contains("basement"):
+		return "cellar_stone"
+	if n.contains("gravel") or n.contains("drive") or n.contains("track") or n.contains("forest"):
+		return "gravel"
+	if n.contains("porch") or n.contains("road") or n.contains("step") or n.contains("concrete") or n.contains("pave"):
 		return "concrete"
+	if n.contains("mud"):
+		return "mud"
+	if n.contains("ground") or n.contains("grass") or n.contains("lawn") or n.contains("garden"):
+		return "mud" if _wet_outside("grass") else "grass"
 	if n.contains("rug") or n.contains("carpet") or n.contains("bed"):
 		return "carpet"
 	if n.contains("tile") or n.contains("bath") or n.contains("kitchen") or n.contains("pisina") or n.contains("bano") or n.contains("cocina"):
-		return "tile"
-	return "wood"
+		var in_bath: bool = global_position.y >= 2.2 and global_position.x < 3.5 and global_position.z < -8.0
+		return "wet_tile" if (in_bath or _wet_outside("tile")) else "tile"
+	return "wood_upstairs" if global_position.y > 3.0 else "wood"
 
 
-## Outside in the storm, concrete and grass are soaked: a splash in every step (CC0 recordings, random take).
 func _wet_outside(surface: String) -> bool:
-	return (surface == "concrete" or surface == "grass") and bool(Engine.get_meta("storm_active", false)) 		and String(Engine.get_meta("storm_area", "outside")) == "outside" and global_position.y > -1.0
+	return (surface == "concrete" or surface == "grass" or surface == "tile") and bool(Engine.get_meta("storm_active", false)) \
+		and String(Engine.get_meta("storm_area", "outside")) == "outside" and global_position.y > -1.0
 
 
-## Hydrogen's per-surface set (16 Nov): 5 steps and 3 crouch steps per surface (wood, tile, carpet, concrete, grass, wet).
 const STEP_SET := "res://assets/audio/footsteps/%s/%s_%02d.ogg"
 
 func _footstep_stream() -> AudioStream:
-	var surface := _footstep_surface()
-	var set_surface := "wet" if _wet_outside(surface) else surface
-	var kind := "crouch" if is_crouching else "step"
-	var count := 3 if is_crouching else 5
-	var pick := randi() % count
-	if pick == _last_step_take:
-		pick = (pick + 1 + randi() % (count - 1)) % count
-	var new_path := STEP_SET % [set_surface, kind, pick + 1]
-	if not _step_streams.has(new_path):
-		_step_streams[new_path] = load(new_path) if ResourceLoader.exists(new_path) else null
-	if _step_streams[new_path] != null:
-		_last_step_take = pick
-		return _step_streams[new_path]
-	if _wet_outside(surface):
-		return RecordedSFX.stream("footstep_wet")
-	if surface == "tile":
-		return RecordedSFX.stream("footstep_tile")
-	var take := randi() % 5
-	if take == _last_step_take:
-		take = (take + 1 + randi() % 4) % 5
-	_last_step_take = take
-	var path := STEP_DIR % [surface, take]
-	if not _step_streams.has(path):
-		_step_streams[path] = load(path) if ResourceLoader.exists(path) else null
-	return _step_streams[path]
+	var surface: String = _footstep_surface()
+	if surface == "stairs":
+		var spick: int = randi() % 6
+		var sprev: int = int(_last_step_take.get("stairs", -1))
+		if spick == sprev:
+			spick = (spick + 1 + (randi() % 5)) % 6
+		var spath: String = "res://assets/audio/footsteps/stairs/stair_%02d.ogg" % [spick + 1]
+		var ss: AudioStream = _load_ogg_cached(spath)
+		if ss != null:
+			_last_step_take["stairs"] = spick
+			return ss
+		surface = "wood"
+	var kind: String = "crouch" if is_crouching else ("run" if is_sprinting else "step")
+	var count: int = 3 if (is_crouching or is_sprinting) else 6
+	var key: String = "%s_%s" % [surface, kind]
+	var pick: int = randi() % count
+	var prev: int = int(_last_step_take.get(key, -1))
+	if pick == prev:
+		pick = (pick + 1 + (randi() % (count - 1))) % count
+	var new_path: String = STEP_SET % [surface, kind, pick + 1]
+	var s: AudioStream = _load_ogg_cached(new_path)
+	if s != null:
+		_last_step_take[key] = pick
+		return s
+	return RecordedSFX.footstep(surface)
 
 
 func _play_footstep_sound() -> void:
@@ -1993,11 +2055,12 @@ func _play_footstep_sound() -> void:
 		state_label = "Sprint"
 		loudness = 1.0
 		vol_db = AudioMix.db("footsteps.sprint", -7.0)
-	# The Guest listens to every step
 	Game.emit_noise(global_position, loudness)
-	# Play 3D footstep via Audio autoload
-	var audio_mgr := get_node_or_null("/root/Audio")
-	if audio_mgr != null and audio_mgr.has_method("play_footstep"):
+	var audio_mgr: Node = get_node_or_null("/root/Audio")
+	var pitch_jit: float = randf_range(0.96, 1.04)
+	if audio_mgr != null and audio_mgr.has_method("play_sfx_3d"):
+		audio_mgr.call("play_sfx_3d", _footstep_stream(), global_position, vol_db, pitch_jit)
+	elif audio_mgr != null and audio_mgr.has_method("play_footstep"):
 		audio_mgr.play_footstep(global_position, _footstep_stream(), vol_db)
 	_footstep_event_pending = true
 	if OS.is_debug_build():
@@ -2287,10 +2350,20 @@ func _tick_survival_controls(delta: float) -> void:
 		_breath_exhausted = false
 	_breath_recovery = maxf(0.0, _breath_recovery - delta)
 	holding_breath = held and not _breath_exhausted and _breath_recovery <= 0.0 and breath_remaining > 0.0
+	if holding_breath and not _was_holding_breath:
+		var bs: AudioStream = _load_ogg_cached("res://assets/audio/real/body/breath_hold.ogg")
+		if bs != null:
+			Audio.play_sfx(bs, -14.0)
+	elif _was_holding_breath and not holding_breath and not _breath_exhausted and breath_remaining > 0.05:
+		var br: AudioStream = _load_ogg_cached("res://assets/audio/real/body/breath_release.ogg")
+		if br != null:
+			Audio.play_sfx(br, -14.0)
+	_was_holding_breath = holding_breath
 	if holding_breath:
 		breath_remaining = maxf(0.0, breath_remaining - delta)
 		if breath_remaining <= 0.0:
 			holding_breath = false
+			_was_holding_breath = false
 			_breath_exhausted = true
 			_breath_recovery = 3.0
 			_play_heavy_breath()
@@ -2298,6 +2371,14 @@ func _tick_survival_controls(delta: float) -> void:
 			Game.show_message(I18N.t("You gasp for air."), 1.5)
 	elif not held and _breath_recovery <= 0.0:
 		breath_remaining = minf(8.0, breath_remaining + delta * 1.6)
+	# Ambient calm / scared breath state when not holding breath and not overlapped
+	if not holding_breath and not cine_lock:
+		_ambient_breath_t -= delta
+		if _ambient_breath_t <= 0.0:
+			var scared: bool = hidden_in_spot or bool(Engine.get_meta("blackout_active", false))
+			_ambient_breath_t = randf_range(3.2, 4.8) if scared else randf_range(5.5, 8.0)
+			if (Time.get_ticks_msec() - _last_heavy_breath_ms) >= 2200:
+				_play_body_variant("breath_scared" if scared else "breath_calm", 3, -19.0 if scared else -25.0)
 	var lean_target: float = 0.0
 	# E keeps its nearby interaction, Q keeps throw while carrying an object.
 	if not blocked and not hidden_in_spot and not _mobile_controls_active:

@@ -4068,8 +4068,11 @@ func _show_prompt_pill(shown: String) -> void:
 			_pill_tw.tween_callback(func() -> void: _pill.visible = false)
 		return
 	var verb := shown.substr(4) if shown.begins_with("[E] ") else shown
-	var touch := DisplayServer.is_touchscreen_available() and OS.has_feature("mobile")
+	var touch := DisplayServer.is_touchscreen_available() and OS.has_feature("mobile") and not Gamepad.using_pad
 	_pill_key_box.visible = not touch
+	# the key badge names the real button: the rebound key on a keyboard, A / ✕ on a controller
+	var key_name: String = A11y.keycode_name(int(A11y.remapped_keys.get("interact", KEY_E))) if A11y.get("remapped_keys") is Dictionary else "E"
+	_pill_key.text = Gamepad.glyph("interact", key_name)
 	_pill_text.text = verb
 	var ur := I18N.ui_lang() == "ur"
 	var pf := I18N.font_for("ur") if ur else null
@@ -4083,10 +4086,14 @@ func _show_prompt_pill(shown: String) -> void:
 	_pill.reset_size()
 	var vp := get_viewport().get_visible_rect().size
 	_pill.position = Vector2((vp.x - _pill.size.x) * 0.5, vp.y * 0.58)
-	if not _pill.visible:
+	# G3: a prompt that comes back while the last one is still fading out (looking from one door to the next) fades back
+	# in from where it is - before, the running fade-out finished and hid the new prompt.
+	var fading_out := _pill.visible and _pill_tw != null and _pill_tw.is_valid() and _pill.modulate.a < 0.999
+	if not _pill.visible or fading_out:
+		if not _pill.visible:
+			_pill.modulate.a = 0.0
+			_pill.scale = Vector2(0.94, 0.94)
 		_pill.visible = true
-		_pill.modulate.a = 0.0
-		_pill.scale = Vector2(0.94, 0.94)
 		_pill.pivot_offset = _pill.size * 0.5
 		if _pill_tw != null and _pill_tw.is_valid():
 			_pill_tw.kill()

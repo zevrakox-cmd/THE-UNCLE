@@ -595,9 +595,17 @@ static func _shoe_mesh(length: float) -> ArrayMesh:
 		st.add_vertex(hc); st.add_vertex(heel[k + 1]); st.add_vertex(heel[k])
 	st.generate_normals()
 	var leather := StandardMaterial3D.new()
-	leather.albedo_color = Color(0.085, 0.065, 0.055)
-	leather.roughness = 0.62
-	leather.metallic_specular = 0.35
+	# polished school leather: a little lighter, a clear-coat shine and a rim so the shape reads from the stairs in torch
+	# light instead of a black blob (17 Nov review)
+	leather.albedo_color = Color(0.12, 0.085, 0.068)
+	leather.roughness = 0.4
+	leather.metallic_specular = 0.6
+	leather.clearcoat_enabled = true
+	leather.clearcoat = 0.6
+	leather.clearcoat_roughness = 0.25
+	leather.rim_enabled = true
+	leather.rim = 0.35
+	leather.rim_tint = 0.4
 	leather.cull_mode = BaseMaterial3D.CULL_DISABLED
 	st.set_material(leather)
 	mesh = st.commit(mesh)
@@ -628,7 +636,7 @@ static func _shoe_mesh(length: float) -> ArrayMesh:
 	so.add_vertex(outline_l[0]); so.add_vertex(outline_l[0] + e); so.add_vertex(outline_r[0] + e)
 	so.generate_normals()
 	var rubber := StandardMaterial3D.new()
-	rubber.albedo_color = Color(0.32, 0.29, 0.25)   # an old, dirty pale sole
+	rubber.albedo_color = Color(0.46, 0.42, 0.36)   # an old, dirty pale sole: the light edge outlines the shoe
 	rubber.roughness = 0.95
 	rubber.cull_mode = BaseMaterial3D.CULL_DISABLED
 	so.set_material(rubber)

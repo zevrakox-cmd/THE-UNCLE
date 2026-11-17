@@ -83,7 +83,13 @@ static func _lang(prop: String, default := "en") -> String:
 
 static func ui_lang() -> String: return _lang("ui_language")
 static func voice_lang() -> String: return _lang("voice_language")
-static func sub_lang() -> String: return _lang("subtitle_language")
+## With the voices off the words ARE the dialogue: "off" subtitles fall back to the menu language so nothing goes unsaid.
+static func sub_lang() -> String:
+	var l := _lang("subtitle_language")
+	return ui_lang() if l == "off" and not voices_on() else l
+static func voices_on() -> bool:
+	var a := _a11y()
+	return a == null or bool(a.get("voices_on"))
 static func is_ur_ui() -> bool: return ui_lang() == "ur"
 
 

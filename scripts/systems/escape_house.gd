@@ -124,7 +124,11 @@ func setup(captive: Node, cells: Array[Vector3], seed_in: int) -> void:
 	cap = captive
 	sqd = captive.get("sqd")
 	house = captive.get("house")
-	seed_value = seed_in if seed_in != 0 else int(Time.get_unix_time_from_system()) ^ randi()
+	var forced := 0
+	for a in OS.get_cmdline_user_args():
+		if String(a).begins_with("seed="):
+			forced = int(String(a).substr(5))   # tests: replay one exact layout
+	seed_value = seed_in if seed_in != 0 else (forced if forced != 0 else int(Time.get_unix_time_from_system()) ^ randi())
 	rng.seed = seed_value
 	_ensure_inventory()
 	_collect_spots(cells)
@@ -143,6 +147,10 @@ func setup(captive: Node, cells: Array[Vector3], seed_in: int) -> void:
 	_build_fuse_box(fuse_cells)
 	_tag_hand_reach()
 	print("[Escape] seed=%d spots=%d items=%d containers=%d" % [seed_value, spots.size(), placed.size(), containers.size()])
+	if OS.is_debug_build():
+		for k in placed:
+			var sp: Dictionary = spots[int(placed[k].spot)]
+			print("[Escape] item %s at %s (%s)" % [k, str((sp.pos as Vector3).snapped(Vector3.ONE * 0.01)), String(sp.get("prompt", ""))])
 
 
 # ---- the missing people's story: every captive-house note goes to a different free surface, all floors ---------------
@@ -530,7 +538,23 @@ func _reachable(s: Dictionary) -> bool:
 	if _reach_cache.has(key):
 		return bool(_reach_cache[key])
 	var space := (sqd.player as Node3D).get_world_3d().direct_space_state
-	var eye: Vector3 = (s.stand as Vector3) + Vector3(0, 1.5, 0)
+	# a person must FIT where they would stand: floor under it, nothing in the body's space (a stand cell inside a
+	# cupboard or a wall corner made the cutters unreachable on seed 41504827 - the gate never opened, 18 Nov)
+	var stand: Vector3 = s.stand
+	var body := CapsuleShape3D.new()
+	body.radius = 0.28
+	body.height = 1.3
+	var bq := PhysicsShapeQueryParameters3D.new()
+	bq.shape = body
+	bq.collision_mask = 1
+	bq.transform = Transform3D(Basis(), stand + Vector3(0, 0.95, 0))
+	if sqd.player is CollisionObject3D:
+		bq.exclude = [(sqd.player as CollisionObject3D).get_rid()]
+	var floor_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(stand + Vector3(0, 0.6, 0), stand - Vector3(0, 0.6, 0), 1))
+	if not space.intersect_shape(bq, 1).is_empty() or floor_hit.is_empty():
+		_reach_cache[key] = false
+		return false
+	var eye: Vector3 = stand + Vector3(0, 1.5, 0)
 	var target: Vector3 = (s.pos as Vector3) + (Vector3(0, 0.2, 0) if s.type == "surface" else Vector3.ZERO)
 	var ok := true
 	if s.type == "surface":
@@ -542,10 +566,41 @@ func _reachable(s: Dictionary) -> bool:
 		var grown := AABB(target - Vector3(0.5, 0.45, 0.5), Vector3(1.0, 0.9, 1.0))
 		if mi != null and mi.mesh != null:
 			grown = (mi.global_transform * mi.mesh.get_aabb()).grow(0.15)
-		var hit2 := space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, target, 1))
+		# 1 | 8: other interactables count too - a hide spot's zone (the bed beside the box) caught the aim first, 18 Nov
+		var rq2 := PhysicsRayQueryParameters3D.create(eye, target, 1 | 8)
+		rq2.collide_with_areas = true   # hide spots and interactables are areas: the player's probe sees them
+		var hit2 := space.intersect_ray(rq2)
 		ok = hit2.is_empty() or grown.has_point(hit2.position as Vector3)
+		# the under-bed hide zones are switched off while items are placed (no collision yet): test their boxes directly
+		if ok:
+			for hb in _bed_hide_boxes():
+				var seg: Variant = (hb as AABB).intersects_segment(eye, target)
+				if seg != null and not grown.has_point(seg as Vector3):
+					ok = false
+					break
+		# and within the hand's reach (the player's interact probe is 2.5 m from the eye): a box low on the floor with the
+		# stand cell 1.9 m away was just out of reach - the cutters could never be taken (seed 41504827, 18 Nov)
+		var nearest := eye.clamp(grown.position, grown.end)
+		if eye.distance_to(nearest) > 2.2:
+			ok = false
 	_reach_cache[key] = ok
 	return ok
+
+
+var _bed_boxes: Array = []
+var _bed_boxes_done := false
+
+func _bed_hide_boxes() -> Array:
+	if _bed_boxes_done:
+		return _bed_boxes
+	_bed_boxes_done = true
+	for n in sqd.find_children("CaptiveBedHideIA*", "StaticBody3D", true, false):
+		for cs in (n as Node).find_children("*", "CollisionShape3D", true, false):
+			var c := cs as CollisionShape3D
+			if c.shape is BoxShape3D:
+				var half := (c.shape as BoxShape3D).size * 0.5
+				_bed_boxes.append(AABB(c.global_position - half, half * 2.0))
+	return _bed_boxes
 
 
 func _zone_of(dy: float) -> String:
@@ -2120,7 +2175,7 @@ func _use_door() -> void:
 		_door_block.queue_free()
 	if _door_leaf != null:
 		create_tween().tween_property(_door_leaf, "rotation_degrees:y", _door_leaf.rotation_degrees.y + 95.0, 1.2)
-	sqd.show_subtitle("Noor", "It's open... the trees. Go. Now.", 3.0)
+	sqd._say("res://assets/audio/voice/noor_gate_escape.ogg", "Noor", "It's open... the trees. Go. Now.", 3.0)
 	var g = sqd.guest_stalker
 	if g != null and is_instance_valid(g):
 		g.set("state", 2)   # he heard it

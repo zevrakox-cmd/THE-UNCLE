@@ -4,154 +4,224 @@
     "group": "search",
     "en": "Noor... where are you?",
     "ur": "نور... کہاں ہو تم؟",
-    "mood": "calling out softly in a slow sing-song, as if playing a children's game",
-    "hi": "नूर... कहाँ हो तुम?"
+    "mood": "Calling gently into the house; allow the room to answer.",
+    "en_before_2026_11_17_rewrite": "Noor... where are you hiding?",
+    "ur_before_2026_11_17_rewrite": "نور... کہاں چھپے ہو؟",
+    "authorship": "independently_authored_en_and_ur",
+    "voice_action": "GENERATE_EN_AND_UR"
   },
   "bark_where_2": {
     "group": "search",
-    "en": "Beta... come out. Chachu isn't angry.",
-    "ur": "بیٹا... باہر آ جاؤ۔ چاچو ناراض نہیں ہیں۔",
-    "mood": "sweet, coaxing and patient, which makes it frightening",
-    "hi": "बेटा... बाहर आ जाओ। चाचू नाराज़ नहीं हैं।"
+    "en": "Beta, come out. Chachu isn't angry.",
+    "ur": "بیٹا، باہر آ جاؤ۔ چاچو ناراض نہیں ہیں۔",
+    "mood": "Reassuring and patient; unsettling because he means to control Noor.",
+    "en_before_2026_11_17_rewrite": "Beta... come out. Chachu isn't mad at you.",
+    "ur_before_2026_11_17_rewrite": "بیٹا... باہر آ جاؤ۔ چاچو ناراض نہیں ہیں۔",
+    "authorship": "independently_authored_en_and_ur",
+    "voice_action": "GENERATE_EN_AND_UR"
   },
   "bark_know": {
     "group": "search",
-    "en": "I know you're in here.",
-    "ur": "مجھے پتا ہے تم یہیں ہو۔",
-    "mood": "a low, certain murmur, almost a whisper",
-    "hi": "मुझे पता है तुम यहीं हो।"
+    "en": "I know you're in this room.",
+    "ur": "مجھے پتا ہے، تم اسی کمرے میں ہو۔",
+    "mood": "Quiet certainty; keep the voice close and steady.",
+    "en_before_2026_11_17_rewrite": "I know you're in this room.",
+    "ur_before_2026_11_17_rewrite": "مجھے پتا ہے تم یہیں کہیں ہو۔",
+    "authorship": "independently_authored_en_and_ur",
+    "voice_action": "GENERATE_EN_AND_UR"
   },
   "bark_house": {
     "group": "patrol",
-    "en": "This house tells me everything, beta.",
-    "ur": "یہ گھر مجھے سب کچھ بتاتا ہے، بیٹا۔",
-    "mood": "calm and proud, speaking to himself while walking",
-    "hi": "ये घर मुझे सब कुछ बताता है, बेटा।"
+    "en": "This house tells me where you are, beta.",
+    "ur": "یہ گھر مجھے بتا دیتا ہے کہ تم کہاں ہو، بیٹا۔",
+    "mood": "Low, matter-of-fact; no supernatural voice effect.",
+    "en_before_2026_11_17_rewrite": "This house tells me everything, beta.",
+    "ur_before_2026_11_17_rewrite": "یہ گھر مجھے سب کچھ بتا دیتا ہے، بیٹا۔",
+    "authorship": "independently_authored_en_and_ur",
+    "voice_action": "GENERATE_EN_AND_UR"
   },
   "bark_hide": {
     "group": "patrol",
-    "en": "Hide, then. I have all night.",
-    "ur": "چھپ جاؤ پھر۔ میرے پاس پوری رات ہے۔",
-    "mood": "amused, unhurried, a smile in the voice",
-    "hi": "छुप जाओ फिर। मेरे पास पूरी रात है।"
+    "en": "Go on, hide. We have the whole night.",
+    "ur": "چھپ جاؤ، بیٹا۔ ابھی تو پوری رات باقی ہے۔",
+    "mood": "Patient and unnervingly relaxed.",
+    "en_before_2026_11_17_rewrite": "Go on, hide. We have all night.",
+    "ur_before_2026_11_17_rewrite": "چھپ جاؤ، کوئی بات نہیں۔ پوری رات پڑی ہے۔",
+    "authorship": "independently_authored_en_and_ur",
+    "voice_action": "GENERATE_EN_AND_UR"
   },
   "bark_see": {
     "group": "chase",
-    "en": "I can see you!",
-    "ur": "میں تمہیں دیکھ رہا ہوں!",
-    "mood": "sudden, loud and delighted, the voice cracking with excitement",
-    "hi": "मैं तुम्हें देख रहा हूँ!"
+    "en": "There you are. I can see you.",
+    "ur": "وہ رہے تم... مجھے نظر آ گئے۔",
+    "mood": "A small satisfied recognition, not a scream.",
+    "en_before_2026_11_17_rewrite": "There you are! I see you!",
+    "ur_before_2026_11_17_rewrite": "نظر آ گئے! میں دیکھ رہا ہوں تمہیں!",
+    "authorship": "independently_authored_en_and_ur",
+    "voice_action": "GENERATE_EN_AND_UR"
   },
   "bark_there": {
     "group": "chase",
-    "en": "There you are!",
-    "ur": "یہ رہے تم!",
-    "mood": "a sharp, gleeful shout",
-    "hi": "ये रहे तुम!"
+    "en": "Found you.",
+    "ur": "مل گئے تم۔",
+    "mood": "Short, decisive catch cue.",
+    "en_before_2026_11_17_rewrite": "Got you!",
+    "ur_before_2026_11_17_rewrite": "یہ رہے تم!",
+    "authorship": "independently_authored_en_and_ur",
+    "voice_action": "GENERATE_EN_AND_UR"
   },
   "bark_dontrun": {
     "group": "chase",
-    "en": "Don't run from family!",
-    "ur": "اپنوں سے مت بھاگو!",
-    "mood": "shouting while running, out of breath, angry",
-    "hi": "अपनों से मत भागो!"
+    "en": "Don't run from your own family, beta.",
+    "ur": "اپنوں سے بھاگتے نہیں، بیٹا۔",
+    "mood": "Calm, almost reasonable; the control is in the certainty.",
+    "en_before_2026_11_17_rewrite": "Don't run from your own family!",
+    "ur_before_2026_11_17_rewrite": "اپنوں سے ایسے نہیں بھاگتے!",
+    "authorship": "independently_authored_en_and_ur",
+    "voice_action": "GENERATE_EN_AND_UR"
   },
   "bark_comeback": {
     "group": "chase",
-    "en": "Come back here, Noor!",
-    "ur": "واپس آؤ، نور!",
-    "mood": "shouting hard, furious, breathless",
-    "hi": "वापस आओ, नूर!"
+    "en": "Come back, Noor. Don't make me come after you.",
+    "ur": "واپس آ جاؤ، نور۔ مجھے تمہارے پیچھے آنے پر مجبور مت کرو۔",
+    "mood": "Controlled warning; warmth has begun to harden.",
+    "en_before_2026_11_17_rewrite": "Come back here, Noor!",
+    "ur_before_2026_11_17_rewrite": "واپس آؤ، نور!",
+    "authorship": "independently_authored_en_and_ur",
+    "voice_action": "GENERATE_EN_AND_UR"
   },
   "bark_hear": {
     "group": "noise",
-    "en": "What was that? ...Noor?",
-    "ur": "یہ کیا تھا؟ ...نور؟",
-    "mood": "stopping, suspicious, then calling quietly",
-    "hi": "ये क्या था? ...नूर?"
+    "en": "What was that?... Noor?",
+    "ur": "یہ کیسی آواز تھی؟... نور؟",
+    "mood": "Listening pause; softly alert.",
+    "en_before_2026_11_17_rewrite": "What was that? ...Noor?",
+    "ur_before_2026_11_17_rewrite": "وہ کیا آواز تھی؟ ...نور؟",
+    "authorship": "independently_authored_en_and_ur",
+    "voice_action": "GENERATE_EN_AND_UR"
   },
   "bark_hear_2": {
     "group": "noise",
     "en": "I heard that.",
-    "ur": "میں نے سن لیا۔",
-    "mood": "flat and cold, a slow smile at the end",
-    "hi": "मैंने सुन लिया।"
+    "ur": "آواز تو آئی تھی۔",
+    "mood": "Quiet confirmation; no extra menace.",
+    "en_before_2026_11_17_rewrite": "I heard that.",
+    "ur_before_2026_11_17_rewrite": "میں نے سن لیا۔",
+    "authorship": "independently_authored_en_and_ur",
+    "voice_action": "GENERATE_EN_AND_UR"
   },
   "bark_breathing": {
     "group": "near_hidden",
-    "en": "I can hear you breathing...",
-    "ur": "مجھے تمہاری سانسیں سنائی دے رہی ہیں...",
-    "mood": "a close, slow whisper, savouring it",
-    "hi": "मुझे तुम्हारी सांसें सुनाई दे रही हैं..."
+    "en": "I can hear you breathing, beta...",
+    "ur": "بیٹا... تمہاری سانسوں کی آواز آ رہی ہے۔",
+    "mood": "Close, low and patient; he is listening, not growling.",
+    "en_before_2026_11_17_rewrite": "I can hear you breathing, beta...",
+    "ur_before_2026_11_17_rewrite": "مجھے تمہاری سانسیں سنائی دے رہی ہیں، بیٹا...",
+    "authorship": "independently_authored_en_and_ur",
+    "voice_action": "GENERATE_EN_AND_UR"
   },
   "bark_in_here": {
     "group": "near_hidden",
-    "en": "Are you in here? Hmm?",
-    "ur": "تم یہاں ہو؟ ہوں؟",
-    "mood": "playful, leaning close to a door, whispering",
-    "hi": "तुम यहाँ हो? हूँ?"
+    "en": "Are you in here, beta? Hmm?",
+    "ur": "بیٹا، یہیں کہیں ہو؟ ہمم؟",
+    "mood": "Soft search-call; the question is genuine but controlling.",
+    "en_before_2026_11_17_rewrite": "Are you hiding in here? Hmm?",
+    "ur_before_2026_11_17_rewrite": "تم اندر ہو؟ ہمم؟",
+    "authorship": "independently_authored_en_and_ur",
+    "voice_action": "GENERATE_EN_AND_UR"
   },
   "bark_laugh_1": {
     "group": "laugh",
-    "en": "Heh... heh heh heh...",
-    "ur": "ہہ... ہہ ہہ ہہ...",
+    "en": "Heh... heh heh...",
+    "ur": "ہہ... ہہ ہہ...",
     "mood": "a low, slow, wheezing old man's chuckle, quiet and creepy; laugh only, no words",
-    "hi": "हह... हह हह हह..."
+    "voice_action": "CUT_GHOST_CLICHE_DO_NOT_GENERATE",
+    "voice_pending": false
   },
   "bark_laugh_2": {
     "group": "laugh",
-    "en": "Ha... ha ha ha ha...",
-    "ur": "ہا... ہا ہا ہا ہا...",
+    "en": "Ha... ha ha ha...",
+    "ur": "ہا... ہا ہا ہا...",
     "mood": "a long, rising laugh that is not happy, ending in a sigh; laugh only, no words",
-    "hi": "हा... हा हा हा हा..."
+    "voice_action": "CUT_GHOST_CLICHE_DO_NOT_GENERATE",
+    "voice_pending": false
   },
   "bark_hurt": {
     "group": "hurt",
-    "en": "Aagh! You... you shot your Chachu?!",
-    "ur": "آہ! تم نے... تم نے اپنے چاچو پر گولی چلائی؟!",
-    "mood": "a pained cry, then shocked fury, breathing hard",
-    "hi": "आह! तुमने... तुमने अपने चाचू पर गोली चलाई?!"
+    "en": "Ah! You... you shot your own Chachu?",
+    "ur": "آہ... تم نے اپنے ہی چاچو پر گولی چلا دی؟",
+    "mood": "Pain first, then wounded disbelief; not a villain's monologue.",
+    "en_before_2026_11_17_rewrite": "Aagh! You... you shot your own Chachu?!",
+    "ur_before_2026_11_17_rewrite": "آہ! تم نے... اپنے ہی چاچو پہ گولی چلائی؟!",
+    "authorship": "independently_authored_en_and_ur",
+    "voice_action": "GENERATE_EN_AND_UR"
   },
   "bark_night": {
     "group": "night",
-    "en": "Another night together, beta.",
-    "ur": "ایک اور رات ساتھ، بیٹا۔",
-    "mood": "tender and quiet, like a lullaby, deeply wrong",
-    "hi": "एक और रात साथ, बेटा।"
+    "en": "Looks like we'll have another night together, beta.",
+    "ur": "لگتا ہے آج کی رات بھی ساتھ ہی گزرے گی، بیٹا۔",
+    "mood": "Affectionate on the surface, quietly possessive underneath.",
+    "en_before_2026_11_17_rewrite": "Another night together, beta.",
+    "ur_before_2026_11_17_rewrite": "ایک اور رات ساتھ، بیٹا۔",
+    "authorship": "independently_authored_en_and_ur",
+    "voice_action": "GENERATE_EN_AND_UR"
   },
   "bark_lost": {
     "group": "lost",
-    "en": "Hiding again... I'll find you.",
-    "ur": "پھر چھپ گئے... میں تمہیں ڈھونڈ لوں گا۔",
-    "mood": "disappointed, then a slow, certain promise",
-    "hi": "फिर छुप गए... मैं तुम्हें ढूँढ लूँगा।"
+    "en": "Hiding again? I'll find you, Noor.",
+    "ur": "پھر چھپ گئے؟ ڈھونڈ لوں گا تمہیں، نور۔",
+    "mood": "Patient pursuit; don't shout unless gameplay requires it.",
+    "en_before_2026_11_17_rewrite": "Hiding again... I'll find you.",
+    "ur_before_2026_11_17_rewrite": "پھر چھپ گئے... ڈھونڈ ہی لوں گا تمہیں۔",
+    "authorship": "independently_authored_en_and_ur",
+    "voice_action": "GENERATE_EN_AND_UR"
   },
   "cc_memory_car": {
     "group": "memory",
-    "en": "Not the car again, beta.",
-    "ur": "پھر گاڑی کی طرف، بیٹا؟",
-    "voice_pending": false,
-    "hi": "फिर गाड़ी की तरफ़, बेटा?"
+    "en": "The car again, beta? Still thinking of leaving?",
+    "ur": "پھر گاڑی کے پاس، بیٹا؟ ابھی تک جانے کا ارادہ ہے؟",
+    "voice_pending": true,
+    "en_before_2026_11_17_rewrite": "Not the car again, beta.",
+    "ur_before_2026_11_17_rewrite": "پھر گاڑی کی طرف جا رہے ہو، بیٹا؟",
+    "mood": "Calm, familiar; the concern sounds affectionate but carries quiet control.",
+    "authorship": "independently_authored_en_and_ur",
+    "voice_action": "GENERATE_EN_AND_UR"
   },
   "cc_memory_gate": {
     "group": "memory",
-    "en": "The gate is mine, Noor.",
-    "ur": "گیٹ میرے قبضے میں ہے، نور۔",
-    "voice_pending": false,
-    "hi": "गेट मेरे क़ब्ज़े में है, नूर।"
+    "en": "That gate belongs to me, Noor.",
+    "ur": "وہ گیٹ میرا ہے، نور۔",
+    "voice_pending": true,
+    "en_before_2026_11_17_rewrite": "That gate's mine, Noor.",
+    "ur_before_2026_11_17_rewrite": "گیٹ میرے پاس ہے، نور۔",
+    "mood": "Low, matter-of-fact possessiveness; do not shout.",
+    "authorship": "independently_authored_en_and_ur",
+    "voice_action": "GENERATE_EN_AND_UR"
   },
   "cc_memory_door": {
     "group": "memory",
-    "en": "That side door again? I know, beta.",
-    "ur": "پھر وہی پہلو والا دروازہ؟ مجھے پتا ہے، بیٹا۔",
-    "voice_pending": false,
-    "hi": "फिर वही पहलू वाला दरवाज़ा? मुझे पता है, बेटा।"
+    "en": "The side door again? I made sure it was locked this time.",
+    "ur": "پھر سائیڈ والے دروازے پر؟ اس بار اچھی طرح بند کیا ہے۔",
+    "voice_pending": true,
+    "en_before_2026_11_17_rewrite": "That side door again? I locked it better this time.",
+    "ur_before_2026_11_17_rewrite": "پھر سائیڈ والے دروازے پہ؟ مجھے پتا ہے، بیٹا۔",
+    "mood": "Patient, knowing; no anger, just certainty.",
+    "authorship": "independently_authored_en_and_ur",
+    "voice_action": "GENERATE_EN_AND_UR"
   },
   "cc_memory_hide": {
     "group": "memory",
-    "en": "I remember where you hide.",
-    "ur": "تم کہاں چھپتے ہو، مجھے یاد ہے۔",
-    "voice_pending": false,
-    "hi": "तुम कहाँ छुपते हो, मुझे याद है।"
+    "en": "I know all your hiding places, Noor.",
+    "ur": "تمہاری چھپنے کی ساری جگہیں مجھے معلوم ہیں، نور۔",
+    "voice_pending": true,
+    "en_before_2026_11_17_rewrite": "I remember where you hide.",
+    "ur_before_2026_11_17_rewrite": "مجھے یاد ہے تم کہاں چھپتے ہو۔",
+    "mood": "Quiet, intimate certainty; restrained threat.",
+    "authorship": "independently_authored_en_and_ur",
+    "voice_action": "GENERATE_EN_AND_UR"
+  },
+  "_rewrite_metadata": {
+    "source": "dialogue_rewrite.json",
+    "policy": "Do not generate CUT_GHOST_CLICHE rows. Non-verbal laughs should be treated as acting/foley assets, not spelled syllables."
   }
 }

@@ -8,8 +8,7 @@ Made by `python tools/audit/voice_and_urdu_gaps.py` (static: reads the scripts, 
 | Script | Stem | Speaker | Line | en | ur |
 |---|---|---|---|---|---|
 
-## No Urdu translation (1)
+## No Urdu translation (0)
 
 | Script | Kind | English |
 |---|---|---|
-| story_quest_director.gd | subtitle | \ |
