@@ -160,7 +160,7 @@ func _build_roll() -> void:
 	_section("THE PEOPLE OF THE STORY")
 	_row("Noor", "the nephew")
 	_row("Chachu Nadeem", "the uncle")
-	_row("Sub-Inspector Farhan Ali", "Gulshan Enclave police")
+	_row("Sub-Inspector Farhan Ali", "Gulgasht Colony police")
 	_row("The attendant", "the last petrol pump before the forest")
 	_gap(30)
 	_section("SOUND AND MUSIC")

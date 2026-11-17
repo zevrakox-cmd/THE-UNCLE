@@ -34,11 +34,11 @@ const ZONE := {"key_toolbox": "ground", "key_small": "ground", "key_padlock": "g
 	"cutters": "up", "key_car": "up", "key_iron": "cellar", "key_desk": "cellar", "screwdriver": "cellar", "wrench": "cellar"}
 ## item -> [the key that opens its container, the prompt]: these items sit in a padlocked container
 const LOCKED := {"hammer": ["key_toolbox", "Open the padlocked toolbox"], "key_car": ["key_desk", "Open the locked drawer"]}
-const LOCKED_LINE := {"key_toolbox": "A toolbox. Padlocked. A small key would open it.", "key_desk": "A locked desk drawer. A tiny keyhole."}
+const LOCKED_LINE := {"key_toolbox": "A padlocked toolbox. Needs a small key.", "key_desk": "Desk drawer's locked. Tiny keyhole."}
 ## Noor's line when he finds a chain item (voiced by stem, see _bark_stem)
-const CHAIN_LINES := {"key_toolbox": "A little key. The tag says TOOLBOX.", "hammer": "The hammer. That will take the boards off.",
-	"key_desk": "A tiny key. Scratched into it: DESK.", "key_car": "My car keys! He hid them in his desk.",
-	"key_basement": "The cellar key. Brass. Heavy.", "key_iron": "An iron key. Old. For an outside door."}
+const CHAIN_LINES := {"key_toolbox": "Small key. Tag says TOOLBOX.", "hammer": "Claw hammer. This'll pry the boards off.",
+	"key_desk": "Tiny key. 'DESK' scratched onto it.", "key_car": "My car keys! He hid them right in his desk.",
+	"key_basement": "The cellar key. Heavy brass.", "key_iron": "Old iron key. Looks like a back-door key."}
 const PADLOCK_GLB := "res://assets/props/padlocks_keys/padlock.glb"
 ## house-local (model space) barrier spots, measured with the c1 harness "cstairs" profile
 const GRILLE_AT := Vector3(-35.2, -0.19, -126.7)     # top of the cellar stairs
@@ -740,7 +740,7 @@ func _search(i: int) -> void:
 		c.item = id
 		c.searched = false
 		(c.ia as Node).call("set_enabled", true)
-		_say("I can't carry any more.")
+		_say("Hands are full. Can't carry more.")
 		return
 	placed[id].taken = true
 	last_taken = id
@@ -754,7 +754,7 @@ func _take(id: String) -> void:
 	if p.taken:
 		return
 	if not inventory.call("add", id, _amount(id)):
-		_say("I can't carry any more.")
+		_say("Hands are full. Can't carry more.")
 		return
 	p.taken = true
 	last_taken = id
@@ -1010,12 +1010,12 @@ func _use_car() -> void:
 		did = true
 		ItemSfx.play(get_tree(), "load")
 		_noise(p, 0.45)
-		_say("The wheel nuts were loose. Tight now.")
+		_say("Wheel nuts were loose... tight now.")
 	elif not car_state.battery and inventory.call("has", "wrench"):
 		car_state.battery = true
 		did = true
 		ItemSfx.play(get_tree(), "unlock")
-		_say("The battery clamp was off. Back on.")
+		_say("Battery terminal was off. Back on.")
 	elif not car_state.key and inventory.call("has", "key_car"):
 		car_state.key = true
 		did = true
@@ -1029,7 +1029,7 @@ func _use_car() -> void:
 		return
 	ItemSfx.play(get_tree(), "locked")
 	_noise(p, 0.5)
-	_say("Locked. My keys... he took my keys. They're somewhere in that house.")
+	_say("Locked. My car keys... he took them. Has to be inside the house.")
 
 
 func _car_prompt() -> void:
@@ -1119,7 +1119,7 @@ func _start_car() -> void:
 	Engine.set_meta("storm_in_car", true)
 	await get_tree().create_timer(0.6).timeout
 	# 2. the key; the starter grinds twice - loud - then catches
-	_say("Come on... come on...")
+	_say("Come on... come on, start...")
 	# Hydrogen's one-file start (grind at 0 s, grind at 1.4 s, the catch at 2.5 s) matches the shakes below
 	const START_ESC := "res://assets/audio/real/horror/car_start_escape.ogg"
 	var one_file := ResourceLoader.exists(START_ESC)
@@ -1177,7 +1177,7 @@ func _start_car() -> void:
 	gt.tween_property(self, "_glance", 1.0, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	gt.tween_interval(0.8)
 	gt.tween_property(self, "_glance", 0.0, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_say("GO. GO!")
+	_say("GO! MOVE!")
 	await get_tree().create_timer(1.0).timeout
 	_car_sfx("res://assets/audio/real/horror/car_gear.ogg", -4.0)
 	const GRAVEL := "res://assets/audio/real/horror/car_gravel_loop.ogg"   # Hydrogen 0-100 part 6 (the dirt track)
@@ -1459,7 +1459,7 @@ func _use_grille() -> void:
 	if not inventory.call("has", "key_basement"):
 		ItemSfx.play(get_tree(), "locked")
 		_noise((sqd.player as Node3D).global_position, 0.3)
-		_say("A padlocked grille over the cellar stairs. Something down there smells of oil and rust.")
+		_say("Padlocked grille over the cellar stairs. Smells like oil and rust down there.")
 		return
 	inventory.call("remove", "key_basement")
 	_open_grille()
@@ -1493,7 +1493,7 @@ func _use_planks() -> void:
 		return
 	if not (inventory.call("has", "crowbar") or inventory.call("has", "hammer")):
 		ItemSfx.play(get_tree(), "locked")
-		_say("Boards nailed across the stairs. I need something to pry them off.")
+		_say("Boards nailed right across the stairs. Need something to pry them off.")
 		return
 	ItemSfx.play(get_tree(), "boards")
 	_noise((sqd.player as Node3D).global_position, 0.85)
@@ -1556,7 +1556,7 @@ func _use_chest() -> void:
 	if not inventory.call("has", "key_small"):
 		ItemSfx.play(get_tree(), "locked")
 		_noise((sqd.player as Node3D).global_position, 0.25)
-		_say("Padlocked. Something long and heavy shifts inside.")
+		_say("Padlocked. Something heavy shifts around inside.")
 		return
 	inventory.call("remove", "key_small")
 	_open_chest(1)
@@ -2094,7 +2094,7 @@ func _use_door() -> void:
 				tw.tween_callback(_door_planks.queue_free)
 		else:
 			ItemSfx.play(get_tree(), "locked")
-			_say("Boards nailed across it. I need something to pry them off.")
+			_say("Nailed shut with boards. Need a hammer or crowbar.")
 			return
 	if not door_state.lock:
 		if inventory.call("has", "key_iron"):
@@ -2106,11 +2106,11 @@ func _use_door() -> void:
 			door_state.lock = true
 			did = true
 			ItemSfx.play(get_tree(), "load")
-			_say("The hinge screws come out one by one...")
+			_say("Hinge screws are coming loose, one by one...")
 		else:
 			if not did:
 				ItemSfx.play(get_tree(), "locked")
-			_say("The boards are off. The door is still locked - an old key, or the hinges.")
+			_say("Boards are off, door's still locked. Need an old key... or the hinges.")
 			if _door_ia != null:
 				_door_ia.set_meta("prompt", I18N.t("A locked door"))
 			return
@@ -2171,7 +2171,7 @@ func player_left(via: String) -> void:
 	_outside_t = 0.0
 	Engine.set_meta("storm_intensity", minf(float(Engine.get_meta("storm_intensity", 0.75)), 0.45))   # easing toward dawn: less rain in the open
 	sqd.set_objective("Your car. Get to it. Now.")
-	_say("I'm out... my car! He left it right there.")
+	_say("I'm out... Wait, my car! He parked it right here.")
 	var g = sqd.guest_stalker
 	if g != null and is_instance_valid(g):
 		g.call("set_speed_multiplier", 1.75)   # he knows these trees; on foot you will not outrun him
@@ -2257,7 +2257,7 @@ func _phone_found(restoring := false) -> void:
 	if not restoring:
 		get_tree().create_timer(1.2).timeout.connect(func() -> void:
 			if is_instance_valid(self) and is_instance_valid(sqd):
-				_say("My phone! Two percent. No signal down here... Upstairs. By a window."))
+				_say("Phone's at two percent. No signal down here... Upstairs. Maybe near a window."))
 	if police_state >= 3:
 		_phone_ui.set("available", false)
 
@@ -2287,7 +2287,7 @@ func _tick_police(delta: float) -> void:
 	if bar == 1 and police_state == 1:
 		police_state = 2
 		_noise((sqd.player as Node3D).global_position, 0.16) # A real notification can betray the phone.
-		_phone_ui.call("push_message", "farhan", "Sub-Inspector Farhan Ali", "This is Farhan Ali, Gulshan police. Your mother reported you missing tonight. Where are you?", true)
+		_phone_ui.call("push_message", "farhan", "Sub-Inspector Farhan Ali", "This is Farhan Ali, Gulgasht police. Your mother reported you missing tonight. Where are you?", true)
 		var r: Array[String] = ["Help. He's keeping me in a house in the forest. Please hurry."]
 		_phone_ui.call("offer_replies", "farhan", r)
 
@@ -2311,7 +2311,7 @@ func _on_phone_replied(thread_id: String, _choice: int, _text: String) -> void:
 		_phone_ui.set("available", false)
 	if bool(sqd.get("game_ended")):
 		return
-	_say("The screen went black. Hide. Just hide until they come.")
+	_say("Phone died. Hide... just stay hidden till they get here.")
 	sqd.set_objective("Hide. Survive until the police come.")
 
 
@@ -2348,7 +2348,7 @@ func _police_arrive() -> void:
 	_police_car = (load("res://scripts/world/police_car.gd") as GDScript).new() as Node3D
 	sqd.get_parent().add_child(_police_car)
 	_police_car.call("drive_in", stop - side * 40.0, stop, 6.0)
-	_say("Lights. Red and blue. At the gate.")
+	_say("Lights. Red and blue... at the gate!")
 	sqd.set_objective("The police are at the gate. Go to them.")
 	var g = sqd.guest_stalker
 	if g != null and is_instance_valid(g):
@@ -2463,23 +2463,23 @@ func _use_fuse_box() -> void:
 		0:
 			if not inventory.call("has", "screwdriver"):
 				ItemSfx.play(get_tree(), "locked")
-				_say("The cover is screwed shut. Four screws.")
+				_say("Cover's screwed shut. Four screws.")
 				return
 			fuse_state = 1
 			ItemSfx.play(get_tree(), "unlock")
 			if _fuse_door != null:
 				_fuse_door.visible = false
 			_noise(_fuse_pos, 0.3)
-			_say("The main breaker is down. Someone pulled it on purpose.")
+			_say("Main breaker's tripped down. Someone flipped it off.")
 		1:
 			fuse_state = 2
 			gate_used["power"] = true
 			ItemSfx.play(get_tree(), "boards")
 			_noise(_fuse_pos, 1.0)   # the whole house hears it - so does he
 			_flicker_house()
-			_say("Power. The gate's winch motor should run now. He heard that.")
+			_say("Power's back. Gate winch should work now... Damn, he heard that.")
 		_:
-			_say("The breaker is up. The power is on.")
+			_say("Breaker's up. Power's on.")
 	_fuse_prompt()
 
 
@@ -2524,7 +2524,11 @@ static func _bark_stem(line: String) -> String:
 var _bark_player: AudioStreamPlayer = null
 
 func _play_bark(line: String) -> void:
-	var path := I18N.voice_path("res://assets/audio/voice/%s.wav" % _bark_stem(line))
+	var path: String = I18N.voice_path("res://assets/audio/voice/%s.wav" % _bark_stem(line))
+	if is_instance_valid(sqd) and sqd.get("player") != null and bool((sqd.get("player") as Node).get("hidden_in_spot")):
+		var wh_p: String = path.get_basename() + "_whisper.ogg"
+		if ResourceLoader.exists(wh_p):
+			path = wh_p
 	if not ResourceLoader.exists(path):
 		return
 	if _bark_player == null:
@@ -2539,18 +2543,18 @@ func _play_bark(line: String) -> void:
 ## What is really inside an empty container (developer, 16 Nov: "every search point must be a real container with real
 ## contents"): a line per kind of container instead of a bare "Nothing".
 const EMPTY_LINES := {
-	"fridge": ["Rotten milk. A smell like a drain.", "Mould on everything. Nothing I can use."],
-	"oven": ["Burnt crumbs. Cold.", "A blackened tray. Nothing else."],
-	"wardrobe": ["Old clothes. Mothballs. Not his size... not anyone's.", "Empty hangers, rattling."],
-	"chest": ["Moth-eaten blankets.", "Old papers, all wet."],
-	"box": ["Old newspapers and rags.", "Broken crockery wrapped in paper.", "Rusted tins. Empty."],
-	"basket": ["Dirty laundry. Damp.", "Clothes pegs and string."],
-	"washing machine": ["A grey wet sock. Nothing else.", "Empty. It smells of mildew."],
-	"dryer": ["Lint. Nothing.", "Empty."],
-	"cabinet": ["Cleaning bottles, all empty.", "Old batteries, leaking."],
-	"sideboard": ["Chipped plates.", "Candle stubs and matches - all used."],
-	"toolbox": ["Bent nails. Nothing useful."],
-	"drawer": ["Old receipts.", "Nothing but dust."],
+	"fridge": ["Spoiled milk. Reeks like a drain.", "Mould over everything. Nothing useful here."],
+	"oven": ["Cold, burnt crumbs.", "Just a blackened tray. Nothing else."],
+	"wardrobe": ["Old clothes, mothballs. Not his size... not mine either.", "Just empty hangers rattling."],
+	"chest": ["Moth-eaten blankets.", "Soggy old papers."],
+	"box": ["Old newspapers and rags.", "Broken plates wrapped in newspaper.", "Empty rusted tins."],
+	"basket": ["Damp dirty clothes.", "Clothespins and rope."],
+	"washing machine": ["One soggy grey sock. Nothing else.", "Empty. Smells like damp rot."],
+	"dryer": ["Just lint. Nothing.", "Empty."],
+	"cabinet": ["Empty cleaning bottles.", "Old leaking cells."],
+	"sideboard": ["Chipped plates.", "Burnt candle stubs and spent matches."],
+	"toolbox": ["Bent nails. Nothing I can use."],
+	"drawer": ["Old bills.", "Nothing but dust."],
 }
 
 func _empty_lines(prompt: String) -> Array:
@@ -2558,7 +2562,7 @@ func _empty_lines(prompt: String) -> Array:
 	for k in EMPTY_LINES:
 		if p.contains(String(k)):
 			return EMPTY_LINES[k]
-	return ["Nothing.", "Empty.", "Only dust and rags.", "Nothing useful."]
+	return ["Nothing.", "Empty.", "Just dust and old rags.", "Nothing I can use."]
 
 
 ## Where Chachu may be put down: `at` when his capsule (r 0.36, h 1.8) fits there, else the nearest free spot on a small

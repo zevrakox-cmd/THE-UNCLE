@@ -11,11 +11,11 @@ const SCREEN_V0 := 0.213694
 const SCREEN_V1 := 0.786306
 
 const HEADLINES := [
-	["MISSING PERSONS", "Two residents of Gulshan Enclave unaccounted for since Tuesday"],
+	["MISSING PERSONS", "Two residents of Gulgasht Colony unaccounted for since Tuesday"],
 	["THIRD REPORT FILED", "Police take a new missing-person report this evening"],
 	["POLICE ADVISORY", "Residents asked to lock all doors after dark"],
 ]
-const TICKER := "   GULSHAN ENCLAVE: TWO RESIDENTS MISSING SINCE TUESDAY   •   THIRD REPORT FILED THIS EVENING   •   CITY POLICE ADVISE RESIDENTS TO LOCK ALL DOORS AFTER DARK   •   ANYONE WITH INFORMATION IS ASKED TO COME FORWARD   •   WEATHER: HEAVY RAIN EXPECTED OVERNIGHT   "
+const TICKER := "   GULGASHT COLONY: TWO RESIDENTS MISSING SINCE TUESDAY   •   THIRD REPORT FILED THIS EVENING   •   CITY POLICE ADVISE RESIDENTS TO LOCK ALL DOORS AFTER DARK   •   ANYONE WITH INFORMATION IS ASKED TO COME FORWARD   •   WEATHER: HEAVY RAIN EXPECTED OVERNIGHT   "
 
 var _vp: SubViewport
 var _news: Control
@@ -104,7 +104,7 @@ func _build_news() -> void:
 	pin_dot.position = Vector2(145, 68)
 	pin_dot.size = Vector2(10, 10)
 	card.add_child(pin_dot)
-	var map_label := _label("GULSHAN ENCLAVE", 15, Color(0.1, 0.12, 0.2))
+	var map_label := _label("GULGASHT COLONY", 15, Color(0.1, 0.12, 0.2))
 	map_label.position = Vector2(10, 146)
 	map_label.size = Vector2(220, 24)
 	map_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -137,7 +137,7 @@ func _build_news() -> void:
 	live.position = Vector2(34, 3)
 	live.size = Vector2(170, 26)
 	_news.add_child(live)
-	var chan := _label("GULSHAN 24 NEWS", 18, Color(0.85, 0.9, 1.0))
+	var chan := _label("GULGASHT 24 NEWS", 18, Color(0.85, 0.9, 1.0))
 	chan.position = Vector2(250, 3)
 	chan.size = Vector2(285, 26)
 	_news.add_child(chan)

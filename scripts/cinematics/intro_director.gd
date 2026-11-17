@@ -21,6 +21,10 @@ var _car_street_stream: AudioStream = null
 var _car_engine_outside_stream: AudioStream = null
 var _radio_scratch: AudioStreamWAV = null
 var _door_click: AudioStream = null
+var _wiper_swish: AudioStream = null
+var _audio_wiper: AudioStreamPlayer = null
+var _prev_wiper_phase: float = 0.0
+var _prev_wipers_on: bool = false
 
 # --- Scene node references ---------------------------------------------------
 ## Embedded mode: the cinematic runs INSIDE house.tscn (see intro_launcher.gd) instead of as a separate scene, so the
@@ -175,7 +179,7 @@ func _title_card() -> void:
 	_title_label.add_theme_constant_override("outline_size", 4)
 	var ui_root := _black_overlay.get_parent()
 	ui_root.add_child(_title_label)
-	var lines := [I18N.t("13 November.  8:14 PM"), I18N.t("The forest road to Gulshan Enclave.")]
+	var lines := [I18N.t("13 November.  8:14 PM"), I18N.t("The forest road to Gulgasht Colony.")]
 	var shown := ""
 	await get_tree().create_timer(1.2).timeout
 	for li in lines.size():
@@ -197,9 +201,9 @@ func _title_card() -> void:
 		t.tween_callback(_title_label.queue_free)
 	# Arham's thoughts on the way
 	var thoughts := [
-		[2.0, "aarav_arrive_1", "Ten years. Haven't seen Chachu since Abu's funeral."],
-		[5.5, "aarav_arrive_2", "Then he calls me himself, last week. 'Come home, beta.'"],
-		[5.5, "aarav_drive_start", "Fuel light's been on for ten kilometres. The pump before the forest... please be open."],   # Hydrogen 16 Nov (replaces aarav_arrive_3)
+		[2.0, "aarav_arrive_1", "Ten years. Haven't seen Chachu since Abbu's funeral."],
+		[5.5, "aarav_arrive_2", "Then out of nowhere he calls. 'Come stay the night, beta.'"],
+		[5.5, "aarav_drive_start", "Fuel light's been blinking for ten kilometres. Please let that pump before the forest be open."],   # Hydrogen 16 Nov (replaces aarav_arrive_3)
 	]
 	for th in thoughts:
 		await get_tree().create_timer(float(th[0])).timeout
@@ -226,7 +230,7 @@ var _thought_t := 4.6
 var _phone_beat := 0      # 0 not yet, 1 buzzing (waiting for a stop), 2 read, 3 driven past
 var _phone_stop_t := 0.0
 var _phone_panel: PanelContainer = null
-const AMMI_MESSAGE := "Ammi: Don't stop anywhere on the way, beta. Straight to Chachu's. Message me when you reach."
+const AMMI_MESSAGE := "Ammi: Don't stop anywhere on the way, beta. Straight to Chachu's. Message me when you get in."
 
 
 func _noor_line(stem: String, text: String, fallback_secs: float) -> float:
@@ -256,7 +260,7 @@ func _tick_phone_beat(dt: float) -> void:
 				_audio_sfx.play()
 			get_tree().create_timer(0.9).timeout.connect(func() -> void:
 				if _phone_beat == 1:
-					_noor_line("aarav_phone_buzz_drive", "That's Ammi. Not while I'm driving... unless I pull over.", 3.6))
+					_noor_line("aarav_phone_buzz_drive", "That's Ammi. Better not check it while driving... unless I pull over.", 3.6))
 		return
 	if _phone_beat != 1:
 		return
@@ -269,7 +273,7 @@ func _tick_phone_beat(dt: float) -> void:
 		_phone_stop_t = 0.0
 		if _arr_s > road_end:
 			_phone_beat = 3
-			_noor_line("aarav_phone_ignore", "I'll read it at Chachu's.", 2.0)
+			_noor_line("aarav_phone_ignore", "I'll check it at Chachu's.", 2.0)
 
 
 func _show_phone_message() -> void:
@@ -299,7 +303,7 @@ func _show_phone_message() -> void:
 	tw.tween_property(_phone_panel, "modulate:a", 1.0, 0.3)
 	tw.tween_interval(1.2)
 	tw.tween_callback(func() -> void:
-		_noor_line("aarav_phone_stop_read", "'Don't stop anywhere on the way, beta.' Ammi said not to stop. Okay. Going.", 4.6))
+		_noor_line("aarav_phone_stop_read", "'Don't stop on the way, beta.' Right. No stops. Just get there.", 4.6))
 	tw.tween_interval(4.2)
 	tw.tween_property(_phone_panel, "modulate:a", 0.0, 0.5)
 
@@ -670,6 +674,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_state_time += delta
+	_update_wiper_audio()
 	if _touch_layer != null:
 		_touch_layer.visible = _current_state == State.BEAT0_ARRIVAL or _current_state == State.BEAT1_DRIVE
 	if _current_state == State.BEAT0_ARRIVAL:
@@ -1401,7 +1406,7 @@ func _play_radio_bulletin() -> void:
 			_audio_voice.stream = radio_voice
 			_audio_voice.volume_db = 0.0
 			_audio_voice.play()
-		_set_subtitle(I18N.sub_str("Newsreader: \"...City FM news. The Met Office warns of heavy monsoon rain through the night; low-lying roads may flood. Police are still searching for two residents missing near Gulshan Enclave. Avoid isolated roads after dark...\""), 17.2)
+		_set_subtitle(I18N.sub_str("Newsreader: \"City FM. The Meteorological Department has warned of heavy rain overnight in Multan. Water may collect on low-lying roads. Police are still searching for two residents reported missing near Gulgasht Colony. Drivers are advised to avoid poorly lit roads tonight.\""), 17.2)
 
 		get_tree().create_timer(17.4).timeout.connect(func() -> void:
 			if _current_state == State.BEAT1_DRIVE or _current_state == State.BEAT2_PARK:
@@ -1415,7 +1420,7 @@ func _play_radio_bulletin() -> void:
 					_audio_voice.stream = aarav_voice
 					_audio_voice.volume_db = 1.0
 					_audio_voice.play()
-				_set_subtitle(I18N.sub_str("Noor: \"That's comforting.\""), 2.2)
+				_set_subtitle(I18N.sub_str("Noor: \"Great. Just what I needed.\""), 2.2)
 		)
 	)
 
@@ -1576,13 +1581,88 @@ func _ground_at(player: Node3D, at: Vector3) -> float:
 ## ~62 degrees, so this is inside its wedge, not in the leaf).
 func _gap_spot(f: Dictionary) -> Vector3:
 	var hinge: Vector3 = f.hinge
-	return Vector3(hinge.x, car_root.global_position.y, hinge.z) + (f.side as Vector3) * 0.45 + (f.back as Vector3) * 0.7
+	var p := Vector3(hinge.x, car_root.global_position.y, hinge.z) + (f.back as Vector3) * 0.7
+	# measured from the car's real flank, not the hinge (the hinge node can sit inside the body): the standing eye must be
+	# clear of the roof's edge, or the camera rises through the roof (developer, 17 Nov, third report)
+	var side: Vector3 = f.side
+	var flank := _flank_offset(side)
+	var have := (p - car_root.global_position).dot(side)
+	return p + side * (maxf(0.45, flank + 0.42 - have) if flank > 0.0 else 0.45)
+
+
+## How far the car's body reaches toward `side` from its centre (m): the roof, sills and doors, not the open door, the
+## mirrors or small trim.
+func _flank_offset(side: Vector3) -> float:
+	var best := -1.0
+	for n in car_root.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null or not mi.is_visible_in_tree() or (_ldoor != null and _ldoor.is_ancestor_of(mi)):
+			continue
+		var wb := mi.global_transform * mi.mesh.get_aabb()
+		if maxf(wb.size.x, maxf(wb.size.y, wb.size.z)) < 0.6:
+			continue
+		var top := wb.position.y + wb.size.y
+		if top < car_root.global_position.y + 0.9:
+			continue   # only what is up at head height matters: the roof, the pillars, the upper door frame
+		for i in 8:
+			best = maxf(best, (wb.get_endpoint(i) - car_root.global_position).dot(side))
+	return best
 
 
 ## Clear of the door's swing (it is ~1 m long): 1.15 m out from the door line, level with the middle of the door.
 func _aside_spot(f: Dictionary) -> Vector3:
 	var hinge: Vector3 = f.hinge
-	return Vector3(hinge.x, car_root.global_position.y, hinge.z) + (f.side as Vector3) * 1.15 + (f.back as Vector3) * 0.9
+	var base := Vector3(hinge.x, car_root.global_position.y, hinge.z)
+	var side: Vector3 = f.side
+	var back: Vector3 = f.back
+	# the first spot clear of the bushes and props around the driveway (the camera stepped into the cypress, 17 Nov)
+	for off in [[1.15, 0.9], [1.15, 1.4], [1.15, 0.4], [1.5, 1.2], [0.95, 1.7], [1.5, 0.2]]:
+		var p: Vector3 = base + side * float(off[0]) + back * float(off[1])
+		if _eye_clear(p):
+			return p
+	return base + side * 1.15 + back * 0.9
+
+
+## Nothing solid or leafy within 0.35 m of where the eye (1.0-1.7 m up) would be: colliders and the visual meshes of
+## props (bushes have no collider). Large meshes (the house, the ground) are judged by their colliders only.
+func _eye_clear(p: Vector3) -> bool:
+	var space := car_root.get_world_3d().direct_space_state
+	var sph := SphereShape3D.new()
+	sph.radius = 0.35
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = sph
+	q.collision_mask = 1
+	var excl: Array[RID] = []
+	for co in car_root.find_children("*", "CollisionObject3D", true, false):
+		excl.append((co as CollisionObject3D).get_rid())
+	var pl := get_parent().get_node_or_null("Player")
+	if pl is CollisionObject3D:
+		excl.append((pl as CollisionObject3D).get_rid())
+	q.exclude = excl
+	for h in [1.0, 1.6]:
+		q.transform = Transform3D(Basis(), p + Vector3(0, h, 0))
+		if not space.intersect_shape(q, 1).is_empty():
+			return false
+	var eye := AABB(p + Vector3(-0.35, 0.9, -0.35), Vector3(0.7, 0.9, 0.7))
+	if _near_props.is_empty():   # once: the small visual meshes around the car (a scene-wide search per spot would hitch)
+		for n in get_tree().root.find_children("*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			if mi.mesh == null or not mi.is_visible_in_tree() or car_root.is_ancestor_of(mi):
+				continue
+			if mi.global_position.distance_to(car_root.global_position) > 8.0:
+				continue
+			var wb := mi.global_transform * mi.mesh.get_aabb()
+			if maxf(wb.size.x, maxf(wb.size.y, wb.size.z)) <= 4.0:
+				_near_props.append(wb)
+		if _near_props.is_empty():
+			_near_props.append(AABB(Vector3(0, -9999, 0), Vector3.ONE))
+	for wb in _near_props:
+		if (wb as AABB).intersects(eye):
+			return false
+	return true
+
+
+var _near_props: Array = []
 
 
 ## Developer, 16 Nov (second time): "he stands up through the roof, then teleports in front of the car, through the door".
@@ -1612,6 +1692,12 @@ func _seamless_exit() -> void:
 	# out through the opening: just past the door line, at the eye's own height less a duck, level with the gap
 	var s_eye := (from.origin - hinge).dot(side)
 	var out_pt := from.origin + side * (0.25 - s_eye) + Vector3(0, -0.12, 0)
+	# never still under the roof when the eye starts to rise: out past the body's real flank first, at seated height
+	var flank := _flank_offset(side)
+	if flank > 0.0:
+		var s_out := (out_pt - car_root.global_position).dot(side)
+		if s_out < flank + 0.3:
+			out_pt += side * (flank + 0.3 - s_out)
 	out_pt += (f.back as Vector3) * ((to.origin - from.origin).dot(f.back as Vector3) * 0.5)
 	var q0 := from.basis.get_rotation_quaternion()
 	var q_out := Basis.looking_at((side + Vector3(0, -0.15, 0)).normalized(), Vector3.UP).get_rotation_quaternion()
@@ -1671,7 +1757,8 @@ func _finish_seamless() -> void:
 	Engine.set_meta("storm_in_car", false)
 	car_root.visible = false
 	_emit_arrival_finished()   # the launcher restores the parked car/HUD/camera first, then the objective.
-	_subtitle_label.text = I18N.t("Briar Lane, Gulshan Enclave  -  8:45 PM")
+	_subtitle_label.text = I18N.t("Briar Lane, Gulgasht Colony  -  8:45 PM")
+	Typewriter.finish(_subtitle_label)   # a place card, not speech: shown whole
 	_subtitle_label.modulate.a = 0.0
 	var t := create_tween()
 	t.tween_property(_subtitle_label, "modulate:a", 0.85, 0.6)
@@ -1880,6 +1967,7 @@ func _set_subtitle(text: String, duration: float) -> void:
 		text = I18N.sub_str(text)
 	_subtitle_label.text = text
 	_subtitle_label.modulate.a = 0.0
+	Typewriter.reveal(_subtitle_label, duration + 0.25, text.get_slice(":", 0))   # who speaks sets the pace and tone
 	var t := create_tween()
 	t.tween_property(_subtitle_label, "modulate:a", 1.0, 0.25)
 	t.tween_interval(duration)
@@ -1913,6 +2001,25 @@ func _setup_audio_players() -> void:
 	_audio_voice.bus = "Voice"
 	add_child(_audio_voice)
 
+	_audio_wiper = AudioStreamPlayer.new()
+	_audio_wiper.name = "WiperSwish"
+	_audio_wiper.bus = "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
+	add_child(_audio_wiper)
+
+
+func _update_wiper_audio() -> void:
+	if _audio_wiper == null or _wiper_swish == null or suv_model == null or not is_instance_valid(suv_model):
+		return
+	var wipers_on: bool = bool(suv_model.get("_wipers_on"))
+	var wphase: float = float(suv_model.get("_wphase"))
+	if (wipers_on and not _prev_wipers_on) or (wipers_on and wphase < _prev_wiper_phase - 0.35):
+		_audio_wiper.stream = _wiper_swish
+		_audio_wiper.volume_db = AudioMix.db("sources.car.wiper", -18.0) if _cabin else AudioMix.db("sources.car.wiper", -26.0)
+		_audio_wiper.pitch_scale = randf_range(0.96, 1.04)
+		_audio_wiper.play()
+	_prev_wipers_on = wipers_on
+	_prev_wiper_phase = wphase
+
 
 func _load_audio_assets() -> void:
 	var engine := load("res://assets/audio/ambience/fs_car_idle_interior.ogg") as AudioStreamOggVorbis
@@ -1928,6 +2035,13 @@ func _load_audio_assets() -> void:
 	if ResourceLoader.exists("res://assets/audio/ui/scratch_001.wav"):
 		_radio_scratch = load("res://assets/audio/ui/scratch_001.wav")
 	_door_click = load("res://assets/audio/real/horror/car_door_open.ogg")
+	if ResourceLoader.exists("res://assets/audio/real/horror/wiper_swish.ogg"):
+		var ws: AudioStream = (load("res://assets/audio/real/horror/wiper_swish.ogg") as AudioStream)
+		if ws != null:
+			ws = ws.duplicate() as AudioStream
+			if ws is AudioStreamOggVorbis:
+				(ws as AudioStreamOggVorbis).loop = false
+			_wiper_swish = ws
 
 
 func _emit_arrival_finished() -> void:

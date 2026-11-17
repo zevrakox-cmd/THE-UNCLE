@@ -203,9 +203,12 @@ func _lights_and_sound() -> void:
 		_tube(Vector3(4.0, 5.93, z), z == 4.0)
 	_omni(Vector3(5.0, 3.6, -17.4), Color(1.0, 0.93, 0.8), 1.6, 9.0)
 	_omni(Vector3(5.0, 3.6, -23.0), Color(1.0, 0.93, 0.8), 0.8, 7.0)
-	_loop3d("res://assets/audio/amb_electric_hum.tres", Vector3(4.0, 6.0, 4.0), -14.0, 4.0)      # the canopy tubes
+	_loop3d("res://assets/audio/ambience/station/station_canopy_hum_loop.ogg", Vector3(4.0, 6.0, 4.0), -18.0, 4.5)      # the canopy hum
 	_loop3d("res://assets/audio/amb_fridge_drone.tres", Vector3(6.3, 0.8, -24.0), -16.0, 2.5)    # the shop fridge
+	_loop3d("res://assets/audio/pakistani/shop_radio_chatter_loop.ogg", Vector3(7.5, 1.32, -17.3), -25.0, 2.2) # counter radio UR chatter
+	_loop3d("res://assets/audio/pakistani/ceiling_fan_loop.ogg", Vector3(5.5, 3.85, -19.5), -24.0, 3.2)      # shop ceiling fan
 	_loop3d("res://assets/audio/ambience/crickets_night.ogg", Vector3(-8.0, 1.0, -28.0), -10.0, 8.0)
+	_schedule_traffic_passes()
 	# moths round the canopy lights
 	for z2 in [-2.0, 4.0, 9.6]:
 		var m := CPUParticles3D.new()
@@ -254,7 +257,7 @@ func _tube(p: Vector3, dying: bool) -> void:
 	if dying:
 		var l := get_children().filter(func(c): return c is OmniLight3D).back() as OmniLight3D
 		_dying = [m, l, l.light_energy if l != null else 2.4]
-		_loop3d("res://assets/audio/amb_electric_hum.tres", p, -9.0, 3.0)
+		_loop3d("res://assets/audio/ambience/station/station_tube_buzz_loop.ogg", p, -12.0, 3.2)
 		var t := Timer.new()
 		t.wait_time = 2.0
 		t.autostart = true
@@ -339,8 +342,8 @@ func _spawn_attendant() -> void:
 func _notes() -> void:
 	var N := load("res://scripts/lore/authored_note.gd") as GDScript
 	var list := [
-		["station-missing-poster", "MISSING", "MISSING. Bilal Ahmed, 17, delivery rider. Last seen Tuesday, 9 PM, on the forest road to Gulshan Enclave. His motorbike was found at the edge of the trees, keys still in it. Any information: Gulshan police station.", Vector3(8.2, 1.55, -14.2), 0.0, true],
-		["station-newspaper", "Daily Awaz - local page", "SECOND DISAPPEARANCE IN GULSHAN ENCLAVE. Residents of the quiet colony say the forest road is 'not safe after dark'. Police have searched the woods twice. 'People don't just vanish,' said one neighbour, who asked not to be named. 'Somebody is taking them.'", Vector3(7.8, 1.27, -15.4), -90.0, false],
+		["station-missing-poster", "MISSING", "MISSING. Bilal Ahmed, 17, delivery rider. Last seen Tuesday, 9 PM, on the forest road to Gulgasht Colony. His motorbike was found at the edge of the trees, keys still in it. Any information: Gulgasht police station.", Vector3(8.2, 1.55, -14.2), 0.0, true],
+		["station-newspaper", "Daily Awaz - local page", "SECOND DISAPPEARANCE IN GULGASHT COLONY. Residents of the quiet colony say the forest road is 'not safe after dark'. Police have searched the woods twice. 'People don't just vanish,' said one neighbour, who asked not to be named. 'Somebody is taking them.'", Vector3(7.8, 1.27, -15.4), -90.0, false],
 		["station-logbook", "Credit logbook", "Thursdays, the same neat handwriting every week: 'N. Nadeem - 40 litres - 2 Pepsi - PAID.' Today's line is different, written this morning: 'N. Nadeem - for my nephew - 40 litres - PAID IN ADVANCE.'", Vector3(7.8, 1.27, -18.3), -90.0, false],
 	]
 	for e in list:
@@ -453,7 +456,58 @@ void fragment() {
 	tv.set_meta("psx_disable", true)
 
 
+var _shop_bell_rang: bool = false
+
+func _schedule_traffic_passes() -> void:
+	for idx: int in [0, 1]:
+		var delay_s: float = 5.5 if idx == 0 else 22.0
+		get_tree().create_timer(delay_s).timeout.connect(func() -> void:
+			if not is_instance_valid(self) or not is_inside_tree():
+				return
+			var clip: String = "res://assets/audio/ambience/station/station_traffic_pass_%02d.ogg" % [idx + 1]
+			if not ResourceLoader.exists(clip):
+				return
+			var st: AudioStream = (load(clip) as AudioStream).duplicate() as AudioStream
+			if st is AudioStreamOggVorbis:
+				(st as AudioStreamOggVorbis).loop = false
+			var tp := AudioStreamPlayer3D.new()
+			tp.stream = st
+			tp.bus = &"Ambient"
+			tp.volume_db = -14.0
+			tp.unit_size = 7.5
+			tp.max_distance = 75.0
+			add_child(tp)
+			var start_x: float = -38.0 if idx == 0 else 40.0
+			var end_x: float = 40.0 if idx == 0 else -38.0
+			tp.global_position = w(Vector3(start_x, 1.1, 22.5))
+			tp.play()
+			tp.finished.connect(tp.queue_free)
+			var tw := create_tween()
+			tw.tween_property(tp, "global_position", w(Vector3(end_x, 1.1, 22.5)), 8.0).set_trans(Tween.TRANS_LINEAR)
+			print("[StationAudio] traffic_pass_%02d" % [idx + 1])
+		)
+
 func _process(_delta: float) -> void:
+	if player != null and is_instance_valid(player) and not _shop_bell_rang:
+		var local_p: Vector3 = frame.affine_inverse() * player.global_position
+		if local_p.z < -12.0 and local_p.x > 0.0 and local_p.x < 16.0:
+			_shop_bell_rang = true
+			var bell_path: String = "res://assets/audio/ambience/station/station_door_bell.ogg"
+			if ResourceLoader.exists(bell_path):
+				var bs: AudioStream = (load(bell_path) as AudioStream).duplicate() as AudioStream
+				if bs is AudioStreamOggVorbis:
+					(bs as AudioStreamOggVorbis).loop = false
+				var bp := AudioStreamPlayer3D.new()
+				bp.stream = bs
+				bp.bus = &"SFX"
+				bp.volume_db = -10.0
+				bp.unit_size = 3.0
+				bp.max_distance = 22.0
+				add_child(bp)
+				bp.global_position = w(Vector3(5.2, 2.5, -12.2))
+				bp.play()
+				bp.finished.connect(bp.queue_free)
+				print("[StationAudio] shop_door_bell")
 	if _cctv_vp == null or player == null:
 		return
 	var near := player.global_position.distance_to(w(Vector3(8.0, 1.0, -17.3))) < 13.0
@@ -494,7 +548,7 @@ func _phone() -> void:
 	on_foot.connect(func() -> void:
 		if phone != null and is_instance_valid(phone):
 			phone.set("available", true), CONNECT_ONE_SHOT)
-	phone.call("add_note", "Why I'm going", "Abu's younger brother. I haven't seen him since Abu's funeral, ten years ago. Chachi died last winter and he never answered anyone. Then last week he called me himself: 'Come home, beta. The family should be together.' His place on Briar Lane, Gulshan Enclave. Dadi's old house is out in the forest. One night. I owe Abu that much.\n\n— Noor-ul-Arafat Lashary Baloch")
+	phone.call("add_note", "Why I'm going", "Abu's younger brother. I haven't seen him since Abu's funeral, ten years ago. Chachi died last winter and he never answered anyone. Then last week he called me himself: 'Come home, beta. The family should be together.' His place in Gulgasht Colony, Multan. Dadi's old house is out in the forest. One night. I owe Abu that much.\n\n— Noor-ul-Arafat Lashary Baloch")
 	# navigation: the whole drive, pump to driveway, in world space
 	var route: PackedVector3Array = intro.get("_route")
 	var path := (intro.get("path_follow") as Node3D).get_parent() as Node3D
@@ -503,7 +557,7 @@ func _phone() -> void:
 		world.append(path.global_transform * route[i])
 	if not route.is_empty():
 		world.append(path.global_transform * route[route.size() - 1])
-	phone.call("set_route", world, Vector3(2.0, 0.0, -0.45), "12 Briar Lane, Gulshan Enclave")
+	phone.call("set_route", world, Vector3(2.0, 0.0, -0.45), "12 Briar Lane, Gulgasht Colony")
 	phone.call("set_tracker", player)
 	if phone.has_signal("thread_read"):
 		phone.connect("thread_read", _on_thread_read)
@@ -513,7 +567,7 @@ func _phone() -> void:
 		phone.call("add_map_label", w(Vector3(4.0, 0.0, -10.0)), "Al-Noor Filling Station")
 		if route.size() > 40:
 			phone.call("add_map_label", path.global_transform * route[mini(route.size() - 1, 160)], "Forest road")
-		phone.call("add_map_label", Vector3(2.0, 0.0, -0.45), "Gulshan Enclave")
+		phone.call("add_map_label", Vector3(2.0, 0.0, -0.45), "Gulgasht Colony")
 
 
 ## Out of the car after the drive in: the door opens, the view rises out of the seat to standing beside the car, the
@@ -624,7 +678,7 @@ func _interactables() -> void:
 func _begin() -> void:
 	sqd.call("set_objective", "Fill the tank")
 	await get_tree().create_timer(1.6).timeout
-	_say("aarav_station_fill", "Noor", "Nearly there. Chachu's place is just past the forest.", 3.2)
+	_say("aarav_station_fill", "Noor", "Almost there. Chachu's house is just past the forest.", 3.2)
 
 
 func _say(stem: String, speaker: String, text: String, secs: float) -> float:
@@ -639,7 +693,7 @@ func _on_pump() -> void:
 	_busy = true
 	_pump_ia.call("set_enabled", false)
 	ItemSfx.play(get_tree(), "pickup_metal")
-	var motor := _loop3d("res://assets/audio/amb_electric_hum.tres", PUMP + Vector3(-0.3, 1.0, 0), -6.0, 3.0)
+	var motor := _loop3d("res://assets/audio/ambience/station/station_pump_hum_loop.ogg", PUMP + Vector3(-0.3, 1.0, 0), -8.0, 3.0)
 	var flow := _loop3d("res://assets/audio/amb_water_stream.tres", PUMP + Vector3(-1.4, 0.8, 0.6), -12.0, 2.0)
 	if flow != null:
 		flow.pitch_scale = 1.35
@@ -676,11 +730,11 @@ func _messages() -> void:
 	phone.call("push_message", "ammi", "Ammi", "Did you reach? I called your Chachu on Sunday. He called again this evening. He sounded happy, beta. First time since Chachi passed.", true)
 	phone.call("push_message", "ammi", "Ammi", "Be kind to him. He has nobody left. And call me when you get there.", false)
 	await get_tree().create_timer(2.5).timeout
-	phone.call("push_message", "news", "Dawn News Alert", "Gulshan Enclave: a third resident reported missing. Police ask residents to stay indoors after dark.", true)
+	phone.call("push_message", "news", "Dawn News Alert", "Gulgasht Colony: a third resident reported missing. Police ask residents to stay indoors after dark.", true)
 	if phone.has_method("offer_replies"):
-		var ra: Array[String] = ["Reached the petrol pump. Almost there.", "Don't worry Ammi, I'll call you."]
+		var ra: Array[String] = ["At the petrol pump now. Almost there.", "Don't worry, Ammi. I'll call once I get in."]
 		phone.call("offer_replies", "ammi", ra)
-		var rc: Array[String] = ["On my way, Chachu.", "Thank you Chachu, see you soon."]
+		var rc: Array[String] = ["Just leaving the pump, Chachu. Be there soon.", "Thanks, Chachu. See you in a bit."]
 		phone.call("offer_replies", "chacha", rc)
 	if not _read_chacha:
 		sqd.call("set_objective", "Check your phone")
@@ -693,7 +747,7 @@ func _on_thread_read(thread_id: String) -> void:
 				return
 			if phone != null and bool(phone.call("is_open")):
 				await phone.closed
-			_say("aarav_station_phone", "Noor", "Ammi worries too much.", 2.0))
+			_say("aarav_station_phone", "Noor", "Ammi worries way too much.", 2.0))
 	if thread_id == "chacha" and not _read_chacha:
 		_read_chacha = true
 		if not _paid:
@@ -728,12 +782,12 @@ func _on_pay() -> void:
 	if a != null:
 		a.call("look_at_world", func() -> Vector3: return player.global_position + Vector3(0, 1.55, 0) if is_instance_valid(player) else Vector3.ZERO)
 	var lines := [
-		["station_attendant_1", "Attendant", "Forty litres? ...Where you headed at this hour, beta?", 3.6],
-		["aarav_station_reply", "Noor", "Gulshan Enclave. My Chachu's place. Nadeem.", 3.0],
-		["station_attendant_2", "Attendant", "Nadeem sahib... Ah. You're the nephew. Said you'd be coming tonight.", 4.4],
-		["station_attendant_3", "Attendant", "Every Thursday, he fills up here. Always two cold drinks. For the family, he says.", 5.0],
-		["station_attendant_4", "Attendant", "He lives alone, beta. ...No, it's paid. Paid for your petrol this morning. Go straight there. Don't stop in the forest.", 7.0],
-		["aarav_station_after", "Noor", "He paid this morning? How'd he know I was stopping here?", 3.4],
+		["station_attendant_1", "Attendant", "Forty litres? ...Heading out far at this hour, beta?", 3.6],
+		["aarav_station_reply", "Noor", "Gulgasht Colony. I'm on my way to my Chachu Nadeem's place.", 3.0],
+		["station_attendant_2", "Attendant", "Nadeem sahib... Oh. So you're the nephew. He told me you'd be coming tonight.", 4.4],
+		["station_attendant_3", "Attendant", "Every Thursday, he stops by for fuel. Always grabs two cold drinks. Says they're for the family.", 5.0],
+		["station_attendant_4", "Attendant", "He lives alone, beta. ...Leave the cash, it's settled. He paid for your petrol this morning. Head straight there—don't stop anywhere in the forest.", 7.0],
+		["aarav_station_after", "Noor", "Paid this morning? How'd he know I'd stop?", 3.4],
 	]
 	for l in lines:
 		var talking := String(l[1]) == "Attendant"

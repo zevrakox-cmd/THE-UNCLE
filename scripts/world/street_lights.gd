@@ -1,5 +1,5 @@
 extends Node3D
-## StreetLights: Briar Lane's lamp posts were dark props. The nearest few to Chachu's house get a real sodium lamp
+## StreetLights: Gulgasht Colony's lamp posts were dark props. The nearest few to Chachu's house get a real sodium lamp
 ## (warm orange, a soft cone of light on the asphalt, a halo in the volumetric fog on PC), and ONE of them is dying:
 ## it buzzes and stutters, sometimes going out for a few seconds - the classic street-light-at-night unease.
 ## Phones get fewer lamps (light budget). Also gives Chachu's house its reflection probes (glass, tiles, the TV).

@@ -9,10 +9,10 @@ const I18N := preload("res://scripts/systems/i18n.gd")
 const MIN_SECONDS := 4.0
 const MAX_SECONDS := 120.0
 
-const TITLE := "PUNJAB POLICE - CASE FILE 114/26 - BRIAR LANE, GULSHAN COLONY"
+const TITLE := "PUNJAB POLICE - CASE FILE 114/26 - GULGASHT COLONY, MULTAN"
 const BODY := [
 	"Statement of the survivor, Noor, recorded at 06:10 after he reached the patrol car on the forest road.",
-	"The remains of Nadeem, 54, owner of the house on Briar Lane, were recovered from under the cold room in his own cellar. The medical officer places his death at least eleven days before Noor arrived: before the first missing-person report on the lane was filed.",
+	"The remains of Nadeem, 54, owner of the house in Gulgasht Colony, were recovered from under the cold room in his own cellar. The medical officer places his death at least eleven days before Noor arrived: before the first missing-person report in the colony was filed.",
 	"The man who opened the door to Noor, served him dinner and later held him at the outbuilding was therefore not Nadeem. Neighbours describe two men with Nadeem's face seen in the past week, at times at the same hour in two places.",
 	"Both were cornered at the outbuilding at dawn and are recorded as dealt with. No bodies were logged.",
 ]

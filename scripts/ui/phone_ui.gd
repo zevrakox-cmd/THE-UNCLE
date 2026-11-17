@@ -4,7 +4,7 @@ extends CanvasLayer
 ## or a tap outside puts it away. The game is paused while it is open. Everything is built from Controls and draw calls.
 ##   var phone := preload("res://scripts/ui/phone_ui.gd").new(); add_child(phone); phone.setup(director)
 ##   phone.push_message("chacha", "Chacha Nadeem", "Beta, your room is ready. Just like when you were small.")
-##   phone.set_route(points, dest, "12 Briar Lane, Gulshan Enclave"); phone.set_tracker(car)
+##   phone.set_route(points, dest, "12 Briar Lane, Gulgasht Colony"); phone.set_tracker(car)
 
 signal opened
 signal closed

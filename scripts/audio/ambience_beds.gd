@@ -1,6 +1,6 @@
 extends Node
 ## Ambience beds: recorded loops that crossfade with where the player stands (outside / inside / cellar),
-## per-room colored tones in the Briar Lane house, cellar damp/resonance layers & 3D drips, and
+## per-room colored tones in the Gulgasht Colony house, cellar damp/resonance layers & 3D drips, and
 ## storm house-detail 3D one-shots (branches knocking, shutter rattling, door-gap wind whistle).
 
 const AudioMix := preload("res://scripts/audio/audio_mix.gd")
@@ -13,6 +13,8 @@ const LAYERS := {
 	"door_whistle": "res://assets/audio/storm/wind_door_whistle_loop.ogg",
 	"cellar_damp": "res://assets/audio/ambience/cellar/cellar_damp_loop.ogg",
 	"cellar_res": "res://assets/audio/ambience/cellar/cellar_resonance_loop.ogg",
+	"pak_gen": "res://assets/audio/pakistani/neighbour_generator_loop.ogg",
+	"dawn_birds": "res://assets/audio/pakistani/dawn_birds_pak.ogg",
 }
 
 const ROOM_TONES := {
@@ -41,9 +43,9 @@ const STORM_DETAILS := [
 ]
 
 const MIX := {
-	"outside": {"crickets": -14.0, "wind": -16.0, "rain": -10.0, "rain_in": -80.0, "door_whistle": -80.0, "cellar_damp": -80.0, "cellar_res": -80.0},
-	"inside": {"crickets": -32.0, "wind": -26.0, "rain": -28.0, "rain_in": -19.0, "door_whistle": -34.0, "cellar_damp": -80.0, "cellar_res": -80.0},
-	"cellar": {"crickets": -80.0, "wind": -38.0, "rain": -36.0, "rain_in": -80.0, "door_whistle": -80.0, "cellar_damp": -18.0, "cellar_res": -22.0},
+	"outside": {"crickets": -14.0, "wind": -16.0, "rain": -10.0, "rain_in": -80.0, "door_whistle": -80.0, "cellar_damp": -80.0, "cellar_res": -80.0, "pak_gen": -29.0, "dawn_birds": -26.0},
+	"inside": {"crickets": -32.0, "wind": -26.0, "rain": -28.0, "rain_in": -19.0, "door_whistle": -34.0, "cellar_damp": -80.0, "cellar_res": -80.0, "pak_gen": -35.0, "dawn_birds": -34.0},
+	"cellar": {"crickets": -80.0, "wind": -38.0, "rain": -36.0, "rain_in": -80.0, "door_whistle": -80.0, "cellar_damp": -18.0, "cellar_res": -22.0, "pak_gen": -46.0, "dawn_birds": -80.0},
 }
 const SOURCE_TRIM_DB := {"rain": -2.0}
 const FADE := 1.5
@@ -54,6 +56,14 @@ var rain_on := false
 var _players: Dictionary = {}
 var _room_players: Dictionary = {}
 var _detail_3d: AudioStreamPlayer3D = null
+var _house_clock_3d: AudioStreamPlayer3D = null
+var _house_fridge_3d: AudioStreamPlayer3D = null
+var _house_fan_3d: AudioStreamPlayer3D = null
+var _house_pump_3d: AudioStreamPlayer3D = null
+var _pump_played: bool = false
+var _pump_wait: float = 42.0
+var _was_blackout: bool = false
+var _was_dawn: bool = false
 var _area := ""
 var _room := ""
 var _check_t := 0.0
@@ -135,7 +145,38 @@ func setup(p: Node3D) -> void:
 	_detail_3d.attenuation_filter_cutoff_hz = 3800.0
 	add_child(_detail_3d)
 
+	_house_clock_3d = _spawn_house_loop_3d("HouseClock3D", "res://assets/audio/real/appliances/clock_loop.ogg", Vector3(3.2, 2.3, -4.8), -26.0, 1.8, 12.0)
+	_house_fridge_3d = _spawn_house_loop_3d("HouseFridge3D", "res://assets/audio/real/appliances/fridge_loop.ogg", Vector3(7.4, 1.0, -10.2), -25.0, 1.8, 12.0)
+	_house_fan_3d = _spawn_house_loop_3d("HouseBedroomFan3D", "res://assets/audio/pakistani/ceiling_fan_loop.ogg", Vector3(5.4, 5.2, -3.5), -25.0, 2.4, 11.0)
+	_house_pump_3d = AudioStreamPlayer3D.new()
+	_house_pump_3d.name = "HouseWaterPump3D"
+	_house_pump_3d.bus = "Ambient"
+	_house_pump_3d.unit_size = 3.5
+	_house_pump_3d.max_distance = 28.0
+	_house_pump_3d.volume_db = -24.0
+	_house_pump_3d.attenuation_filter_cutoff_hz = 2800.0
+	add_child(_house_pump_3d)
+	_house_pump_3d.global_position = Vector3(-4.5, 4.2, -9.5)
+
 	_update(true)
+
+
+func _spawn_house_loop_3d(node_name: String, path: String, pos: Vector3, db: float, unit_s: float, max_d: float) -> AudioStreamPlayer3D:
+	var ap: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
+	ap.name = node_name
+	ap.bus = "Ambient"
+	ap.unit_size = unit_s
+	ap.max_distance = max_d
+	ap.volume_db = db
+	ap.attenuation_filter_cutoff_hz = 3200.0
+	var s: AudioStream = _load_loop_stream(path)
+	if s != null:
+		ap.stream = s
+	add_child(ap)
+	ap.global_position = pos
+	if ap.stream != null:
+		ap.play(randf() * 4.0)
+	return ap
 
 
 func set_rain(on: bool) -> void:
@@ -151,6 +192,28 @@ func _process(delta: float) -> void:
 	_check_t -= delta
 	_detail_t -= delta
 	_duck = maxf(_duck - delta, 0.0)
+	var is_blk: bool = bool(Engine.get_meta("blackout_active", false))
+	var is_dawn: bool = bool(Engine.get_meta("dawn_ending_active", false))
+	if not _pump_played and not is_blk and player != null and is_instance_valid(player) and player.global_position.x < 180.0:
+		_pump_wait -= delta
+		if _pump_wait <= 0.0:
+			_pump_played = true
+			var pump_path: String = "res://assets/audio/pakistani/water_tank_pump.ogg"
+			if _house_pump_3d != null and ResourceLoader.exists(pump_path):
+				var ps: AudioStream = (load(pump_path) as AudioStream).duplicate() as AudioStream
+				if ps is AudioStreamOggVorbis:
+					(ps as AudioStreamOggVorbis).loop = false
+				_house_pump_3d.stream = ps
+				_house_pump_3d.volume_db = -24.0
+				_house_pump_3d.play()
+	if is_blk != _was_blackout or is_dawn != _was_dawn:
+		_was_blackout = is_blk
+		_was_dawn = is_dawn
+		_update(true)
+		if is_instance_valid(_house_fridge_3d):
+			_house_fridge_3d.volume_db = -80.0 if is_blk else -25.0
+		if is_instance_valid(_house_fan_3d):
+			_house_fan_3d.volume_db = -80.0 if is_blk else -25.0
 	if _check_t <= 0.0:
 		_check_t = 0.4
 		_update(false)
@@ -257,6 +320,12 @@ func _target_for_layer(id: String) -> float:
 		target = -80.0
 	if (id == "rain" or id == "rain_in") and (in_captive or not rain_on or bool(Engine.get_meta("storm_active", false))):
 		target = -80.0
+	if id == "pak_gen":
+		if in_captive or not bool(Engine.get_meta("blackout_active", false)):
+			target = -80.0
+	if id == "dawn_birds":
+		if not bool(Engine.get_meta("dawn_ending_active", false)):
+			target = -80.0
 	if id == "crickets":
 		if in_captive:
 			target = -80.0

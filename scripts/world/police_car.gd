@@ -1,6 +1,6 @@
 extends Node3D
 ## PoliceCar: Sub-Inspector Farhan's patrol car. The supplied sedan (Suspicious Car, PSX pack) in white with a roof light
-## bar: it drives up Briar Lane with its headlights on and the bar flashing red / blue (no siren - it is a quiet visit),
+## bar: it drives up Gulgasht Colony with its headlights on and the bar flashing red / blue (no siren - it is a quiet visit),
 ## slows, stops at the kerb, the engine idles, the driver's door opens. Then the officer walks to the house.
 ##   var car := PoliceCar.new(); parent.add_child(car); await car.drive_in(from, to, 7.0); car.door_open()
 

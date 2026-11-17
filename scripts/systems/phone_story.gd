@@ -52,7 +52,7 @@ func _ensure_phone() -> void:
 			phone.call("push_message", "chacha", "Chachu Nadeem", "Beta, your room is ready. Just like when you were small.", false)
 			phone.call("push_message", "chacha", "Chachu Nadeem", "I will wait at the window.", false)
 			phone.call("push_message", "ammi", "Ammi", "Be kind to him. He has nobody left. And call me when you get there.", false)
-			phone.call("add_note", "Why I'm going", "Abu's younger brother. I haven't seen him since Abu's funeral, ten years ago. Chachi died last winter and he never answered anyone. Then last week he called me himself: 'Come home, beta. The family should be together.' His place on Briar Lane, Gulshan Enclave. Dadi's old house is out in the forest. One night. I owe Abu that much.\n\n— Noor-ul-Arafat Lashary Baloch")
+			phone.call("add_note", "Why I'm going", "Abu's younger brother. I haven't seen him since Abu's funeral, ten years ago. Chachi died last winter and he never answered anyone. Then last week he called me himself: 'Come home, beta. The family should be together.' His place in Gulgasht Colony, Multan. Dadi's old house is out in the forest. One night. I owe Abu that much.\n\n— Noor-ul-Arafat Lashary Baloch")
 	_connect()
 
 

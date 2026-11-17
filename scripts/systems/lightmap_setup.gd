@@ -1,7 +1,7 @@
 class_name LightmapSetup
 extends RefCounted
 ## LightmapSetup: attaches precomputed LightmapGIData (.lmbake) LightmapGI nodes for PC High/Ultra interiors
-## (Chachu's house in Briar Lane and the Captive house) while keeping all dynamic lights active for the torch,
+## (Chachu's house in Gulgasht Colony and the Captive house) while keeping all dynamic lights active for the torch,
 ## room switches, flickers, and the Act 4 blackout.
 
 const HOUSE_PATH := "res://assets/lightmaps/house_lightmap.lmbake"

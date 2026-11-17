@@ -35,7 +35,7 @@ func _ready() -> void:
 		# the monsoon storm over the whole night: rain, ripples, puddles, lightning, thunder (storm.gd)
 		if get_parent() != null and get_parent().get_node_or_null("Storm") == null:
 			get_parent().add_child.call_deferred((load("res://scripts/world/storm.gd") as GDScript).new())
-		# Briar Lane's lamp posts light up (one dying, buzzing) + the house's reflection probes (street_lights.gd)
+		# Gulgasht Colony's lamp posts light up (one dying, buzzing) + the house's reflection probes (street_lights.gd)
 		if get_parent() != null and get_parent().get_node_or_null("StreetLights") == null:
 			var sl := (load("res://scripts/world/street_lights.gd") as GDScript).new() as Node3D
 			get_parent().add_child.call_deferred(sl)
