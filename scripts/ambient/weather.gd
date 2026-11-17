@@ -450,8 +450,8 @@ func _trigger_lightning() -> void:
 		_flash_tween.kill()
 	_flash_rect.color = Color(1.0, 1.0, 1.0, 0.0)
 	_flash_tween = create_tween()
-	_flash_tween.tween_property(_flash_rect, "color:a", 0.55, 0.08)
-	_flash_tween.tween_property(_flash_rect, "color:a", 0.0, 0.12)
+	_flash_tween.tween_property(_flash_rect, "color:a", 0.22, 0.08)
+	_flash_tween.tween_property(_flash_rect, "color:a", 0.0, 0.14)
 
 # --- Fog override (WorldEnvironment) -------------------------------
 func _cache_world_environment() -> void:

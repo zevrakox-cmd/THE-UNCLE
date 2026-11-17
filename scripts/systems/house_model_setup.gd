@@ -231,6 +231,11 @@ func _reposition_table_obstructions() -> void:
 			child.position.z = -7.75
 			child.scale = child.scale * 0.25
 			print("[HouseModelSetup] Repositioned: ", child.name, " to Z=-7.75 scale=", child.scale)
+	# Clear the left porch cypress slightly west so it doesn't pinch the front porch steps sightline.
+	var front_bush := find_child("Bush", true, false) as Node3D
+	if front_bush != null:
+		front_bush.global_position.x -= 0.72
+		front_bush.scale *= 0.80
 
 func _disable_imported_colliders() -> void:
 	for child in get_children():

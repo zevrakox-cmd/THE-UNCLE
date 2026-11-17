@@ -598,7 +598,7 @@ func interact_front_door_knock() -> void:
 		knock_interactable.call("set_enabled", false)
 
 	_play_firm_knock_sfx()
-	show_subtitle("Noor", "Chachu? It's Noor.", 2.2)
+	_play_voice_line("res://assets/audio/voice/v2_porch_noor_knock.wav", "Noor", "Chachu? It's Noor.", 2.2)
 
 	_porch_greeting_sequence()
 
@@ -709,6 +709,7 @@ func _on_player_entered_foyer() -> void:
 # ----- Uncle locomotion (rig faces +X at yaw 0 -> yaw = atan2(-dz, dx)) -----
 const UNCLE_WALK_SPEED := 1.25
 var _uncle_snap_ground: bool = false
+var _uncle_walk_tw: Tween = null
 
 func _yaw_for_dir(d: Vector3) -> float:
 	return rad_to_deg(atan2(-d.z, d.x))
@@ -717,10 +718,13 @@ func _yaw_for_dir(d: Vector3) -> float:
 func _uncle_walk_path(points: Array, final_yaw: float, on_done: Callable = Callable()) -> void:
 	if uncle_actor == null:
 		return
+	if _uncle_walk_tw != null and _uncle_walk_tw.is_valid():
+		_uncle_walk_tw.kill()
 	_uncle_wake_pose()
 	_uncle_snap_ground = true
 	_play_uncle_anim("walk", 0.2)
 	var tw := create_tween()
+	_uncle_walk_tw = tw
 	var cur := uncle_actor.global_position
 	for pt in points:
 		var target: Vector3 = pt
@@ -1445,7 +1449,11 @@ func _tv_sequence() -> void:
 	await _uncle_press_remote(_turn_off_living_tv)
 	await _uncle_stand_from_sofa()
 	_play_uncle_anim("guest_idle", 0.4)
-	await get_tree().create_timer(3.0).timeout   # let the bedtime line finish before the cut
+	var wait_cap := 0.0
+	while _audio_dialogue != null and _audio_dialogue.playing and is_inside_tree() and wait_cap < 8.0:
+		await get_tree().create_timer(0.2).timeout
+		wait_cap += 0.2
+	await get_tree().create_timer(0.35).timeout
 	_player_leave_sofa()
 	_advance_to_bedtime()
 
@@ -2120,7 +2128,7 @@ func _spawn_police_officer() -> void:
 		_silence_before_reveal(4.0)
 		get_tree().create_timer(2.4).timeout.connect(func() -> void:
 			if current_stage == StoryStage.POLICE_ENCOUNTER:
-				show_subtitle("Noor", "Who could that be at this hour?", 3.0))
+				show_subtitle("Noor", "Police at the door... at this hour?", 3.0))
 		set_objective("Someone is knocking. Answer the door.")
 		# the story's own door interaction must be the only way to answer: the door rig's generic "open" would skip the whole police scene
 		if front_door != null:
@@ -2386,10 +2394,14 @@ func _trigger_upstairs_startle() -> void:
 			if chosen == Vector3.ZERO:
 				chosen = fwd
 			spot = Vector3(player.global_position.x, player.global_position.y, player.global_position.z) + chosen * 1.1
+		_uncle_is_seated = false
+		_uncle_pose_cur = {}
+		_uncle_pose_hold = false
+		_reset_uncle_skeletal_pose()
 		uncle_actor.global_position = spot
 		uncle_actor.rotation_degrees = Vector3(0, _yaw_for_dir(player.global_position - spot) if player != null else 45.0, 0)
 		uncle_actor.visible = true
-		_play_uncle_anim("idle", 0.0)
+		_play_uncle_anim("guest_idle", 0.0)
 	_play_door_shut_sfx()
 	JumpScareFX.sting(self, 0.9)
 	JumpScareFX.flash(self, Color(0.35, 0.025, 0.02), 0.045)
@@ -2741,9 +2753,9 @@ func _on_interact_light_switch() -> void:
 		set_objective("Look outside.")
 
 
-## The bedroom window (Window_frame_011) is centred at x 5.44 and faces +Z; the figure stands on the road right in front of it.
-const WINDOW_FIGURE_POS := Vector3(6.5, 0.45, 11.2)   # on the pavement, clear of the hedge and the window mullion
-const WINDOW_LOOK_POS := Vector3(6.2, 1.3, 11.2)
+## The bedroom window (Window_frame_011) is centred at x 5.44 and faces +Z; the figure stands centred outside it.
+const WINDOW_FIGURE_POS := Vector3(5.6, 0.45, 9.8)
+const WINDOW_LOOK_POS := Vector3(5.6, 1.45, 9.8)
 
 ## Reference rule: near-silence just before a reveal. Ambient/music drop; voice and SFX stay.
 func _silence_before_reveal(hold: float) -> void:
@@ -2773,8 +2785,13 @@ func _on_interact_window_look() -> void:
 		ht.tween_callback(hiss.queue_free)
 	else:
 		hiss.queue_free()
-	# Camera: swing to the window, ease in towards the road, hold through the lightning, then give control back.
-	_talk_cam_on(func() -> Vector3: return WINDOW_LOOK_POS, 48.0)
+	# Camera: swing to the window, dip flashlight glare so the wet glass clears, hold through lightning, then return control.
+	if player != null:
+		create_tween().tween_property(player, "torch_scale", 0.18, 0.25)
+		get_tree().create_timer(5.0).timeout.connect(func() -> void:
+			if is_instance_valid(player):
+				create_tween().tween_property(player, "torch_scale", 1.0, 0.35))
+	_talk_cam_on(func() -> Vector3: return WINDOW_LOOK_POS, 44.0)
 	get_tree().create_timer(5.2).timeout.connect(_talk_cam_off)
 	if window_look_interactable and window_look_interactable.has_method("set_enabled"):
 		window_look_interactable.call("set_enabled", false)
@@ -2816,12 +2833,12 @@ func _window_figure_on() -> void:
 	if _window_lamp == null:
 		_window_lamp = OmniLight3D.new()
 		_window_lamp.name = "GateStreetLight"
-		_window_lamp.light_color = Color(0.62, 0.72, 0.9)
-		_window_lamp.light_energy = 2.6
-		_window_lamp.omni_range = 7.0
+		_window_lamp.light_color = Color(0.72, 0.80, 0.96)
+		_window_lamp.light_energy = 5.5
+		_window_lamp.omni_range = 10.0
 		_window_lamp.shadow_enabled = false
 		get_parent().add_child(_window_lamp)
-	_window_lamp.global_position = pos + Vector3(0.8, 3.2, 0.6)
+	_window_lamp.global_position = pos + Vector3(0.6, 2.8, 0.9)
 	_window_lamp.visible = true
 
 
@@ -2842,7 +2859,7 @@ func _on_check_uncle_room() -> void:
 		uncle_room_interactable.call("set_enabled", false)
 
 	_play_voice_line("res://assets/audio/voice/aarav_uncle_room_empty.wav", "Noor", "Chachu? Empty... the bed's cold. Doesn't look like anyone's slept here in years.", 3.5)
-	get_tree().create_timer(4.2).timeout.connect(func() -> void: show_subtitle("Noor", "His slippers are by the bed. There is dust on them.", 3.4))
+	get_tree().create_timer(4.2).timeout.connect(func() -> void: show_subtitle("Noor", "Even his slippers by the bed are untouched and dusty.", 3.4))
 
 	set_objective("Find the cellar key - Chachu's room.")
 	if has_cellar_key:
@@ -2857,6 +2874,8 @@ func _trigger_downstairs_crash() -> void:
 	if not has_cellar_key or current_stage != StoryStage.CHECK_UNCLE_ROOM:
 		return
 	current_stage = StoryStage.DOWNSTAIRS_CRASH
+	_play_sfx_file("res://assets/audio/sfx/glass_break.tres", -3.0)
+	_play_door_shut_sfx()
 	_play_firm_knock_sfx()
 	_play_audio_tone(55.0, 0.8, 0.95)
 
@@ -4559,28 +4578,43 @@ func _build_narrative_hud() -> void:
 	obj.add_child(_obj_label)
 	_ui.add_child(obj)
 
-	# Subtitles: bottom-anchored block that grows UPWARD with its wrapped text.
+	# Subtitles: bottom-anchored dark translucent pill so text stays crisp over bright surfaces.
+	var sub_panel := PanelContainer.new()
+	sub_panel.name = "SubtitleContainer"
+	sub_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sub_panel.modulate.a = 0.0
+	var sub_sb := StyleBoxFlat.new()
+	sub_sb.bg_color = Color(0.03, 0.03, 0.04, 0.72)
+	sub_sb.corner_radius_top_left = 2   # the game's UI is square-cut (chilla_ui.gd); a hint of softening only
+	sub_sb.corner_radius_top_right = 2
+	sub_sb.corner_radius_bottom_left = 2
+	sub_sb.corner_radius_bottom_right = 2
+	sub_sb.content_margin_left = 18
+	sub_sb.content_margin_right = 18
+	sub_sb.content_margin_top = 8
+	sub_sb.content_margin_bottom = 8
+	sub_panel.add_theme_stylebox_override("panel", sub_sb)
+	_subtitle_container = sub_panel
+
 	var sub := VBoxContainer.new()
-	sub.name = "SubtitleContainer"
 	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sub.alignment = BoxContainer.ALIGNMENT_END
 	sub.add_theme_constant_override("separation", 2)
-	sub.modulate.a = 0.0
-	_subtitle_container = sub
+	sub_panel.add_child(sub)
 
 	_subtitle_speaker = Label.new()
 	_subtitle_speaker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_subtitle_speaker.add_theme_color_override("font_color", Color(0.86, 0.10, 0.09))
+	_subtitle_speaker.add_theme_color_override("font_color", Color(0.92, 0.20, 0.18))
 	_outline(_subtitle_speaker, 12, 2)
 	sub.add_child(_subtitle_speaker)
 
 	_subtitle_text = Label.new()
 	_subtitle_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_subtitle_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_subtitle_text.add_theme_color_override("font_color", Color(0.95, 0.95, 0.92))
+	_subtitle_text.add_theme_color_override("font_color", Color(0.96, 0.96, 0.93))
 	_outline(_subtitle_text, 15, 3)
 	sub.add_child(_subtitle_text)
-	_ui.add_child(sub)
+	_ui.add_child(sub_panel)
 
 	# Fullscreen fade rect for bedtime eyelid closure
 	_fade_rect = ColorRect.new()
@@ -4634,7 +4668,7 @@ func _layout_hud() -> void:
 		_subtitle_speaker.add_theme_font_override("font", I18N.font_for("ur", false))
 	_subtitle_speaker.visible = true
 	_subtitle_container.reset_size()
-	var caption_left: float = (vp.x - sub_w) * 0.5
+	var caption_left: float = maxf(margin_x, (vp.x - _subtitle_container.size.x) * 0.5)
 	var caption_bottom: float = vp.y - bottom_margin
 	if touch != null and bool(touch.get("visible")):
 		var dp: float = scale_h / [1.0, 1.25, 1.5][clampi(int(A11y.subtitle_size), 0, 2)]

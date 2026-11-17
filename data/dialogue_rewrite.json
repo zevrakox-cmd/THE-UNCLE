@@ -1,0 +1,4255 @@
+{
+  "version": "dialogue_rewrite_1",
+  "count": 190,
+  "extra_count": 48,
+  "lines": [
+    {
+      "id": "cc_memory_car",
+      "speaker": "Chachu",
+      "kind": "bark",
+      "stem": "cc_memory_car",
+      "sources": [
+        "data/chacha_barks.json"
+      ],
+      "en_old": "Not the car again, beta.",
+      "en": "Not the car again, beta.",
+      "ur_old": "پھر گاڑی کی طرف، بیٹا؟",
+      "ur": "پھر گاڑی کی طرف جا رہے ہو، بیٹا؟",
+      "ur_roman": "Phir gaari ki taraf ja rahay ho, beta?",
+      "direction": "Calm, knowing warning.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "Natural Urdu grammar."
+    },
+    {
+      "id": "cc_memory_door",
+      "speaker": "Chachu",
+      "kind": "bark",
+      "stem": "cc_memory_door",
+      "sources": [
+        "data/chacha_barks.json"
+      ],
+      "en_old": "That side door again? I know, beta.",
+      "en": "That side door again? I locked it better this time.",
+      "ur_old": "پھر وہی پہلو والا دروازہ؟ مجھے پتا ہے، بیٹا۔",
+      "ur": "پھر سائیڈ والے دروازے پہ؟ مجھے پتا ہے، بیٹا۔",
+      "ur_roman": "Phir side walay darwazay pe? Mujhe pata hai, beta.",
+      "direction": "Patient, knowing tone.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "Replaced bookish 'پہلو والا' with everyday Pakistani 'سائیڈ والا'."
+    },
+    {
+      "id": "cc_memory_gate",
+      "speaker": "Chachu",
+      "kind": "bark",
+      "stem": "cc_memory_gate",
+      "sources": [
+        "data/chacha_barks.json"
+      ],
+      "en_old": "The gate is mine, Noor.",
+      "en": "That gate's mine, Noor.",
+      "ur_old": "گیٹ میرے قبضے میں ہے، نور۔",
+      "ur": "گیٹ میرے پاس ہے، نور۔",
+      "ur_roman": "Gate meray paas hai, Noor.",
+      "direction": "Flat possessive certainty.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "Replaced stiff 'میرے قبضے میں' with conversational 'میرے پاس'."
+    },
+    {
+      "id": "cc_memory_hide",
+      "speaker": "Chachu",
+      "kind": "bark",
+      "stem": "cc_memory_hide",
+      "sources": [
+        "data/chacha_barks.json"
+      ],
+      "en_old": "I remember where you hide.",
+      "en": "I remember where you hide.",
+      "ur_old": "تم کہاں چھپتے ہو، مجھے یاد ہے۔",
+      "ur": "مجھے یاد ہے تم کہاں چھپتے ہو۔",
+      "ur_roman": "Mujhe yaad hai tum kahan chhuptay ho.",
+      "direction": "Low, quiet, unsettling memory.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural word order, whisper=true."
+    },
+    {
+      "id": "line_3f0694517b",
+      "speaker": "Phone",
+      "kind": "phone_text",
+      "stem": "",
+      "sources": [
+        "data/phone_replies.json/ammi[0]"
+      ],
+      "en_old": "Reached the petrol pump. Almost there.",
+      "en": "At the petrol pump now. Almost there.",
+      "ur_old": "پٹرول پمپ پہنچ گیا ہوں۔ بس پہنچنے والا ہوں۔",
+      "ur": "پٹرول پمپ پر ہوں۔ بس پہنچنے والا ہوں۔",
+      "ur_roman": "Petrol pump par hoon. Bas pohnchnay wala hoon.",
+      "direction": "Phone text message.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "Tighter, natural SMS cadence."
+    },
+    {
+      "id": "line_f62a6b4601",
+      "speaker": "Phone",
+      "kind": "phone_text",
+      "stem": "",
+      "sources": [
+        "data/phone_replies.json/ammi[1]"
+      ],
+      "en_old": "Don't worry Ammi, I'll call you.",
+      "en": "Don't worry, Ammi. I'll call once I get in.",
+      "ur_old": "امی فکر نہ کریں، میں فون کر لوں گا۔",
+      "ur": "امی فکر نہ کریں، پہنچ کر کال کرتا ہوں۔",
+      "ur_roman": "Ammi fikar na karein, pohnch kar call karta hoon.",
+      "direction": "Phone text message.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "More natural Urdu SMS ('pohnch kar call karta hoon')."
+    },
+    {
+      "id": "line_8957f47c05",
+      "speaker": "Phone",
+      "kind": "phone_text",
+      "stem": "",
+      "sources": [
+        "data/phone_replies.json/chacha[0]"
+      ],
+      "en_old": "On my way, Chachu.",
+      "en": "Just leaving the pump, Chachu. Be there soon.",
+      "ur_old": "آ رہا ہوں چاچو۔",
+      "ur": "پمپ سے نکل رہا ہوں چاچو، بس آ رہا ہوں۔",
+      "ur_roman": "Pump se nikal raha hoon Chachu, bas aa raha hoon.",
+      "direction": "Phone text message.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "Natural Pakistani nephew text to uncle."
+    },
+    {
+      "id": "line_d19cfcd1a0",
+      "speaker": "Phone",
+      "kind": "phone_text",
+      "stem": "",
+      "sources": [
+        "data/phone_replies.json/chacha[1]"
+      ],
+      "en_old": "Thank you Chachu, see you soon.",
+      "en": "Thanks, Chachu. See you in a bit.",
+      "ur_old": "شکریہ چاچو، جلد ملتے ہیں۔",
+      "ur": "شکریہ چاچو، بس ابھی ملتے ہیں۔",
+      "ur_roman": "Shukriya Chachu, bas abhi miltay hain.",
+      "direction": "Phone text message.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "Natural casual warmth ('jald' -> 'bas abhi')."
+    },
+    {
+      "id": "aarav_arrive_1",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_arrive_1",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Ten years. Haven't seen Chachu since Abu's funeral.",
+      "en": "Ten years. Haven't seen Chachu since Abbu's funeral.",
+      "ur_old": "دس سال ہو گئے... ابو کے جنازے کے بعد سے چاچو سے ملا ہی نہیں۔",
+      "ur": "دس سال ہو گئے... ابو کے جنازے کے بعد سے چاچو سے ملا ہی نہیں۔",
+      "ur_roman": "Das saal ho gaye... Abbu ke janazay ke baad se Chachu se mila hi nahi.",
+      "direction": "Quiet, reflective, tired from driving, understated.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Replaced 'Abu's' with consistent 'Abbu's' Pakistani English spelling."
+    },
+    {
+      "id": "aarav_arrive_2",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_arrive_2",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Then he calls me himself, last week. 'Come home, beta.'",
+      "en": "Then out of nowhere he calls. 'Come stay the night, beta.'",
+      "ur_old": "پھر پچھلے ہفتے انہوں نے خود فون کیا... 'گھر آ جاؤ، بیٹا۔'",
+      "ur": "پھر پچھلے ہفتے خود ہی فون کر دیا... 'گھر آ جاؤ، بیٹا۔'",
+      "ur_roman": "Phir pichlay haftay khud hi phone kar diya... 'Ghar aa jao, beta.'",
+      "direction": "Quiet, slightly puzzled, casual inner thought while driving.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Made English sound less stiff and kept tight for drive timing."
+    },
+    {
+      "id": "aarav_arrive_3",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_arrive_3",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Fuel light's on... There's a petrol pump before the forest. I'll fill up there.",
+      "en": "Reserve light's on... There's a pump before the forest. Better tank up there.",
+      "ur_old": "پٹرول کی لائٹ آن ہو گئی ہے... جنگل سے پہلے پمپ آتا ہے، وہیں سے ڈلوا لوں گا۔",
+      "ur": "پٹرول کی لائٹ آن ہو گئی... جنگل سے پہلے پمپ ہے، وہیں سے ڈلوا لوں گا۔",
+      "ur_roman": "Petrol ki light on ho gayi... jangal se pehlay pump hai, wahin se dalwa loon ga.",
+      "direction": "Matter-of-fact, tired, muttering to himself on a dark road.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Used natural Pakistani driving idiom ('reserve light' / 'pump' / 'tank up')."
+    },
+    {
+      "id": "aarav_blackout_wake",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_blackout_wake",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:2571",
+        "scripts/systems/story_quest_director.gd:2580"
+      ],
+      "en_old": "Power's out. Can't see a thing. My flashlight... I left it on the bedside table.",
+      "en": "Power's out. Pitch black... My torch—I left it on the bedside table.",
+      "ur_old": "بجلی چلی گئی۔ بالکل اندھیرا ہے۔ میری ٹارچ... وہ تو بیڈ کے پاس میز پر رکھی تھی۔",
+      "ur": "لائٹ چلی گئی۔ بالکل گھپ اندھیرا ہے... میری ٹارچ... بیڈ کے پاس سائیڈ ٹیبل پر رکھی تھی۔",
+      "ur_roman": "Light chali gayi. Bilkul ghup andhera hai... meri torch... bed ke paas side table par rakhi thi.",
+      "direction": "Groggy waking up in pitch dark, patting near the bed, slightly tense.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Pakistani English uses 'torch' / 'light chali gayi' (not American 'flashlight' / 'بجلی' which sounds more formal)."
+    },
+    {
+      "id": "aarav_blood_trail",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_blood_trail",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:3085"
+      ],
+      "en_old": "That's blood. Someone's been dragged through here. Towards the garden.",
+      "en": "That's blood. Someone was dragged right through here... out to the garden.",
+      "ur_old": "یہ خون ہے... کسی کو گھسیٹا گیا ہے یہاں سے۔ باغ کی طرف۔",
+      "ur": "یہ خون ہے... کسی کو یہاں سے گھسیٹا گیا ہے... باغ کی طرف۔",
+      "ur_roman": "Yeh khoon hai... kisi ko yahan se ghaseeta gaya hai... baagh ki taraf.",
+      "direction": "Horrified whisper, swallowing hard as torchlight hits the grass.",
+      "whisper": true,
+      "timing_critical": true,
+      "why": "Marked whisper=true."
+    },
+    {
+      "id": "aarav_box_1_v3",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_box_1_v3",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:3408"
+      ],
+      "en_old": "Shoes. A school ID. Bilal Ahmed... seventeen.",
+      "en": "Shoes. A school ID card... Bilal Ahmed. Seventeen.",
+      "ur_old": "جوتے... اسکول کا آئی ڈی کارڈ۔ بلال احمد... سترہ سال کا۔",
+      "ur": "جوتے... اسکول کا آئی ڈی کارڈ۔ بلال احمد... عمر سترہ سال۔",
+      "ur_roman": "Jootay... school ka ID card. Bilal Ahmed... umar satrah saal.",
+      "direction": "Horrified, barely a whisper, voice trembling slightly.",
+      "whisper": true,
+      "timing_critical": true,
+      "why": "Verified lore: Bilal Ahmed age 17. Added 'عمر' for natural Urdu pacing."
+    },
+    {
+      "id": "aarav_box_2_n2",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_box_2_n2",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:3410"
+      ],
+      "en_old": "A woman's bangle. A bus pass. Gulshan Enclave. Every one of them.",
+      "en": "A woman's bangle. A bus pass... Gulshan Enclave. Every one of them.",
+      "ur_old": "ایک عورت کی چوڑی... بس پاس... گلشن انکلیو۔ سب کے سب۔",
+      "ur": "ایک عورت کی چوڑی... بس کا پاس... گلشن انکلیو۔ سب کے سب یہیں ہیں۔",
+      "ur_roman": "Aik aurat ki choori... bus ka pass... Gulshan Enclave. Sab ke sab yahin hain.",
+      "direction": "Whispered shock, pieces clicking together in terror.",
+      "whisper": true,
+      "timing_critical": true,
+      "why": "Kept understated reveal ('Every one of them' per story.md, no over-explaining) and sharp Urdu ('سب کے سب یہیں ہیں')."
+    },
+    {
+      "id": "aarav_box_3",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_box_3",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:3412"
+      ],
+      "en_old": "And underneath... that's me. A photo from Mum's album.",
+      "en": "And at the bottom... that's me. A photo from Ammi's album...",
+      "ur_old": "اور نیچے... یہ میری تصویر؟ امی کے البم والی...",
+      "ur": "اور سب سے نیچے... یہ میں ہوں؟ امی کے البم والی تصویر...",
+      "ur_roman": "Aur sab se neechay... yeh main hoon? Ammi ke album wali tasveer...",
+      "direction": "Breath catching in throat, stunned whisper on the edge of panic.",
+      "whisper": true,
+      "timing_critical": true,
+      "why": "CRITICAL FIX: Replaced British 'Mum's album' with 'Ammi's album' to match Pakistani character."
+    },
+    {
+      "id": "aarav_cellar_key_v3",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_cellar_key_v3",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:3325"
+      ],
+      "en_old": "A brass key. Says Cellar on the tag.",
+      "en": "A brass key. Tag says 'Cellar'.",
+      "ur_old": "پیتل کی چابی۔ ٹیگ پر لکھا ہے: تہ خانہ۔",
+      "ur": "پیتل کی چابی۔ ٹیگ پر 'سیلر' لکھا ہے۔",
+      "ur_roman": "Peetal ki chabi. Tag par 'Cellar' likha hai.",
+      "direction": "Low, concentrated murmur inspecting a key on the desk.",
+      "whisper": true,
+      "timing_critical": true,
+      "why": "In Pakistan a brass key tag in an English-named colony house says 'Cellar' / 'سیلر', or 'تہہ خانہ'."
+    },
+    {
+      "id": "aarav_cellar_open",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_cellar_open",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:3346"
+      ],
+      "en_old": "It's turning. God, it's cold down here... smells like iron.",
+      "en": "It's unlocking. God, it's freezing down here... smells like rust.",
+      "ur_old": "کھل گیا۔ اف، نیچے کتنی ٹھنڈ ہے... عجیب زنگ اور لوہے کی بو آ رہی ہے۔",
+      "ur": "تالا کھل گیا۔ اف، نیچے کتنی ٹھنڈ ہے... زنگ کی بو آ رہی ہے۔",
+      "ur_roman": "Tala khul gaya. Uff, neechay kitni thand hai... zang ki boo aa rahi hai.",
+      "direction": "Hushed, tense breath descending wet stone cellar steps.",
+      "whisper": true,
+      "timing_critical": true,
+      "why": "Replaced 'It's turning' with 'unlocking', natural Urdu breath; kept inside 3.8s."
+    },
+    {
+      "id": "aarav_comforting",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_comforting",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "That's comforting.",
+      "en": "Great. Just what I needed.",
+      "ur_old": "ہاں، بڑی تسلی ہوئی۔",
+      "ur": "واہ، بڑی تسلی ہوئی۔",
+      "ur_roman": "Wah, bari tasalli hui.",
+      "direction": "Dry, quiet, slightly sarcastic sigh under his breath after radio news.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "More natural tired sarcasm than 'That's comforting.'"
+    },
+    {
+      "id": "aarav_crash_react",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_crash_react",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:2872"
+      ],
+      "en_old": "What was that? Downstairs. Something heavy just broke.",
+      "en": "What was that?! Downstairs... something heavy just smashed.",
+      "ur_old": "یہ کیا تھا؟ نیچے... کوئی بھاری چیز گری ہے۔",
+      "ur": "وہ کیا تھا؟! نیچے... کوئی بھاری چیز ٹوٹی ہے۔",
+      "ur_roman": "Woh kya tha?! Neechay... koi bhari cheez tooti hai.",
+      "direction": "Sharp startled whisper, freezing in place.",
+      "whisper": true,
+      "timing_critical": true,
+      "why": "Matched 'broke/smashed' ('ٹوٹی ہے' instead of 'گری ہے')."
+    },
+    {
+      "id": "aarav_cutters_found",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_cutters_found",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:3469"
+      ],
+      "en_old": "Bolt cutters. Heavy ones. The gate chain... I can cut through it.",
+      "en": "Bolt cutters. Heavy steel. I can snap the gate chain with these.",
+      "ur_old": "بولٹ کٹر۔ بھاری ہے۔ گیٹ کی زنجیر... میں توڑ سکتا ہوں۔",
+      "ur": "بولٹ کٹر۔ بھاری ہے۔ گیٹ کی زنجیر اس سے کاٹ سکتا ہوں۔",
+      "ur_roman": "Bolt cutter. Bhari hai. Gate ki zanjeer is se kaat sakta hoon.",
+      "direction": "Low, urgent, hopeful whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Fixed 'توڑ سکتا ہوں' (break) -> 'کاٹ سکتا ہوں' (cut) for bolt cutters!"
+    },
+    {
+      "id": "aarav_dinner_line1",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_dinner_line1",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:988"
+      ],
+      "en_old": "She's fine, Chachu. Just busy, you know. Sends her love.",
+      "en": "She's okay, Chachu. Just busy with everything at home. Sends her salam.",
+      "ur_old": "ٹھیک ہیں چاچو، بس کام میں مصروف رہتی ہیں۔ آپ کو سلام کہا ہے۔",
+      "ur": "ٹھیک ہیں چاچو، بس گھر کے کاموں میں لگی رہتی ہیں۔ آپ کو سلام کہہ رہی تھیں۔",
+      "ur_roman": "Theek hain Chachu, bas ghar ke kaamon mein lagi rehti hain. Aap ko salam keh rahi theen.",
+      "direction": "Polite, chewing lightly, trying to be reassuring.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Replaced 'مصروف رہتی ہیں' (formal) and 'sends her love' (Western) with natural Pakistani 'سلام کہہ رہی تھیں'."
+    },
+    {
+      "id": "aarav_door_reply",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_door_reply",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:655"
+      ],
+      "en_old": "Sorry I'm late, Chachu. The rain turned the roads into rivers, and these streets all look the same at night.",
+      "en": "Sorry I'm so late, Chachu. The roads were flooded, and every street in this rain looks the same.",
+      "ur_old": "معاف کیجیے گا چاچو، دیر ہو گئی۔ بارش نے سڑکیں دریا بنا دی ہیں، اور رات کو یہ ساری گلیاں ایک جیسی لگتی ہیں۔",
+      "ur": "سوری چاچو، کافی دیر ہو گئی۔ بارش سے سڑکوں پہ پانی کھڑا ہے، اور اندھیرے میں ساری گلیاں ایک جیسی لگتی ہیں۔",
+      "ur_roman": "Sorry Chachu, kafi der ho gayi. Barish se sarkon pe pani khara hai, aur andheray mein sari galiyan aik jaisi lagti hain.",
+      "direction": "Polite, apologetic, shivering slightly from the rain.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Replaced poetic 'بارش نے سڑکیں دریا بنا دی ہیں' and stiff 'معاف کیجیے گا' with real Karachi speech ('سوری چاچو')."
+    },
+    {
+      "id": "aarav_escape_success",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_escape_success",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/captive_chapter.gd:647",
+        "scripts/systems/story_quest_director.gd:3500"
+      ],
+      "en_old": "It's open. Run. Don't look back. Keep running.",
+      "en": "Gate's open. Run—don't look back, just run!",
+      "ur_old": "کھل گیا! بھاگ، نور! پیچھے مڑ کے مت دیکھنا، بس بھاگ!",
+      "ur": "گیٹ کھل گیا! بھاگ... بس بھاگ! پیچھے مڑ کے مت دیکھنا!",
+      "ur_roman": "Gate khul gaya! Bhaag... bas bhaag! Peechay mur ke mat dekhna!",
+      "direction": "Explosive breathless whisper-shout sprinting into the night.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Fixed odd 2nd-person self-address ('نور' removed, singular self-talk 'بھاگ')."
+    },
+    {
+      "id": "aarav_flashlight_found",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_flashlight_found",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:2607"
+      ],
+      "en_old": "Got it. Okay... okay.",
+      "en": "Got it. Okay... okay.",
+      "ur_old": "مل گئی۔ ٹھیک ہے۔ ٹھیک ہے۔",
+      "ur": "مل گئی۔ چلو... شکر ہے۔",
+      "ur_roman": "Mil gayi. Chalo... shukar hai.",
+      "direction": "Small exhale of relief finding the torch in the dark.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Replaced repetitive 'ٹھیک ہے' with natural Pakistani relief 'چلو... شکر ہے۔'."
+    },
+    {
+      "id": "aarav_front_door_chained",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_front_door_chained",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:2887"
+      ],
+      "en_old": "It's chained. From outside. Chachu's locked me in...",
+      "en": "Chained... from the outside. Chachu locked me in...",
+      "ur_old": "زنجیر لگی ہے... باہر سے۔ چاچو نے مجھے بند کر دیا...",
+      "ur": "باہر سے زنجیر لگی ہے... چاچو نے مجھے اندر بند کر دیا...",
+      "ur_roman": "Bahar se zanjeer lagi hai... Chachu ne mujhe andar band kar diya...",
+      "direction": "Breathing quickening, quiet panic pulling on the handle.",
+      "whisper": true,
+      "timing_critical": true,
+      "why": "Tighter word order ('اندر بند کر دیا')."
+    },
+    {
+      "id": "aarav_hallway_startle_v3",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_hallway_startle_v3",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:2401"
+      ],
+      "en_old": "Chachu? You scared me. Weren't you asleep?",
+      "en": "Chachu?! God, you scared me. Thought you were asleep.",
+      "ur_old": "چاچو؟ آپ نے تو ڈرا دیا... میں سمجھا آپ سو رہے ہیں۔",
+      "ur": "چاچو؟! اف، ڈرا دیا... میں سمجھا آپ سو گئے۔",
+      "ur_roman": "Chachu?! Uff, dara diya... main samjha aap so gaye.",
+      "direction": "Sharp gasp of shock, then trying to laugh it off nervously.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Added natural Urdu startled gasp 'اف'; tightened to fit 3.6s gap before Chachu replies."
+    },
+    {
+      "id": "aarav_hungry_v3",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_hungry_v3",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:1773"
+      ],
+      "en_old": "Half past eleven. Hardly touched that meat. Tasted sweet. I'll get something from the fridge. Then sleep.",
+      "en": "Half past eleven. Barely touched that meat—it had this weird sweet taste. I'll grab something from the fridge and crash.",
+      "ur_old": "ساڑھے گیارہ۔ میں نے گوشت کو ہاتھ بھی نہیں لگایا۔ اس کا ذائقہ میٹھا سا تھا۔ فریج سے کچھ لے کر، پھر سو جاؤں گا۔",
+      "ur": "ساڑھے گیارہ ہو گئے۔ وہ گوشت تو مجھ سے کھایا ہی نہیں گیا، عجیب سا میٹھا ذائقہ تھا۔ فریج سے کچھ دیکھتا ہوں، پھر سو جاؤں گا۔",
+      "ur_roman": "Sarhay gyarah ho gaye. Woh gosht to mujh se khaya hi nahi gaya, ajeeb sa meetha zaiqa tha. Fridge se kuch dekhta hoon, phir so jaoon ga.",
+      "direction": "Quiet, drowsy, rubbing his eyes, talking lightly to himself.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Natural casual Urdu ('مجھ سے کھایا ہی نہیں گیا', 'فریج سے کچھ دیکھتا ہوں')."
+    },
+    {
+      "id": "aarav_kitchen_window",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_kitchen_window",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Loose latch. I can get through. Quietly now. Don't make a sound.",
+      "en": "Latch is loose. I can squeeze out. Slow... don't make a sound.",
+      "ur_old": "کنڈی ڈھیلی ہے۔ میں نکل سکتا ہوں۔ آہستہ سے۔ کوئی آواز نہ آئے۔",
+      "ur": "کنڈی ڈھیلی ہے۔ یہاں سے نکل سکتا ہوں۔ بالکل آہستہ... کوئی آواز نہ آئے۔",
+      "ur_roman": "Kundi dheeli hai. Yahan se nikal sakta hoon. Bilkul aahista... koi aawaz na aaye.",
+      "direction": "Close tense whisper while forcing the latch gently.",
+      "whisper": true,
+      "timing_critical": true,
+      "why": "Marked whisper=true; natural phrasing."
+    },
+    {
+      "id": "aarav_light_switch_dead",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_light_switch_dead",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:2739"
+      ],
+      "en_old": "Nothing. Must be the whole colony.",
+      "en": "Nothing. Whole colony must be out.",
+      "ur_old": "بند ہے۔ پوری کالونی کی بجلی گئی ہوگی۔",
+      "ur": "کچھ نہیں۔ پوری کالونی کی لائٹ گئی ہوگی۔",
+      "ur_roman": "Kuch nahi. Poori colony ki light gayi hogi.",
+      "direction": "Quiet click of dead switch, faint resignation.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Pakistani households say 'لائٹ گئی ہوگی'."
+    },
+    {
+      "id": "aarav_police_reply",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_police_reply",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:2165"
+      ],
+      "en_old": "No, officer. Got here tonight. I'm visiting my uncle. Nadeem.",
+      "en": "No, sir. Just got in tonight. Staying with my Chachu... Nadeem.",
+      "ur_old": "نہیں سر، میں تو آج رات ہی آیا ہوں... اپنے چاچو سے ملنے، ندیم صاحب سے۔",
+      "ur": "نہیں سر، میں تو آج رات ہی پہنچا ہوں... اپنے چاچو کے ہاں آیا ہوں، ندیم صاحب کے گھر۔",
+      "ur_roman": "Nahi sir, main to aaj raat hi pohncha hoon... apnay Chachu ke haan aaya hoon, Nadeem sahab ke ghar.",
+      "direction": "Respectful, slightly sleepy, caught off guard by police at the door.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "In Pakistan people address police as 'Sir', not 'Officer'."
+    },
+    {
+      "id": "aarav_police_thanks",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_police_thanks",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:2167"
+      ],
+      "en_old": "Okay. Thank you, officer.",
+      "en": "Okay... thank you, sir.",
+      "ur_old": "ٹھیک ہے، شکریہ سر۔",
+      "ur": "جی... شکریہ سر۔",
+      "ur_roman": "Jee... shukriya sir.",
+      "direction": "Quiet, unsettled, watching the patrolman step back.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Replaced 'officer' with 'sir', natural Pakistani 'جی... شکریہ سر'."
+    },
+    {
+      "id": "aarav_shotgun_found",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_shotgun_found",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:3455"
+      ],
+      "en_old": "His shotgun. Two shells. That's all he's left down here. It won't kill him... might stop him.",
+      "en": "His shotgun. Just two shells left. Won't stop him for good... might buy me time.",
+      "ur_old": "اس کی بندوق۔ دو کارتوس۔ بس اتنا ہی چھوڑا ہے اس نے یہاں۔ یہ اسے مارے گی نہیں... مگر شاید روک ضرور دے۔",
+      "ur": "اس کی شاٹ گن۔ بس دو کارتوس ہیں۔ یہ اسے ختم نہیں کرے گی... پر شاید تھوڑی دیر روک دے۔",
+      "ur_roman": "Us ki shotgun. Bas do kartoos hain. Yeh usay khatam nahi karay gi... par shayad thori der rok de.",
+      "direction": "Tense, hushed whisper examining a heavy old shotgun.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Fixed Urdu spelling ('شاٹ گن' shotgun, not 'شارٹ گن' short gun) and natural phrasing."
+    },
+    {
+      "id": "aarav_station_after",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_station_after",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "He paid this morning? How'd he know I was stopping here?",
+      "en": "Paid this morning? How did he even know I'd stop here?",
+      "ur_old": "صبح ہی پیسے دے دیے؟ چاچو کو کیسے پتا تھا میں یہاں رکوں گا؟",
+      "ur": "صبح ہی پیسے دے دیے؟ انہیں کیسے پتا تھا میں اسی پمپ پر رکوں گا؟",
+      "ur_roman": "Subah hi paisay de diye? Unhein kaisay pata tha main isi pump par rukoon ga?",
+      "direction": "Uneasy, frowning to himself as he walks back to the car.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Clarified logic ('اسی پمپ پر رکوں گا' - why THIS pump specifically?)."
+    },
+    {
+      "id": "aarav_station_fill",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_station_fill",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/cinematics/station_opening.gd:626"
+      ],
+      "en_old": "Nearly there. Chachu's place is just past the forest.",
+      "en": "Almost there. Chachu's house is just past the forest.",
+      "ur_old": "بس پہنچنے والا ہوں۔ چاچو کا گھر جنگل کے بالکل پار ہے۔",
+      "ur": "بس پہنچنے والا ہوں۔ چاچو کا گھر جنگل کے اس پار ہی ہے۔",
+      "ur_roman": "Bas pohnchnay wala hoon. Chachu ka ghar jangal ke us paar hi hai.",
+      "direction": "Tired, relieved to stop driving for a minute, calm.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Replaced awkward 'بالکل پار' with natural 'جنگل کے اس پار'."
+    },
+    {
+      "id": "aarav_station_phone",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_station_phone",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/cinematics/station_opening.gd:695"
+      ],
+      "en_old": "Ammi worries too much.",
+      "en": "Ammi worries way too much.",
+      "ur_old": "امی بھی خواہ مخواہ اتنی فکر کرتی ہیں۔",
+      "ur": "امی بھی خواہ مخواہ اتنی فکر کرتی ہیں۔",
+      "ur_roman": "Ammi bhi khwah-makhwah itni fikar karti hain.",
+      "direction": "Fond, half-smiling sigh while looking at his phone.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Kept natural Urdu phrasing, smoothed English."
+    },
+    {
+      "id": "aarav_station_reply",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_station_reply",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Gulshan Enclave. My Chachu's place. Nadeem.",
+      "en": "Gulshan Enclave. My Chachu lives there—Nadeem.",
+      "ur_old": "گلشن انکلیو... چاچو کے گھر جا رہا ہوں، ندیم صاحب۔",
+      "ur": "گلشن انکلیو۔ اپنے چاچو کے گھر جا رہا ہوں... ندیم نام ہے ان کا۔",
+      "ur_roman": "Gulshan Enclave. Apnay Chachu ke ghar ja raha hoon... Nadeem naam hai un ka.",
+      "direction": "Tired, polite, answering casually while stretching.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Fixed ambiguous Urdu 'ندیم صاحب' which sounded like addressing the attendant."
+    },
+    {
+      "id": "aarav_uncle_room_empty",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_uncle_room_empty",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:2844"
+      ],
+      "en_old": "Chachu? Empty... the bed's cold. Doesn't look like anyone's slept here in years.",
+      "en": "Chachu? ...Nobody here. Bed's ice cold. Doesn't look like anyone's slept in it all night.",
+      "ur_old": "چاچو؟ ...بستر خالی ہے، اور بالکل ٹھنڈا۔ جیسے برسوں سے کوئی سویا ہی نہ ہو۔",
+      "ur": "چاچو؟ ...کوئی نہیں ہے۔ بستر بالکل ٹھنڈا پڑا ہے۔ لگتا ہے آج رات یہاں کوئی سویا ہی نہیں۔",
+      "ur_roman": "Chachu? ...Koi nahi hai. Bistar bilkul thanda para hai. Lagta hai aaj raat yahan koi soya hi nahi.",
+      "direction": "Creeping dread, quiet voice in an empty bedroom.",
+      "whisper": true,
+      "timing_critical": true,
+      "why": "Fixed slight exaggeration: 'years' contradicted the tidy room; 'all night' fits better."
+    },
+    {
+      "id": "aarav_wake_captive_v3",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_wake_captive_v3",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/captive_chapter.gd:456"
+      ],
+      "en_old": "My head... This isn't Chachu's house. Windows boarded up. All this dust. He's taken me somewhere else.",
+      "en": "My head... This isn't Chachu's house. Boarded windows... dust everywhere. He brought me somewhere else.",
+      "ur_old": "اف، میرا سر... یہ چاچو کا گھر نہیں ہے۔ کھڑکیوں پہ تختے لگے ہیں... اتنی دھول۔ وہ مجھے کہاں لے آیا ہے؟",
+      "ur": "اف، میرا سر... یہ چاچو کا گھر نہیں ہے۔ کھڑکیوں پہ تختے ٹھکے ہیں... اتنی دھول۔ وہ مجھے کہیں اور لے آیا ہے۔",
+      "ur_roman": "Uff, mera sar... yeh Chachu ka ghar nahi hai. Khirkiyon pe takhtay thukay hain... itni dhool. Woh mujhe kahin aur le aaya hai.",
+      "direction": "Dazed, groggy, terrified low whisper waking on the floorboards.",
+      "whisper": true,
+      "timing_critical": true,
+      "why": "Fixed Urdu 'تختے ٹھکے ہیں' and 'کہیں اور لے آیا ہے' (not question 'کہاں لے آیا')."
+    },
+    {
+      "id": "aarav_window_silhouette",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_window_silhouette",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Someone's at the gate. In the rain. Just standing there... watching the house.",
+      "en": "Wait—someone's at the gate. In the rain. Just standing there... staring at the house.",
+      "ur_old": "گیٹ پہ کوئی کھڑا ہے... بارش میں۔ بالکل ساکت... گھر کو دیکھ رہا ہے۔",
+      "ur": "رکو... گیٹ پہ کوئی کھڑا ہے۔ بارش میں۔ بالکل ساکت... بس گھر کی طرف دیکھ رہا ہے۔",
+      "ur_roman": "Ruko... gate pe koi khara hai. Barish mein. Bilkul saakit... bas ghar ki taraf dekh raha hai.",
+      "direction": "Low, stunned whisper pressing close to the glass.",
+      "whisper": true,
+      "timing_critical": true,
+      "why": "Added subtle whisper delivery while peeking out at night."
+    },
+    {
+      "id": "bark_breathing",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "bark_breathing",
+      "sources": [
+        "data/voice_v2_script.json",
+        "data/chacha_barks.json"
+      ],
+      "en_old": "I can hear you breathing...",
+      "en": "I can hear you breathing, beta...",
+      "ur_old": "مجھے تمہاری سانسیں سنائی دے رہی ہیں...",
+      "ur": "مجھے تمہاری سانسیں سنائی دے رہی ہیں، بیٹا...",
+      "ur_roman": "Mujhe tumhari saansein sunai de rahi hain, beta...",
+      "direction": "Very close, slow, savouring whisper pressed against the hiding spot.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Added 'beta' for extra creepiness; whisper=true."
+    },
+    {
+      "id": "bark_comeback",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "bark_comeback",
+      "sources": [
+        "data/voice_v2_script.json",
+        "data/chacha_barks.json"
+      ],
+      "en_old": "Come back here, Noor!",
+      "en": "Come back here, Noor!",
+      "ur_old": "واپس آؤ، نور!",
+      "ur": "واپس آؤ، نور!",
+      "ur_roman": "Wapas aao, Noor!",
+      "direction": "Heavy, furious breathless command while chasing.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "Kept sharp command."
+    },
+    {
+      "id": "bark_dontrun",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "bark_dontrun",
+      "sources": [
+        "data/voice_v2_script.json",
+        "data/chacha_barks.json"
+      ],
+      "en_old": "Don't run from family!",
+      "en": "Don't run from your own family!",
+      "ur_old": "اپنوں سے مت بھاگو!",
+      "ur": "اپنوں سے ایسے نہیں بھاگتے!",
+      "ur_roman": "Apnon se aisay nahi bhaagtay!",
+      "direction": "Winded, angry shout mid-pursuit.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "More natural Urdu rebuke ('اپنوں سے ایسے نہیں بھاگتے!')."
+    },
+    {
+      "id": "bark_hear",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "bark_hear",
+      "sources": [
+        "data/voice_v2_script.json",
+        "data/chacha_barks.json"
+      ],
+      "en_old": "What was that? ...Noor?",
+      "en": "What was that? ...Noor?",
+      "ur_old": "یہ کیا تھا؟ ...نور؟",
+      "ur": "وہ کیا آواز تھی؟ ...نور؟",
+      "ur_roman": "Woh kya aawaz thi? ...Noor?",
+      "direction": "Footsteps stop; suspicious pause, then calling softly.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "Clearer Urdu ('وہ کیا آواز تھی؟')."
+    },
+    {
+      "id": "bark_hear_2",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "bark_hear_2",
+      "sources": [
+        "data/voice_v2_script.json",
+        "data/chacha_barks.json"
+      ],
+      "en_old": "I heard that.",
+      "en": "I heard that.",
+      "ur_old": "میں نے سن لیا۔",
+      "ur": "میں نے سن لیا۔",
+      "ur_roman": "Main ne sun liya.",
+      "direction": "Flat, cold, quiet certainty.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Close tense delivery."
+    },
+    {
+      "id": "bark_hide",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "bark_hide",
+      "sources": [
+        "data/voice_v2_script.json",
+        "data/chacha_barks.json"
+      ],
+      "en_old": "Hide, then. I have all night.",
+      "en": "Go on, hide. We have all night.",
+      "ur_old": "چھپ جاؤ پھر۔ میرے پاس پوری رات ہے۔",
+      "ur": "چھپ جاؤ، کوئی بات نہیں۔ پوری رات پڑی ہے۔",
+      "ur_roman": "Chhup jao, koi baat nahi. Poori raat pari hai.",
+      "direction": "Amused, unhurried, quiet smile in voice.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "More conversational Pakistani Urdu ('پوری رات پڑی ہے')."
+    },
+    {
+      "id": "bark_house",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "bark_house",
+      "sources": [
+        "data/voice_v2_script.json",
+        "data/chacha_barks.json"
+      ],
+      "en_old": "This house tells me everything, beta.",
+      "en": "This house tells me everything, beta.",
+      "ur_old": "یہ گھر مجھے سب کچھ بتاتا ہے، بیٹا۔",
+      "ur": "یہ گھر مجھے سب کچھ بتا دیتا ہے، بیٹا۔",
+      "ur_roman": "Yeh ghar mujhe sab kuch bata deta hai, beta.",
+      "direction": "Calm, proud, speaking softly to himself while patrolling.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "Natural Urdu ('بتا دیتا ہے')."
+    },
+    {
+      "id": "bark_hurt",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "bark_hurt",
+      "sources": [
+        "data/voice_v2_script.json",
+        "data/chacha_barks.json"
+      ],
+      "en_old": "Aagh! You... you shot your Chachu?!",
+      "en": "Aagh! You... you shot your own Chachu?!",
+      "ur_old": "آہ! تم نے... تم نے اپنے چاچو پر گولی چلائی؟!",
+      "ur": "آہ! تم نے... تم نے اپنے چاچو پہ گولی چلائی؟!",
+      "ur_roman": "Aagh! Tum ne... tum ne apnay Chachu pe goli chalai?!",
+      "direction": "Sharp cry of pain, then stunned, breathless disbelief.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "Natural Urdu ('چاچو پہ')."
+    },
+    {
+      "id": "bark_in_here",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "bark_in_here",
+      "sources": [
+        "data/voice_v2_script.json",
+        "data/chacha_barks.json"
+      ],
+      "en_old": "Are you in here? Hmm?",
+      "en": "Are you hiding in here? Hmm?",
+      "ur_old": "تم یہاں ہو؟ ہوں؟",
+      "ur": "تم اندر ہو؟ ہمم؟",
+      "ur_roman": "Tum andar ho? Hmm?",
+      "direction": "Playful whisper leaning close to a cupboard door.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural Urdu ('تم اندر ہو؟ ہمم؟' avoids TTS reading 'ہوں' as 'hoon'), whisper=true."
+    },
+    {
+      "id": "bark_know",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "bark_know",
+      "sources": [
+        "data/voice_v2_script.json",
+        "data/chacha_barks.json"
+      ],
+      "en_old": "I know you're in here.",
+      "en": "I know you're in this room.",
+      "ur_old": "مجھے پتا ہے تم یہیں ہو۔",
+      "ur": "مجھے پتا ہے تم یہیں کہیں ہو۔",
+      "ur_roman": "Mujhe pata hai tum yahin kahin ho.",
+      "direction": "Low, quiet certainty just outside a closet/door.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Marked whisper=true for close proximity."
+    },
+    {
+      "id": "bark_laugh_1",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "bark_laugh_1",
+      "sources": [
+        "data/voice_v2_script.json",
+        "data/chacha_barks.json"
+      ],
+      "en_old": "Heh... heh heh heh...",
+      "en": "Heh... heh heh...",
+      "ur_old": "ہہ... ہہ ہہ ہہ...",
+      "ur": "ہہ... ہہ ہہ...",
+      "ur_roman": "Heh... heh heh...",
+      "direction": "Low, dry, wheezing chuckle; laugh only, no spoken words.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Kept laugh direction clean."
+    },
+    {
+      "id": "bark_laugh_2",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "bark_laugh_2",
+      "sources": [
+        "data/voice_v2_script.json",
+        "data/chacha_barks.json"
+      ],
+      "en_old": "Ha... ha ha ha ha...",
+      "en": "Ha... ha ha ha...",
+      "ur_old": "ہا... ہا ہا ہا ہا...",
+      "ur": "ہا... ہا ہا ہا...",
+      "ur_roman": "Ha... ha ha ha...",
+      "direction": "Long, hollow, mirthless laugh ending in a slow sigh.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "Kept laugh direction clean."
+    },
+    {
+      "id": "bark_lost",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "bark_lost",
+      "sources": [
+        "data/voice_v2_script.json",
+        "data/chacha_barks.json"
+      ],
+      "en_old": "Hiding again... I'll find you.",
+      "en": "Hiding again... I'll find you.",
+      "ur_old": "پھر چھپ گئے... میں تمہیں ڈھونڈ لوں گا۔",
+      "ur": "پھر چھپ گئے... ڈھونڈ ہی لوں گا تمہیں۔",
+      "ur_roman": "Phir chhup gaye... dhoond hi loon ga tumhein.",
+      "direction": "Mild disappointment, followed by quiet certainty.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "More natural Urdu word order ('ڈھونڈ ہی لوں گا تمہیں')."
+    },
+    {
+      "id": "bark_night",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "bark_night",
+      "sources": [
+        "data/voice_v2_script.json",
+        "data/chacha_barks.json"
+      ],
+      "en_old": "Another night together, beta.",
+      "en": "Another night together, beta.",
+      "ur_old": "ایک اور رات ساتھ، بیٹا۔",
+      "ur": "ایک اور رات ساتھ، بیٹا۔",
+      "ur_roman": "Aik aur raat saath, beta.",
+      "direction": "Soft, tender lullaby tone, deeply disturbing.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Marked whisper=true."
+    },
+    {
+      "id": "bark_see",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "bark_see",
+      "sources": [
+        "data/voice_v2_script.json",
+        "data/chacha_barks.json"
+      ],
+      "en_old": "I can see you!",
+      "en": "There you are! I see you!",
+      "ur_old": "میں تمہیں دیکھ رہا ہوں!",
+      "ur": "نظر آ گئے! میں دیکھ رہا ہوں تمہیں!",
+      "ur_roman": "Nazar aa gaye! Main dekh raha hoon tumhein!",
+      "direction": "Sudden delighted exclamation, voice lifting with dark excitement.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "Natural urgent Urdu ('نظر آ گئے')."
+    },
+    {
+      "id": "bark_there",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "bark_there",
+      "sources": [
+        "data/voice_v2_script.json",
+        "data/chacha_barks.json"
+      ],
+      "en_old": "There you are!",
+      "en": "Got you!",
+      "ur_old": "یہ رہے تم!",
+      "ur": "یہ رہے تم!",
+      "ur_roman": "Yeh rahay tum!",
+      "direction": "Sharp, gleeful shout spotting Noor.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "Crisper chase exclamation."
+    },
+    {
+      "id": "bark_where_1",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "bark_where_1",
+      "sources": [
+        "data/voice_v2_script.json",
+        "data/chacha_barks.json"
+      ],
+      "en_old": "Noor... where are you?",
+      "en": "Noor... where are you hiding?",
+      "ur_old": "نور... کہاں ہو تم؟",
+      "ur": "نور... کہاں چھپے ہو؟",
+      "ur_roman": "Noor... kahan chhupay ho?",
+      "direction": "Slow sing-song call through empty hallways, softly playful.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "Kept haunting sing-song rhythm."
+    },
+    {
+      "id": "bark_where_2",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "bark_where_2",
+      "sources": [
+        "data/voice_v2_script.json",
+        "data/chacha_barks.json"
+      ],
+      "en_old": "Beta... come out. Chachu isn't angry.",
+      "en": "Beta... come out. Chachu isn't mad at you.",
+      "ur_old": "بیٹا... باہر آ جاؤ۔ چاچو ناراض نہیں ہیں۔",
+      "ur": "بیٹا... باہر آ جاؤ۔ چاچو ناراض نہیں ہیں۔",
+      "ur_roman": "Beta... bahar aa jao. Chachu naraz nahi hain.",
+      "direction": "Sweet, coaxing, patient grandfatherly tone.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "Kept deeply unsettling warmth."
+    },
+    {
+      "id": "catch",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "catch",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "There you are. Dinner's getting cold.",
+      "en": "There you are. Food's getting cold.",
+      "ur_old": "یہاں ہو تم۔ کھانا ٹھنڈا ہو رہا ہے۔",
+      "ur": "یہاں چھپے ہو۔ کھانا ٹھنڈا ہو رہا ہے۔",
+      "ur_roman": "Yahan chhupay ho. Khana thanda ho raha hai.",
+      "direction": "Warm fatherly voice, unsettlingly calm and intimate.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "Consistent with Chachu dinner obsession."
+    },
+    {
+      "id": "ending_a",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "ending_a",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Welcome home, Noor.",
+      "en": "Welcome home, Noor.",
+      "ur_old": "آ گئے گھر، نور۔",
+      "ur": "آ گئے گھر، نور۔",
+      "ur_roman": "Aa gaye ghar, Noor.",
+      "direction": "Soft, warm, final.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Clean."
+    },
+    {
+      "id": "ending_b",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "ending_b",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "You were never leaving.",
+      "en": "You were never supposed to leave.",
+      "ur_old": "تمہیں تو کبھی جانا ہی نہیں تھا۔",
+      "ur": "تمہیں تو کبھی جانا ہی نہیں تھا۔",
+      "ur_roman": "Tumhein to kabhi jana hi nahi tha.",
+      "direction": "Quiet, patient inevitability.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Natural English cadence."
+    },
+    {
+      "id": "ending_c",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "ending_c",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Just come home.",
+      "en": "Just come home.",
+      "ur_old": "بس گھر آ جاؤ۔",
+      "ur": "بس گھر آ جاؤ۔",
+      "ur_roman": "Bas ghar aa jao.",
+      "direction": "Soft pleading warmth.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Clean."
+    },
+    {
+      "id": "ending_d",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "ending_d",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "There you are. Dinner's getting cold.",
+      "en": "There you are. Food's getting cold.",
+      "ur_old": "یہاں ہو تم۔ کھانا ٹھنڈا ہو رہا ہے۔",
+      "ur": "یہاں ہو تم۔ کھانا ٹھنڈا ہو رہا ہے۔",
+      "ur_roman": "Yahan ho tum. Khana thanda ho raha hai.",
+      "direction": "Warm fatherly voice, softly wrong.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Consistent."
+    },
+    {
+      "id": "knock_warning",
+      "speaker": "Unknown Caller",
+      "kind": "voiced",
+      "stem": "knock_warning",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Don't open the door.",
+      "en": "Don't open that door.",
+      "ur_old": "دروازہ مت کھولو۔",
+      "ur": "دروازہ مت کھولنا۔",
+      "ur_roman": "Darwaza mat kholna.",
+      "direction": "Low, calm, urgent whisper over a phone/intercom.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "More natural Urdu warning ('کھولنا')."
+    },
+    {
+      "id": "landline_1",
+      "speaker": "Unknown Caller",
+      "kind": "voiced",
+      "stem": "landline_1",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Shh. He's sleeping.",
+      "en": "Shh. He's sleeping.",
+      "ur_old": "شش۔ وہ سو رہا ہے۔",
+      "ur": "شش... وہ سو رہے ہیں۔",
+      "ur_roman": "Shh... woh so rahay hain.",
+      "direction": "Whisper close to receiver.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Clean."
+    },
+    {
+      "id": "landline_2",
+      "speaker": "Unknown Caller",
+      "kind": "voiced",
+      "stem": "landline_2",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "He never locked it. You just never tried the handle.",
+      "en": "It was never locked. You just never tried the handle.",
+      "ur_old": "اس نے کبھی تالا لگایا ہی نہیں۔ تم نے کبھی ہینڈل گھما کر دیکھا ہی نہیں۔",
+      "ur": "تالا لگا ہی نہیں تھا۔ تم نے کبھی ہینڈل گھما کے دیکھا ہی نہیں۔",
+      "ur_roman": "Tala laga hi nahi tha. Tum ne kabhi handle ghuma ke dekha hi nahi.",
+      "direction": "Calm, eerie whisper close to the phone.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural Urdu ('گھما کے')."
+    },
+    {
+      "id": "landline_3",
+      "speaker": "Unknown Caller",
+      "kind": "voiced",
+      "stem": "landline_3",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Go down. He kept your plate warm.",
+      "en": "Go downstairs. He kept your plate warm.",
+      "ur_old": "نیچے جاؤ۔ اس نے تمہاری پلیٹ گرم رکھی ہے۔",
+      "ur": "نیچے جاؤ۔ انہوں نے تمہارا کھانا گرم رکھا ہے۔",
+      "ur_roman": "Neechay jao. Unhon ne tumhara khana garam rakha hai.",
+      "direction": "Soft, eerie whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural phrasing."
+    },
+    {
+      "id": "police_farhan_ask",
+      "speaker": "Sub-Inspector Farhan Ali",
+      "kind": "voiced",
+      "stem": "police_farhan_ask",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:2164"
+      ],
+      "en_old": "We're checking the houses on Briar Lane. Seen or heard anything unusual tonight? Anything at all?",
+      "en": "We're doing door-to-door checks on Briar Lane. Seen or heard anything strange out here tonight? Anything at all?",
+      "ur_old": "ہم برائر لین کے ہر گھر میں پوچھ رہے ہیں۔ آج رات آپ نے کچھ عجیب دیکھا یا سنا؟ کچھ بھی؟",
+      "ur": "ہم برائر لین کے ہر گھر میں چیک کر رہے ہیں۔ آج رات آپ نے باہر کوئی عجیب بات دیکھی یا سنی؟ کوئی بھی مشکوک حرکت؟",
+      "ur_roman": "Hum Briar Lane ke har ghar mein check kar rahay hain. Aaj raat aap ne bahar koi ajeeb baat dekhi ya suni? Koi bhi mashkook harkat?",
+      "direction": "Measured, observant, glancing past Noor into the hallway.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Added realistic Pakistani police term 'مشکوک حرکت' / 'چیک کر رہے ہیں'."
+    },
+    {
+      "id": "police_farhan_farewell",
+      "speaker": "Sub-Inspector Farhan Ali",
+      "kind": "voiced",
+      "stem": "police_farhan_farewell",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:2168"
+      ],
+      "en_old": "Lock it, son. Now.",
+      "en": "Bolt the door, son. Now.",
+      "ur_old": "کنڈی لگا لو بیٹا۔ ابھی۔",
+      "ur": "کنڈی لگا لو بیٹا۔ ابھی۔",
+      "ur_roman": "Kundi laga lo beta. Abhi.",
+      "direction": "Firm, low, not looking back as he turns down the steps.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Kept crisp urgency."
+    },
+    {
+      "id": "police_farhan_greet",
+      "speaker": "Sub-Inspector Farhan Ali",
+      "kind": "voiced",
+      "stem": "police_farhan_greet",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:2163"
+      ],
+      "en_old": "Evening. Sub-Inspector Farhan Ali, Colony Patrol. Sorry to drip all over your doorstep this late.",
+      "en": "Assalam-o-Alaikum. Sub-Inspector Farhan Ali, Colony Patrol. Sorry to bother you this late.",
+      "ur_old": "السلام علیکم۔ سب انسپکٹر فرحان علی، کالونی پیٹرول۔ اتنی رات کو آپ کی دہلیز گیلی کرنے پر معذرت۔",
+      "ur": "السلام علیکم۔ سب انسپکٹر فرحان علی، کالونی گشت سے۔ معذرت، اتنی رات کو آپ کو زحمت دی۔",
+      "ur_roman": "Assalam-o-Alaikum. Sub-Inspector Farhan Ali, Colony Gasht se. Maazrat, itni raat ko aap ko zehmat di.",
+      "direction": "Formal yet tired Pakistani police officer on rain patrol; steady, respectful.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "CRITICAL FIX: Replaced absurd poetic 'آپ کی دہلیز گیلی کرنے پر معذرت' and 'Evening' with 'Assalam-o-Alaikum' & realistic patrol phrasing!"
+    },
+    {
+      "id": "police_farhan_warn",
+      "speaker": "Sub-Inspector Farhan Ali",
+      "kind": "voiced",
+      "stem": "police_farhan_warn",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:2166"
+      ],
+      "en_old": "Nadeem. Right. Is he here with you? ... Leave it. Keep your doors deadbolted. Anything feels wrong, call the precinct. Not your uncle. Call us.",
+      "en": "Nadeem. Right. Is he inside with you right now? ...Never mind. Keep every door deadbolted. If anything feels off, call the police station directly. Not your uncle. Call us.",
+      "ur_old": "ندیم۔ اچھا۔ وہ ابھی آپ کے ساتھ ہیں؟ ...خیر۔ دروازوں کی کنڈی لگا کر رکھیں۔ کوئی بھی بات عجیب لگے تو سیدھا تھانے فون کیجیے گا۔ اپنے چاچو کو نہیں۔ ہمیں۔",
+      "ur": "ندیم... اچھا۔ وہ ابھی گھر میں آپ کے ساتھ ہیں؟ ...خیر۔ تمام دروازے اندر سے لاک رکھیں۔ ذرا بھی کچھ گڑبڑ لگے تو سیدھا تھانے کال کیجیے گا۔ اپنے چاچو کو نہیں... ہمیں۔",
+      "ur_roman": "Nadeem... acha. Woh abhi ghar mein aap ke saath hain? ...Khair. Tamam darwazay andar se lock rakhein. Zara bhi kuch garbar lagay to seedha thanay call kijiye ga. Apnay Chachu ko nahi... humein.",
+      "direction": "Sharp shift on hearing the name—hesitates, drops his voice slightly, dead serious.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "CRITICAL FIX: Replaced American 'precinct' with 'police station', smoothed 'کال کیجیے گا' / 'ذرا بھی کچھ گڑبڑ لگے'."
+    },
+    {
+      "id": "radio_bulletin",
+      "speaker": "Radio Announcer",
+      "kind": "voiced",
+      "stem": "radio_bulletin",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "City FM news. The Met Office warns of heavy monsoon rain through the night; low-lying roads may flood. Police are still searching for two residents missing near Gulshan Enclave. Avoid isolated roads after dark.",
+      "en": "City FM news. The Met Office is forecasting heavy rain through the night—expect waterlogging on low-lying roads. Meanwhile, police say the search is still underway for two residents reported missing near Gulshan Enclave. Commuters are advised to avoid unlit roads after dark.",
+      "ur_old": "سٹی ایف ایم نیوز۔ محکمہ موسمیات نے پوری رات تیز مون سون بارش کی وارننگ دی ہے؛ نشیبی سڑکوں پر پانی بھر سکتا ہے۔ گلشن انکلیو کے قریب سے لاپتہ دو افراد کی تلاش اب بھی جاری ہے۔ اندھیرے کے بعد سنسان سڑکوں سے گریز کریں۔",
+      "ur": "سٹی ایف ایم نیوز۔ محکمہ موسمیات نے رات بھر تیز بارش کی پیش گوئی کی ہے؛ نشیبی علاقوں میں پانی جمع ہو سکتا ہے۔ ادھر گلشن انکلیو کے قریب سے لاپتہ ہونے والے دو شہریوں کی تلاش تاحال جاری ہے۔ شہریوں کو ہدایت کی جاتی ہے کہ رات گئے سنسان سڑکوں پر سفر سے گریز کریں۔",
+      "ur_roman": "City FM News. Mahkama-e-Mausamiyat ne raat bhar tez barish ki peshgoi ki hai; nasheebi ilaqon mein pani jama ho sakta hai. Idhar Gulshan Enclave ke qareeb se lapata honay walay do shehriyon ki talash ta-haal jari hai. Shehriyon ko hidayat ki jati hai ke raat gaye sunsaan sarkon par safar se gurez karein.",
+      "direction": "Pakistani FM newsreader; crisp, measured broadcast cadence, slightly compressed radio feel.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Removed clunky 'warning' loanword in formal Urdu news; authentic Pakistani FM broadcast phrasing."
+    },
+    {
+      "id": "shh",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "shh",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Shh. He's sleeping.",
+      "en": "Shh. He's sleeping.",
+      "ur_old": "شش۔ وہ سو رہا ہے۔",
+      "ur": "شش... سو رہا ہے۔",
+      "ur_roman": "Shh... so raha hai.",
+      "direction": "Quiet hushed whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Marked whisper=true."
+    },
+    {
+      "id": "station_attendant_1",
+      "speaker": "Attendant",
+      "kind": "voiced",
+      "stem": "station_attendant_1",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Forty litres? ...Where you headed at this hour, beta?",
+      "en": "Forty litres? ...Heading out far at this hour, beta?",
+      "ur_old": "چالیس لیٹر؟ ...اتنی رات کو کدھر جا رہے ہو، بیٹا؟",
+      "ur": "چالیس لیٹر؟ ...اتنی رات گئے کدھر جا رہے ہو، بیٹا؟",
+      "ur_roman": "Chalis litre? ...Itni raat gaye kidhar ja rahay ho, beta?",
+      "direction": "Tired night-shift pump attendant, polite, casual, slightly curious.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Replaced 'اتنی رات کو' with more idiomatic 'اتنی رات گئے'."
+    },
+    {
+      "id": "station_attendant_2",
+      "speaker": "Attendant",
+      "kind": "voiced",
+      "stem": "station_attendant_2",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Nadeem sahib... Ah. You're the nephew. Said you'd be coming tonight.",
+      "en": "Nadeem sahib... Oh. So you're the nephew. He told me you'd be coming tonight.",
+      "ur_old": "ندیم صاحب... اچھا، تو تم ہو ان کے بھتیجے۔ کہہ رہے تھے تم آج رات آؤ گے۔",
+      "ur": "ندیم صاحب... اچھا، تو تم ہو ان کے بھتیجے۔ وہ کہہ رہے تھے تم آج رات آ رہے ہو۔",
+      "ur_roman": "Nadeem sahab... Acha, to tum ho un ke bhatijay. Woh keh rahay thay tum aaj raat aa rahay ho.",
+      "direction": "Slight pause on hearing the name, voice drops slightly, guarded recognition.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Authentic Pakistani Urdu cadence ('آ رہے ہو')."
+    },
+    {
+      "id": "station_attendant_3",
+      "speaker": "Attendant",
+      "kind": "voiced",
+      "stem": "station_attendant_3",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Every Thursday, he fills up here. Always two cold drinks. For the family, he says.",
+      "en": "Every Thursday, he stops by for fuel. Always grabs two cold drinks. Says they're for the family.",
+      "ur_old": "ہر جمعرات یہیں سے پٹرول ڈلواتے ہیں... دو ٹھنڈی بوتلیں، ہمیشہ۔ کہتے ہیں گھر والوں کے لیے۔",
+      "ur": "ہر جمعرات یہیں آتے ہیں پٹرول ڈلوانے۔ ہمیشہ دو ٹھنڈی بوتلیں لیتے ہیں... کہتے ہیں گھر والوں کے لیے۔",
+      "ur_roman": "Har Jumerat yahin aatay hain petrol dalwanay. Hamesha do thandi botlein letay hain... kehtay hain ghar walon ke liye.",
+      "direction": "Unsettled, remembering something odd he never thought twice about before.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Smoothed English and Urdu ('grabbed' -> 'grabs two cold drinks', 'ہر جمعرات یہیں آتے ہیں')."
+    },
+    {
+      "id": "station_attendant_4",
+      "speaker": "Attendant",
+      "kind": "voiced",
+      "stem": "station_attendant_4",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "He lives alone, beta. ...No, it's paid. Paid for your petrol this morning. Go straight there. Don't stop in the forest.",
+      "en": "He lives alone, beta. ...Leave the cash, it's settled. He paid for your petrol this morning. Head straight there—don't stop anywhere in the forest.",
+      "ur_old": "وہ تو اکیلے رہتے ہیں، بیٹا۔ ...ارے، پیسے ہو چکے ہیں۔ تمہارے پٹرول کے پیسے وہ صبح ہی دے گئے تھے۔ سیدھا وہیں جانا... جنگل میں کہیں مت رکنا۔",
+      "ur": "مگر وہ تو اکیلے رہتے ہیں، بیٹا۔ ...ارے، پیسے رہنے دو۔ تمہارے پٹرول کے پیسے وہ صبح ہی دے گئے تھے۔ سیدھا گھر جانا... جنگل میں کہیں رکنا مت۔",
+      "ur_roman": "Magar woh to akelay rehtay hain, beta. ...Aray, paisay rehnay do. Tumharay petrol ke paisay woh subah hi de gaye thay. Seedha ghar jana... jangal mein kahin rukna mat.",
+      "direction": "Quieter, leaning in slightly, genuine quiet warning before walking back.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "More natural exchange when Noor reaches to pay ('پیسے رہنے دو', 'your petrol' Pakistani English)."
+    },
+    {
+      "id": "tv_news_bulletin_n2",
+      "speaker": "TV Anchor",
+      "kind": "voiced",
+      "stem": "tv_news_bulletin_n2",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:1435"
+      ],
+      "en_old": "City Police are urging Gulshan Enclave residents to lock all doors after dark. Two residents have been missing since Tuesday. A third report came in this evening. Anyone with information is asked to come forward.",
+      "en": "City Police are advising Gulshan Enclave residents to keep doors bolted after dark. Two people have been missing since Tuesday, and a third report was filed this evening. Anyone with information is urged to contact the nearest police station.",
+      "ur_old": "سٹی پولیس نے گلشن انکلیو کے رہائشیوں کو ہدایت کی ہے کہ رات کے بعد تمام دروازے بند رکھیں۔ منگل سے دو افراد لاپتا ہیں، اور آج شام تیسری رپورٹ بھی درج کروائی گئی ہے۔ جس کے پاس کوئی معلومات ہوں وہ فوراً پولیس سے رابطہ کرے۔",
+      "ur": "سٹی پولیس نے گلشن انکلیو کے مکینوں کو ہدایت کی ہے کہ رات گئے تمام دروازے اندر سے بند رکھیں۔ منگل سے دو افراد لاپتہ ہیں، اور آج شام گمشدگی کی تیسری رپورٹ بھی درج ہو گئی ہے۔ کسی بھی اطلاع کی صورت میں قریبی تھانے سے فوری رابطہ کریں۔",
+      "ur_roman": "City Police ne Gulshan Enclave ke makeenon ko hidayat ki hai ke raat gaye tamam darwazay andar se band rakhein. Mangal se do afraad lapata hain, aur aaj shaam gumshudgi ki teesri report bhi darj ho gayi hai. Kisi bhi itla ki soorat mein qareebi thanay se fauri rabta karein.",
+      "direction": "Authentic Pakistani TV news anchor (Geo/PTV style); neutral authority, measured pace.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Polished Pakistani TV broadcast diction ('رات گئے', 'گمشدگی کی تیسری رپورٹ', 'قریبی تھانے')."
+    },
+    {
+      "id": "uncle_abduct",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "uncle_abduct",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/captive_chapter.gd:149",
+        "scripts/systems/captive_chapter.gd:279"
+      ],
+      "en_old": "Shh. Sleep now, beta. Family stays.",
+      "en": "Shh... sleep now, beta. Family stays.",
+      "ur_old": "شش... سو جاؤ بیٹا۔ گھر والے کہیں جایا نہیں کرتے۔",
+      "ur": "شش... بس سو جاؤ، بیٹا۔ گھر والے کہیں نہیں جاتے۔",
+      "ur_roman": "Shh... bas so jao, beta. Ghar walay kahin nahi jatay.",
+      "direction": "Tender, close, suffocatingly calm lullaby whisper over black cut.",
+      "whisper": true,
+      "timing_critical": true,
+      "why": "Natural Urdu ('کہیں نہیں جاتے' instead of awkward 'جایا نہیں کرتے')."
+    },
+    {
+      "id": "uncle_bedtime_n2",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "uncle_bedtime_n2",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:1442"
+      ],
+      "en_old": "I'm going up. These knees... Lock the front door before bed, Noor. Whatever you hear tonight... it's an old house. It talks.",
+      "en": "I'm turning in. These knees... Bolt the front door before bed, Noor. Hear anything tonight? It's an old house. Wood settles.",
+      "ur_old": "میں اوپر جا رہا ہوں۔ گھٹنے جواب دے گئے ہیں۔ سونے سے پہلے سامنے والا دروازہ بند کر لینا نور۔ اور رات کو جو بھی آواز آئے... گھر پرانا ہے، بولتا رہتا ہے۔",
+      "ur": "میں سونے جا رہا ہوں، بیٹا۔ یہ گھٹنے... سونے سے پہلے مین دروازے کی کنڈی لگا لینا۔ رات کو کوئی آواز آئے تو... پرانا گھر ہے، لکڑی بولتی ہے۔",
+      "ur_roman": "Main sonay ja raha hoon, beta. Yeh ghutnay... sonay se pehlay main darwazay ki kundi laga lena. Raat ko koi aawaz aaye to... purana ghar hai, lakri bolti hai.",
+      "direction": "Slow, tired, pausing quietly before the warning about the house.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Natural elder phrasing ('مین دروازے کی کنڈی', 'لکڑی بولتی ہے'); tightened to fit 7.2s cut."
+    },
+    {
+      "id": "uncle_catch_whisper",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "uncle_catch_whisper",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:3215"
+      ],
+      "en_old": "I told you not to stay out here. Nobody is coming for you tonight.",
+      "en": "Where did you think you were going, beta? Nobody's coming for you. Family stays.",
+      "ur_old": "کہا تھا نا میں نے، باہر مت جانا۔ آج رات کوئی نہیں آئے گا۔",
+      "ur": "کہاں جا رہے ہو، بیٹا؟ آج رات کوئی نہیں آئے گا۔ گھر والے یہیں رہتے ہیں۔",
+      "ur_roman": "Kahan ja rahay ho, beta? Aaj raat koi nahi aaye ga. Ghar walay yahin rehtay hain.",
+      "direction": "Close, slow, chillingly calm whisper right behind Noor.",
+      "whisper": true,
+      "timing_critical": true,
+      "why": "FIXED MISMATCH between story_quest_director.gd:3215 and voice_v2_script.json! Merged both lines cleanly."
+    },
+    {
+      "id": "uncle_dinner_finish",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "uncle_dinner_finish",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:1000"
+      ],
+      "en_old": "No hurry. When you're done, get up. Your room's ready upstairs. You'll sleep well. Everyone sleeps well here.",
+      "en": "Take your time. Go on up whenever you're done—your room's ready. You'll sleep deep tonight. Everyone does here.",
+      "ur_old": "آرام سے کھاؤ۔ جب فارغ ہو جاؤ تو اٹھ جانا۔ تمہارا کمرہ اوپر تیار ہے۔ خوب گہری نیند آئے گی۔ یہاں سب کو آ جاتی ہے۔",
+      "ur": "آرام سے کھاؤ، کوئی جلدی نہیں۔ فارغ ہو کر اوپر چلے جانا، تمہارا کمرہ تیار ہے۔ آج بڑی گہری نیند آئے گی... اس گھر میں سب کو آ جاتی ہے۔",
+      "ur_roman": "Aaram se khao, koi jaldi nahi. Farigh ho kar oopar chalay jana, tumhara kamra tayyar hai. Aaj bari gehri neend aaye gi... is ghar mein sab ko aa jati hai.",
+      "direction": "Gentle, unhurried, quiet satisfaction.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Natural Urdu host phrasing ('کوئی جلدی نہیں', 'فارغ ہو کر اوپر چلے جانا')."
+    },
+    {
+      "id": "uncle_dinner_line1",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "uncle_dinner_line1",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:984"
+      ],
+      "en_old": "Eat, beta. Eat. Look how thin you are. Your mother rang last Sunday. Sounded tired. She worries too much.",
+      "en": "Eat, beta, eat. Look how thin you've gotten. Your mother called on Sunday—sounded worn out. She worries too much.",
+      "ur_old": "کھاؤ، کھاؤ بیٹا۔ کتنے دبلے ہو گئے ہو۔ پچھلے اتوار تمہاری امی کا فون آیا تھا، تھکی تھکی لگ رہی تھی۔ ہر وقت فکر کرتی رہتی ہے۔",
+      "ur": "کھاؤ، کھاؤ بیٹا۔ دیکھو کتنے کمزور ہو گئے ہو۔ اتوار کو تمہاری امی کا فون آیا تھا... آواز سے کافی تھکی ہوئی لگ رہی تھیں۔ ہر وقت فکر کرتی رہتی ہیں۔",
+      "ur_roman": "Khao, khao beta. Dekho kitnay kamzor ho gaye ho. Itwar ko tumhari Ammi ka phone aaya tha... aawaz se kafi thaki hui lag rahi theen. Har waqt fikar karti rehti hain.",
+      "direction": "Warm, caring uncle leaning across the table; genuinely concerned tone.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Fixed disrespectful singular 'لگ رہی تھی' for Noor's mother -> respectful plural 'لگ رہی تھیں'; 'دبلے' -> natural 'کمزور'."
+    },
+    {
+      "id": "uncle_dinner_line2",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "uncle_dinner_line2",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:991"
+      ],
+      "en_old": "Good. Good. Mutton's from the cold room. Dadi's recipe. We don't waste anything in this house.",
+      "en": "Good, good. The mutton's from downstairs, the cold room. Dadi's recipe. Nothing goes to waste in this house.",
+      "ur_old": "اچھا، اچھا۔ یہ گوشت کولڈ روم کا ہے۔ دادی کی ترکیب ہے۔ اس گھر میں کوئی چیز ضائع نہیں ہوتی۔",
+      "ur": "اچھا، اچھا۔ یہ سالن نیچے کولڈ روم کے گوشت کا ہے۔ دادی کی ترکیب ہے۔ اس گھر میں کوئی چیز ضائع نہیں ہوتی۔",
+      "ur_roman": "Acha, acha. Yeh salan neechay cold room ke gosht ka hai. Dadi ki tarkeeb hai. Is ghar mein koi cheez zaya nahi hoti.",
+      "direction": "Warm pride, slightly slower on 'nothing goes to waste'.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Matched in-game mutton salan prop ('یہ سالن'), natural Urdu ('ضائع نہیں ہوتی'), kept 'cold room' clue."
+    },
+    {
+      "id": "uncle_dinner_line3",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "uncle_dinner_line3",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:996"
+      ],
+      "en_old": "Quiet here on Briar Lane. Nobody asks questions. I like that. People ought to stay where they belong.",
+      "en": "It's peaceful on Briar Lane. Nobody pokes around, nobody asks questions. People belong where they stay.",
+      "ur_old": "برائر لین میں بڑی خاموشی رہتی ہے۔ یہاں کوئی سوال نہیں پوچھتا۔ مجھے یہی پسند ہے۔ لوگوں کو اپنی جگہ پر ہی رہنا چاہیے۔",
+      "ur": "برائر لین میں بڑا سکون رہتا ہے۔ کوئی کسی کے معاملے میں دخل نہیں دیتا، کوئی سوال نہیں پوچھتا۔ بندے کو وہیں رہنا چاہیے جہاں اس کا گھر ہو۔",
+      "ur_roman": "Briar Lane mein bara sukoon rehta hai. Koi kisi ke maamlay mein dakhal nahi deta, koi sawal nahi poochta. Banday ko wahin rehna chahiye jahan us ka ghar ho.",
+      "direction": "Calm, philosophical, firm certainty under a soft grandfatherly smile.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Made the sinister philosophy feel genuinely Pakistani and conversational."
+    },
+    {
+      "id": "uncle_dinner_ready",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "uncle_dinner_ready",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:663"
+      ],
+      "en_old": "Shoes by the mat, beta. Table's ready. Cooked for two... I always cook for two.",
+      "en": "Leave your shoes by the mat, beta. Food's on the table. Cooked for two... I always cook for two.",
+      "ur_old": "جوتے چٹائی پر اتار دو۔ کھانا لگ گیا ہے۔ میں نے دو لوگوں کا بنایا ہے... میں ہمیشہ دو کا ہی بناتا ہوں۔",
+      "ur": "جوتے چٹائی پہ اتار دو، بیٹا۔ کھانا لگ گیا ہے۔ دو لوگوں کا بنایا ہے... میں ہمیشہ دو کا ہی بناتا ہوں۔",
+      "ur_roman": "Jootay chatai pe utaar do, beta. Khana lag gaya hai. Do logon ka banaya hai... main hamesha do ka hi banata hoon.",
+      "direction": "Gentle, hospitable, dropping the last phrase calmly without theatrical spookiness.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Smoothed spoken contractions ('چٹائی پہ', 'دو لوگوں کا')."
+    },
+    {
+      "id": "uncle_door_greeting_n2",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "uncle_door_greeting_n2",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:654"
+      ],
+      "en_old": "Noor. You made it. Come inside, don't stand in the rain.",
+      "en": "Noor! Look at you... just like your father. Come inside, get out of the rain.",
+      "ur_old": "نور، آ گئے؟ اندر آؤ، باہر بہت بارش ہو رہی ہے۔",
+      "ur": "نور، آ گئے؟ ماشاءاللہ، بالکل اپنے ابو پر گئے ہو۔ اندر آؤ بیٹا، باہر بارش میں مت بھیگو۔",
+      "ur_roman": "Noor, aa gaye? Mashallah, bilkul apnay Abbu par gaye ho. Andar aao beta, bahar barish mein mat bheego.",
+      "direction": "Warm, affectionate, slightly emotional uncle opening the door; genuine smile in voice.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "FIXED MISMATCH between story_quest_director.gd:654 and voice_v2_script.json! Unified both lines and added natural 'Mashallah'."
+    },
+    {
+      "id": "uncle_hallway_reply_n2",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "uncle_hallway_reply_n2",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:2404"
+      ],
+      "en_old": "Don't sleep much. House makes noises when the weather turns. When it's hungry. Go to bed, Noor. Don't wander in the dark.",
+      "en": "I don't sleep much. The house creaks when the rain comes in... when it's hungry. Go to bed, Noor. Stop wandering around in the dark.",
+      "ur_old": "مجھے نیند کم آتی ہے۔ موسم بدلے تو گھر آوازیں نکالتا ہے۔ جب اسے بھوک لگتی ہے۔ جاؤ سو جاؤ نور۔ اندھیرے میں گھومنا نہیں۔",
+      "ur": "مجھے نیند کم آتی ہے۔ موسم بدلے تو گھر آوازیں دیتا ہے... جب اسے بھوک لگتی ہے۔ جاؤ سو جاؤ، نور۔ اندھیرے میں یوں مت گھومو۔",
+      "ur_roman": "Mujhe neend kam aati hai. Mausam badlay to ghar aawazein deta hai... jab usay bhook lagti hai. Jao so jao, Noor. Andheray mein yun mat ghoomo.",
+      "direction": "Standing still in the dark corridor, quiet, completely flat.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Natural Urdu cadence ('آوازیں دیتا ہے', 'یوں مت گھومو')."
+    },
+    {
+      "id": "uncle_knock_response",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "uncle_knock_response",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:645"
+      ],
+      "en_old": "Coming... give me a moment, beta. Don't go away.",
+      "en": "Coming... just a second, beta. Don't stand out there.",
+      "ur_old": "آ رہا ہوں بیٹا... ایک منٹ رکو۔ کہیں جانا نہیں۔",
+      "ur": "آ رہا ہوں بیٹا... بس ایک منٹ۔ باہر مت کھڑے رہو۔",
+      "ur_roman": "Aa raha hoon beta... bas aik minute. Bahar mat kharay raho.",
+      "direction": "Warm older voice muffled from behind the door, unhurried.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Removed stiff 'Don't go away' ('کہیں جانا نہیں' -> natural 'باہر مت کھڑے رہو')."
+    },
+    {
+      "id": "uncle_tv_line1",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "uncle_tv_line1",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:1432"
+      ],
+      "en_old": "Sit. Let's see if the world's ended yet.",
+      "en": "Sit down. Let's see what chaos the world's in today.",
+      "ur_old": "بیٹھو۔ دیکھتے ہیں دنیا ابھی ختم ہوئی یا نہیں۔",
+      "ur": "بیٹھو۔ دیکھتے ہیں آج دنیا میں کیا ہنگامہ چل رہا ہے۔",
+      "ur_roman": "Baitho. Dekhtay hain aaj duniya mein kya hangama chal raha hai.",
+      "direction": "Dry, weary old-man humour watching evening news.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Replaced stiff 'دنیا ابھی ختم ہوئی یا نہیں' with authentic Pakistani uncle TV remark."
+    },
+    {
+      "id": "uncle_tv_react",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "uncle_tv_react",
+      "sources": [
+        "data/voice_v2_script.json",
+        "scripts/systems/story_quest_director.gd:1438"
+      ],
+      "en_old": "Missing. People go missing everywhere. Wander off. They always come back... or they don't.",
+      "en": "Missing. People vanish everywhere. Wander off without a word. They turn up... or they don't.",
+      "ur_old": "لاپتا۔ لوگ تو ہر جگہ لاپتا ہو جاتے ہیں۔ بھٹک جاتے ہیں۔ پھر لوٹ آتے ہیں... یا نہیں آتے۔",
+      "ur": "لاپتہ... لوگ تو کہیں بھی غائب ہو جاتے ہیں۔ بنا بتائے نکل جاتے ہیں۔ پھر لوٹ آتے ہیں... یا نہیں آتے۔",
+      "ur_roman": "Lapata... log to kahin bhi ghayab ho jatay hain. Bina bataye nikal jatay hain. Phir laut aatay hain... ya nahi aatay.",
+      "direction": "Matter-of-fact dismissal, turning slightly toward Noor with flat calm.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Replaced repetitive 'بھٹک جاتے ہیں' with chillingly casual 'بنا بتائے نکل جاتے ہیں'; kept within 6.2s slot."
+    },
+    {
+      "id": "v2_chachu_didnt_eat",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "v2_chachu_didnt_eat",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "You didn't eat.",
+      "en": "You didn't eat.",
+      "ur_old": "تم نے کھایا نہیں۔",
+      "ur": "تم نے کھانا نہیں کھایا۔",
+      "ur_roman": "Tum ne khana nahi khaya.",
+      "direction": "Flat, quiet disappointment.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "Natural Urdu ('کھانا نہیں کھایا')."
+    },
+    {
+      "id": "v2_chachu_rage_noor",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "v2_chachu_rage_noor",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "NOOR!",
+      "en": "NOOR!",
+      "ur_old": "نور!",
+      "ur": "نور!",
+      "ur_roman": "Noor!",
+      "direction": "Heavy chest-voice bark; sharp authority, zero cartoon screech.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "Clean."
+    },
+    {
+      "id": "v2_chachu_sit_with_me",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "v2_chachu_sit_with_me",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Noor. Sit with me.",
+      "en": "Noor. Come sit with me.",
+      "ur_old": "نور۔ میرے پاس بیٹھو۔",
+      "ur": "نور۔ آ کر میرے پاس بیٹھو۔",
+      "ur_roman": "Noor. Aa kar meray paas baitho.",
+      "direction": "Warm host mask hardening just slightly—quietly expectant.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "Natural urgent call from the sofa."
+    },
+    {
+      "id": "v2_noor_hiding_whisper",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "v2_noor_hiding_whisper",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Go past the stove, please, just walk past.",
+      "en": "Walk past the stove... please, Ya Allah, just keep walking...",
+      "ur_old": "بس چولہے کے آگے سے نکل جاؤ... پلیز، بس نکل جاؤ...",
+      "ur": "بس چولہے کے پاس سے نکل جاؤ... یا اللہ، بس آگے نکل جاؤ...",
+      "ur_roman": "Bas choolhay ke paas se nikal jao... Ya Allah, bas aagay nikal jao...",
+      "direction": "Desperate, close, shaking whisper holding breath inside hiding spot.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Replaced English 'please' in Urdu whisper with natural frightened 'یا اللہ'!"
+    },
+    {
+      "id": "v2_porch_noor_knock",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "v2_porch_noor_knock",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Chachu? It's Noor.",
+      "en": "Chachu? It's me, Noor.",
+      "ur_old": "چاچو؟ ...میں نور ہوں۔",
+      "ur": "چاچو؟ ...میں ہوں، نور۔",
+      "ur_roman": "Chachu? ...Main hoon, Noor.",
+      "direction": "Polite, tired, knocking on the door in the rain.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Natural spoken call through a closed front door."
+    },
+    {
+      "id": "vocal_counting",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "vocal_counting",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "One. Two. Three.",
+      "en": "One... two... three...",
+      "ur_old": "ایک۔ دو۔ تین۔",
+      "ur": "ایک... دو... تین...",
+      "ur_roman": "Aik... do... teen...",
+      "direction": "Slow, quiet counting under the breath.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Marked whisper=true."
+    },
+    {
+      "id": "vocal_hello_repeat",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "vocal_hello_repeat",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Hello? Hello?",
+      "en": "Hello? ...Hello?",
+      "ur_old": "ہیلو؟ ہیلو؟",
+      "ur": "ہیلو؟ ...ہیلو؟",
+      "ur_roman": "Hello? ...Hello?",
+      "direction": "Two soft questioning murmurs with a pause.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Marked whisper=true."
+    },
+    {
+      "id": "vocal_whisper_angry",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "vocal_whisper_angry",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Why did you leave me alone?",
+      "en": "Why did you leave me alone?",
+      "ur_old": "مجھے اکیلا چھوڑ کر کیوں گئے؟",
+      "ur": "مجھے اکیلا چھوڑ کر کیوں گئے؟",
+      "ur_roman": "Mujhe akela chhor kar kyun gaye?",
+      "direction": "Restrained angry whisper, bitter and low.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Marked whisper=true."
+    },
+    {
+      "id": "vocal_whisper_fear",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "vocal_whisper_fear",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "I heard something. Did you?",
+      "en": "Wait—I heard something. Did you?",
+      "ur_old": "کوئی آواز آئی ہے۔ تم نے سنی؟",
+      "ur": "کوئی آواز آئی ہے۔ تم نے سنی؟",
+      "ur_roman": "Koi aawaz aayi hai. Tum ne suni?",
+      "direction": "Frightened conspiratorial whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Marked whisper=true."
+    },
+    {
+      "id": "vocal_whisper_joy",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "vocal_whisper_joy",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "You came back. You came back.",
+      "en": "You came back... you actually came back.",
+      "ur_old": "تم واپس آ گئے۔ تم واپس آ گئے۔",
+      "ur": "تم واپس آ گئے... تم واپس آ گئے۔",
+      "ur_roman": "Tum wapas aa gaye... tum wapas aa gaye.",
+      "direction": "Relieved whisper with an unsteady smile.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Marked whisper=true."
+    },
+    {
+      "id": "vocal_whisper_miss",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "vocal_whisper_miss",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "I miss you. Where are you?",
+      "en": "I missed you... where were you?",
+      "ur_old": "تمہاری یاد آتی ہے۔ کہاں ہو؟",
+      "ur": "تمہاری بڑی یاد آتی تھی... کہاں رہ گئے تھے؟",
+      "ur_roman": "Tumhari bari yaad aati thi... kahan reh gaye thay?",
+      "direction": "Longing, softly unsettling whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "More natural Urdu ('تمہاری بڑی یاد آتی تھی'), whisper=true."
+    },
+    {
+      "id": "vocal_whisper_sorry",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "vocal_whisper_sorry",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "I'm sorry. I didn't mean to scare you.",
+      "en": "I'm sorry. I didn't mean to scare you.",
+      "ur_old": "معاف کرنا۔ میرا تمہیں ڈرانے کا ارادہ نہیں تھا۔",
+      "ur": "معاف کرنا۔ میرا تمہیں ڈرانے کا ارادہ نہیں تھا۔",
+      "ur_roman": "Maaf karna. Mera tumhein daranay ka irada nahi tha.",
+      "direction": "Apologetic close whisper, quiet breath.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Marked whisper=true."
+    },
+    {
+      "id": "voice_alone",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_alone",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "I'm so alone.",
+      "en": "I'm so alone.",
+      "ur_old": "میں بہت اکیلا ہوں۔",
+      "ur": "میں بالکل اکیلا ہوں۔",
+      "ur_roman": "Main bilkul akela hoon.",
+      "direction": "Quiet, heavy loneliness.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural Urdu ('بالکل اکیلا'), whisper=true."
+    },
+    {
+      "id": "voice_cold",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_cold",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "It's so cold in here.",
+      "en": "It's so cold in here.",
+      "ur_old": "یہاں بہت سردی ہے۔",
+      "ur": "یہاں کتنی ٹھنڈ ہے۔",
+      "ur_roman": "Yahan kitni thand hai.",
+      "direction": "Quiet, low murmur.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural everyday 'ٹھنڈ' instead of 'سردی'."
+    },
+    {
+      "id": "voice_come",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_come",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Come here.",
+      "en": "Come here.",
+      "ur_old": "یہاں آؤ۔",
+      "ur": "ادھر آؤ۔",
+      "ur_roman": "Idhar aao.",
+      "direction": "Softly insistent.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Everyday Pakistani 'ادھر آؤ'."
+    },
+    {
+      "id": "voice_dawn",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_dawn",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Dawn is coming. We're safe.",
+      "en": "Dawn's coming. We're safe.",
+      "ur_old": "صبح ہونے والی ہے۔ ہم محفوظ ہیں۔",
+      "ur": "صبح ہونے والی ہے۔ اب ہم محفوظ ہیں۔",
+      "ur_roman": "Subah honay wali hai. Ab hum mehfooz hain.",
+      "direction": "Soft eerie calm.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "Clean."
+    },
+    {
+      "id": "voice_died",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_died",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "I died waiting.",
+      "en": "I died waiting for you.",
+      "ur_old": "انتظار کرتے کرتے مر گیا۔",
+      "ur": "تمہارا انتظار کرتے کرتے مر گیا۔",
+      "ur_roman": "Tumhara intezar kartay kartay mar gaya.",
+      "direction": "Low, hollow murmur.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Marked whisper=true."
+    },
+    {
+      "id": "voice_door_open",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_door_open",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "The door is open. Walk through.",
+      "en": "Door's open. Step inside.",
+      "ur_old": "دروازہ کھلا ہے۔ اندر آ جاؤ۔",
+      "ur": "دروازہ کھلا ہے۔ اندر آ جاؤ۔",
+      "ur_roman": "Darwaza khula hai. Andar aa jao.",
+      "direction": "Warm patient invitation.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "Clean."
+    },
+    {
+      "id": "voice_food",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_food",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "The food is getting cold.",
+      "en": "The food's getting cold.",
+      "ur_old": "کھانا ٹھنڈا ہو رہا ہے۔",
+      "ur": "کھانا ٹھنڈا ہو رہا ہے۔",
+      "ur_roman": "Khana thanda ho raha hai.",
+      "direction": "Warm patient tone.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "Clean."
+    },
+    {
+      "id": "voice_goodbye",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_goodbye",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Goodbye. For now. For always.",
+      "en": "Allah Hafiz... for now. For always.",
+      "ur_old": "خدا حافظ۔ ابھی کے لیے۔ ہمیشہ کے لیے۔",
+      "ur": "اللہ حافظ... ابھی کے لیے۔ ہمیشہ کے لیے۔",
+      "ur_roman": "Allah Hafiz... abhi ke liye. Hamesha ke liye.",
+      "direction": "Gentle, unsettlingly permanent farewell.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Replaced 'خدا حافظ' with standard Pakistani 'اللہ حافظ'."
+    },
+    {
+      "id": "voice_grandma",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_grandma",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Dadi's here. She says hello.",
+      "en": "Dadi's here. She sends her salam.",
+      "ur_old": "دادی یہاں ہیں۔ تمہیں سلام کہتی ہیں۔",
+      "ur": "دادی یہیں ہیں۔ تمہیں سلام کہتی ہیں۔",
+      "ur_roman": "Dadi yahin hain. Tumhein salam kehti hain.",
+      "direction": "Soft, calm, deeply wrong.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural Pakistani 'یہیں ہیں'."
+    },
+    {
+      "id": "voice_guest_call",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_guest_call",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Noor...",
+      "en": "Noor...",
+      "ur_old": "نور...",
+      "ur": "نور...",
+      "ur_roman": "Noor...",
+      "direction": "Soft beckoning call from the dark.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Marked whisper=true."
+    },
+    {
+      "id": "voice_guest_laugh",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_guest_laugh",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Hehe...",
+      "en": "Heh heh...",
+      "ur_old": "ہہ ہہ...",
+      "ur": "ہہ ہہ...",
+      "ur_roman": "Heh heh...",
+      "direction": "Brief brittle chuckle; laugh only, no words.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Clean."
+    },
+    {
+      "id": "voice_guest_sigh",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_guest_sigh",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Haaaaaah.",
+      "en": "Haaaaaah...",
+      "ur_old": "ہاہ...",
+      "ur": "ہاہ...",
+      "ur_roman": "Haaaah...",
+      "direction": "Low heavy sigh; breath only.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Clean."
+    },
+    {
+      "id": "voice_guest_warning",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_guest_warning",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "don't open that",
+      "en": "Don't open that.",
+      "ur_old": "وہ مت کھولو۔",
+      "ur": "وہ مت کھولنا۔",
+      "ur_roman": "Woh mat kholna.",
+      "direction": "Sharp hushed warning.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Clean."
+    },
+    {
+      "id": "voice_guest_whisper",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_guest_whisper",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "wait...",
+      "en": "Wait...",
+      "ur_old": "رکو...",
+      "ur": "رکو...",
+      "ur_roman": "Ruko...",
+      "direction": "Hushed urgent whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Clean."
+    },
+    {
+      "id": "voice_help",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_help",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Help me.",
+      "en": "Help me.",
+      "ur_old": "میری مدد کرو۔",
+      "ur": "میری مدد کرو۔",
+      "ur_roman": "Meri madad karo.",
+      "direction": "Low quiet plea.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Clean."
+    },
+    {
+      "id": "voice_hungry",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_hungry",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "I'm so hungry.",
+      "en": "I'm starving.",
+      "ur_old": "مجھے بہت بھوک لگی ہے۔",
+      "ur": "بڑی بھوک لگی ہے۔",
+      "ur_roman": "Bari bhook lagi hai.",
+      "direction": "Quiet murmur.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "More natural colloquial Urdu."
+    },
+    {
+      "id": "voice_leave",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_leave",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Leave.",
+      "en": "Leave.",
+      "ur_old": "چلے جاؤ۔",
+      "ur": "چلے جاؤ۔",
+      "ur_roman": "Chalay jao.",
+      "direction": "Low flat command.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "Clean."
+    },
+    {
+      "id": "voice_love",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_love",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "I love you.",
+      "en": "I love you, beta.",
+      "ur_old": "مجھے تم سے پیار ہے۔",
+      "ur": "مجھے تم سے بڑا پیار ہے، بیٹا۔",
+      "ur_roman": "Mujhe tum se bara pyar hai, beta.",
+      "direction": "Warm fatherly voice, softly unsettling.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural Pakistani uncle phrasing."
+    },
+    {
+      "id": "voice_never",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_never",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "I never stopped loving you.",
+      "en": "I never stopped caring for you.",
+      "ur_old": "میں نے تم سے محبت کرنا کبھی نہیں چھوڑا۔",
+      "ur": "میں نے تمہیں چاہنا کبھی نہیں چھوڑا۔",
+      "ur_roman": "Main ne tumhein chahna kabhi nahi chhora.",
+      "direction": "Soft emotional warmth.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "More natural Urdu ('چاہنا')."
+    },
+    {
+      "id": "voice_please",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_please",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Please.",
+      "en": "Please...",
+      "ur_old": "پلیز۔",
+      "ur": "پلیز...",
+      "ur_roman": "Please...",
+      "direction": "Quiet pleading breath.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Clean."
+    },
+    {
+      "id": "voice_promise",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_promise",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "I promised I would stay.",
+      "en": "I promised I'd stay.",
+      "ur_old": "میں نے وعدہ کیا تھا کہ رکوں گا۔",
+      "ur": "میں نے وعدہ کیا تھا کہ یہیں رکوں گا۔",
+      "ur_roman": "Main ne wada kiya tha ke yahin rukoon ga.",
+      "direction": "Quiet certainty.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Clean."
+    },
+    {
+      "id": "voice_proud",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_proud",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "I'm proud of you.",
+      "en": "I'm proud of you.",
+      "ur_old": "مجھے تم پر فخر ہے۔",
+      "ur": "مجھے تم پر فخر ہے۔",
+      "ur_roman": "Mujhe tum par fakhr hai.",
+      "direction": "Warm fatherly tone.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "Clean."
+    },
+    {
+      "id": "voice_remember",
+      "speaker": "Unknown Caller",
+      "kind": "voiced",
+      "stem": "voice_remember",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Do you remember the song?",
+      "en": "Do you remember that song?",
+      "ur_old": "تمہیں گانا یاد ہے؟",
+      "ur": "تمہیں وہ گانا یاد ہے؟",
+      "ur_roman": "Tumhein woh gana yaad hai?",
+      "direction": "Quiet hushed voice close to the ear.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Marked whisper=true."
+    },
+    {
+      "id": "voice_sleep",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_sleep",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "You can sleep now. I'll watch.",
+      "en": "Go to sleep now. I'll keep watch.",
+      "ur_old": "اب تم سو سکتے ہو۔ میں دیکھتا رہوں گا۔",
+      "ur": "اب تم سو جاؤ۔ میں یہیں ہوں۔",
+      "ur_roman": "Ab tum so jao. Main yahin hoon.",
+      "direction": "Gentle, unsettlingly watchful lullaby tone.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural chilling Pakistani uncle phrasing ('میں یہیں ہوں')."
+    },
+    {
+      "id": "voice_song",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_song",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Do you remember the song?",
+      "en": "Do you remember that song?",
+      "ur_old": "تمہیں گانا یاد ہے؟",
+      "ur": "تمہیں وہ گانا یاد ہے؟",
+      "ur_roman": "Tumhein woh gana yaad hai?",
+      "direction": "Softly nostalgic, eerie.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Unified with voice_remember."
+    },
+    {
+      "id": "voice_sorry",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_sorry",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "I'm sorry. For all of it.",
+      "en": "Forgive me... for all of this.",
+      "ur_old": "مجھے معاف کر دو۔ ان سب باتوں کے لیے۔",
+      "ur": "معاف کر دو... ان سب باتوں کے لیے۔",
+      "ur_roman": "Maaf kar do... in sab baton ke liye.",
+      "direction": "Quiet, regretful murmur.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Clean."
+    },
+    {
+      "id": "voice_stay",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_stay",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Stay.",
+      "en": "Stay.",
+      "ur_old": "رک جاؤ۔",
+      "ur": "رک جاؤ۔",
+      "ur_roman": "Ruk jao.",
+      "direction": "Quiet, calm, inescapable.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Clean."
+    },
+    {
+      "id": "voice_table",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_table",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "The table is set.",
+      "en": "The table's set.",
+      "ur_old": "میز لگی ہوئی ہے۔",
+      "ur": "دسترخوان لگ گیا ہے۔",
+      "ur_roman": "Dastarkhwan lag gaya hai.",
+      "direction": "Warm Pakistani household host.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "Replaced 'میز لگی ہوئی ہے' (literal) with authentic Pakistani 'دسترخوان لگ گیا ہے' / 'کھانا لگ گیا ہے۔'."
+    },
+    {
+      "id": "voice_tea",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_tea",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Tea's ready. Sweet, just how you like it.",
+      "en": "Tea's ready. Sweet, just how you like it.",
+      "ur_old": "چائے تیار ہے۔ میٹھی، جیسے تمہیں پسند ہے۔",
+      "ur": "چائے تیار ہے۔ تیز پتی، میٹھی... بالکل تمہاری پسند کی۔",
+      "ur_roman": "Chai tayyar hai. Tez patti, meethi... bilkul tumhari pasand ki.",
+      "direction": "Warm, hospitable Pakistani elder.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "Added authentic Pakistani chai detail."
+    },
+    {
+      "id": "voice_thanks",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_thanks",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Thank you.",
+      "en": "Thank you.",
+      "ur_old": "شکریہ۔",
+      "ur": "شکریہ۔",
+      "ur_roman": "Shukriya.",
+      "direction": "Calm, polite.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "Clean."
+    },
+    {
+      "id": "voice_thirsty",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_thirsty",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "I'm so thirsty.",
+      "en": "I'm so thirsty.",
+      "ur_old": "مجھے بہت پیاس لگی ہے۔",
+      "ur": "بڑی پیاس لگی ہے۔",
+      "ur_roman": "Bari pyas lagi hai.",
+      "direction": "Low raspy murmur.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural Urdu."
+    },
+    {
+      "id": "voice_tired",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_tired",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "I'm so tired.",
+      "en": "I'm so tired.",
+      "ur_old": "میں بہت تھک گیا ہوں۔",
+      "ur": "بہت تھک گیا ہوں۔",
+      "ur_roman": "Bohat thak gaya hoon.",
+      "direction": "Weary sigh.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Clean."
+    },
+    {
+      "id": "voice_wait",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_wait",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "I waited for you.",
+      "en": "I waited for you.",
+      "ur_old": "میں نے تمہارا انتظار کیا۔",
+      "ur": "میں نے تمہارا انتظار کیا۔",
+      "ur_roman": "Main ne tumhara intezar kiya.",
+      "direction": "Quiet, patient.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Clean."
+    },
+    {
+      "id": "voice_wait_long",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_wait_long",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "I've been waiting. So long.",
+      "en": "I've waited... so long for you.",
+      "ur_old": "میں انتظار کرتا آیا ہوں۔ بہت دیر سے۔",
+      "ur": "میں نے بڑا انتظار کیا ہے تمہارا... بہت دیر سے۔",
+      "ur_roman": "Main ne bara intezar kiya hai tumhara... bohat der se.",
+      "direction": "Slow, softly wrong patience.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural spoken cadence."
+    },
+    {
+      "id": "voice_watch",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_watch",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "The watch is yours now.",
+      "en": "The watch is yours now.",
+      "ur_old": "اب گھڑی تمہاری ہے۔",
+      "ur": "اب یہ گھڑی تمہاری ہے۔",
+      "ur_roman": "Ab yeh ghari tumhari hai.",
+      "direction": "Quiet, solemn heirloom tone.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "Added demonstrative 'یہ'."
+    },
+    {
+      "id": "voice_welcome",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_welcome",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Welcome home, Noor.",
+      "en": "Welcome home, Noor.",
+      "ur_old": "گھر آنے پر خوش آمدید، نور۔",
+      "ur": "گھر آ گئے، نور۔ خوش آمدید۔",
+      "ur_roman": "Ghar aa gaye, Noor. Khush aamdeed.",
+      "direction": "Warm fatherly tone, calm, slightly lingering.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "Fixed awkward literal 'گھر آنے پر خوش آمدید' -> natural Pakistani welcome."
+    },
+    {
+      "id": "voice_why",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_why",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "Why did you leave?",
+      "en": "Why did you go?",
+      "ur_old": "تم چلے کیوں گئے؟",
+      "ur": "تم چلے کیوں گئے تھے؟",
+      "ur_roman": "Tum chalay kyun gaye thay?",
+      "direction": "Soft, hurt whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Clean."
+    },
+    {
+      "id": "voice_young",
+      "speaker": "Uncle Nadeem",
+      "kind": "voiced",
+      "stem": "voice_young",
+      "sources": [
+        "data/voice_v2_script.json"
+      ],
+      "en_old": "When you were young, you loved this song.",
+      "en": "You loved this song when you were little.",
+      "ur_old": "بچپن میں تمہیں یہ گانا بہت پسند تھا۔",
+      "ur": "بچپن میں تمہیں یہ گانا بڑا پسند تھا۔",
+      "ur_roman": "Bachpan mein tumhein yeh gana bara pasand tha.",
+      "direction": "Softly nostalgic, eerie.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Conversational 'بڑا پسند تھا'."
+    },
+    {
+      "id": "aarav_captive_arrive",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_captive_arrive",
+      "sources": [
+        "scripts/systems/captive_chapter.gd:459"
+      ],
+      "en_old": "Quiet. He could be anywhere. Find a way out.",
+      "en": "Stay quiet. He could be close. Find a way out.",
+      "ur_old": "آواز نہیں... وہ کہیں بھی ہو سکتا ہے۔ کوئی راستہ ڈھونڈنا ہو گا۔",
+      "ur": "آواز نہیں... وہ آس پاس ہی ہوگا۔ کوئی راستہ نکالنا ہوگا۔",
+      "ur_roman": "Aawaz nahi... woh aas paas hi hoga. Koi rasta nikalna hoga.",
+      "direction": "Tight, urgent whisper checking the room.",
+      "whisper": true,
+      "timing_critical": true,
+      "why": "Marked whisper=true and kept tight."
+    },
+    {
+      "id": "line_eb66748e5b",
+      "speaker": "Noor",
+      "kind": "text",
+      "stem": "esc_the_wheel_nuts_were_loose_tight_now",
+      "sources": [
+        "scripts/systems/escape_house.gd:1013"
+      ],
+      "en_old": "The wheel nuts were loose. Tight now.",
+      "en": "Wheel nuts were loose... tight now.",
+      "ur_old": "ٹائر کے نٹ ڈھیلے تھے... بس، اب کس دیے۔",
+      "ur": "ٹائر کے نٹ ڈھیلے تھے... بس، کس دیے۔",
+      "ur_roman": "Tyre ke nut dheelay thay... bas, kas diye.",
+      "direction": "Fast hushed whisper while wrenching.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Concise tension, whisper=true.",
+      "stem_old": "esc_the_wheel_nuts_were_loose_tight_now",
+      "stem_new": "esc_wheel_nuts_were_loose_tight_now"
+    },
+    {
+      "id": "line_db94b9173c",
+      "speaker": "Noor",
+      "kind": "text",
+      "stem": "esc_the_battery_clamp_was_off_back_on",
+      "sources": [
+        "scripts/systems/escape_house.gd:1018"
+      ],
+      "en_old": "The battery clamp was off. Back on.",
+      "en": "Battery terminal was off. Back on.",
+      "ur_old": "بیٹری کا ٹرمینل اترا ہوا تھا... چلو، لگ گیا۔",
+      "ur": "بیٹری کا ٹرمینل اترا ہوا تھا... لگ گیا۔",
+      "ur_roman": "Battery ka terminal utra hua tha... lag gaya.",
+      "direction": "Quick low whisper under the car hood.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Consistent 'terminal' term, whisper=true.",
+      "stem_old": "esc_the_battery_clamp_was_off_back_on",
+      "stem_new": "esc_battery_terminal_was_off_back_on"
+    },
+    {
+      "id": "line_684a823312",
+      "speaker": "Noor",
+      "kind": "text",
+      "stem": "esc_locked_my_keys_he_took_my_keys",
+      "sources": [
+        "scripts/systems/escape_house.gd:1032"
+      ],
+      "en_old": "Locked. My keys... he took my keys. They're somewhere in that house.",
+      "en": "Locked. My car keys... he took them. Has to be inside the house.",
+      "ur_old": "گاڑی لاک ہے... میری چابیاں! اس نے نکال لیں... یہیں گھر میں کہیں ہوں گی۔",
+      "ur": "گاڑی لاک ہے... میری چابیاں! اس نے نکال لیں... گھر کے اندر ہی کہیں ہوں گی۔",
+      "ur_roman": "Gaari lock hai... meri chabiyan! Us ne nikaal leen... ghar ke andar hi kahin hon gi.",
+      "direction": "Frantic hushed whisper pulling the car door handle.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Clearer panic, whisper=true.",
+      "stem_old": "esc_locked_my_keys_he_took_my_keys",
+      "stem_new": "esc_locked_my_car_keys_he_took_them"
+    },
+    {
+      "id": "line_59c1fe6fba",
+      "speaker": "Noor",
+      "kind": "text",
+      "stem": "esc_come_on_come_on",
+      "sources": [
+        "scripts/systems/escape_house.gd:1122"
+      ],
+      "en_old": "Come on... come on...",
+      "en": "Come on... come on, start...",
+      "ur_old": "ہو جا... ہو جا، یار...",
+      "ur": "چل جا... چل جا، یار...",
+      "ur_roman": "Chal ja... chal ja, yaar...",
+      "direction": "Panicked breathless mutter cranking the ignition.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural Urdu starter plea ('چل جا، یار...').",
+      "stem_old": "esc_come_on_come_on",
+      "stem_new": "esc_come_on_come_on_start"
+    },
+    {
+      "id": "line_53e9ee2f47",
+      "speaker": "Noor",
+      "kind": "text",
+      "stem": "esc_go_go",
+      "sources": [
+        "scripts/systems/escape_house.gd:1180"
+      ],
+      "en_old": "GO. GO!",
+      "en": "GO! MOVE!",
+      "ur_old": "بھاگ! بھاگ!",
+      "ur": "نکل! بھاگ!",
+      "ur_roman": "Nikal! Bhaag!",
+      "direction": "Raw burst of adrenaline shouting as engine catches.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "Kept adrenaline urgency.",
+      "stem_old": "esc_go_go",
+      "stem_new": "esc_go_move"
+    },
+    {
+      "id": "line_3abee57488",
+      "speaker": "Noor",
+      "kind": "text",
+      "stem": "esc_a_padlocked_grille_over_the_cellar_stairs",
+      "sources": [
+        "scripts/systems/escape_house.gd:1462"
+      ],
+      "en_old": "A padlocked grille over the cellar stairs. Something down there smells of oil and rust.",
+      "en": "Padlocked grille over the cellar stairs. Smells like oil and rust down there.",
+      "ur_old": "تہہ خانے کی سیڑھیوں پہ جالی اور تالا لگا ہے... نیچے سے تیل اور زنگ کی بو آ رہی ہے۔",
+      "ur": "تہہ خانے کی سیڑھیوں پہ جالی اور تالا لگا ہے... نیچے سے تیل اور زنگ کی بو آ رہی ہے۔",
+      "ur_roman": "Teh-khanay ki seerhiyon pe jaali aur tala laga hai... neechay se tail aur zang ki boo aa rahi hai.",
+      "direction": "Low, cautious whisper peering down the grille.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Marked whisper=true.",
+      "stem_old": "esc_a_padlocked_grille_over_the_cellar_stairs",
+      "stem_new": "esc_padlocked_grille_over_the_cellar_stairs_smells"
+    },
+    {
+      "id": "line_c4c00d2769",
+      "speaker": "Noor",
+      "kind": "text",
+      "stem": "esc_boards_nailed_across_the_stairs_i_need",
+      "sources": [
+        "scripts/systems/escape_house.gd:1496"
+      ],
+      "en_old": "Boards nailed across the stairs. I need something to pry them off.",
+      "en": "Boards nailed right across the stairs. Need something to pry them off.",
+      "ur_old": "سیڑھیوں پہ تختے ٹھکے ہیں... اکھاڑنے کے لیے کوئی اوزار چاہیے۔",
+      "ur": "سیڑھیوں پہ تختے ٹھکے ہیں... اکھاڑنے کے لیے کوئی اوزار چاہیے۔",
+      "ur_roman": "Seerhiyon pe takhtay thukay hain... ukhaarnay ke liye koi auzaar chahiye.",
+      "direction": "Quiet muttered observation.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Marked whisper=true.",
+      "stem_old": "esc_boards_nailed_across_the_stairs_i_need",
+      "stem_new": "esc_boards_nailed_right_across_the_stairs_need"
+    },
+    {
+      "id": "line_9d188b520b",
+      "speaker": "Noor",
+      "kind": "text",
+      "stem": "esc_padlocked_something_long_and_heavy_shifts_inside",
+      "sources": [
+        "scripts/systems/escape_house.gd:1559"
+      ],
+      "en_old": "Padlocked. Something long and heavy shifts inside.",
+      "en": "Padlocked. Something heavy shifts around inside.",
+      "ur_old": "تالا لگا ہے... اندر کوئی لمبی بھاری سی چیز سرک رہی ہے۔",
+      "ur": "تالا لگا ہے... اندر کوئی بھاری سی چیز ہل رہی ہے۔",
+      "ur_roman": "Tala laga hai... andar koi bhari si cheez hil rahi hai.",
+      "direction": "Quiet wary whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Marked whisper=true, fixed 'سرک رہی'.",
+      "stem_old": "esc_padlocked_something_long_and_heavy_shifts_inside",
+      "stem_new": "esc_padlocked_something_heavy_shifts_around_inside"
+    },
+    {
+      "id": "line_5984210e14",
+      "speaker": "Noor",
+      "kind": "text",
+      "stem": "esc_boards_nailed_across_it_i_need_something",
+      "sources": [
+        "scripts/systems/escape_house.gd:2097"
+      ],
+      "en_old": "Boards nailed across it. I need something to pry them off.",
+      "en": "Nailed shut with boards. Need a hammer or crowbar.",
+      "ur_old": "اس پر تختے ٹھکے ہیں... اکھاڑنے کے لیے کچھ چاہیے۔",
+      "ur": "تختے ٹھکے ہوئے ہیں... اکھاڑنے کے لیے ہتھوڑی یا کچھ چاہیے۔",
+      "ur_roman": "Takhtay thukay huay hain... ukhaarnay ke liye hathori ya kuch chahiye.",
+      "direction": "Quiet urgent whisper inspecting boarded door.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Marked whisper=true.",
+      "stem_old": "esc_boards_nailed_across_it_i_need_something",
+      "stem_new": "esc_nailed_shut_with_boards_need_a_hammer"
+    },
+    {
+      "id": "line_fc7cff58cc",
+      "speaker": "Noor",
+      "kind": "text",
+      "stem": "esc_the_hinge_screws_come_out_one_by",
+      "sources": [
+        "scripts/systems/escape_house.gd:2109"
+      ],
+      "en_old": "The hinge screws come out one by one...",
+      "en": "Hinge screws are coming loose, one by one...",
+      "ur_old": "قبضوں کے پیچ ایک ایک کر کے کھل رہے ہیں...",
+      "ur": "قبضوں کے پیچ ایک ایک کر کے نکل رہے ہیں...",
+      "ur_roman": "Qabzon ke pech aik aik kar ke nikal rahay hain...",
+      "direction": "Tense whispered breath while working silently.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural Urdu ('نکل رہے ہیں'), whisper=true.",
+      "stem_old": "esc_the_hinge_screws_come_out_one_by",
+      "stem_new": "esc_hinge_screws_are_coming_loose_one_by"
+    },
+    {
+      "id": "line_39ed10a397",
+      "speaker": "Noor",
+      "kind": "text",
+      "stem": "esc_the_boards_are_off_the_door_is",
+      "sources": [
+        "scripts/systems/escape_house.gd:2113"
+      ],
+      "en_old": "The boards are off. The door is still locked - an old key, or the hinges.",
+      "en": "Boards are off, door's still locked. Need an old key... or the hinges.",
+      "ur_old": "تختے تو اتر گئے، پر دروازہ ابھی بھی بند ہے... پرانی چابی چاہیے، یا پھر قبضے۔",
+      "ur": "تختے تو اتر گئے، پر دروازہ اب بھی لاک ہے... کوئی پرانی چابی چاہیے، یا قبضے کھولوں۔",
+      "ur_roman": "Takhtay to utar gaye, par darwaza ab bhi lock hai... koi purani chabi chahiye, ya qabzay kholoon.",
+      "direction": "Hushed urgent whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Marked whisper=true.",
+      "stem_old": "esc_the_boards_are_off_the_door_is",
+      "stem_new": "esc_boards_are_off_door_s_still_locked"
+    },
+    {
+      "id": "line_2e5c44bb96",
+      "speaker": "Noor",
+      "kind": "text",
+      "stem": "esc_i_m_out_my_car_he_left",
+      "sources": [
+        "scripts/systems/escape_house.gd:2174"
+      ],
+      "en_old": "I'm out... my car! He left it right there.",
+      "en": "I'm out... Wait, my car! He parked it right here.",
+      "ur_old": "شکر، باہر آ گیا... میری گاڑی! اس نے یہیں کھڑی کر رکھی ہے۔",
+      "ur": "شکر، باہر آ گیا... میری گاڑی! اس نے یہیں کھڑی کر رکھی ہے۔",
+      "ur_roman": "Shukar, bahar aa gaya... meri gaari! Us ne yahin khari kar rakhi hai.",
+      "direction": "Low surprised gasp, quiet hope.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Marked whisper=true.",
+      "stem_old": "esc_i_m_out_my_car_he_left",
+      "stem_new": "esc_i_m_out_wait_my_car_he"
+    },
+    {
+      "id": "line_f73421d603",
+      "speaker": "Noor",
+      "kind": "text",
+      "stem": "esc_my_phone_two_percent_no_signal_down",
+      "sources": [
+        "scripts/systems/escape_house.gd:2260"
+      ],
+      "en_old": "My phone! Two percent. No signal down here... Upstairs. By a window.",
+      "en": "Phone's at two percent. No signal down here... Upstairs. Maybe near a window.",
+      "ur_old": "فون دو فیصد پہ ہے... نیچے سگنل ہی نہیں... اوپر، کسی کھڑکی کے پاس دیکھتا ہوں۔",
+      "ur": "فون دو پرسنٹ پہ ہے... نیچے سگنل ہی نہیں... اوپر کسی کھڑکی کے پاس دیکھتا ہوں۔",
+      "ur_roman": "Phone do percent pe hai... neechay signal hi nahi... oopar kisi khirki ke paas dekhta hoon.",
+      "direction": "Panicked, breathless whisper staring at phone screen.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural Pakistani speech uses 'پرسنٹ' (percent) instead of formal 'فیصد'.",
+      "stem_old": "esc_my_phone_two_percent_no_signal_down",
+      "stem_new": "esc_phone_s_at_two_percent_no_signal"
+    },
+    {
+      "id": "line_bd4f72021b",
+      "speaker": "Noor",
+      "kind": "text",
+      "stem": "esc_the_screen_went_black_hide_just_hide",
+      "sources": [
+        "scripts/systems/escape_house.gd:2314"
+      ],
+      "en_old": "The screen went black. Hide. Just hide until they come.",
+      "en": "Phone died. Hide... just stay hidden till they get here.",
+      "ur_old": "اسکرین بند ہو گئی... چھپ جا، بس چھپے رہو جب تک وہ آ نہ جائیں۔",
+      "ur": "فون بند ہو گیا... بس چھپ جا، جب تک پولیس آ نہ جائے۔",
+      "ur_roman": "Phone band ho gaya... bas chhup ja, jab tak police aa na jaye.",
+      "direction": "Terrified near-silent whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "FIXED pronoun mismatch ('چھپ جا' singular self-talk) and literal 'screen went black' -> 'Phone died'.",
+      "stem_old": "esc_the_screen_went_black_hide_just_hide",
+      "stem_new": "esc_phone_died_hide_just_stay_hidden_till"
+    },
+    {
+      "id": "line_899541dcd0",
+      "speaker": "Noor",
+      "kind": "text",
+      "stem": "esc_lights_red_and_blue_at_the_gate",
+      "sources": [
+        "scripts/systems/escape_house.gd:2351"
+      ],
+      "en_old": "Lights. Red and blue. At the gate.",
+      "en": "Lights. Red and blue... at the gate!",
+      "ur_old": "لال نیلی روشنیاں... گیٹ کے باہر۔",
+      "ur": "لائٹس... لال اور نیلی! گیٹ کے باہر!",
+      "ur_roman": "Lights... laal aur neeli! Gate ke bahar!",
+      "direction": "Breathy whisper bursting with relief.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural spoken 'لائٹس'.",
+      "stem_old": "esc_lights_red_and_blue_at_the_gate",
+      "stem_new": "esc_lights_red_and_blue_at_the_gate"
+    },
+    {
+      "id": "line_ad5ddbd12c",
+      "speaker": "Noor",
+      "kind": "text",
+      "stem": "esc_the_cover_is_screwed_shut_four_screws",
+      "sources": [
+        "scripts/systems/escape_house.gd:2466"
+      ],
+      "en_old": "The cover is screwed shut. Four screws.",
+      "en": "Cover's screwed shut. Four screws.",
+      "ur_old": "کور پیچوں سے بند ہے... چار پیچ لگے ہیں۔",
+      "ur": "ڈھکن پیچوں سے بند ہے... چار پیچ لگے ہیں۔",
+      "ur_roman": "Dhakkan pechon se band hai... chaar pech lagay hain.",
+      "direction": "Quick low whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Pakistani everyday 'ڈھکن' / 'کور'.",
+      "stem_old": "esc_the_cover_is_screwed_shut_four_screws",
+      "stem_new": "esc_cover_s_screwed_shut_four_screws"
+    },
+    {
+      "id": "line_9d8138de8e",
+      "speaker": "Noor",
+      "kind": "text",
+      "stem": "esc_the_main_breaker_is_down_someone_pulled",
+      "sources": [
+        "scripts/systems/escape_house.gd:2473"
+      ],
+      "en_old": "The main breaker is down. Someone pulled it on purpose.",
+      "en": "Main breaker's tripped down. Someone flipped it off.",
+      "ur_old": "مین بریکر گرا ہوا ہے... کسی نے جان بوجھ کر بند کیا ہے۔",
+      "ur": "مین بریکر گرا ہوا ہے... کسی نے جان بوجھ کے بند کیا ہے۔",
+      "ur_roman": "Main breaker gira hua hai... kisi ne jaan boojh ke band kiya hai.",
+      "direction": "Uneasy hushed murmur.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural Urdu ('جان بوجھ کے').",
+      "stem_old": "esc_the_main_breaker_is_down_someone_pulled",
+      "stem_new": "esc_main_breaker_s_tripped_down_someone_flipped"
+    },
+    {
+      "id": "line_47a2894656",
+      "speaker": "Noor",
+      "kind": "text",
+      "stem": "esc_power_the_gate_s_winch_motor_should",
+      "sources": [
+        "scripts/systems/escape_house.gd:2480"
+      ],
+      "en_old": "Power. The gate's winch motor should run now. He heard that.",
+      "en": "Power's back. Gate winch should work now... Damn, he heard that.",
+      "ur_old": "بجلی آ گئی... اب گیٹ کی موٹر چل جانی چاہیے۔ ...اف، اس نے سن لیا!",
+      "ur": "لائٹ آ گئی... اب گیٹ کی موٹر چل جائے گی۔ ...اف، اس نے سن لیا!",
+      "ur_roman": "Light aa gayi... ab gate ki motor chal jaye gi. ...Uff, us ne sun liya!",
+      "direction": "Urgent whisper turning into sudden dread at the noise.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Pakistani 'لائٹ آ گئی' + 'چل جائے گی'.",
+      "stem_old": "esc_power_the_gate_s_winch_motor_should",
+      "stem_new": "esc_power_s_back_gate_winch_should_work"
+    },
+    {
+      "id": "line_71235216f6",
+      "speaker": "Noor",
+      "kind": "text",
+      "stem": "esc_the_breaker_is_up_the_power_is",
+      "sources": [
+        "scripts/systems/escape_house.gd:2482"
+      ],
+      "en_old": "The breaker is up. The power is on.",
+      "en": "Breaker's up. Power's on.",
+      "ur_old": "بریکر آن ہو گیا... لائٹ آ گئی۔",
+      "ur": "بریکر آن ہو گیا... لائٹ آ گئی۔",
+      "ur_roman": "Breaker on ho gaya... light aa gayi.",
+      "direction": "Quick hushed exhale.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Marked whisper=true.",
+      "stem_old": "esc_the_breaker_is_up_the_power_is",
+      "stem_new": "esc_breaker_s_up_power_s_on"
+    },
+    {
+      "id": "line_f4b0bb30ae",
+      "speaker": "Noor",
+      "kind": "text",
+      "stem": "esc_i_can_t_carry_any_more",
+      "sources": [
+        "scripts/systems/escape_house.gd:743",
+        "scripts/systems/escape_house.gd:757"
+      ],
+      "en_old": "I can't carry any more.",
+      "en": "Hands are full. Can't carry more.",
+      "ur_old": "بس، اس سے زیادہ نہیں اٹھا سکتا۔",
+      "ur": "بس، اس سے زیادہ نہیں اٹھا سکتا۔",
+      "ur_roman": "Bas, is se zyada nahi utha sakta.",
+      "direction": "Quiet practical mutter.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Marked whisper=true.",
+      "stem_old": "esc_i_can_t_carry_any_more",
+      "stem_new": "esc_hands_are_full_can_t_carry_more"
+    },
+    {
+      "id": "line_44ff20c588",
+      "speaker": "Noor",
+      "kind": "text",
+      "stem": "",
+      "sources": [
+        "scripts/systems/escape_house.gd:878"
+      ],
+      "en_old": "Still locked: %s.",
+      "en": "Still locked: %s.",
+      "ur_old": "اب بھی بند ہے: %s۔",
+      "ur": "اب بھی بند ہے: %s۔",
+      "ur_roman": "Ab bhi band hai.",
+      "direction": "Quick frustrated whisper trying a locked latch.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Dynamic format line; voice take will speak 'Still locked.' / 'اب بھی بند ہے۔'.",
+      "stem_old": "esc_still_locked_s",
+      "stem_new": "esc_still_locked_s"
+    },
+    {
+      "id": "uncle_sofa_pat",
+      "speaker": "Chachu Nadeem",
+      "kind": "voiced",
+      "stem": "uncle_sofa_pat",
+      "sources": [
+        "scripts/systems/story_quest_director.gd:1421"
+      ],
+      "en_old": "Come, beta. Sit here, next to me. The news is on.",
+      "en": "Come, beta. Sit here beside me. News is starting.",
+      "ur_old": "آؤ بیٹا، ادھر بیٹھو میرے پاس... خبریں چل رہی ہیں۔",
+      "ur": "آؤ بیٹا، ادھر میرے پاس بیٹھو۔ خبریں شروع ہو رہی ہیں۔",
+      "ur_roman": "Aao beta, idhar meray paas baitho. Khabrein shuru ho rahi hain.",
+      "direction": "Warm, patting the sofa cushion beside him, relaxed.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Smoothed word order ('ادھر میرے پاس بیٹھو')."
+    },
+    {
+      "id": "aarav_window_look",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_window_look",
+      "sources": [
+        "scripts/systems/story_quest_director.gd:2787"
+      ],
+      "en_old": "Someone's at the gate. In the rain. Just standing there... watching the house.",
+      "en": "Someone's at the gate. In the rain. Just standing there... staring at the house.",
+      "ur_old": "گیٹ پر کوئی کھڑا ہے۔ بارش میں۔ ہل بھی نہیں رہا۔ بس گھر کو دیکھ رہا ہے۔",
+      "ur": "رکو... گیٹ پہ کوئی کھڑا ہے۔ بارش میں۔ بالکل ساکت... بس گھر کی طرف دیکھ رہا ہے۔",
+      "ur_roman": "Ruko... gate pe koi khara hai. Barish mein. Bilkul saakit... bas ghar ki taraf dekh raha hai.",
+      "direction": "Low, stunned whisper pressing close to the glass.",
+      "whisper": true,
+      "timing_critical": true,
+      "why": "Unified duplicate window line with aarav_window_silhouette."
+    },
+    {
+      "id": "aarav_kitchen_slide",
+      "speaker": "Noor",
+      "kind": "voiced",
+      "stem": "aarav_kitchen_slide",
+      "sources": [
+        "scripts/systems/story_quest_director.gd:2954"
+      ],
+      "en_old": "It slides. Quietly now. Don't make a sound.",
+      "en": "It's sliding open. Quiet now... not a sound.",
+      "ur_old": "یہ سرک رہا ہے۔ اب آہستہ۔ کوئی آواز نہ ہو۔",
+      "ur": "کھل رہی ہے۔ آہستہ... بالکل آواز نہ ہو۔",
+      "ur_roman": "Khul rahi hai. Aahista... bilkul aawaz na ho.",
+      "direction": "Barely audible whisper, careful breath.",
+      "whisper": true,
+      "timing_critical": true,
+      "why": "Window/pane is feminine in Urdu ('کھل رہی ہے' not 'سرک رہا ہے' which means sliding block)."
+    },
+    {
+      "id": "line_6ebefbcd87",
+      "speaker": "Narration",
+      "kind": "epilogue_text",
+      "stem": "",
+      "sources": [
+        "scripts/systems/story_quest_director.gd:3525"
+      ],
+      "en_old": "You left the gate open and ran into the forest.",
+      "en": "You left the gate open and ran straight into the dark forest.",
+      "ur_old": "تم گیٹ کھلا چھوڑ کر جنگل میں بھاگے۔",
+      "ur": "تم گیٹ کھلا چھوڑ کر سیدھا جنگل میں بھاگ نکلے۔",
+      "ur_roman": "Tum gate khula chhor kar seedha jangal mein bhaag niklay.",
+      "direction": "Epilogue text card (no voice).",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Consistent 'تم' narrative pronoun; stronger pacing."
+    },
+    {
+      "id": "line_2666c8f688",
+      "speaker": "Narration",
+      "kind": "epilogue_text",
+      "stem": "",
+      "sources": [
+        "scripts/systems/story_quest_director.gd:3526"
+      ],
+      "en_old": "At first light, a milk van stopped for you on the main road.",
+      "en": "At first light, a milk van pulled over for you on the main road.",
+      "ur_old": "صبح ہوتے ہی مرکزی سڑک پر دودھ کی ایک گاڑی تمہارے لیے رکی۔",
+      "ur": "پو پھٹتے ہی مین روڈ پر دودھ والی ایک وین تمہارے لیے رکی۔",
+      "ur_roman": "Po phattay hi main road par doodh wali aik van tumharay liye ruki.",
+      "direction": "Epilogue text card.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Pakistani idiom 'مین روڈ' / 'دودھ والی وین'."
+    },
+    {
+      "id": "line_c6defbfd0d",
+      "speaker": "Narration",
+      "kind": "epilogue_text",
+      "stem": "",
+      "sources": [
+        "scripts/systems/story_quest_director.gd:3527"
+      ],
+      "en_old": "At the station, Farhan called your mother. She had been waiting beside her phone all night.",
+      "en": "From the thana, Farhan called your mother. She had been sitting by her phone all night.",
+      "ur_old": "تھانے میں فرحان نے تمہاری امی کو فون کیا۔ وہ ساری رات فون کے پاس بیٹھی انتظار کرتی رہی تھیں۔",
+      "ur": "تھانے سے فرحان نے تمہاری امی کو کال کی۔ وہ ساری رات فون ہاتھ میں لیے بیٹھی تھیں۔",
+      "ur_roman": "Thanay se Farhan ne tumhari Ammi ko call ki. Woh sari raat phone haath mein liye baithi theen.",
+      "direction": "Epilogue text card.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Respectful plural 'تھیں' for mother; natural phrasing."
+    },
+    {
+      "id": "line_4a081b0027",
+      "speaker": "Narration",
+      "kind": "epilogue_text",
+      "stem": "",
+      "sources": [
+        "scripts/systems/story_quest_director.gd:3528"
+      ],
+      "en_old": "You took the police back to Dadi's old house. The gate was chained again.",
+      "en": "You led the police back to Dadi's old house. The gate was already chained again.",
+      "ur_old": "تم پولیس کو دادی کے پرانے گھر لے گئے۔ گیٹ پر پھر زنجیر لگی ہوئی تھی۔",
+      "ur": "تم پولیس کو لے کر دادی کے پرانے گھر پہنچے۔ گیٹ پر دوبارہ زنجیر لگی ہوئی تھی۔",
+      "ur_roman": "Tum police ko le kar Dadi ke puranay ghar pohnchay. Gate par dobara zanjeer lagi hui thi.",
+      "direction": "Epilogue text card.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Tighter Urdu narrative flow."
+    },
+    {
+      "id": "line_9a22db2590",
+      "speaker": "Narration",
+      "kind": "epilogue_text",
+      "stem": "",
+      "sources": [
+        "scripts/systems/story_quest_director.gd:3529"
+      ],
+      "en_old": "Upstairs, someone had laid a fourth place in the row of Polaroids.",
+      "en": "Upstairs, someone had already pinned a fourth space in the row of Polaroids.",
+      "ur_old": "اوپر کسی نے پولرائڈ تصویروں کی قطار میں چوتھی جگہ بھی بنا دی تھی۔",
+      "ur": "اوپر، پولرائیڈ تصویروں کی قطار میں کسی نے چوتھی تصویر کی جگہ بنا رکھی تھی۔",
+      "ur_roman": "Oopar, Polaroid tasweeron ki qatar mein kisi ne chauthi tasweer ki jagah bana rakhi thi.",
+      "direction": "Epilogue text card.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Clarified haunting visual detail ('چوتھی تصویر کی جگہ')."
+    },
+    {
+      "id": "line_c8506c6119",
+      "speaker": "Narration",
+      "kind": "epilogue_text",
+      "stem": "",
+      "sources": [
+        "scripts/systems/story_quest_director.gd:3532"
+      ],
+      "en_old": "You slipped through the side door and kept the house behind you.",
+      "en": "You slipped out the side door and kept the house behind you.",
+      "ur_old": "تم پہلو والے دروازے سے نکلے اور گھر کو پیچھے چھوڑ دیا۔",
+      "ur": "تم سائیڈ والے دروازے سے نکلے اور پیچھے مڑ کر نہیں دیکھا۔",
+      "ur_roman": "Tum side walay darwazay se niklay aur peechay mur kar nahi dekha.",
+      "direction": "Epilogue text card.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Replaced bookish 'پہلو والے دروازے' with everyday 'سائیڈ والے'."
+    },
+    {
+      "id": "line_987adb331c",
+      "speaker": "Narration",
+      "kind": "epilogue_text",
+      "stem": "",
+      "sources": [
+        "scripts/systems/story_quest_director.gd:3533"
+      ],
+      "en_old": "The forest tore your clothes. You followed running water until you found the road.",
+      "en": "Thorns tore at your clothes in the dark. You followed a drainage nullah until you hit tarmac.",
+      "ur_old": "جنگل نے تمہارے کپڑے چیر دیے۔ تم پانی کی آواز کے پیچھے چلتے رہے، یہاں تک کہ سڑک مل گئی۔",
+      "ur": "اندھیرے میں کانٹوں نے کپڑے پھاڑ دیے۔ تم برساتی نالے کے ساتھ ساتھ چلتے رہے، یہاں تک کہ پکی سڑک آ گئی۔",
+      "ur_roman": "Andheray mein kaanton ne kapray phaar diye. Tum barsati nalay ke saath saath chaltay rahay, yahan tak ke pakki sarak aa gayi.",
+      "direction": "Epilogue text card.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Localized Pakistani landscape ('برساتی نالہ' / 'پکی سڑک' instead of 'running water')."
+    },
+    {
+      "id": "line_0ac75f3137",
+      "speaker": "Narration",
+      "kind": "epilogue_text",
+      "stem": "",
+      "sources": [
+        "scripts/systems/story_quest_director.gd:3534"
+      ],
+      "en_old": "Farhan found you at dawn, barefoot and shaking, beside a drainage bridge.",
+      "en": "Farhan found you at dawn, barefoot and shivering, beside a culvert bridge.",
+      "ur_old": "صبح فرحان کو تم نالے کے پل کے پاس ملے، ننگے پاؤں، کانپتے ہوئے۔",
+      "ur": "فجر کے وقت فرحان کو تم نالے کے پل کے پاس ملے—ننگے پاؤں، سردی سے کانپتے ہوئے۔",
+      "ur_roman": "Fajr ke waqt Farhan ko tum nalay ke pul ke paas milay—nangay paon, sardi se kaamptay huay.",
+      "direction": "Epilogue text card.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Pakistani dawn marker ('فجر کے وقت')."
+    },
+    {
+      "id": "line_276aba3fcd",
+      "speaker": "Narration",
+      "kind": "epilogue_text",
+      "stem": "",
+      "sources": [
+        "scripts/systems/story_quest_director.gd:3535"
+      ],
+      "en_old": "The police searched Dadi's old house. The side door was boarded shut from the inside.",
+      "en": "The police searched Dadi's old house. The side door was nailed shut from the inside.",
+      "ur_old": "پولیس نے دادی کے پرانے گھر کی تلاشی لی۔ پہلو والا دروازہ اندر سے تختے لگا کر بند تھا۔",
+      "ur": "پولیس نے دادی کے پرانے گھر کی تلاشی لی۔ سائیڈ والا دروازہ اندر سے تختے ٹھونک کر بند تھا۔",
+      "ur_roman": "Police ne Dadi ke puranay ghar ki talashi li. Side wala darwaza andar se takhtay thonk kar band tha.",
+      "direction": "Epilogue text card.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Replaced 'پہلو والا' with 'سائیڈ والا'."
+    },
+    {
+      "id": "line_fe7e9045e3",
+      "speaker": "Narration",
+      "kind": "epilogue_text",
+      "stem": "",
+      "sources": [
+        "scripts/systems/story_quest_director.gd:3536"
+      ],
+      "en_old": "There were fresh scratches beneath the boards. At the height of your hands.",
+      "en": "Beneath the boards, there were fresh nail marks. Right at the height of your hands.",
+      "ur_old": "تختوں کے نیچے تازہ خراشیں تھیں۔ عین تمہارے ہاتھوں کی اونچائی پر۔",
+      "ur": "تختوں کے نیچے تازہ خراشیں تھیں۔ عین تمہارے ہاتھوں کی اونچائی پر۔",
+      "ur_roman": "Takhton ke neechay taza kharashein theen. Ain tumharay haathon ki oonchai par.",
+      "direction": "Epilogue text card.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Clarified 'scratches' -> 'nail marks' / 'تازہ خراشیں'."
+    },
+    {
+      "id": "line_d3e11e210e",
+      "speaker": "Narration",
+      "kind": "epilogue_text",
+      "stem": "",
+      "sources": [
+        "scripts/systems/story_quest_director.gd:3539"
+      ],
+      "en_old": "The wooden gate broke across the bonnet. You kept your foot down.",
+      "en": "The wooden gate splintered across the bonnet. You never lifted your foot off the accelerator.",
+      "ur_old": "لکڑی کا گیٹ ٹوٹ کر بونٹ پر گرا۔ تم نے ایکسیلیریٹر سے پاؤں نہیں اٹھایا۔",
+      "ur": "لکڑی کا گیٹ ٹوٹ کر بونٹ پر جا گرا۔ تم نے ایکسیلیریٹر سے پاؤں نہیں ہٹایا۔",
+      "ur_roman": "Lakri ka gate toot kar bonnet par ja gira. Tum ne accelerator se paon nahi hataya.",
+      "direction": "Epilogue text card.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Vivid impact phrasing."
+    },
+    {
+      "id": "line_348cfc592d",
+      "speaker": "Narration",
+      "kind": "epilogue_text",
+      "stem": "",
+      "sources": [
+        "scripts/systems/story_quest_director.gd:3540"
+      ],
+      "en_old": "You drove out of the forest on one repaired wheel and a dying battery.",
+      "en": "You drove out of the forest on a wobbly wheel and a dying battery.",
+      "ur_old": "ایک مرمت شدہ پہیے اور ختم ہوتی بیٹری کے سہارے تم گاڑی جنگل سے نکال لائے۔",
+      "ur": "ڈگمگاتے ٹائر اور دم توڑتی بیٹری کے سہارے تم گاڑی جنگل سے نکال ہی لائے۔",
+      "ur_roman": "Dagmagatay tyre aur dam torti battery ke saharay tum gaari jangal se nikaal hi laye.",
+      "direction": "Epilogue text card.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Replaced overly formal 'مرمت شدہ پہیے' with natural 'ڈگمگاتے ٹائر'."
+    },
+    {
+      "id": "line_1999978b9b",
+      "speaker": "Narration",
+      "kind": "epilogue_text",
+      "stem": "",
+      "sources": [
+        "scripts/systems/story_quest_director.gd:3541"
+      ],
+      "en_old": "Farhan met you at the petrol station. Your mother answered his first call.",
+      "en": "Farhan met you at the petrol pump. Your mother picked up on the first ring.",
+      "ur_old": "فرحان پٹرول پمپ پر تم سے ملا۔ تمہاری امی نے اس کی پہلی ہی کال اٹھا لی۔",
+      "ur": "فرحان پٹرول پمپ پر تم سے ملا۔ تمہاری امی نے پہلی ہی گھنٹی پر کال اٹھا لی۔",
+      "ur_roman": "Farhan petrol pump par tum se mila. Tumhari Ammi ne pehli hi ghanti par call utha li.",
+      "direction": "Epilogue text card.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Natural Urdu ('پہلی ہی گھنٹی پر')."
+    },
+    {
+      "id": "line_80579f5f21",
+      "speaker": "Narration",
+      "kind": "epilogue_text",
+      "stem": "",
+      "sources": [
+        "scripts/systems/story_quest_director.gd:3542"
+      ],
+      "en_old": "When the police reached Dadi's old house, the garage was empty.",
+      "en": "By the time police reached Dadi's old house, the garage was empty.",
+      "ur_old": "جب پولیس دادی کے پرانے گھر پہنچی تو گیراج خالی تھا۔",
+      "ur": "جب تک پولیس دادی کے پرانے گھر پہنچی، گیراج خالی پڑا تھا۔",
+      "ur_roman": "Jab tak police Dadi ke puranay ghar pohnchi, garage khali para tha.",
+      "direction": "Epilogue text card.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Natural pacing."
+    },
+    {
+      "id": "line_cb96a4f60c",
+      "speaker": "Narration",
+      "kind": "epilogue_text",
+      "stem": "",
+      "sources": [
+        "scripts/systems/story_quest_director.gd:3543"
+      ],
+      "en_old": "On the back seat of your car, under the glass, lay a photograph of you asleep.",
+      "en": "On your back seat, under shattered glass, lay a photograph of you asleep.",
+      "ur_old": "تمہاری گاڑی کی پچھلی سیٹ پر، ٹوٹے شیشے کے نیچے، تمہارے سوتے ہوئے کی ایک تصویر پڑی تھی۔",
+      "ur": "تمہاری گاڑی کی پچھلی سیٹ پر، ٹوٹے شیشے کے نیچے، تمہارے سوتے ہوئے کی ایک تصویر پڑی تھی۔",
+      "ur_roman": "Tumhari gaari ki pichli seat par, tootay sheeshay ke neechay, tumharay sotay huay ki aik tasweer pari thi.",
+      "direction": "Epilogue text card.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Tightened 'under the glass' -> 'under shattered glass'."
+    },
+    {
+      "id": "line_2856b57bc7",
+      "speaker": "Narration",
+      "kind": "epilogue_text",
+      "stem": "",
+      "sources": [
+        "scripts/systems/story_quest_director.gd:3546"
+      ],
+      "en_old": "He was not angry. He washed your face. He set a second plate.",
+      "en": "He wasn't angry. He washed your face. He set a second plate.",
+      "ur_old": "وہ ناراض نہیں تھے۔ انہوں نے تمہارا منہ دھویا۔ دوسری پلیٹ لگا دی۔",
+      "ur": "وہ ناراض نہیں تھے۔ انہوں نے تمہارا منہ دھویا۔ میز پر دوسری پلیٹ لگا دی۔",
+      "ur_roman": "Woh naraz nahi thay. Unhon ne tumhara munh dhoya. Mez par doosri plate laga di.",
+      "direction": "Epilogue text card (Bad Ending).",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Natural contraction and table detail."
+    },
+    {
+      "id": "line_f58a63ff2f",
+      "speaker": "Narration",
+      "kind": "epilogue_text",
+      "stem": "",
+      "sources": [
+        "scripts/systems/story_quest_director.gd:3547"
+      ],
+      "en_old": "Morning reached the treetops. It never reached your room.",
+      "en": "Morning light reached the treetops. It never reached your room.",
+      "ur_old": "صبح درختوں کی چوٹیوں تک پہنچی۔ تمہارے کمرے تک کبھی نہیں پہنچی۔",
+      "ur": "صبح کی روشنی درختوں کی چوٹیوں تک پہنچی... تمہارے کمرے تک کبھی نہ آئی۔",
+      "ur_roman": "Subah ki roshni darakhton ki chotiyon tak pohnchi... tumharay kamray tak kabhi na aayi.",
+      "direction": "Epilogue text card (Bad Ending).",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Stronger emotional cadence."
+    },
+    {
+      "id": "line_73cd35c6b8",
+      "speaker": "Narration",
+      "kind": "epilogue_text",
+      "stem": "",
+      "sources": [
+        "scripts/systems/story_quest_director.gd:3548"
+      ],
+      "en_old": "Your mother kept calling. In Dadi's old house, Chachu turned the phone face down.",
+      "en": "Your mother kept calling. Inside Dadi's old house, Chachu turned your phone face down.",
+      "ur_old": "تمہاری امی فون کرتی رہیں۔ دادی کے پرانے گھر میں چاچو نے فون الٹا رکھ دیا۔",
+      "ur": "تمہاری امی کال کرتی رہیں۔ دادی کے پرانے گھر میں چاچو نے فون الٹا کر کے رکھ دیا۔",
+      "ur_roman": "Tumhari Ammi call karti raheen. Dadi ke puranay ghar mein Chachu ne phone ulta kar ke rakh diya.",
+      "direction": "Epilogue text card (Bad Ending).",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Pakistani 'کال کرتی رہیں' / 'الٹا کر کے'."
+    },
+    {
+      "id": "line_cb8f4c7b84",
+      "speaker": "Narration",
+      "kind": "epilogue_text",
+      "stem": "",
+      "sources": [
+        "scripts/systems/story_quest_director.gd:3552"
+      ],
+      "en_old": "The sirens came up the forest road at 4:40 in the morning.",
+      "en": "Police sirens wound up the forest road at 4:40 AM.",
+      "ur_old": "صبح چار بج کر چالیس منٹ پر جنگل والی سڑک پر سائرن گونجے۔",
+      "ur": "صبح چار بج کر چالیس منٹ پر جنگل والی سڑک پر پولیس کے سائرن گونجے۔",
+      "ur_roman": "Subah chaar baj kar chalees minute par jangal wali sarak par police ke siren goonjay.",
+      "direction": "Epilogue text card.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Added 'police' for clarity."
+    },
+    {
+      "id": "line_8d3204177b",
+      "speaker": "Narration",
+      "kind": "epilogue_text",
+      "stem": "",
+      "sources": [
+        "scripts/systems/story_quest_director.gd:3553"
+      ],
+      "en_old": "Sub-Inspector Farhan found you at the gate, your dead phone still in your hand.",
+      "en": "Sub-Inspector Farhan found you by the gate, your dead phone still clutched in your hand.",
+      "ur_old": "سب انسپکٹر فرحان نے آپ کو گیٹ پر پایا، بند فون ابھی تک آپ کے ہاتھ میں تھا۔",
+      "ur": "سب انسپکٹر فرحان نے تمہیں گیٹ کے پاس پایا—بند فون ابھی تک تمہارے ہاتھ میں تھا۔",
+      "ur_roman": "Sub-Inspector Farhan ne tumhein gate ke paas paya—band phone abhi tak tumharay haath mein tha.",
+      "direction": "Epilogue text card.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "CRITICAL FIX: Fixed jarring Urdu pronoun shift ('آپ کو' -> 'تمہیں', 'آپ کے' -> 'تمہارے') to match rest of epilogue!"
+    },
+    {
+      "id": "line_9f798b6106",
+      "speaker": "Narration",
+      "kind": "epilogue_text",
+      "stem": "",
+      "sources": [
+        "scripts/systems/story_quest_director.gd:3554"
+      ],
+      "en_old": "They searched the house until noon. Upstairs, they found the Polaroids. Four pins. Three faces.",
+      "en": "They searched until noon. Upstairs, they found the Polaroids. Four pins. Three faces.",
+      "ur_old": "دوپہر تک گھر کی تلاشی ہوتی رہی۔ اوپر انہیں پولرائیڈ تصویریں ملیں۔ چار پِن۔ تین چہرے۔",
+      "ur": "دوپہر تک گھر کی تلاشی جاری رہی۔ اوپر انہیں پولرائیڈ تصویریں ملیں۔ چار پِن... تین چہرے۔",
+      "ur_roman": "Dopehar tak ghar ki talashi jari rahi. Oopar unhein Polaroid tasweerein mileen. Chaar pin... teen chehray.",
+      "direction": "Epilogue text card.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Consistent with the rest of epilogue."
+    },
+    {
+      "id": "line_fe7040fb48",
+      "speaker": "Narration",
+      "kind": "epilogue_text",
+      "stem": "",
+      "sources": [
+        "scripts/systems/story_quest_director.gd:3555"
+      ],
+      "en_old": "Chachu was never found.",
+      "en": "Chachu was never found.",
+      "ur_old": "چاچا کبھی نہیں ملے۔",
+      "ur": "چاچو پھر کبھی نہیں ملے۔",
+      "ur_roman": "Chachu phir kabhi nahi milay.",
+      "direction": "Epilogue text card.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "CRITICAL FIX: Standardized spelling 'چاچا' -> 'چاچو' to match entire game."
+    },
+    {
+      "id": "line_15ceafc237",
+      "speaker": "Narration",
+      "kind": "epilogue_text",
+      "stem": "",
+      "sources": [
+        "scripts/systems/story_quest_director.gd:3556"
+      ],
+      "en_old": "Your phone still buzzes sometimes, at 3:07. From a number that does not exist.",
+      "en": "Sometimes, at 3:07 AM, your phone still buzzes. From a number that doesn't exist.",
+      "ur_old": "آپ کا فون اب بھی کبھی کبھی تین بج کر سات منٹ پر بجتا ہے۔ ایک ایسے نمبر سے جو موجود ہی نہیں۔",
+      "ur": "کبھی کبھی رات تین بج کر سات منٹ پر تمہارا فون اب بھی بجتا ہے۔ ایک ایسے نمبر سے جو سرے سے موجود ہی نہیں۔",
+      "ur_roman": "Kabhi kabhi raat teen baj kar saat minute par tumhara phone ab bhi bajta hai. Aik aisay number se jo siray se maujood hi nahi.",
+      "direction": "Epilogue text card.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "CRITICAL FIX: Fixed pronoun shift ('آپ کا' -> 'تمہارا') and added 'رات' for 3:07 AM clarity."
+    },
+    {
+      "id": "uncle_stairs_coming",
+      "speaker": "Chachu Nadeem",
+      "kind": "voiced",
+      "stem": "uncle_stairs_coming",
+      "sources": [
+        "scripts/systems/story_quest_director.gd:680"
+      ],
+      "en_old": "I'm coming, I'm coming. These stairs are older than you, beta.",
+      "en": "Coming, coming... these stairs are older than you, beta.",
+      "ur_old": "آ رہا ہوں، آ رہا ہوں... یہ سیڑھیاں تم سے بھی پرانی ہیں، بیٹا۔",
+      "ur": "آ رہا ہوں، آ رہا ہوں... یہ سیڑھیاں تم سے بھی زیادہ پرانی ہیں، بیٹا۔",
+      "ur_roman": "Aa raha hoon, aa raha hoon... yeh seerhiyan tum se bhi zyada purani hain, beta.",
+      "direction": "Slightly winded, warm chuckling elder descending wooden stairs.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Kept natural rhythm, polished Urdu ('تم سے بھی زیادہ پرانی')."
+    }
+  ],
+  "extra_in_game_lines": [
+    {
+      "id": "aarav_drive_start",
+      "speaker": "Noor",
+      "en_old": "Fuel light's been on for ten kilometres. The pump before the forest... please be open.",
+      "en": "Fuel light's been blinking for ten kilometres. That pump before the forest... please be open.",
+      "ur_old": "",
+      "ur": "پٹرول کی لائٹ دس کلومیٹر سے بلنک کر رہی ہے۔ جنگل سے پہلے والا پمپ... اللہ کرے کھلا ہو۔",
+      "ur_roman": "Petrol ki light das kilometre se blink kar rahi hai. Jangal se pehlay wala pump... Allah karay khula ho.",
+      "direction": "Tired, mildly anxious glancing at dashboard on a dark highway.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Added Pakistani 'اللہ کرے کھلا ہو' instead of generic 'please be open'.",
+      "stem_old": "aarav_drive_start",
+      "stem_new": "aarav_drive_start"
+    },
+    {
+      "id": "aarav_phone_buzz_drive",
+      "speaker": "Noor",
+      "en_old": "That's Ammi. Not while I'm driving... unless I pull over.",
+      "en": "That's Ammi. Better not check it while driving... unless I pull over.",
+      "ur_old": "",
+      "ur": "امی کا میسج ہوگا۔ ڈرائیونگ میں نہیں دیکھتا... جب تک گاڑی سائیڈ پہ نہ روکوں۔",
+      "ur_roman": "Ammi ka message hoga. Driving mein nahi dekhta... jab tak gaari side pe na rokoon.",
+      "direction": "Glancing down at buzzing phone on passenger seat.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Natural driving monologue.",
+      "stem_old": "aarav_phone_buzz_drive",
+      "stem_new": "aarav_phone_buzz_drive"
+    },
+    {
+      "id": "aarav_phone_ignore",
+      "speaker": "Noor",
+      "en_old": "I'll read it at Chachu's.",
+      "en": "I'll check it at Chachu's.",
+      "ur_old": "",
+      "ur": "چاچو کے گھر پہنچ کر دیکھ لوں گا۔",
+      "ur_roman": "Chachu ke ghar pohnch kar dekh loon ga.",
+      "direction": "Keeping eyes on the dark wet road.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Natural Urdu.",
+      "stem_old": "aarav_phone_ignore",
+      "stem_new": "aarav_phone_ignore"
+    },
+    {
+      "id": "aarav_phone_stop_read",
+      "speaker": "Noor",
+      "en_old": "'Don't stop anywhere on the way, beta.' Ammi said not to stop. Okay. Going.",
+      "en": "'Don't stop anywhere on the way, beta.' Right. No stops. Just get there.",
+      "ur_old": "",
+      "ur": "'راستے میں کہیں مت رکنا، بیٹا۔' ٹھیک ہے امی، سیدھا جا رہا ہوں۔",
+      "ur_roman": "'Rastay mein kahin mat rukna, beta.' Theek hai Ammi, seedha ja raha hoon.",
+      "direction": "Quietly reading text aloud while parked on shoulder.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Less repetitive than 'Ammi said not to stop. Okay. Going.'",
+      "stem_old": "aarav_phone_stop_read",
+      "stem_new": "aarav_phone_stop_read"
+    },
+    {
+      "id": "AMMI_MESSAGE",
+      "speaker": "Phone",
+      "en_old": "Ammi: Don't stop anywhere on the way, beta. Straight to Chachu's. Message me when you reach.",
+      "en": "Ammi: Don't stop anywhere on the way, beta. Straight to Chachu's. Message me when you get in.",
+      "ur_old": "",
+      "ur": "امی: بیٹا راستے میں کہیں مت رکنا۔ سیدھا چاچو کے گھر جانا۔ پہنچ کر میسج کر دینا۔",
+      "ur_roman": "Ammi: Beta rastay mein kahin mat rukna. Seedha Chachu ke ghar jana. Pohnch kar message kar dena.",
+      "direction": "Phone text message on screen.",
+      "whisper": false,
+      "timing_critical": false,
+      "why": "Authentic Pakistani mother WhatsApp/SMS style.",
+      "stem_old": "AMMI_MESSAGE",
+      "stem_new": "AMMI_MESSAGE"
+    },
+    {
+      "id": "aarav_sofa_q_alone",
+      "speaker": "Noor",
+      "en_old": "Do you live here all alone now, Chachu?",
+      "en": "Do you live here all by yourself now, Chachu?",
+      "ur_old": "",
+      "ur": "چاچو، آپ اب یہاں بالکل اکیلے رہتے ہیں؟",
+      "ur_roman": "Chachu, aap ab yahan bilkul akelay rehtay hain?",
+      "direction": "Polite, gently curious nephew sitting on the sofa.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Natural conversational Pakistani question.",
+      "stem_old": "aarav_sofa_q_alone",
+      "stem_new": "aarav_sofa_q_alone"
+    },
+    {
+      "id": "uncle_sofa_a_alone",
+      "speaker": "Uncle Nadeem",
+      "en_old": "Alone? No, beta. This house is never empty.",
+      "en": "Alone? No, beta. This house is never empty.",
+      "ur_old": "",
+      "ur": "اکیلا؟ نہیں بیٹا۔ یہ گھر کبھی خالی نہیں رہتا۔",
+      "ur_roman": "Akela? Nahi beta. Yeh ghar kabhi khali nahi rehta.",
+      "direction": "Warm chuckle that trails slightly too quiet.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Clean and chilling.",
+      "stem_old": "uncle_sofa_a_alone",
+      "stem_new": "uncle_sofa_a_alone"
+    },
+    {
+      "id": "aarav_sofa_q_dadi",
+      "speaker": "Noor",
+      "en_old": "Do you still have Dadi's photo album?",
+      "en": "Do you still have Dadi's photo album?",
+      "ur_old": "",
+      "ur": "چاچو، دادی کا پرانا فوٹو البم ابھی بھی ہے آپ کے پاس؟",
+      "ur_roman": "Chachu, Dadi ka purana photo album abhi bhi hai aap ke paas?",
+      "direction": "Warm, nostalgic nephew.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "More conversational.",
+      "stem_old": "aarav_sofa_q_dadi",
+      "stem_new": "aarav_sofa_q_dadi"
+    },
+    {
+      "id": "uncle_sofa_a_dadi",
+      "speaker": "Uncle Nadeem",
+      "en_old": "Upstairs. Everything is kept. Nothing leaves this house.",
+      "en": "Upstairs. Everything stays where it belongs. Nothing ever leaves this house.",
+      "ur_old": "",
+      "ur": "اوپر رکھا ہے۔ ہر چیز سنبھال کر رکھی ہے۔ اس گھر سے کوئی چیز باہر نہیں جاتی۔",
+      "ur_roman": "Oopar rakha hai. Har cheez sambhal kar rakhi hai. Is ghar se koi cheez bahar nahi jati.",
+      "direction": "Calm, affectionate pride with dark double meaning.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "Added 'سنبھال کر رکھی ہے' for authentic Pakistani elder tone.",
+      "stem_old": "uncle_sofa_a_dadi",
+      "stem_new": "uncle_sofa_a_dadi"
+    },
+    {
+      "id": "aarav_sofa_q_missing",
+      "speaker": "Noor",
+      "en_old": "The man at the petrol pump said people have gone missing here.",
+      "en": "I heard on the car radio earlier... people have gone missing around here.",
+      "ur_old": "",
+      "ur": "راستے میں کار ریڈیو پہ خبر چل رہی تھی... یہاں سے لوگ لاپتہ ہو رہے ہیں؟",
+      "ur_roman": "Rastay mein car radio pe khabar chal rahi thi... yahan se log lapata ho rahay hain?",
+      "direction": "Casual, slightly hesitant bringing up the radio news.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "MAJOR LOGIC FIX: The petrol pump attendant NEVER mentioned missing people—it was the CAR RADIO!",
+      "stem_old": "aarav_sofa_q_missing",
+      "stem_new": "aarav_sofa_q_missing"
+    },
+    {
+      "id": "uncle_sofa_a_missing",
+      "speaker": "Uncle Nadeem",
+      "en_old": "People talk too much at petrol pumps. Watch the news, beta.",
+      "en": "The news always blows things out of proportion. Watch—let's see what they say.",
+      "ur_old": "",
+      "ur": "خبروں والے تو بات کا بتنگڑ بنا دیتے ہیں۔ دیکھو نا... خود ہی سن لو۔",
+      "ur_roman": "Khabron walay to baat ka batangarr bana detay hain. Dekho na... khud hi sun lo.",
+      "direction": "Dismissive, calm wave toward the TV screen.",
+      "whisper": false,
+      "timing_critical": true,
+      "why": "MAJOR LOGIC FIX matched: Chachu responds to radio/news instead of petrol pump!",
+      "stem_old": "uncle_sofa_a_missing",
+      "stem_new": "uncle_sofa_a_missing"
+    },
+    {
+      "id": "aarav_wake_captive_v4",
+      "speaker": "Noor",
+      "en_old": "My head... This isn't Chachu's house. Windows boarded up. All this dust. He's taken me somewhere else.",
+      "en": "My head... This isn't Chachu's house. Boarded windows... dust everywhere. He brought me somewhere else.",
+      "ur_old": "",
+      "ur": "اف، میرا سر... یہ چاچو کا گھر نہیں ہے۔ کھڑکیوں پہ تختے ٹھکے ہیں... اتنی دھول۔ وہ مجھے کہیں اور لے آیا ہے۔",
+      "ur_roman": "Uff, mera sar... yeh Chachu ka ghar nahi hai. Khirkiyon pe takhtay thukay hain... itni dhool. Woh mujhe kahin aur le aaya hai.",
+      "direction": "Dazed, groggy, terrified low whisper waking on the floorboards.",
+      "whisper": true,
+      "timing_critical": true,
+      "why": "Mirrors aarav_wake_captive_v3 for the _v4 audio stem path in captive_chapter.gd:453.",
+      "stem_old": "aarav_wake_captive_v4",
+      "stem_new": "aarav_wake_captive_v4"
+    },
+    {
+      "id": "nadeem_diary_read",
+      "speaker": "Uncle Nadeem",
+      "en_old": "14 November. It knocks the way I knock...",
+      "en": "14 November. It knocks the way I knock: three, then one. It eats at my table and laughs a moment after the television does. This morning I watched it in the mirror. It smiled before I did.\n\nThere are two of them now. One wears my face. The other is learning Bilal's walk. They do not sleep. They practise.\n\nIf you are reading this, you are in my cellar and I am not upstairs. Do not trust the voice that calls you beta. Do not eat what it cooks. Get out before morning.\n\n- N.",
+      "ur_old": "",
+      "ur": "۱۴ نومبر۔ وہ ویسے ہی دستک دیتا ہے جیسے میں دیتا ہوں: تین بار، پھر ایک۔ وہ میری میز پر کھانا کھاتا ہے اور ٹیلی وژن کے ہنسنے کے ایک لمحے بعد ہنستا ہے۔ آج صبح میں نے اسے آئینے میں دیکھا۔ وہ مجھ سے پہلے مسکرایا۔\n\nاب وہ دو ہیں۔ ایک نے میرا چہرہ اوڑھ رکھا ہے۔ دوسرا بلال کی چال سیکھ رہا ہے۔ وہ سوتے نہیں۔ مشق کرتے ہیں۔\n\nاگر تم یہ پڑھ رہے ہو تو تم میرے تہہ خانے میں ہو اور میں اوپر نہیں ہوں۔ اس آواز پر بھروسا مت کرنا جو تمہیں بیٹا کہہ کر پکارے۔ جو وہ پکائے، مت کھانا۔ صبح ہونے سے پہلے نکل جانا۔\n\n- ن۔",
+      "ur_roman": "14 November. Woh waisay hi dastak deta hai jaisay main deta hoon: teen baar, phir aik. Woh meri mez par khana khata hai aur television ke hansnay ke aik lamhay baad hansta hai. Aaj subah main ne usay aainay mein dekha. Woh mujh se pehlay muskuraya. Ab woh do hain. Aik ne mera chehra orh rakha hai. Doosra Bilal ki chaal seekh raha hai. Woh sotay nahi. Mashq kartay hain. Agar tum yeh parh rahay ho to tum meray teh-khanay mein ho aur main oopar nahi hoon. Us aawaz par bharosa mat karna jo tumhein beta keh kar pukaray. Jo woh pakaye, mat khana. Subah honay se pehlay nikal jana. - N.",
+      "direction": "Hollow, shaken older man's voice reading his own diary quietly in dread (note: 44-62s pacing for diary inspection).",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Note: data/notes.json content preserved for audio/subtitle consistency and voice_v2_rules_test duration check; full ur_roman provided.",
+      "stem_old": "nadeem_diary_read",
+      "stem_new": "nadeem_diary_read"
+    },
+    {
+      "id": "esc_a_toolbox_padlocked_a_small_key_would",
+      "speaker": "Noor",
+      "en_old": "A toolbox. Padlocked. A small key would open it.",
+      "en": "A padlocked toolbox. Needs a small key.",
+      "ur_old": "",
+      "ur": "ٹول باکس پہ تالا لگا ہے۔ کوئی چھوٹی چابی چاہیے۔",
+      "ur_roman": "Toolbox pe tala laga hai. Koi chhoti chabi chahiye.",
+      "direction": "Hushed quick whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Tighter spoken syntax; note new esc_ stem.",
+      "stem_old": "esc_a_toolbox_padlocked_a_small_key_would",
+      "stem_new": "esc_a_padlocked_toolbox_needs_a_small_key"
+    },
+    {
+      "id": "esc_a_locked_desk_drawer_a_tiny_keyhole",
+      "speaker": "Noor",
+      "en_old": "A locked desk drawer. A tiny keyhole.",
+      "en": "Desk drawer's locked. Tiny keyhole.",
+      "ur_old": "",
+      "ur": "ڈیسک کا دراز بند ہے۔ بالکل چھوٹا سا تالا ہے۔",
+      "ur_roman": "Desk ka daraz band hai. Bilkul chhota sa tala hai.",
+      "direction": "Hushed quick whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural Urdu ('ڈیسک کا دراز').",
+      "stem_old": "esc_a_locked_desk_drawer_a_tiny_keyhole",
+      "stem_new": "esc_desk_drawer_s_locked_tiny_keyhole"
+    },
+    {
+      "id": "esc_a_little_key_the_tag_says_toolbox",
+      "speaker": "Noor",
+      "en_old": "A little key. The tag says TOOLBOX.",
+      "en": "Small key. Tag says TOOLBOX.",
+      "ur_old": "",
+      "ur": "چھوٹی چابی... ٹیگ پہ 'ٹول باکس' لکھا ہے۔",
+      "ur_roman": "Chhoti chabi... tag pe 'Toolbox' likha hai.",
+      "direction": "Hushed hopeful whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Tighter spoken syntax.",
+      "stem_old": "esc_a_little_key_the_tag_says_toolbox",
+      "stem_new": "esc_small_key_tag_says_toolbox"
+    },
+    {
+      "id": "esc_the_hammer_that_will_take_the_boards",
+      "speaker": "Noor",
+      "en_old": "The hammer. That will take the boards off.",
+      "en": "Claw hammer. This'll pry the boards off.",
+      "ur_old": "",
+      "ur": "ہتھوڑی! اس سے تختے اکھڑ جائیں گے۔",
+      "ur_roman": "Hathori! Is se takhtay ukhar jayein ge.",
+      "direction": "Quiet relieved whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural Urdu ('ہتھوڑی').",
+      "stem_old": "esc_the_hammer_that_will_take_the_boards",
+      "stem_new": "esc_claw_hammer_this_ll_pry_the_boards"
+    },
+    {
+      "id": "esc_a_tiny_key_scratched_into_it_desk",
+      "speaker": "Noor",
+      "en_old": "A tiny key. Scratched into it: DESK.",
+      "en": "Tiny key. 'DESK' scratched onto it.",
+      "ur_old": "",
+      "ur": "ننھی سی چابی... اوپر 'ڈیسک' کھدا ہوا ہے۔",
+      "ur_roman": "Nanhi si chabi... oopar 'Desk' khuda hua hai.",
+      "direction": "Hushed murmur.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural whisper.",
+      "stem_old": "esc_a_tiny_key_scratched_into_it_desk",
+      "stem_new": "esc_tiny_key_desk_scratched_onto_it"
+    },
+    {
+      "id": "esc_my_car_keys_he_hid_them_in",
+      "speaker": "Noor",
+      "en_old": "My car keys! He hid them in his desk.",
+      "en": "My car keys! He hid them right in his desk.",
+      "ur_old": "",
+      "ur": "میری گاڑی کی چابیاں! اس نے اپنے دراز میں چھپا رکھی تھیں۔",
+      "ur_roman": "Meri gaari ki chabiyan! Us ne apnay daraz mein chhupa rakhi theen.",
+      "direction": "Shocked relieved whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural Urdu.",
+      "stem_old": "esc_my_car_keys_he_hid_them_in",
+      "stem_new": "esc_my_car_keys_he_hid_them_right"
+    },
+    {
+      "id": "esc_the_cellar_key_brass_heavy",
+      "speaker": "Noor",
+      "en_old": "The cellar key. Brass. Heavy.",
+      "en": "The cellar key. Heavy brass.",
+      "ur_old": "",
+      "ur": "تہہ خانے کی چابی۔ بھاری پیتل کی ہے۔",
+      "ur_roman": "Teh-khanay ki chabi. Bhari peetal ki hai.",
+      "direction": "Hushed murmur.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural Urdu.",
+      "stem_old": "esc_the_cellar_key_brass_heavy",
+      "stem_new": "esc_the_cellar_key_heavy_brass"
+    },
+    {
+      "id": "esc_an_iron_key_old_for_an_outside",
+      "speaker": "Noor",
+      "en_old": "An iron key. Old. For an outside door.",
+      "en": "Old iron key. Looks like a back-door key.",
+      "ur_old": "",
+      "ur": "لوہے کی پرانی چابی۔ باہر والے دروازے کی لگتی ہے۔",
+      "ur_roman": "Lohay ki purani chabi. Bahar walay darwazay ki lagti hai.",
+      "direction": "Hushed whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "More natural spoken line.",
+      "stem_old": "esc_an_iron_key_old_for_an_outside",
+      "stem_new": "esc_old_iron_key_looks_like_a_back"
+    },
+    {
+      "id": "esc_rotten_milk_a_smell_like_a_drain",
+      "speaker": "Noor",
+      "en_old": "Rotten milk. A smell like a drain.",
+      "en": "Spoiled milk. Reeks like a drain.",
+      "ur_old": "",
+      "ur": "پھٹا ہوا دودھ... نالی جیسی بدبو آ رہی ہے۔",
+      "ur_roman": "Phata hua doodh... naali jaisi badboo aa rahi hai.",
+      "direction": "Disgusted hushed whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural Pakistani 'پھٹا ہوا دودھ'.",
+      "stem_old": "esc_rotten_milk_a_smell_like_a_drain",
+      "stem_new": "esc_spoiled_milk_reeks_like_a_drain"
+    },
+    {
+      "id": "esc_mould_on_everything_nothing_i_can_use",
+      "speaker": "Noor",
+      "en_old": "Mould on everything. Nothing I can use.",
+      "en": "Mould over everything. Nothing useful here.",
+      "ur_old": "",
+      "ur": "ہر چیز پہ پھپھوندی لگی ہے۔ کچھ کام کا نہیں۔",
+      "ur_roman": "Har cheez pe phaphoondi lagi hai. Kuch kaam ka nahi.",
+      "direction": "Quiet disgusted sigh.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural Urdu.",
+      "stem_old": "esc_mould_on_everything_nothing_i_can_use",
+      "stem_new": "esc_mould_over_everything_nothing_useful_here"
+    },
+    {
+      "id": "esc_burnt_crumbs_cold",
+      "speaker": "Noor",
+      "en_old": "Burnt crumbs. Cold.",
+      "en": "Cold, burnt crumbs.",
+      "ur_old": "",
+      "ur": "جلی ہوئی ٹھنڈی روٹی کے ٹکڑے۔",
+      "ur_roman": "Jali hui thandi roti ke tukray.",
+      "direction": "Quiet mutter.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Localized household detail.",
+      "stem_old": "esc_burnt_crumbs_cold",
+      "stem_new": "esc_cold_burnt_crumbs"
+    },
+    {
+      "id": "esc_a_blackened_tray_nothing_else",
+      "speaker": "Noor",
+      "en_old": "A blackened tray. Nothing else.",
+      "en": "Just a blackened tray. Nothing else.",
+      "ur_old": "",
+      "ur": "بس ایک جلی ہوئی ٹرے، اور کچھ نہیں۔",
+      "ur_roman": "Bas aik jali hui tray, aur kuch nahi.",
+      "direction": "Quiet whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Smooth spoken phrasing.",
+      "stem_old": "esc_a_blackened_tray_nothing_else",
+      "stem_new": "esc_just_a_blackened_tray_nothing_else"
+    },
+    {
+      "id": "esc_old_clothes_mothballs_not_his_size_not",
+      "speaker": "Noor",
+      "en_old": "Old clothes. Mothballs. Not his size... not anyone's.",
+      "en": "Old clothes, mothballs. Not his size... not mine either.",
+      "ur_old": "",
+      "ur": "پرانے کپڑے، فینائل کی گولیاں۔ اس کے ناپ کے نہیں... کسی اور کے تھے۔",
+      "ur_roman": "Puranay kapray, phenyl ki goliyan. Us ke naap ke nahi... kisi aur ke thay.",
+      "direction": "Uneasy hushed whisper (implies past victims).",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Pakistani households call mothballs 'فینائل/کافور کی گولیاں'; creepy victim hint.",
+      "stem_old": "esc_old_clothes_mothballs_not_his_size_not",
+      "stem_new": "esc_old_clothes_mothballs_not_his_size_not"
+    },
+    {
+      "id": "esc_empty_hangers_rattling",
+      "speaker": "Noor",
+      "en_old": "Empty hangers, rattling.",
+      "en": "Just empty hangers rattling.",
+      "ur_old": "",
+      "ur": "بس خالی ہینگر کھڑک رہے ہیں۔",
+      "ur_roman": "Bas khali hanger kharak rahay hain.",
+      "direction": "Quiet tense whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural Urdu.",
+      "stem_old": "esc_empty_hangers_rattling",
+      "stem_new": "esc_just_empty_hangers_rattling"
+    },
+    {
+      "id": "esc_moth_eaten_blankets",
+      "speaker": "Noor",
+      "en_old": "Moth-eaten blankets.",
+      "en": "Moth-eaten blankets.",
+      "ur_old": "",
+      "ur": "کیڑے کھائے پرانے کمبل۔",
+      "ur_roman": "Keeray khaye puranay kambal.",
+      "direction": "Quiet whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural Urdu.",
+      "stem_old": "esc_moth_eaten_blankets",
+      "stem_new": "esc_moth_eaten_blankets"
+    },
+    {
+      "id": "esc_old_papers_all_wet",
+      "speaker": "Noor",
+      "en_old": "Old papers, all wet.",
+      "en": "Soggy old papers.",
+      "ur_old": "",
+      "ur": "پرانے گیلے کاغذات۔",
+      "ur_roman": "Puranay geelay kaghazaat.",
+      "direction": "Quiet whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural Urdu.",
+      "stem_old": "esc_old_papers_all_wet",
+      "stem_new": "esc_soggy_old_papers"
+    },
+    {
+      "id": "esc_old_newspapers_and_rags",
+      "speaker": "Noor",
+      "en_old": "Old newspapers and rags.",
+      "en": "Old newspapers and rags.",
+      "ur_old": "",
+      "ur": "پرانے اخبار اور چیتھڑے۔",
+      "ur_roman": "Puranay akhbaar aur cheethray.",
+      "direction": "Quiet whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural Urdu.",
+      "stem_old": "esc_old_newspapers_and_rags",
+      "stem_new": "esc_old_newspapers_and_rags"
+    },
+    {
+      "id": "esc_broken_crockery_wrapped_in_paper",
+      "speaker": "Noor",
+      "en_old": "Broken crockery wrapped in paper.",
+      "en": "Broken plates wrapped in newspaper.",
+      "ur_old": "",
+      "ur": "اخبار میں لپٹے ٹوٹے برتن۔",
+      "ur_roman": "Akhbaar mein liptay tootay bartan.",
+      "direction": "Quiet whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural Pakistani 'ٹوٹے برتن'.",
+      "stem_old": "esc_broken_crockery_wrapped_in_paper",
+      "stem_new": "esc_broken_plates_wrapped_in_newspaper"
+    },
+    {
+      "id": "esc_rusted_tins_empty",
+      "speaker": "Noor",
+      "en_old": "Rusted tins. Empty.",
+      "en": "Empty rusted tins.",
+      "ur_old": "",
+      "ur": "زنگ لگے خالی ڈبے۔",
+      "ur_roman": "Zang lagay khali dabbay.",
+      "direction": "Quiet whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural Urdu.",
+      "stem_old": "esc_rusted_tins_empty",
+      "stem_new": "esc_empty_rusted_tins"
+    },
+    {
+      "id": "esc_dirty_laundry_damp",
+      "speaker": "Noor",
+      "en_old": "Dirty laundry. Damp.",
+      "en": "Damp dirty clothes.",
+      "ur_old": "",
+      "ur": "میلے گیلے کپڑے۔",
+      "ur_roman": "Melay geelay kapray.",
+      "direction": "Quiet whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural Urdu.",
+      "stem_old": "esc_dirty_laundry_damp",
+      "stem_new": "esc_damp_dirty_clothes"
+    },
+    {
+      "id": "esc_clothes_pegs_and_string",
+      "speaker": "Noor",
+      "en_old": "Clothes pegs and string.",
+      "en": "Clothespins and rope.",
+      "ur_old": "",
+      "ur": "کپڑوں کی چٹکیاں اور رسی۔",
+      "ur_roman": "Kapron ki chutkiyan aur rassi.",
+      "direction": "Quiet whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural Urdu.",
+      "stem_old": "esc_clothes_pegs_and_string",
+      "stem_new": "esc_clothespins_and_rope"
+    },
+    {
+      "id": "esc_a_grey_wet_sock_nothing_else",
+      "speaker": "Noor",
+      "en_old": "A grey wet sock. Nothing else.",
+      "en": "One soggy grey sock. Nothing else.",
+      "ur_old": "",
+      "ur": "ایک گیلی میلی جراب، بس۔",
+      "ur_roman": "Aik geeli meli juraab, bas.",
+      "direction": "Quiet whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural Urdu.",
+      "stem_old": "esc_a_grey_wet_sock_nothing_else",
+      "stem_new": "esc_one_soggy_grey_sock_nothing_else"
+    },
+    {
+      "id": "esc_empty_it_smells_of_mildew",
+      "speaker": "Noor",
+      "en_old": "Empty. It smells of mildew.",
+      "en": "Empty. Smells like damp rot.",
+      "ur_old": "",
+      "ur": "خالی ہے۔ عجیب سیلن کی بو آ رہی ہے۔",
+      "ur_roman": "Khali hai. Ajeeb seelan ki boo aa rahi hai.",
+      "direction": "Quiet whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Pakistani household word 'سیلن' (damp rot/mildew).",
+      "stem_old": "esc_empty_it_smells_of_mildew",
+      "stem_new": "esc_empty_smells_like_damp_rot"
+    },
+    {
+      "id": "esc_lint_nothing",
+      "speaker": "Noor",
+      "en_old": "Lint. Nothing.",
+      "en": "Just lint. Nothing.",
+      "ur_old": "",
+      "ur": "بس روئی گارا، کچھ نہیں۔",
+      "ur_roman": "Bas rooi gaara, kuch nahi.",
+      "direction": "Quiet whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural Urdu.",
+      "stem_old": "esc_lint_nothing",
+      "stem_new": "esc_just_lint_nothing"
+    },
+    {
+      "id": "esc_empty",
+      "speaker": "Noor",
+      "en_old": "Empty.",
+      "en": "Empty.",
+      "ur_old": "",
+      "ur": "خالی ہے۔",
+      "ur_roman": "Khali hai.",
+      "direction": "Quiet whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural Urdu.",
+      "stem_old": "esc_empty",
+      "stem_new": "esc_empty"
+    },
+    {
+      "id": "esc_cleaning_bottles_all_empty",
+      "speaker": "Noor",
+      "en_old": "Cleaning bottles, all empty.",
+      "en": "Empty cleaning bottles.",
+      "ur_old": "",
+      "ur": "صفائی کی خالی بوتلیں۔",
+      "ur_roman": "Safai ki khali botlein.",
+      "direction": "Quiet whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural Urdu.",
+      "stem_old": "esc_cleaning_bottles_all_empty",
+      "stem_new": "esc_empty_cleaning_bottles"
+    },
+    {
+      "id": "esc_old_batteries_leaking",
+      "speaker": "Noor",
+      "en_old": "Old batteries, leaking.",
+      "en": "Old leaking cells.",
+      "ur_old": "",
+      "ur": "پرانے لیک ہوتے سیل۔",
+      "ur_roman": "Puranay leak hotay cell.",
+      "direction": "Quiet whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "In Pakistan AA batteries are called 'سیل' (cells).",
+      "stem_old": "esc_old_batteries_leaking",
+      "stem_new": "esc_old_leaking_cells"
+    },
+    {
+      "id": "esc_chipped_plates",
+      "speaker": "Noor",
+      "en_old": "Chipped plates.",
+      "en": "Chipped plates.",
+      "ur_old": "",
+      "ur": "کنارے ٹوٹی پلیٹیں۔",
+      "ur_roman": "Kinaray tooti platein.",
+      "direction": "Quiet whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural Urdu.",
+      "stem_old": "esc_chipped_plates",
+      "stem_new": "esc_chipped_plates"
+    },
+    {
+      "id": "esc_candle_stubs_and_matches_all_used",
+      "speaker": "Noor",
+      "en_old": "Candle stubs and matches - all used.",
+      "en": "Burnt candle stubs and spent matches.",
+      "ur_old": "",
+      "ur": "پگھلی ہوئی موم بتیاں اور جلی تیلیوں کی ڈبیا۔",
+      "ur_roman": "Pighli hui mom-battiyan aur jali teeliyon ki dibbiya.",
+      "direction": "Quiet whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural Pakistani imagery.",
+      "stem_old": "esc_candle_stubs_and_matches_all_used",
+      "stem_new": "esc_burnt_candle_stubs_and_spent_matches"
+    },
+    {
+      "id": "esc_bent_nails_nothing_useful",
+      "speaker": "Noor",
+      "en_old": "Bent nails. Nothing useful.",
+      "en": "Bent nails. Nothing I can use.",
+      "ur_old": "",
+      "ur": "مڑی ہوئی کیلیں۔ کسی کام کی نہیں۔",
+      "ur_roman": "Muri hui keelein. Kisi kaam ki nahi.",
+      "direction": "Quiet whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural Urdu.",
+      "stem_old": "esc_bent_nails_nothing_useful",
+      "stem_new": "esc_bent_nails_nothing_i_can_use"
+    },
+    {
+      "id": "esc_old_receipts",
+      "speaker": "Noor",
+      "en_old": "Old receipts.",
+      "en": "Old bills.",
+      "ur_old": "",
+      "ur": "پرانی رسیدیں۔",
+      "ur_roman": "Purani raseedein.",
+      "direction": "Quiet whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural Urdu.",
+      "stem_old": "esc_old_receipts",
+      "stem_new": "esc_old_bills"
+    },
+    {
+      "id": "esc_nothing_but_dust",
+      "speaker": "Noor",
+      "en_old": "Nothing but dust.",
+      "en": "Nothing but dust.",
+      "ur_old": "",
+      "ur": "صرف دھول مٹی ہے۔",
+      "ur_roman": "Sirf dhool matti hai.",
+      "direction": "Quiet whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Natural Urdu.",
+      "stem_old": "esc_nothing_but_dust",
+      "stem_new": "esc_nothing_but_dust"
+    },
+    {
+      "id": "esc_nothing",
+      "speaker": "Noor",
+      "en_old": "Nothing.",
+      "en": "Nothing.",
+      "ur_old": "",
+      "ur": "کچھ نہیں۔",
+      "ur_roman": "Kuch nahi.",
+      "direction": "Quiet whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Clean.",
+      "stem_old": "esc_nothing",
+      "stem_new": "esc_nothing"
+    },
+    {
+      "id": "esc_only_dust_and_rags",
+      "speaker": "Noor",
+      "en_old": "Only dust and rags.",
+      "en": "Just dust and old rags.",
+      "ur_old": "",
+      "ur": "بس دھول اور پرانے چیتھڑے۔",
+      "ur_roman": "Bas dhool aur puranay cheethray.",
+      "direction": "Quiet whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Clean.",
+      "stem_old": "esc_only_dust_and_rags",
+      "stem_new": "esc_just_dust_and_old_rags"
+    },
+    {
+      "id": "esc_nothing_useful",
+      "speaker": "Noor",
+      "en_old": "Nothing useful.",
+      "en": "Nothing I can use.",
+      "ur_old": "",
+      "ur": "کام کی کوئی چیز نہیں۔",
+      "ur_roman": "Kaam ki koi cheez nahi.",
+      "direction": "Quiet whisper.",
+      "whisper": true,
+      "timing_critical": false,
+      "why": "Clean.",
+      "stem_old": "esc_nothing_useful",
+      "stem_new": "esc_nothing_i_can_use"
+    }
+  ]
+}

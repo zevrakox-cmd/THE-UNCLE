@@ -1393,8 +1393,6 @@ func _play_radio_bulletin() -> void:
 	get_tree().create_timer(0.4).timeout.connect(func() -> void:
 		var radio_voice: AudioStream = null
 		var rv_path := I18N.voice_path("res://assets/audio/voice/radio_bulletin.mp3")
-		if rv_path.ends_with(".mp3") and ResourceLoader.exists("res://assets/audio/voice_or/radio_bulletin.ogg"):
-			rv_path = "res://assets/audio/voice_or/radio_bulletin.ogg"   # re-voiced newsreader (tools/openrouter_tts.py --only radio_bulletin)
 		if ResourceLoader.exists(rv_path):
 			radio_voice = load(rv_path) as AudioStream
 		elif ResourceLoader.exists("res://assets/audio/voice/radio_bulletin.wav"):

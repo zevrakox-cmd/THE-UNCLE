@@ -268,12 +268,41 @@ func _build_open_carton(pos: Vector3, yaw: float) -> Node3D:
 	_flap(root, Vector3(0, H, -D * 0.5), Vector3(W, T, D * 0.5), Vector3(0, 0, D * 0.25), Vector3(-100.0, 0, 0), tex, outside)
 	_flap(root, Vector3(0, H, D * 0.5), Vector3(W, T, D * 0.5), Vector3(0, 0, -D * 0.25), Vector3(-150.0, 0, 0), tex, outside)
 	_flap(root, Vector3(-W * 0.5, H, 0), Vector3(0.12, T, D - 0.01), Vector3(0.06, 0, 0), Vector3(0, 0, 200.0), tex, outside)
-	# what stays in the bottom of the box: the boy's schoolbook (the shoes and the bangle are under it, as Arham says)
+	# what stays in the bottom of the box: the boy's schoolbook, his worn shoes, and a woman's brass bangle
 	var book := _prop("book2", Vector3.ZERO, 0.0, 1.0)
 	if book != null:
 		book.reparent(root, false)
-		book.position = Vector3(0.02, T + 0.001, 0.0)
+		book.position = Vector3(0.05, T + 0.001, 0.02)
 		book.rotation_degrees = Vector3(0, 8.0, 0)
+	# small worn pair of school shoes sitting openly on the bench beside the carton
+	# (shaped shoes, not boxes: a lofted leather upper with a round toe and heel, a rubber sole, the dark collar opening)
+	var shoe_mesh := _shoe_mesh(0.16)
+	for si in [-1.0, 1.0]:
+		var shoe := MeshInstance3D.new()
+		shoe.name = "SchoolShoe"
+		shoe.mesh = shoe_mesh
+		shoe.position = Vector3(-0.34 + si * 0.038, 0.0, 0.02 + si * 0.02)
+		shoe.rotation_degrees = Vector3(0.0, 14.0 * si - 18.0, 0.0)
+		if si > 0.0:
+			shoe.scale = Vector3(-1, 1, 1)   # the right foot mirrors the left
+			shoe.rotation_degrees.z = 6.0    # one shoe has fallen a little onto its side
+		root.add_child(shoe)
+	# woman's brass bangle resting visibly beside the ID/pass on the bench
+	var bangle := MeshInstance3D.new()
+	var tor := TorusMesh.new()
+	tor.inner_radius = 0.026
+	tor.outer_radius = 0.034
+	tor.rings = 18
+	tor.ring_segments = 10
+	bangle.mesh = tor
+	var gold := StandardMaterial3D.new()
+	gold.albedo_color = Color(0.84, 0.65, 0.24)
+	gold.metallic = 0.88
+	gold.roughness = 0.28
+	bangle.material_override = gold
+	bangle.position = Vector3(-0.28, 0.008, 0.15)
+	bangle.rotation_degrees = Vector3(0.0, 22.0, 0.0)
+	root.add_child(bangle)
 	return root
 
 
@@ -523,3 +552,103 @@ func _dim(root: Node, tint: Color) -> void:
 			var c := m.duplicate() as StandardMaterial3D
 			c.albedo_color = c.albedo_color * tint
 			mi.set_surface_override_material(s, c)
+
+
+## A worn school shoe, made once (PSX-detail, ~150 triangles): a lofted leather upper (round toe, rounded heel, the ball
+## of the foot widest), a slightly wider rubber sole, and the dark opening of the collar. Sole bottom at y 0, heel at
+## -z, toe at +z, `length` long. Three surfaces: leather, rubber, the dark inside.
+static func _shoe_mesh(length: float) -> ArrayMesh:
+	var L := length
+	var ts := [0.0, 0.08, 0.25, 0.5, 0.72, 0.88, 0.97, 1.0]
+	var ws := [0.20, 0.26, 0.29, 0.36, 0.37, 0.31, 0.20, 0.06]   # width / L
+	var hs := [0.25, 0.29, 0.29, 0.22, 0.15, 0.12, 0.08, 0.03]   # upper height / L
+	var sole_h := 0.045 * L
+	var seg := 10
+	var mesh := ArrayMesh.new()
+	# --- the leather upper: half-ellipse cross-sections lofted heel -> toe, capped at the heel
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rings: Array = []
+	for i in ts.size():
+		var z: float = (float(ts[i]) - 0.5) * L
+		var w: float = float(ws[i]) * L * 0.5
+		var h: float = float(hs[i]) * L
+		var ring: Array[Vector3] = []
+		for k in seg + 1:
+			var a := PI - PI * float(k) / float(seg)
+			var c := cos(a)
+			var s := sin(a)
+			# a superellipse: fuller shoulders than a plain ellipse (leather over the foot)
+			var x := signf(c) * pow(absf(c), 0.8) * w
+			var y := sole_h + pow(s, 0.7) * h
+			ring.append(Vector3(x, y, z))
+		rings.append(ring)
+	for i in rings.size() - 1:
+		var r0: Array[Vector3] = rings[i]
+		var r1: Array[Vector3] = rings[i + 1]
+		for k in seg:
+			st.add_vertex(r0[k]); st.add_vertex(r1[k]); st.add_vertex(r1[k + 1])
+			st.add_vertex(r0[k]); st.add_vertex(r1[k + 1]); st.add_vertex(r0[k + 1])
+	var heel: Array[Vector3] = rings[0]
+	var hc := Vector3(0, sole_h + float(hs[0]) * L * 0.45, heel[0].z - 0.012 * L)
+	for k in seg:
+		st.add_vertex(hc); st.add_vertex(heel[k + 1]); st.add_vertex(heel[k])
+	st.generate_normals()
+	var leather := StandardMaterial3D.new()
+	leather.albedo_color = Color(0.085, 0.065, 0.055)
+	leather.roughness = 0.62
+	leather.metallic_specular = 0.35
+	leather.cull_mode = BaseMaterial3D.CULL_DISABLED
+	st.set_material(leather)
+	mesh = st.commit(mesh)
+	# --- the rubber sole: the same outline a little wider, a flat slab
+	var so := SurfaceTool.new()
+	so.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var outline_l: Array[Vector3] = []
+	var outline_r: Array[Vector3] = []
+	for i in ts.size():
+		var z2: float = (float(ts[i]) - 0.5) * L + (0.008 * L if i == ts.size() - 1 else 0.0)
+		var w2: float = float(ws[i]) * L * 0.53
+		outline_l.append(Vector3(-w2, 0.0, z2))
+		outline_r.append(Vector3(w2, 0.0, z2))
+	for i in ts.size() - 1:
+		var up := Vector3(0, sole_h, 0)
+		# top and bottom faces
+		so.add_vertex(outline_l[i] + up); so.add_vertex(outline_l[i + 1] + up); so.add_vertex(outline_r[i + 1] + up)
+		so.add_vertex(outline_l[i] + up); so.add_vertex(outline_r[i + 1] + up); so.add_vertex(outline_r[i] + up)
+		so.add_vertex(outline_l[i]); so.add_vertex(outline_r[i + 1]); so.add_vertex(outline_l[i + 1])
+		so.add_vertex(outline_l[i]); so.add_vertex(outline_r[i]); so.add_vertex(outline_r[i + 1])
+		# the two sides
+		so.add_vertex(outline_l[i]); so.add_vertex(outline_l[i + 1]); so.add_vertex(outline_l[i + 1] + up)
+		so.add_vertex(outline_l[i]); so.add_vertex(outline_l[i + 1] + up); so.add_vertex(outline_l[i] + up)
+		so.add_vertex(outline_r[i]); so.add_vertex(outline_r[i + 1] + up); so.add_vertex(outline_r[i + 1])
+		so.add_vertex(outline_r[i]); so.add_vertex(outline_r[i] + up); so.add_vertex(outline_r[i + 1] + up)
+	var e := Vector3(0, sole_h, 0)
+	so.add_vertex(outline_l[0]); so.add_vertex(outline_r[0] + e); so.add_vertex(outline_r[0])
+	so.add_vertex(outline_l[0]); so.add_vertex(outline_l[0] + e); so.add_vertex(outline_r[0] + e)
+	so.generate_normals()
+	var rubber := StandardMaterial3D.new()
+	rubber.albedo_color = Color(0.32, 0.29, 0.25)   # an old, dirty pale sole
+	rubber.roughness = 0.95
+	rubber.cull_mode = BaseMaterial3D.CULL_DISABLED
+	so.set_material(rubber)
+	mesh = so.commit(mesh)
+	# --- the collar opening: a dark ellipse over the top behind the laces
+	var op := SurfaceTool.new()
+	op.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var oc := Vector3(0, sole_h + 0.292 * L, -0.27 * L)
+	var n := 14
+	for k in n:
+		var a0 := TAU * float(k) / float(n)
+		var a1 := TAU * float(k + 1) / float(n)
+		var p0 := oc + Vector3(cos(a0) * 0.105 * L, 0, sin(a0) * 0.17 * L)
+		var p1 := oc + Vector3(cos(a1) * 0.105 * L, 0, sin(a1) * 0.17 * L)
+		op.add_vertex(oc); op.add_vertex(p1); op.add_vertex(p0)
+	op.generate_normals()
+	var inside := StandardMaterial3D.new()
+	inside.albedo_color = Color(0.025, 0.02, 0.018)
+	inside.roughness = 1.0
+	inside.cull_mode = BaseMaterial3D.CULL_DISABLED
+	op.set_material(inside)
+	mesh = op.commit(mesh)
+	return mesh

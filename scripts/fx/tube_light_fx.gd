@@ -205,7 +205,7 @@ func flip() -> void:
 	# 3) overload: the light swells then bursts
 	_sfx(ZAP, -5.0, global_position, 1.1)
 	for i in 5:
-		_set_light(0.18 if a11y != null and bool(a11y.get("reduce_flashing")) else 1.0 + 0.5 * i)
+		_set_light(0.18 if a11y != null and bool(a11y.get("reduce_flashing")) else 0.45 + 0.15 * i)
 		await get_tree().create_timer(0.03).timeout
 	_burst()
 	await get_tree().create_timer(1.4).timeout
@@ -240,7 +240,7 @@ func _burst() -> void:
 	_glow.visible = true
 	_glow.light_color = Color(1.0, 0.85, 0.6)
 	var a11y := get_node_or_null("/root/A11y")
-	_glow.light_energy = 0.25 if a11y != null and bool(a11y.get("reduce_flashing")) else 7.0
+	_glow.light_energy = 0.2 if a11y != null and bool(a11y.get("reduce_flashing")) else 2.0
 	_mat.emission_energy_multiplier = 0.0
 	_tube.visible = false
 	if ResourceLoader.exists(POP):
@@ -252,11 +252,11 @@ func _burst() -> void:
 	tw.tween_property(_glow, "light_energy", 0.0, 0.18)
 	tw.tween_callback(func() -> void: _glow.visible = false)
 	_shake_loose()
-	# the pop hits the player: a white flash on the screen and a short jolt of the camera (both off with reduced flashing)
+	# subtle pop flash on the screen and a short jolt of the camera (never blinding whiteout)
 	var JS := load("res://scripts/fx/jumpscare_fx.gd") as GDScript
 	var pl := get_parent().get_node_or_null("Player") if get_parent() != null else null
 	if JS != null:
-		JS.call("flash", get_tree().current_scene if get_tree().current_scene != null else self, Color(1.0, 0.93, 0.8), 0.04)
+		JS.call("flash", get_tree().current_scene if get_tree().current_scene != null else self, Color(1.0, 0.93, 0.8), 0.02)
 		if pl != null:
 			JS.call("shake", pl, 0.06, 0.35)
 	# smoke: a grey puff that drifts down and spreads under the dead housing

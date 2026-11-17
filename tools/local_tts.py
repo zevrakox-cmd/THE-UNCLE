@@ -23,7 +23,21 @@ LOCAL = ROOT.parent / "tts_local"
 MODELS = LOCAL / "models"
 STAGE = ROOT.parent / "TheUncle_Assets"
 COMPARE = ROOT / "evidence/tts_compare/local"
-FFMPEG = Path("C:/Users/error/.gemini/antigravity/scratch/pakistan-property-documentary-render/.venv/Scripts/ffmpeg.exe")
+import shutil as _shutil
+FFMPEG = Path(
+    next(
+        (
+            p
+            for p in [
+                r"G:\video editing skills\bin\ffmpeg.exe",
+                r"C:\Users\error\.gemini\antigravity\scratch\tts_gpu_env\Scripts\ffmpeg.exe",
+                _shutil.which("ffmpeg") or "",
+            ]
+            if p and Path(p).exists()
+        ),
+        "ffmpeg",
+    )
+)
 RATE = 24000
 STEMS = ["uncle_door_greeting", "uncle_hallway_reply", "aarav_hungry", "station_attendant_2", "aarav_arrive_1", "police_farhan_greet"]
 # Urdu Matcha is ONE native speaker; small pitch/rate differences do not create

@@ -1444,7 +1444,8 @@ func _show_banner(id: String, sender_en: String, text_en: String) -> void:
 		_banner_tw.kill()
 	if not _banner.visible:
 		_banner.position.y = y_hide
-	_banner.position.x = roundf((_view.x - bw) * 0.5)
+	# Place top-right beside the phone icon so notifications never overlap top-left OBJECTIVE text.
+	_banner.position.x = maxf(_safe_margins().x + 8.0, _view.x - bw - _safe_margins().x - roundf(64.0 * _k))
 	_banner.visible = true
 	_banner_tw = create_tween()
 	_banner_tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)

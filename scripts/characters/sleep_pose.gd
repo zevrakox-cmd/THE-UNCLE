@@ -45,9 +45,9 @@ func _process_modification() -> void:
 	# the hand on the belly: upper arm down along the side and a little forward, forearm across the stomach
 	_aim(belly + "Arm", belly + "ForeArm", (-up * 0.88 + side_b * 0.22 + fwd * 0.36).normalized())
 	_aim(belly + "ForeArm", belly + "Hand", (-side_b * 0.82 + fwd * 0.5 + up * 0.18).normalized())
-	# the loose arm: beside the body, the elbow a little bent, the palm resting
-	_aim(loose + "Arm", loose + "ForeArm", (-up * 0.95 + side_l * 0.28 + fwd * 0.06).normalized())
-	_aim(loose + "ForeArm", loose + "Hand", (-up * 0.9 + side_l * 0.12 + fwd * 0.34).normalized())
+	# the loose arm: beside the body, elbow relaxed, forearm tucked naturally toward the hip
+	_aim(loose + "Arm", loose + "ForeArm", (-up * 0.96 + side_l * 0.14 + fwd * 0.05).normalized())
+	_aim(loose + "ForeArm", loose + "Hand", (-up * 0.96 + side_l * 0.04 + fwd * 0.20).normalized())
 	# legs: lying flat along the mattress, a little apart, knees barely soft, feet turned out
 	for s in ["Left", "Right"]:
 		var out := left if s == "Left" else right

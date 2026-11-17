@@ -466,6 +466,8 @@ func start_cooking() -> void:
 		_hum.play()
 
 
+var _sqd_cache: Node = null
+
 func _process(delta: float) -> void:
 	if micro_state == MW_COOKING and _cooking:
 		if _mw_model != null and _bowl != null and _bowl.visible:
@@ -476,6 +478,15 @@ func _process(delta: float) -> void:
 		if t != _hud_last_t:
 			_hud_last_t = t
 			_hud_timer("%s  %d:%02d" % [I18N.t("Microwave"), t / 60, t % 60])
+		if _hud_layer != null:
+			# found once, not every frame (a whole-scene search per frame while the food cooks was a phone hitch)
+			if (_sqd_cache == null or not is_instance_valid(_sqd_cache)) and get_tree().current_scene != null:
+				_sqd_cache = get_tree().current_scene.find_child("StoryQuestDirector", true, false)
+			var sqd := _sqd_cache
+			var dlg := sqd.get("_audio_dialogue") as AudioStreamPlayer if sqd != null else null
+			var talk_active := dlg != null and dlg.playing
+			var door_scene := sqd != null and int(sqd.get("current_stage")) == 10 # POLICE_ENCOUNTER
+			_hud_layer.visible = not talk_active and not door_scene
 		if _cook_left <= 0.0:
 			_finish_cook()
 	elif _label != null:

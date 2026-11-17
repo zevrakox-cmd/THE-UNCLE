@@ -2504,6 +2504,9 @@ func _noise(at: Vector3, loud: float) -> void:
 
 
 func _say(line: String) -> void:
+	if sqd != null and sqd.has_method("_play_voice_line"):
+		sqd.call("_play_voice_line", "res://assets/audio/voice/%s.wav" % _bark_stem(line), "Noor", line, 3.0)
+		return
 	if I18N.sub_lang() != "off":
 		sqd._show_subtitle_raw(I18N.speaker("Noor"), I18N.sub_str(line), 3.0)
 	_play_bark(line)

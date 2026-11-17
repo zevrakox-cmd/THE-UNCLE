@@ -1502,7 +1502,7 @@ func _mirror_crack() -> void:
 		mirror.call("crack")
 		did_call_method = true
 	if Game and Game.has_method("flash_screen"):
-		Game.flash_screen(Color(0.92, 0.95, 1.0), 0.5, 0.10)
+		Game.flash_screen(Color(0.92, 0.95, 1.0), 0.15, 0.10)
 	if Audio and Audio.has_method("play_stinger"):
 		Audio.play_stinger()
 	if not did_call_method:
@@ -1607,7 +1607,7 @@ func _bulb_explode() -> void:
 	nearest.set_meta("_bulb_blown", true)
 	nearest.set_meta("_bulb_prev_energy", nearest.light_energy)
 	if Game and Game.has_method("flash_screen"):
-		Game.flash_screen(Color(1.0, 0.95, 0.85), 0.8, 0.05)
+		Game.flash_screen(Color(1.0, 0.95, 0.85), 0.18, 0.05)
 	if Audio and Audio.has_method("play_stinger"):
 		Audio.play_stinger()
 	nearest.light_energy = 0.0
@@ -1623,7 +1623,7 @@ func _bulb_explode() -> void:
 		spark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		canvas.add_child(spark)
 		var tw := create_tween()
-		tw.tween_property(spark, "color:a", 0.45, 0.04)
+		tw.tween_property(spark, "color:a", 0.16, 0.04)
 		tw.tween_interval(0.06)
 		tw.tween_property(spark, "color:a", 0.0, 0.18)
 		tw.tween_callback(func() -> void:
