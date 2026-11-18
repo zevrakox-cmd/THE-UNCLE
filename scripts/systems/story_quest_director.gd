@@ -1539,7 +1539,7 @@ func _uncle_blanket_on() -> void:
 	var mid := Vector3(UNCLE_BED_LIE.x + 0.87, UNCLE_BED_LIE.y, UNCLE_BED_LIE.z)
 	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(mid + Vector3(0, 1.2, 0), mid - Vector3(0, 1.0, 0), 1))
 	var top: float = (hit.position as Vector3).y if not hit.is_empty() else UNCLE_BED_LIE.y - 0.12
-	b.global_transform = Transform3D(Basis(), Vector3(mid.x, top, mid.z))
+	b.global_transform = Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(mid.x, top, mid.z))   # the imported razai runs along Z: turned to lie along his bed (X)
 	for mi in b.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
