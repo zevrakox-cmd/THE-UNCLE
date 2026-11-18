@@ -6064,6 +6064,44 @@ func _scan_floor_region(tag: String, space: PhysicsDirectSpaceState3D, ex: Array
 		say("FLOORSCAN %s bin=%s n=%d" % [tag, str(b), int(bins[b])])
 
 
+## Argon's dressing in the captive house: the bathroom curtains / clothes and the stair rail sections.
+func run_argonshots() -> void:
+	_shot_prefix = "arg_"
+	await get_tree().create_timer(4.0).timeout
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	cap.set("active", true)
+	cap.call("_start_captive")
+	await get_tree().create_timer(4.0).timeout
+	var fade: ColorRect = sqd.get("_fade_rect")
+	if fade != null:
+		fade.color.a = 0.0
+	sqd.guest_stalker.visible = false
+	sqd.guest_stalker.set_physics_process(false)
+	var cam := Camera3D.new()
+	cam.fov = 80.0
+	get_tree().root.add_child(cam)
+	cam.make_current()
+	var lamp := OmniLight3D.new()
+	lamp.omni_range = 6.0
+	lamp.light_energy = 1.2
+	cam.add_child(lamp)
+	var o := Vector3(400, 0, 0)
+	for spec in [["gf_bath", Vector3(-46.5, 0.8, -130.3), [Vector3(1.6, 0.9, 1.4), Vector3(-1.4, 0.9, 1.4), Vector3(1.6, 0.9, -1.4)]],
+			["uf_bath", Vector3(-30.3, 4.4, -136.8), [Vector3(1.4, 0.9, 1.2), Vector3(-1.4, 0.9, 1.2), Vector3(1.4, 0.9, -1.2)]],
+			["gf_rail", Vector3(-30.46, 1.0, -127.47), [Vector3(0.0, 0.6, 2.2), Vector3(0.0, 0.6, -2.2)]],
+			["cellar_rail", Vector3(-35.6, -1.0, -127.33), [Vector3(0.0, 0.5, 2.0), Vector3(0.0, 0.5, -2.0)]]]:
+		var target: Vector3 = o + (spec[1] as Vector3)
+		var k := 0
+		for off in spec[2]:
+			cam.global_position = target + (off as Vector3)
+			cam.look_at(target, Vector3.UP)
+			k += 1
+			await get_tree().create_timer(0.3).timeout
+			await shot("%s_%d" % [spec[0], k])
+	get_tree().quit()
+
+
 ## The held-pose release: his left hand's path per frame when he stands up from the sofa (a snap = one big jump).
 func run_posefade() -> void:
 	await get_tree().create_timer(4.0).timeout

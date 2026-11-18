@@ -162,6 +162,7 @@ func build() -> bool:
 	(load("res://scripts/systems/lightmap_setup.gd") as GDScript).call("apply_captive", self)
 	_build_patio_walls()
 	_build_stair_ramps()
+	_dress_washrooms_and_rails()
 	ready_ok = true
 	return true
 
@@ -537,3 +538,34 @@ func fill_pool_with_rain() -> void:
 	add_child(water)
 	water.global_position = Vector3(ab.get_center().x, level, ab.get_center().z)
 	print("[AbandonedHouse] pool rainwater at y=%.2f (floor %.2f) box=%s meshes=%d" % [level, deepest, str(ab), _pool_meshes.size()])
+
+
+## Argon, 18 Nov (docs/ARGON_ART_REPORT.md 7 and 9): the shower curtains were removed because they cut through the tubs -
+## a bunched curtain hangs at the wall end of each tub instead, a pile of clothes lies on each bathroom floor, and the two
+## stair rail gaps (ground-floor stair under the sloped handrail, the basement landing) get balusters. Model space.
+const DRESSING := [
+	["res://assets/props/laundry/bath_curtain_bunched.glb", Vector3(-46.18, 0.22, -130.85), 0.0, Vector3.ONE],
+	["res://assets/props/laundry/bath_curtain_bunched.glb", Vector3(-30.40, 3.81, -136.28), 0.0, Vector3.ONE],
+	["res://assets/props/laundry/washroom_clothes_pile.glb", Vector3(-46.10, -0.19, -129.45), 25.0, Vector3.ONE],
+	["res://assets/props/laundry/washroom_clothes_pile.glb", Vector3(-31.20, 3.381, -136.60), -40.0, Vector3.ONE],
+]
+const RAIL := "res://assets/props/rail/stair_rail_section.glb"
+
+func _dress_washrooms_and_rails() -> void:
+	for d in DRESSING:
+		_prop(String(d[0]), d[1], Basis(Vector3.UP, deg_to_rad(float(d[2]))), d[3])
+	# ground floor: under the sloped handrail from the newel post (-29.70, 0.99) to (-31.23, 1.99)
+	_prop(RAIL, Vector3(-30.46, 0.45, -127.47), Basis(Vector3.BACK, deg_to_rad(-33.1)), Vector3(1.55, 1.0, 1.0))
+	# basement landing: balusters between the two bare bars (y -1.237..-0.829), three sections along the 2.72 m span
+	for x in [-36.51, -35.61, -34.70]:
+		_prop(RAIL, Vector3(x, -1.237, -127.33), Basis(), Vector3(0.905, 0.39, 1.0))
+
+
+func _prop(path: String, at: Vector3, basis: Basis, scale_v: Vector3) -> void:
+	if not ResourceLoader.exists(path):
+		return
+	var n := (load(path) as PackedScene).instantiate() as Node3D
+	add_child(n)
+	n.transform = Transform3D(basis * Basis.from_scale(scale_v), at)   # scaled along its own axes (the sloped rail runs along its X)
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

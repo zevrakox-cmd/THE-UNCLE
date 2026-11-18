@@ -88,7 +88,7 @@ func _horizon_fog() -> void:
 ## can be merged by the static batcher. Real see-through surfaces (glass, mode ALPHA) are left alone.
 ## The neighbours' windows: not see-through (their empty, unlit interiors broke the illusion) but dark, glossy glass
 ## that catches the street lamps, the moon and the sky. Only Chachu's house keeps real transparent glass.
-const CHACHU_HOUSE := AABB(Vector3(-2.5, -3.0, -17.0), Vector3(16.0, 14.0, 22.0))
+const CHACHU_HOUSE := AABB(Vector3(-4.5, -3.0, -17.0), Vector3(18.5, 14.0, 22.0))   # Argon 18 Nov: x from -4.5 so his west window Glass_003 (x -3.86) is his own clear glass, not a neighbour's black mirror
 
 func _neighbour_glass() -> void:
 	var glass := StandardMaterial3D.new()

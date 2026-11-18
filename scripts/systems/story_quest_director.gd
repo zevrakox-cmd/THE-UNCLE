@@ -1515,6 +1515,7 @@ func _uncle_place_in_bed() -> void:
 		preload("res://scripts/characters/character_appearance.gd").apply(uncle_actor, "res://assets/characters/uncle/uncle_sleep.png")
 	var q1 := Quaternion(Basis(Vector3(0, 0, 1), -PI * 0.5) * Basis(Vector3.UP, PI))   # face up, head toward +X
 	uncle_actor.global_transform = Transform3D(Basis(q1), UNCLE_BED_LIE)
+	_uncle_blanket_on()
 	# asleep, not a standing idle laid flat: a hand on the belly, knees a little up, slow breaths (scripts/characters/sleep_pose.gd)
 	if _uncle_skeleton != null and _uncle_skeleton.get_node_or_null("SleepPose") == null:
 		var sp: SkeletonModifier3D = (load("res://scripts/characters/sleep_pose.gd") as GDScript).new()
@@ -1525,7 +1526,29 @@ func _uncle_place_in_bed() -> void:
 		_uncle_skeleton.add_child(sp)
 
 
+## Argon's razai (a quilted Pakistani blanket, 1.92 m, head end +X like him) over Chachu in bed. A child of him, so it
+## goes when he is hidden (the blackout: his bed is empty and cold) and is thrown off when he gets up.
+func _uncle_blanket_on() -> void:
+	const PATH := "res://assets/props/bedding/blanket_draped.glb"
+	if uncle_actor == null or uncle_actor.get_node_or_null("Razai") != null or not ResourceLoader.exists(PATH):
+		return
+	var b := (load(PATH) as PackedScene).instantiate() as Node3D
+	b.name = "Razai"
+	uncle_actor.add_child(b)
+	# the mattress top under the middle of him (his own capsule is off layer 1)
+	var mid := Vector3(UNCLE_BED_LIE.x + 0.87, UNCLE_BED_LIE.y, UNCLE_BED_LIE.z)
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(mid + Vector3(0, 1.2, 0), mid - Vector3(0, 1.0, 0), 1))
+	var top: float = (hit.position as Vector3).y if not hit.is_empty() else UNCLE_BED_LIE.y - 0.12
+	b.global_transform = Transform3D(Basis(), Vector3(mid.x, top, mid.z))
+	for mi in b.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 func _uncle_wake_pose() -> void:
+	if is_instance_valid(uncle_actor) and uncle_actor.get_node_or_null("Razai") != null:
+		var rz := uncle_actor.get_node("Razai")
+		rz.name = "RazaiGone"   # renamed first: a new one may be laid this same frame
+		rz.queue_free()   # he throws the razai off when he gets up
 	if is_instance_valid(uncle_actor) and uncle_actor.has_meta("sleep_tex"):   # boots back on when he gets up
 		uncle_actor.remove_meta("sleep_tex")
 		preload("res://scripts/characters/character_appearance.gd").apply(uncle_actor, "res://assets/characters/Uncle_Nadeem_baked.png")
