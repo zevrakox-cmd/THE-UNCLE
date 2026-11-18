@@ -1,0 +1,4 @@
+Uncle_Nadeem_monster_v2.png
+Original Texture Base: Uncle_Nadeem.png (guest_idle.glb / Character_01, project base)
+Variant Work: Argon (CC0 horror jump-scare variant — ash-grey corpse skin, hollowed black sockets, pinpoint catchlights, torn wide grinning jaw & grime/soot kurta on existing Uncle UVs)
+License: CC0 1.0 Universal (derives from project character base)

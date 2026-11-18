@@ -1,0 +1,4 @@
+Character_12_aarav_sleep.png
+Original Texture Base: Character_12_aarav_baked.png (Mixamo / Character_12 PSX pack, CC0 / project-licensed base)
+Cloth Texture Overlay: ambientCG Fabric081C (CC0 1.0 Universal, https://ambientcg.com/view?id=Fabric081C)
+Variant Work: Argon (CC0 sleepwear shalwar-kameez + bare feet variant matching Character_12 UVs)

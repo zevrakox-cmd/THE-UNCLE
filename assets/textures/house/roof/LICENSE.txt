@@ -1,0 +1,3 @@
+Roof Textures (Slate & Clay Tile Options, 1K-JPG)
+- Slate Shingles (Color.jpg, NormalGL.jpg, Roughness.jpg): ambientCG RoofingTiles002, CC0 1.0 (https://ambientcg.com/view?id=RoofingTiles002)
+- Clay Tiles (clay_Color.jpg, clay_NormalGL.jpg, clay_Roughness.jpg): ambientCG RoofingTiles012A, CC0 1.0 (https://ambientcg.com/view?id=RoofingTiles012A)

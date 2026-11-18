@@ -1,0 +1,4 @@
+bath_curtain_bunched.glb & washroom_clothes_pile.glb
+Meshes: Procedural CC0 by Argon
+Cloth Textures: ambientCG Fabric081C & Fabric066 (CC0 1.0, https://ambientcg.com)
+License: CC0 1.0 Universal

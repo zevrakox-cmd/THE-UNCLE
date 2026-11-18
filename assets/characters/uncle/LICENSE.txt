@@ -1,0 +1,4 @@
+uncle_sleep.png
+Original Texture Base: Uncle_Nadeem_baked.png (guest_idle.glb / Character_01, project base)
+Cloth Texture Overlay: ambientCG Fabric081C (CC0 1.0 Universal, https://ambientcg.com/view?id=Fabric081C)
+Variant Work: Argon (CC0 cream kurta, charcoal shalwar, bare feet variant on existing Uncle UVs)

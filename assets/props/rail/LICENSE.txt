@@ -1,0 +1,4 @@
+stair_rail_section.glb (1.00 m Modular Wooden Balustrade Section)
+Mesh: Procedural CC0 by Argon
+Wood Texture: ambientCG Wood051 (CC0 1.0, https://ambientcg.com/view?id=Wood051)
+License: CC0 1.0 Universal

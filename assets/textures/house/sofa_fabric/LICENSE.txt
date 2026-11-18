@@ -1,0 +1,4 @@
+Sofa Fabric (Color.jpg warm beige grade, NormalGL.jpg, Roughness.jpg)
+Source: ambientCG Fabric081C (1K-JPG)
+License: CC0 1.0 Universal (Public Domain Dedication)
+URL: https://ambientcg.com/view?id=Fabric081C

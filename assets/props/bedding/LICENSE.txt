@@ -1,0 +1,4 @@
+blanket_draped.glb (Pakistani Razai Draped Blanket)
+Mesh: Procedural CC0 by Argon
+Base Cloth Texture: ambientCG Fabric081C (CC0 1.0, https://ambientcg.com/view?id=Fabric081C) + CC0 Razai Pattern
+License: CC0 1.0 Universal
