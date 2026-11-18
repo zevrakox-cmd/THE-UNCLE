@@ -3948,10 +3948,19 @@ var _beds: Node = null
 var _hud_was_blocked: bool = false
 
 func _process(delta: float) -> void:
-	var hud_blocked: bool = get_tree().paused or Game.is_ui_open()
+	# [bug hunt 18 Nov] cinematics hide the HUD like a paused/UI screen: the objective container had no cine term
+	# and the interact prompt kept following the cinema camera (fixed at the source in player_controller.gd).
+	var cine: bool = player != null and bool(player.get("cine_lock"))
+	var hud_blocked: bool = get_tree().paused or Game.is_ui_open() or cine
 	if hud_blocked != _hud_was_blocked:
 		_hud_was_blocked = hud_blocked
 		_layout_hud.call_deferred()
+		if cine:   # one-shot measurement log: was the HUD actually visible when the cinematic took over?
+			var pn: Variant = Game.get("_prompt")
+			var pv: bool = pn is Control and (pn as Control).visible
+			var ov: bool = _obj_container != null and _obj_container.visible
+			if pv or ov:
+				print("[CINE-HUD] cinematic HUD hidden: objective=%s prompt=%s" % [str(ov), str(pv)])
 	_presence_tick(delta)
 	_tick_hall_figure(delta)
 	_tick_stairs_watcher(delta)
@@ -4910,7 +4919,7 @@ func _layout_hud() -> void:
 	# When a large phone caption needs the objective's corner, give the dialogue a clear reading area.
 	if not game_ended:
 		_subtitle_container.visible = not get_tree().paused and not Game.is_ui_open() and I18N.sub_lang() != "off" and (_subtitle_timer > 0.0 or _subtitle_container.modulate.a > 0.01)
-		_obj_container.visible = not get_tree().paused and not Game.is_ui_open() and not (touch != null and _subtitle_timer > 0.0 and _obj_container.get_global_rect().intersects(_subtitle_container.get_global_rect()))
+		_obj_container.visible = not get_tree().paused and not Game.is_ui_open() and not (player != null and bool(player.get("cine_lock"))) and not (touch != null and _subtitle_timer > 0.0 and _obj_container.get_global_rect().intersects(_subtitle_container.get_global_rect()))
 
 
 func set_objective(text: String) -> void:

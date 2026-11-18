@@ -66,8 +66,8 @@ Owners: **C** Claude (engine, shaders, systems), **H** Hydrogen (voice, dialogue
 | B2 | Pickup card showed an empty panel in its first frames | Fixed 17 Nov (the card eases in over the item's first frames; `inspect` capture shows the item) |
 | B3 | Ending epilogue: small grey caption on black (prototype look) | Fixed 17 Nov (IM Fell, grain, vignette, blood rule, typed lines) |
 | B4 | Stutter in test runs (110-140 ms every second) | Found 17 Nov: the debug performance monitor (tree walk + reopening a 30 MB log each second); fixed. The monitor is off in release builds - the developer's own stutter is still to measure on an idle PC |
-| B5 | Ground / background suddenly fully black | Open - not reproduced yet |
-| B6 | Scene-change hitch (station → house) | Open |
+| B5 | Ground / background suddenly fully black | Measured 18 Nov with the `watch` brightness sampler: no unintended full blackout in 15+ min - all full-black frames are the boot fade or the designed epilogue over the car drive; brief near-black yard moments keep visible geometry. Recapture mid-gameplay if the developer sees it again |
+| B6 | Scene-change hitch (station → house) | Measured 18 Nov: no real frame over 200 ms (worst 150 ms, spread across all stages - dev rig baseline 40-100 ms). A related crash was fixed: the menu preview's async static batch resumed on its freed root at the New Game hand-over. Developer's own stutter still to measure on an idle PC |
 | B7 | Upstairs hall washed flat white | Fixed 17 Nov: warm hall lamps with falloff, the bedroom tube softer and greener (`hallshots` capture). The "banding" was the contact-sheet resize |
 | B8 | Light count RED (14 of 47 shadowed/visible) on the ground floor | Open - with J5 occluders |
 | B9 | Cellar shoes read as black blobs from the stairs | Fixed 17 Nov (polished clear-coat leather, rim, lighter sole) - capture to confirm |
@@ -78,6 +78,11 @@ Owners: **C** Claude (engine, shaders, systems), **H** Hydrogen (voice, dialogue
 | B14 | Chachu shoved Noor down the hall into his room and shut the door (his capsule was re-enabled every frame) | Fixed 17 Nov: `walk_through` meta; his door shuts only with Noor away (full run 25 passed) |
 | B15 | Hands snapping back when a held pose ends | Fixed 17 Nov: `scripts/characters/pose_fade.gd` records his final pose and blends it into the next clip over 0.4 s (measured: a 40 cm one-frame hand snap became a smooth 16-frame move) |
 | B16 | Intro car flag seen from behind | Fixed 17 Nov: turned to face the driver, passenger side of the dash (`arrival` capture) |
+| B17 | Some seeds made a captive-house item unreachable (screwdriver buried inside a later-created empty crate; placement rays blind to the unflushed physics space) | Fixed 18 Nov: proxy-box segment tests in `_reachable`, search containers created before `_place_items`, own-container exclusion. 40-seed sweep: 520 items, 0 unreachable |
+| B18 | Captive yard floor had thin collider-less seams (west/east margins, side-door seam, planter U) - a capsule could drop through | Fixed 18 Nov: 7 invisible seam patches in `_build_forest()`; floorscan 110 VOID samples -> 0 (pool keeps its own deep collider) |
+| B19 | Interact prompt / pill / objective / crosshair stayed over cinematics (cinema camera aimed at a proxy kept `set_prompt` alive) | Fixed 18 Nov: `set_prompt("")` on `cine_lock` at the player, cine terms in the director's HUD edge detector, `_layout_hud` and crosshair hide. Full run logged 5 `[CINE-HUD]` confirmations (objective=true each, prompt=true once); 51 screenshots reviewed clean |
+| B22 | Ground / background fully black for ~5 s at game boot (startup exposure ramp, lum 0.0000-0.0098) | Measured 18 Nov with `watch`: boot/startup only; all 20 arrival screenshots bright, no in-gameplay blackout on that pass |
+| B23 | Full run crashed at the New Game hand-over: the menu preview's async static-batch coroutine resumed with its freed root (`_commit_batches`, previously freed argument 1) | Fixed 18 Nov: `static_geometry_batcher.build()` validates the root at entry, after each await and before commit, and aborts invisible work |
 
 ## Verify (believed done, not yet measured)
 B7 head bob by distance, C14 one merged post pass, D7 baked light on static geometry, F7 CPU particles on Android,

@@ -4103,7 +4103,8 @@ func _show_prompt_pill(shown: String) -> void:
 
 
 ## The crosshair stayed on the knock-out / fade-to-black screens (Argon 015734): hide it while the story's black
-## fade covers the view (or a loading screen is up), give it back after.
+## fade covers the view (or a loading screen is up), give it back after. [bug hunt 18 Nov] also hide it during
+## cinematics (cine_lock): no HUD belongs over a cut - the objective and interact pill are hidden there too.
 var _xhair_hidden_by_black := false
 
 func _hide_crosshair_on_black() -> void:
@@ -4118,6 +4119,9 @@ func _hide_crosshair_on_black() -> void:
 		black = fade is ColorRect and (fade as ColorRect).is_visible_in_tree() and (fade as ColorRect).color.a > 0.35
 	if not black and get_tree() != null:
 		black = get_tree().get_first_node_in_group("loading_screen") != null
+	# [bug hunt 18 Nov] cine_lock is the player's cinematic flag; same hide path, no new state
+	if not black and player != null and bool(player.get("cine_lock")):
+		black = true
 	if black and _crosshair.visible:
 		_crosshair.visible = false
 		_xhair_hidden_by_black = true

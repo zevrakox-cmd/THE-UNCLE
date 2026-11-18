@@ -14,7 +14,9 @@ var _saw_ending := false
 var _checkpoint_captured: Dictionary = {}
 var _checkpoint_observed: Dictionary = {}
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _watch_on:
+		_watch_tick(delta)
 	if _mode == "station":
 		_process_figure_watch()
 	if _mode != "full" or not "checkpoint-capture" in OS.get_cmdline_user_args() or not is_instance_valid(sqd):
@@ -35,6 +37,8 @@ func _ready() -> void:
 	var args: Array = Array(OS.get_cmdline_user_args()).filter(func(arg: String) -> bool: return not arg.begins_with("qa-"))
 	if args.size() > 0: mode = args[0]
 	_mode = mode
+	if "watch" in args:   # [bug hunt 18 Nov] passive brightness/hitch sidecar (tasks 2+3); see _start_watch
+		_start_watch()
 	# Checks and recordings hear the voices (the shipped default is text only); "textmode" plays it the default way.
 	A11y.voices_on = not ("textmode" in args)
 	if "ur" in args:
@@ -63,6 +67,84 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	call("run_" + mode)
+
+
+# ---- [bug hunt 18 Nov] tasks 2+3 watch sidecar (passive, user arg `watch`, works with full / arrival / any mode) ----
+# BLACKWATCH: screen brightness ~3 Hz with story/lighting context, for the "ground and background suddenly go
+# fully black for a moment" report. A designed hard cut reads as fade>=0.5 (logged cut=1, no shot); a real
+# blackout (fade < 0.2 and near-zero brightness) also saves bw_NN.png as evidence.
+# HITCH: every frame over 40 ms logged with the same context, to place the release-like stutter at the scene
+# hand-overs (static batch / house collision / captive build). A hitch landing on the frame after a brightness
+# read is tagged bwread=1: get_image() stalls the GPU->CPU bus and is not a real stutter.
+var _watch_on := false
+var _watch_bw_t := 0.0
+var _watch_bw_n := 0
+var _watch_bw_last_read := false
+var _watch_atm: Node = null
+var _watch_atm_at := -100000
+
+func _start_watch() -> void:
+	_watch_on = true
+	say("watch on: BLACKWATCH brightness ~3 Hz + HITCH frames >40 ms")
+
+func _watch_tick(delta: float) -> void:
+	if _watch_atm_at < Time.get_ticks_msec() - 5000:
+		_watch_atm = get_tree().root.find_child("Atmosphere", true, false)
+		_watch_atm_at = Time.get_ticks_msec()
+	var fade_a := 0.0
+	if is_instance_valid(sqd):
+		var fade: Variant = sqd.get("_fade_rect")
+		if fade is ColorRect:
+			fade_a = (fade as ColorRect).color.a
+	var ctx := _watch_ctx()
+	if delta > 0.04:
+		say("[HITCH] ms=%d %s%s" % [int(delta * 1000.0), "bwread=1 " if _watch_bw_last_read else "", ctx])
+	_watch_bw_last_read = false
+	_watch_bw_t -= delta
+	if _watch_bw_t > 0.0 or DisplayServer.get_name() == "headless":
+		return
+	_watch_bw_t = 0.3
+	var img := get_viewport().get_texture().get_image()
+	if img == null:
+		return
+	_watch_bw_last_read = true
+	img.resize(64, 36, Image.INTERPOLATE_BILINEAR)
+	var lum := 0.0
+	for y in 36:
+		for x in 64:
+			var c := img.get_pixel(x, y)
+			lum += 0.2126 * float(c.r) + 0.7152 * float(c.g) + 0.0722 * float(c.b)
+	lum /= float(64 * 36)
+	if fade_a >= 0.5:
+		say("[BLACKWATCH] lum=%.4f %s cut=1" % [lum, ctx])   # designed fade: logged, no evidence shot
+		return
+	if fade_a < 0.2 and lum < 0.01:
+		_watch_bw_n += 1
+		var nm := "bw_%02d.png" % _watch_bw_n
+		img.save_png(ProjectSettings.globalize_path(OUT + nm))
+		say("[BLACKWATCH] BLACKOUT lum=%.4f %s saved %s" % [lum, ctx, nm])
+		return
+	if lum < 0.05:
+		say("[BLACKWATCH] low lum=%.4f %s" % [lum, ctx])
+
+func _watch_ctx() -> String:
+	var parts: Array[String] = ["t=%.1f" % (Time.get_ticks_msec() / 1000.0)]
+	if is_instance_valid(sqd):
+		parts.append("stage=%d" % int(sqd.get("current_stage")))
+		var fade: Variant = sqd.get("_fade_rect")
+		if fade is ColorRect:
+			parts.append("fade=%.2f" % (fade as ColorRect).color.a)
+	if is_instance_valid(player):
+		parts.append("torch=%d" % (1 if bool(player.get("flashlight_on")) else 0))
+		parts.append("pos=%s" % str((player as Node3D).global_position.snapped(Vector3(0.1, 0.1, 0.1))))
+	if _watch_atm != null and is_instance_valid(_watch_atm):
+		parts.append("zone=%s" % String(_watch_atm.get("zone")))
+		parts.append("indoor=%.2f" % float(_watch_atm.get("_indoor")))
+		var env: Variant = _watch_atm.get("env")
+		if env is Environment:
+			parts.append("exp=%.2f" % (env as Environment).tonemap_exposure)
+	return " ".join(parts)
+
 
 func run_notescheck() -> void:
 	await get_tree().create_timer(3.0).timeout
@@ -1664,7 +1746,7 @@ func run_tableitems() -> void:
 # ======================= PHASE C.3 =======================
 ## Find a standable cell near a proxy from which the interact ray really hits it (checked with physics, no teleport).
 var _reach_candidates: Array = []
-func find_reach_cell(proxy: Node3D, max_r := 2.4, max_floor := 1e9) -> Dictionary:
+func find_reach_cell(proxy: Node3D, max_r := 2.4, max_floor := 1e9, tol := 0.0, allow_under := false) -> Dictionary:
 	_reach_candidates = []
 	var ss: PhysicsDirectSpaceState3D = house.get_world_3d().direct_space_state
 	var c: Vector3 = proxy.global_position
@@ -1683,14 +1765,30 @@ func find_reach_cell(proxy: Node3D, max_r := 2.4, max_floor := 1e9) -> Dictionar
 				if not is_nan(fy): break
 			var half: Vector3 = (proxy.get_child(0) as CollisionShape3D).shape.size * 0.5
 			var inside_box := absf(x - c.x) < half.x + 0.3 and absf(z - c.z) < half.z + 0.3
+			# allow_under (bug hunt 18 Nov): a surface item sitting on a support (bench, crate top) is taken from
+			# right up against it - the real player is not grid-locked and its body never reaches the item box;
+			# the capsule fit below still keeps cells inside the actual support or a wall out.
+			if inside_box and allow_under and not is_nan(fy) and fy <= c.y - 0.5:
+				inside_box = false
 			if not inside_box and not is_nan(fy) and fy > c.y - 2.6 and fy < c.y + 0.6 and fy <= max_floor:
 				var cf := _cell_floor(x, z, fy)
 				if not is_nan(cf):
 					var eye := Vector3(x, cf + 1.6, z)
-					var tgt := c
-					var rq := PhysicsRayQueryParameters3D.create(eye, eye + (tgt - eye).normalized() * 2.8, 1 | 8)
-					var h := ss.intersect_ray(rq)
-					if not h.is_empty() and h.collider == proxy:
+					# The crosshair can aim at ANY exposed part of the proxy, not just its centre: try centre, top and
+					# bottom (bug hunt 18 Nov: a screwdriver on a crate top had its centre buried in the crate's own
+					# proxy box - every centre ray hit the crate first, but aiming at the exposed top takes it fine).
+					var hit_ok := false
+					for oy in [0.0, half.y, -half.y]:
+						var t2: Vector3 = c + Vector3(0.0, oy, 0.0)
+						var rq := PhysicsRayQueryParameters3D.create(eye, eye + (t2 - eye).normalized() * 2.8, 1 | 8)
+						var h := ss.intersect_ray(rq)
+						# tol (bug hunt 18 Nov): the game's own gate lets a surface item be taken when the ray hits its
+						# support right at the item (escape_house._reachable, tolerance 0.3 m); callers pass tol=0.3 for
+						# surface spots so a small item on a bench is not flagged unreachable the strict ray would miss.
+						if not h.is_empty() and (h.collider == proxy or h.position.distance_to(t2) < tol):
+							hit_ok = true
+							break
+					if hit_ok:
 						var d := Vector2(x - c.x, z - c.z).length()
 						_reach_candidates.append({"pos": Vector3(x, cf, z), "d": d})
 						if d < best_d:
@@ -5629,6 +5727,242 @@ func run_lookspot() -> void:
 	say("LS prompt=%s pos=%s" % [prompt_now(), str(player.global_position)])
 	await _place_and_shot(Vector3(363.6, 3.45, -129.0), box, "wide", 8)
 	get_tree().quit()
+
+
+## [bug hunt 18 Nov] Item-reachability sweep: one seed per process (seed=<n> in the args). Builds the
+## captive chapter exactly like run_lookspot, then for EVERY placed item runs the ground-truth reach
+## check (find_reach_cell(proxy, 2.4): a standable cell whose interact ray really hits that item's
+## proxy box) and logs SWEEP. game_reach= is the placement gate's own cached verdict for comparison.
+## noshots skips screenshots; without it an unreachable item also gets a shot from its stand cell.
+func run_seedsweep() -> void:
+	_shot_prefix = "sw_"
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	cap.set("active", true)
+	cap.call("_start_captive")
+	await get_tree().create_timer(4.0).timeout
+	var fade: ColorRect = sqd.get("_fade_rect")
+	if fade != null:
+		fade.color.a = 0.0
+	sqd.guest_stalker.set_physics_process(false)
+	sqd.guest_stalker.visible = false
+	player.call("equip_flashlight", true)   # lit diagnostic shots
+	var esc: Node = cap.get("escape")
+	# the real player opens doors as they go: plan the walk with them open, like _captive_items_gate does
+	# (closed doors blocked plan_path's edge rays: 11 of 13 items looked unwalkable - bug hunt 18 Nov)
+	if cap.get("doors") != null:
+		(cap.get("doors") as Node).call("open_all")
+	if esc != null:
+		esc.call("_open_grille")
+		esc.call("_open_planks", false)
+	# the walk graph: the captive house's own flood from the player's spot (multi-storey ramps included);
+	# keys at 0.6 m buckets, the walk gate scans the 3x3x3 neighbourhood of each candidate
+	var flood_map := {}
+	if cap.get("house") != null:
+		for fc in (cap.get("house") as Node).call("flood", player.global_position):
+			flood_map[Vector3i(roundi((fc as Vector3).x / 0.6), roundi((fc as Vector3).y / 0.6), roundi((fc as Vector3).z / 0.6))] = true
+	say("SWEEP flood cells=%d" % flood_map.size())
+	var placed: Dictionary = esc.get("placed")
+	var spots: Array = esc.get("spots")
+	var containers: Dictionary = esc.get("containers")
+	var gcache: Dictionary = esc.get("_reach_cache")
+	var sval: int = int(esc.get("seed_value"))
+	var bad := 0
+	var probe_log: Array = []
+	for id: String in placed:
+		var p: Dictionary = placed[id]
+		var sp: Dictionary = spots[int(p.spot)]
+		var target: Node = p.ia
+		if sp.type == "search":
+			target = (containers[int(p.spot)] as Dictionary).get("ia")
+		var ok := false
+		if target != null and is_instance_valid(target):
+			target.call("set_enabled", true)   # the reach scan needs the proxy's collision present
+			var surf := str(sp.type) == "surface"
+			var cell: Dictionary = find_reach_cell(target, 2.4, 1e9, 0.3 if surf else 0.0, surf)
+			# a cell the player cannot WALK to (the plan cannot climb onto a bench top) does not count: try the
+			# 3 nearest aim-able candidates with the real walk planner, like reach_and_press does (bug hunt 18 Nov)
+			var cands: Array = _reach_candidates.duplicate()
+			cands.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.d) < float(b.d))
+			# walk gate over ALL candidates: a cell the player cannot walk to (the plan cannot climb onto a bench
+			# top) does not count. The house's own flood() is the real multi-storey walk graph (ramps included);
+			# plan_path could not cross storeys here at all (bug hunt 18 Nov).
+			for ci in cands.size():
+				var cpos: Vector3 = (cands[ci] as Dictionary).pos
+				var ck := Vector3i(roundi(cpos.x / 0.6), roundi(cpos.y / 0.6), roundi(cpos.z / 0.6))
+				var found := false
+				for ox in 3:
+					for oy in 3:
+						for oz in 3:
+							if flood_map.has(ck + Vector3i(ox - 1, oy - 1, oz - 1)):
+								found = true
+								break
+						if found: break
+					if found: break
+				if found:
+					cell = cands[ci]
+					break
+			ok = not cell.is_empty()
+		if not ok and target != null and is_instance_valid(target):
+			# real-probe tiebreaker (bug hunt 18 Nov): the ray scan is an emulation - stand where the game's own
+			# gate says to stand and ask the player's ACTUAL interact targeting (crosshair ray + sphere probe)
+			# at several aim heights, highest first (the exposed part of a small item on a support is its top)
+			var stand_pos: Vector3 = (sp.stand as Vector3) + Vector3(0, 1.0, 0)
+			player.velocity = Vector3.ZERO
+			for rw in 6:
+				player.global_position = stand_pos
+				await get_tree().process_frame
+			for aim_h in [0.25, 0.2, 0.15, 0.0, -0.15]:
+				look_at_point((target as Node3D).global_position + Vector3(0.0, aim_h, 0.0))
+				await get_tree().physics_frame
+				await get_tree().physics_frame
+				var t: Object = player.call("_interact_target")
+				var tname := "none"
+				if t != null and is_instance_valid(t):
+					tname = String((t as Node).name)
+					if t == target:
+						ok = true
+						break
+				probe_log.append("h%+.2f=%s" % [aim_h, tname])
+			say("SWEEPPROBE item=%s stand=%s probe=%s" % [id, str(stand_pos.snapped(Vector3(0.1, 0.1, 0.1))), " ".join(probe_log)])
+		probe_log.clear()
+		if not ok:
+			bad += 1
+			if target != null and is_instance_valid(target):
+				var eye2: Vector3 = (sp.stand as Vector3) + Vector3(0, 1.5, 0)
+				var tgt2: Vector3 = (target as Node3D).global_position
+				var rq2 := PhysicsRayQueryParameters3D.create(eye2, tgt2, 1 | 8)
+				var h2: Dictionary = house.get_world_3d().direct_space_state.intersect_ray(rq2)
+				var hit_txt := "miss"
+				if not h2.is_empty():
+					var hc: Object = h2.collider
+					hit_txt = "%s(%s) at %s d_tgt=%.2f" % [hc.name if hc is Node else "?", hc.get_class(), str((h2.position as Vector3).snapped(Vector3(0.05, 0.05, 0.05))), (h2.position as Vector3).distance_to(tgt2)]
+				var near := []
+				for cid in containers:
+					var cia: Node = (containers[cid] as Dictionary).get("ia")
+					if cia != null and is_instance_valid(cia) and (cia as Node3D).global_position.distance_to(tgt2) < 1.5:
+						near.append("%s@%s" % [str(cid), str((cia as Node3D).global_position.snapped(Vector3(0.1, 0.1, 0.1)))])
+				say("SWEEPDIAG item=%s stand_ray=%s near=%s" % [id, hit_txt, ", ".join(near)])
+				# dense cell scan (bug hunt 18 Nov): where exactly do the stand-cell candidates die
+				var ss2: PhysicsDirectSpaceState3D = house.get_world_3d().direct_space_state
+				var cc: Vector3 = (target as Node3D).global_position
+				var half2: Vector3 = (target.get_child(0) as CollisionShape3D).shape.size * 0.5
+				for dx2 in 9:
+					for dz2 in 9:
+						var x2: float = cc.x + (dx2 - 4) * 0.3
+						var z2: float = cc.z + (dz2 - 4) * 0.3
+						var fy2 := NAN
+						for hh2 in [cc.y, cc.y - 0.9, cc.y - 1.8]:
+							fy2 = _floor_at(x2, z2, hh2)
+							if not is_nan(fy2): break
+						var inb: bool = absf(x2 - cc.x) < half2.x + 0.3 and absf(z2 - cc.z) < half2.z + 0.3
+						var cf2 := _cell_floor(x2, z2, fy2) if not is_nan(fy2) else NAN
+						var rh := "none"
+						if not is_nan(cf2):
+							var eye3 := Vector3(x2, cf2 + 1.6, z2)
+							var rq3 := PhysicsRayQueryParameters3D.create(eye3, eye3 + (cc - eye3).normalized() * 2.8, 1 | 8)
+							var h3: Dictionary = ss2.intersect_ray(rq3)
+							if not h3.is_empty():
+								var hc3: Object = h3.collider
+								rh = "%s d=%.2f" % [hc3.name if hc3 is Node else "?", (h3.position as Vector3).distance_to(cc)]
+						say("SWEEPCELL item=%s x=%.1f z=%.1f fy=%s in=%s cf=%s ray=%s" % [id, x2, z2, "nan" if is_nan(fy2) else "%.1f" % fy2, str(inb), "nan" if is_nan(cf2) else "%.1f" % cf2, rh])
+		var gok: String = "none" if not gcache.has(str(sp.pos)) else str(bool(gcache[str(sp.pos)]))
+		say("SWEEP seed=%d item=%s reachable=%s game_reach=%s type=%s spot=%d pos=%s stand=%s%s" % [sval, id, str(ok), gok, str(sp.type), int(p.spot), str((sp.pos as Vector3).snapped(Vector3(0.1, 0.1, 0.1))), str((sp.stand as Vector3).snapped(Vector3(0.1, 0.1, 0.1))), "" if ok else " <- unreachable (no walkable aim cell; see SWEEPDIAG/SWEEPPROBE)"])
+		if not ok and not ("noshots" in OS.get_cmdline_user_args()):
+			await _place_and_shot((sp.stand as Vector3) + Vector3(0, 1.0, 0), sp.pos, "unreachable_" + id, 8)
+	say("SWEEP seed=%d summary items=%d unreachable=%d" % [sval, placed.size(), bad])
+	get_tree().quit()
+
+
+## [bug hunt 18 Nov, task 4] Captive plot / ring / escape-track floor coverage. The player's own downward ray
+## (mask 1, body excluded) is the test: a spot with no collider under it is a fall-through waiting to happen.
+## Plot interior at 0.5 m, the 18 m ring band at 1.2 m, and the track corridor (25 m behind the car, 100 m
+## ahead, 6 m wide) at 1.2 m. Holes are binned at 4x4 m so clusters are obvious without a flood fill.
+func run_floorscan() -> void:
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	cap.set("active", true)
+	cap.call("_start_captive")
+	await get_tree().create_timer(4.0).timeout
+	var fade: ColorRect = sqd.get("_fade_rect")
+	if fade != null:
+		fade.color.a = 0.0
+	sqd.guest_stalker.set_physics_process(false)
+	sqd.guest_stalker.visible = false
+	player.call("equip_flashlight", true)
+	var esc: Node = cap.get("escape")
+	var chouse: Node = cap.get("house")
+	var pa: AABB = esc.call("_world_aabb", chouse.get("patio_aabb"))
+	var gate_y: float = (cap.get("gate_pos") as Vector3).y
+	var car: Vector3 = esc.get("_car_spot")
+	var cdir: Vector3 = esc.get("_car_dir")
+	say("FLOORSCAN plot=%s gate_y=%.2f car=%s dir=%s" % [str(pa), gate_y, str(car.snapped(Vector3(0.1, 0.1, 0.1))), str(cdir.snapped(Vector3(0.01, 0.01, 0.01)))])
+	var space: PhysicsDirectSpaceState3D = (player as Node3D).get_world_3d().direct_space_state
+	var ex: Array[RID] = []
+	if player is CollisionObject3D:
+		ex.append((player as CollisionObject3D).get_rid())
+	_scan_floor_region("plot", space, ex, pa.position.x, pa.end.x, pa.position.z, pa.end.z, 0.5, gate_y + 1.5, gate_y - 1.2, false)
+	_scan_floor_region("ring", space, ex, pa.position.x - 18.0, pa.end.x + 18.0, pa.position.z - 18.0, pa.end.z + 18.0, 1.2, gate_y + 1.5, gate_y - 1.2, true, pa)
+	var t0: Vector3 = car - cdir * 25.0
+	var t1: Vector3 = car + cdir * 100.0
+	_scan_floor_region("track", space, ex, minf(t0.x, t1.x) - 3.0, maxf(t0.x, t1.x) + 3.0,
+			minf(t0.z, t1.z) - 3.0, maxf(t0.z, t1.z) + 3.0, 1.2, gate_y + 1.5, gate_y - 1.2,
+			false, AABB(), t0, t1, Vector3(-cdir.z, 0.0, cdir.x))
+	get_tree().quit()
+
+
+func _scan_floor_region(tag: String, space: PhysicsDirectSpaceState3D, ex: Array[RID], x0: float, x1: float,
+		z0: float, z1: float, step: float, hi: float, lo: float, skip_plot: bool, plot := AABB(),
+		t0 := Vector3.INF, t1 := Vector3.INF, side := Vector3.ZERO) -> void:
+	var holes: Dictionary[Vector2i, Vector3] = {}
+	var bins := {}
+	var samples := 0
+	var nx := int(ceil((x1 - x0) / step))
+	var nz := int(ceil((z1 - z0) / step))
+	var tdir: Vector3 = (t1 - t0).normalized() if t0 != Vector3.INF else Vector3.ZERO
+	var tlen: float = t0.distance_to(t1) if t0 != Vector3.INF else 0.0
+	for ix in nx + 1:
+		for iz in nz + 1:
+			var px: float = x0 + float(ix) * step
+			var pz: float = z0 + float(iz) * step
+			if skip_plot and px >= plot.position.x and px <= plot.end.x and pz >= plot.position.z and pz <= plot.end.z:
+				continue
+			if t0 != Vector3.INF:
+				var rel := Vector3(px - t0.x, 0.0, pz - t0.z)
+				var along: float = rel.dot(tdir)
+				if along < 0.0 or along > tlen or absf(rel.dot(side)) > 3.0:
+					continue
+			samples += 1
+			var rq := PhysicsRayQueryParameters3D.create(Vector3(px, hi, pz), Vector3(px, lo, pz), 1)
+			rq.exclude = ex
+			if space.intersect_ray(rq).is_empty():
+				var hp := Vector3(px, 0.0, pz)
+				holes[Vector2i(ix, iz)] = hp
+				var bin := Vector2i(floori(px / 4.0), floori(pz / 4.0))
+				bins[bin] = int(bins.get(bin, 0)) + 1
+	say("FLOORSCAN %s samples=%d holes=%d bins=%d" % [tag, samples, holes.size(), bins.size()])
+	# deep ray under a spread of holes: if a collider sits lower (pool bottom, cellar floor) it is a designed pit,
+	# if there is nothing at all it is a real fall-through
+	var hole_list: Array[Vector3] = holes.values()
+	for i in hole_list.size():
+		var hp: Vector3 = hole_list[i]
+		var deep := PhysicsRayQueryParameters3D.create(Vector3(hp.x, hi, hp.z), Vector3(hp.x, lo - 5.0, hp.z), 1)
+		deep.exclude = ex
+		var dh := space.intersect_ray(deep)
+		var info := "none"
+		if not dh.is_empty():
+			var co: Object = dh.collider
+			info = "%s@y%.1f" % [co.name if co is Node else "?", (dh.position as Vector3).y]
+		if info == "none":
+			say("FLOORSCAN %s VOID at (%.1f,%.1f) - nothing below" % [tag, hp.x, hp.z])
+	for b in bins:
+		say("FLOORSCAN %s bin=%s n=%d" % [tag, str(b), int(bins[b])])
 
 
 ## The held-pose release: his left hand's path per frame when he stands up from the sofa (a snap = one big jump).

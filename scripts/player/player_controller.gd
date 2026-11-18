@@ -1220,7 +1220,10 @@ func _process(delta: float) -> void:
 
 	# Update interaction prompt
 	if interact_ray:
-		Game.set_prompt(_get_current_prompt())
+		# [bug hunt 18 Nov] no interact HUD over cinematics: _interact_target() has no cine_lock gate, so the
+		# cinema-driven camera still aimed at doors/proxies and kept the prompt + pill on screen. The empty string
+		# clears both once on cine start (set_prompt is edge-detected) and is a cheap no-op while locked.
+		Game.set_prompt("" if cine_lock else _get_current_prompt())
 
 	# Decay residual camera jitter
 	if _shake_residual.length() > 0.0001:

@@ -137,6 +137,14 @@ func setup(captive: Node, cells: Array[Vector3], seed_in: int) -> void:
 	_build_walls(cells)
 	_place_chest()
 	_build_barriers()
+	# [bug hunt 18 Nov] every search container must exist BEFORE the items are placed: an empty crate created
+	# afterwards can bury or cover an item (the screwdriver on seed 41504827 sat half inside the later-created
+	# EscSearch54's proxy - the real probe only ever targeted the crate). The proxy-box segment test in
+	# _reachable can only see containers that already exist when an item's spot is picked. (_make_container
+	# consumes no rng, so the seeded layout stream is unchanged.)
+	for i in spots.size():
+		if spots[i].type == "search" and not containers.has(i) and i != chest_state.spot:
+			_make_container(i, "")
 	_place_items()
 	_place_traps(cells)
 	_scatter_notes()
@@ -498,7 +506,7 @@ func _pick_spot(want_search: bool, avoid: Array, ground_only := false, zone := "
 				continue
 			if zone != "" and _zone_of(dy) != zone:
 				continue
-			if not _reachable(s):
+			if not _reachable(s, i):
 				continue
 			if dy < -1.2 and not barrier_state.grille and zone != "cellar":
 				continue   # never behind a barrier the player has not opened yet (unless the chain puts it there)
@@ -533,7 +541,7 @@ func _pick_spot(want_search: bool, avoid: Array, ground_only := false, zone := "
 ## pickup made items nobody could take (full runs, 16 Nov).
 var _reach_cache := {}
 
-func _reachable(s: Dictionary) -> bool:
+func _reachable(s: Dictionary, idx := -1) -> bool:
 	var key := str(s.pos)
 	if _reach_cache.has(key):
 		return bool(_reach_cache[key])
@@ -558,8 +566,18 @@ func _reachable(s: Dictionary) -> bool:
 	var target: Vector3 = (s.pos as Vector3) + (Vector3(0, 0.2, 0) if s.type == "surface" else Vector3.ZERO)
 	var ok := true
 	if s.type == "surface":
-		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, target, 1))
+		# 1 | 8 like the search boxes and like the real crosshair (player_controller interact_ray mask 1|8):
+		# another crate's or item's proxy in front of the item blocks the take the same way a wall does. The
+		# screwdriver sat half inside the crate's own proxy volume on seed 41504827 - the mask-1 ray could not
+		# see the crate and called the spot reachable; the real probe only ever targeted the crate (bug hunt, 18 Nov)
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(eye, target, 1 | 8))
 		ok = hit.is_empty() or (hit.position as Vector3).distance_to(target) < 0.3
+		# [bug hunt 18 Nov] the physics space has not flushed anything this synchronous setup() created, so the ray
+		# above cannot see the crate or the placed item that covers or buries the new one: on seed 41504827 the
+		# screwdriver sat half inside the big crate's own proxy volume and the real probe only ever targeted that
+		# crate. Same medicine as the bed boxes below: test the eye->item segment against the proxy boxes directly.
+		if ok and _proxy_segment_blocked(eye, target, null, 0.3, idx):
+			ok = false
 	else:
 		# the search box reaches 0.15 m past the container: the ray must get that close to its outside
 		var mi := s.mesh as MeshInstance3D
@@ -578,6 +596,11 @@ func _reachable(s: Dictionary) -> bool:
 				if seg != null and not grown.has_point(seg as Vector3):
 					ok = false
 					break
+		# [bug hunt 18 Nov] containers and items created earlier in this same setup() are not in the physics space
+		# either: a crate placed right in front of this box would eat the aim. Blocked only when the entering
+		# point lands outside the grown box (a hit at the box itself still counts, exactly like the ray above).
+		if ok and _proxy_segment_blocked(eye, target, grown, 0.0, idx):
+			ok = false
 		# and within the hand's reach (the player's interact probe is 2.5 m from the eye): a box low on the floor with the
 		# stand cell 1.9 m away was just out of reach - the cutters could never be taken (seed 41504827, 18 Nov)
 		var nearest := eye.clamp(grown.position, grown.end)
@@ -585,6 +608,41 @@ func _reachable(s: Dictionary) -> bool:
 			ok = false
 	_reach_cache[key] = ok
 	return ok
+
+
+## [bug hunt 18 Nov] True when an already-created proxy box (a search container or a placed item) stands between
+## the eye and the spot's target. The physics space does not flush anything this synchronous setup() created
+## until the next physics step, so the rays above cannot see them - these boxes are tested as plain axis-aligned
+## AABBs instead (the proxies are unrotated BoxShape3D bodies, see _create_interactable). accept_box null
+## (surface items): a hit counts only within `tol` of the target - the same support rule the ray applies.
+## accept_box = grown (search boxes): a hit counts only inside the grown mesh box. skip_container excludes the
+## spot's own container (a search spot's box contains its own target point, so it must not block itself).
+func _proxy_segment_blocked(eye: Vector3, target: Vector3, accept_box: Variant, tol: float, skip_container := -1) -> bool:
+	for ci in containers:
+		if int(ci) == skip_container:
+			continue
+		if _proxy_box_blocks((containers[ci] as Dictionary).get("ia"), eye, target, accept_box, tol):
+			return true
+	for pid in placed:
+		if _proxy_box_blocks(placed[pid].get("ia"), eye, target, accept_box, tol):
+			return true
+	return false
+
+
+func _proxy_box_blocks(ia: Node, eye: Vector3, target: Vector3, accept_box: Variant, tol: float) -> bool:
+	if ia == null or not is_instance_valid(ia) or (ia as Node3D).get_child_count() == 0:
+		return false
+	var col := (ia as Node3D).get_child(0) as CollisionShape3D
+	if col == null or not (col.shape is BoxShape3D):
+		return false
+	var half := (col.shape as BoxShape3D).size * 0.5
+	var box := AABB((ia as Node3D).global_position - half, half * 2.0)
+	var seg: Variant = box.intersects_segment(eye, target)
+	if seg == null:
+		return false
+	if accept_box != null:
+		return not (accept_box as AABB).has_point(seg as Vector3)
+	return ((seg as Vector3) - target).length() > tol
 
 
 var _bed_boxes: Array = []
@@ -646,10 +704,6 @@ func _place_items() -> void:
 		var z := _zone_of((spots[int(placed[id].spot)].stand as Vector3).y - (cap.get("spawn_pos") as Vector3).y)
 		per_zone[z] = (per_zone.get(z, []) as Array) + [id]
 	print("[Escape] chain zones %s" % str(per_zone))
-	# every other container is searchable too (mostly empty: that is the point)
-	for i in spots.size():
-		if spots[i].type == "search" and not containers.has(i) and i != chest_state.spot:
-			_make_container(i, "")
 
 
 ## Put item `id` at its current spot: visible on a surface, or hidden inside a container.
@@ -1767,6 +1821,26 @@ func _build_forest(a: AABB, _floor_y: float) -> void:
 		cs.shape = bx
 		ground_body.add_child(cs)
 		cs.global_position = col[0]
+	# [bug hunt 18 Nov, task 4] the imported yard floor has thin seams with no collider at all (floorscan:
+	# ~110 'nothing below 5 m' samples along the west/east yard margins, an interior seam by the side door and
+	# a U-shape round the planter; the pool was NOT patched - it has its own Piso_pisina bottom collider).
+	# A capsule can drop through a 0.5 m seam, so close them with thin invisible boxes at the gate height.
+	var seam_patches := [
+		[Vector3(a.position.x + 5.0, top_y - 0.2, a.position.z + 25.8), Vector3(1.4, 0.4, 13.0)],
+		[Vector3(a.position.x + 40.5, top_y - 0.2, a.position.z + 25.8), Vector3(1.4, 0.4, 13.0)],
+		[Vector3(a.position.x + 19.8, top_y - 0.2, a.position.z + 28.5), Vector3(12.6, 0.4, 1.4)],
+		[Vector3(a.position.x + 14.0, top_y - 0.2, a.position.z + 31.0), Vector3(1.4, 0.4, 4.0)],
+		[Vector3(a.position.x + 25.0, top_y - 0.2, a.position.z + 14.8), Vector3(1.4, 0.4, 5.6)],
+		[Vector3(a.position.x + 29.0, top_y - 0.2, a.position.z + 12.0), Vector3(9.0, 0.4, 1.4)],
+		[Vector3(a.position.x + 33.0, top_y - 0.2, a.position.z + 14.8), Vector3(1.4, 0.4, 5.6)]
+	]
+	for sm in seam_patches:
+		var scs := CollisionShape3D.new()
+		var sbox := BoxShape3D.new()
+		sbox.size = sm[1]
+		scs.shape = sbox
+		ground_body.add_child(scs)
+		scs.global_position = sm[0]
 	# keep-clear lanes in front of the exits
 	var gate_pos: Vector3 = cap.get("gate_pos")
 	var gate_out: Vector3 = cap.get("gate_outward")

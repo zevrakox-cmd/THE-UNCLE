@@ -200,6 +200,8 @@ static func _commit_batches(root: Node3D, collected: Dictionary, apply_outer_fad
 ## A coroutine: it works in slices of ~10 ms and lets frames through in between, so a phone (5-10x slower than the dev
 ## PC, where this took 0.6-1.3 s in one frame) keeps drawing the loading screen instead of freezing for seconds.
 static func build(root: Node3D) -> Dictionary:
+	if root == null or not is_instance_valid(root):
+		return {}
 	if root.has_node("StaticBatches") or root.has_meta("static_batching"):
 		return {}
 	root.set_meta("static_batching", true)
@@ -212,8 +214,15 @@ static func build(root: Node3D) -> Dictionary:
 	for j in collected["jobs"]:
 		if Time.get_ticks_usec() - slice_t > 10000 and tree != null:
 			await tree.process_frame
+			# [bug hunt 18 Nov] the main menu's preview house is freed by the New Game scene change while this static
+			# coroutine is between slices; resuming with the freed root crashed _commit_batches (full run v3).
+			# Drop the rest of the work as soon as the root is gone - it is no longer on screen anyway.
+			if root == null or not is_instance_valid(root):
+				return {}
 			slice_t = Time.get_ticks_usec()
 		_append_job(groups, j)
+	if root == null or not is_instance_valid(root):
+		return {}
 	var result := _commit_batches(root, collected, true)
 	var container := root.get_node_or_null("StaticBatches")
 	# precomputed light for the merged house (see baked_light.gd)
