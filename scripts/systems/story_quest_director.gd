@@ -1510,6 +1510,9 @@ func _uncle_place_in_bed() -> void:
 	_play_uncle_anim("guest_idle", 0.0)
 	_uncle_snap_ground = false
 	uncle_actor.visible = true
+	if not uncle_actor.has_meta("sleep_tex"):   # Argon: in bed without his boots (the wake pose puts them back)
+		uncle_actor.set_meta("sleep_tex", true)
+		preload("res://scripts/characters/character_appearance.gd").apply(uncle_actor, "res://assets/characters/uncle/uncle_sleep.png")
 	var q1 := Quaternion(Basis(Vector3(0, 0, 1), -PI * 0.5) * Basis(Vector3.UP, PI))   # face up, head toward +X
 	uncle_actor.global_transform = Transform3D(Basis(q1), UNCLE_BED_LIE)
 	# asleep, not a standing idle laid flat: a hand on the belly, knees a little up, slow breaths (scripts/characters/sleep_pose.gd)
@@ -1523,6 +1526,9 @@ func _uncle_place_in_bed() -> void:
 
 
 func _uncle_wake_pose() -> void:
+	if is_instance_valid(uncle_actor) and uncle_actor.has_meta("sleep_tex"):   # boots back on when he gets up
+		uncle_actor.remove_meta("sleep_tex")
+		preload("res://scripts/characters/character_appearance.gd").apply(uncle_actor, "res://assets/characters/Uncle_Nadeem_baked.png")
 	if _uncle_skeleton != null:
 		var sp := _uncle_skeleton.get_node_or_null("SleepPose")
 		if sp != null:

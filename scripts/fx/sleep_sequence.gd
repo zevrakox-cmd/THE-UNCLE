@@ -49,7 +49,7 @@ func _build_figure() -> void:
 	if ResourceLoader.exists(MODEL):
 		var model := (load(MODEL) as PackedScene).instantiate() as Node3D
 		pivot.add_child(model)
-		preload("res://scripts/characters/character_appearance.gd").apply(model, "res://assets/characters/aarav/Character_12_aarav_baked.png")
+		preload("res://scripts/characters/character_appearance.gd").apply(model, "res://assets/characters/aarav/Character_12_aarav_sleep.png")   # Argon: sleepwear in bed
 		var ap := model.find_children("*", "AnimationPlayer", true, false)
 		var skel := model.find_children("*", "Skeleton3D", true, false)
 		if not ap.is_empty():

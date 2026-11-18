@@ -286,8 +286,9 @@ func _check_and_fix_tv_mesh(node: Node, dark_glass: Material) -> void:
 ## glossy. Tint / matte them on whichever material they carry (StandardMaterial before the PS1 conversion, its shader
 ## material after it). Runs now and again two frames later so both cases are covered.
 const MAT_TOUCH := {
-	"Fabric_15": {"color": Color(0.74, 0.66, 0.56), "rough": 1.0},   # a worn beige cotton, not a white render
+	"Fabric_15": {"color": Color(1, 1, 1), "rough": 1.0, "tex": "res://assets/textures/house/sofa_fabric/", "uv": 4.0},   # Argon: woven cotton (was flat beige)
 	"Garage_Door": {"color": Color(0.62, 0.62, 0.6), "rough": 0.9},  # painted steel, matte
+	"RooftilesSlate": {"color": Color(1, 1, 1), "rough": 0.92, "tex": "res://assets/textures/house/roof/", "uv": 4.0},   # Argon: sharp slate (the 256 px source was mud)
 }
 
 func _material_touchups() -> void:
@@ -302,14 +303,35 @@ func _material_touchups() -> void:
 				continue
 			done[m] = true
 			var t: Dictionary = MAT_TOUCH[String(m.resource_name)]
+			var dir := String(t.get("tex", ""))
+			var col: Texture2D = load(dir + "Color.jpg") as Texture2D if dir != "" and ResourceLoader.exists(dir + "Color.jpg") else null
+			var nrm: Texture2D = load(dir + "NormalGL.jpg") as Texture2D if col != null else null
+			var rgh: Texture2D = load(dir + "Roughness.jpg") as Texture2D if col != null else null
+			var uv := float(t.get("uv", 1.0))
 			if m is BaseMaterial3D:
 				var b := m as BaseMaterial3D
 				b.albedo_color = Color(t.color)
 				b.roughness = float(t.rough)
 				b.metallic = 0.0
+				if col != null:
+					b.albedo_texture = col
+					b.normal_enabled = nrm != null
+					b.normal_texture = nrm
+					b.roughness_texture = rgh
+					b.uv1_scale = Vector3(uv, uv, uv)
 			elif m is ShaderMaterial:
-				(m as ShaderMaterial).set_shader_parameter("albedo_color", Color(t.color))
-				(m as ShaderMaterial).set_shader_parameter("roughness_v", float(t.rough))
+				var sm := m as ShaderMaterial
+				sm.set_shader_parameter("albedo_color", Color(t.color))
+				sm.set_shader_parameter("roughness_v", float(t.rough))
+				if col != null:
+					for k in ["albedo_tex", "albedo_tex_smooth"]:
+						sm.set_shader_parameter(k, col)
+					sm.set_shader_parameter("has_albedo_tex", true)
+					sm.set_shader_parameter("uv_scale", Vector3(uv, uv, uv))
+					sm.set_shader_parameter("roughness_tex", rgh)
+					sm.set_shader_parameter("has_roughness_tex", rgh != null)
+					sm.set_shader_parameter("normal_tex", nrm)
+					sm.set_shader_parameter("has_normal_tex", nrm != null)
 
 
 ## The juicer's jar used the near-invisible window glass (developer, 16 Nov: "the juicer is missing its plastic"):
