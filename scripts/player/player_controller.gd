@@ -1996,23 +1996,24 @@ func _footstep_surface() -> String:
 	if n.contains("cellar") or n.contains("basement"):
 		return "cellar_stone"
 	if n.contains("gravel") or n.contains("drive") or n.contains("track") or n.contains("forest"):
-		return "gravel"
+		return "wet" if _wet_outside("gravel") else "gravel"
 	if n.contains("porch") or n.contains("road") or n.contains("step") or n.contains("concrete") or n.contains("pave"):
-		return "concrete"
+		return "wet" if _wet_outside("concrete") else "concrete"
 	if n.contains("mud"):
-		return "mud"
+		return "wet" if _wet_outside("mud") else "mud"
 	if n.contains("ground") or n.contains("grass") or n.contains("lawn") or n.contains("garden"):
-		return "mud" if _wet_outside("grass") else "grass"
+		return "wet" if _wet_outside("grass") else "grass"
 	if n.contains("rug") or n.contains("carpet") or n.contains("bed"):
 		return "carpet"
 	if n.contains("tile") or n.contains("bath") or n.contains("kitchen") or n.contains("pisina") or n.contains("bano") or n.contains("cocina"):
 		var in_bath: bool = global_position.y >= 2.2 and global_position.x < 3.5 and global_position.z < -8.0
-		return "wet_tile" if (in_bath or _wet_outside("tile")) else "tile"
+		return "wet_tile" if in_bath else ("wet" if _wet_outside("tile") else "tile")
 	return "wood_upstairs" if global_position.y > 3.0 else "wood"
 
 
 func _wet_outside(surface: String) -> bool:
-	return (surface == "concrete" or surface == "grass" or surface == "tile") and bool(Engine.get_meta("storm_active", false)) \
+	return surface in ["concrete", "grass", "tile", "gravel", "mud"] and bool(Engine.get_meta("storm_active", false)) \
+		and not bool(Engine.get_meta("storm_in_car", false)) \
 		and String(Engine.get_meta("storm_area", "outside")) == "outside" and global_position.y > -1.0
 
 
