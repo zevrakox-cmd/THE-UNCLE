@@ -103,6 +103,10 @@ func _process(delta: float) -> void:
 		_layout_bar(1.0)
 		if _hold <= 0.0:
 			set_process(false)
+			# [priority 18 Nov, task 1] a scene that opens on its own black overlay (the intro's title card) must not
+			# keep it after this screen leaves, or the player gets a second, redundant black screen. Reveal any
+			# intro overlay here (it sits under the loader) so this screen's own fade uncovers the lit world.
+			_clear_intro_black(0.5)
 			var tw := create_tween()
 			tw.tween_property(_root, "modulate:a", 0.0, 0.6)
 			tw.tween_callback(queue_free)
@@ -115,6 +119,17 @@ func _process(delta: float) -> void:
 	elif st == ResourceLoader.THREAD_LOAD_FAILED or st == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		push_warning("LoadingScreen: background load failed, loading directly")
 		_switch(load(_path) as PackedScene)
+
+
+## [priority 18 Nov, task 1] see the call in _process.
+func _clear_intro_black(secs: float) -> void:
+	var intro := get_tree().root.find_child("IntroSequence", true, false)
+	if intro == null or not is_instance_valid(intro):
+		return
+	var bo: Variant = intro.get("_black_overlay")
+	if bo is ColorRect and (bo as ColorRect).color.a > 0.05:
+		var tw := create_tween()
+		tw.tween_property(bo as ColorRect, "color:a", 0.0, secs)
 
 
 func _switch(packed: PackedScene) -> void:

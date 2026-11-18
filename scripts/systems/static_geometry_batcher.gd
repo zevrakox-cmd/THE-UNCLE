@@ -104,11 +104,20 @@ static func _should_skip(mi: MeshInstance3D, root: Node3D, extra_exclude: Array)
 				return true
 	return false
 
+## [priority 18 Nov, task 3] a prop's largest world-space side: small ones (cups, books, plates) cast no shadow that
+## can be seen at this size, but their shadow passes are not occlusion-culled and cost real time.
+static func _small_prop(mi: MeshInstance3D) -> bool:
+	var bb := mi.mesh.get_aabb()
+	var sc := mi.global_transform.basis.get_scale()
+	var side := maxf(bb.size.x * sc.x, maxf(bb.size.y * sc.y, bb.size.z * sc.z))
+	return side > 0.0 and side < 0.6
+
 static func _collect_jobs(root: Node3D, use_colony_zones: bool, cell_size: float, extra_exclude: Array) -> Dictionary:
 	var groups := {}
 	var material_keys := {}
 	var sources: Array[MeshInstance3D] = []
 	var jobs: Array = []   # [group key, mesh, surface, transform]
+	var small_off := 0
 	for node in root.find_children("*", "MeshInstance3D", true, false):
 		if not is_instance_valid(node):
 			continue   # freed while the batcher was waiting a frame
@@ -131,13 +140,20 @@ static func _collect_jobs(root: Node3D, use_colony_zones: bool, cell_size: float
 			var cs := maxf(cell_size, 1.0)
 			var c := Vector3i(floori(center.x / cs), floori(center.y / cs), floori(center.z / cs))
 			cell_tag = str(c)
+		# [priority 18 Nov, task 3] bake small house props into the no-shadow batch: the normal path merges them by
+		# cast_shadow with the big house surfaces, so their shadow-pass cost rode along in the big batches.
+		var cast := mi.cast_shadow
+		if use_colony_zones and HOUSE_AABB.has_point(center) and _small_prop(mi):
+			if cast != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+				small_off += 1
+			cast = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for surf in mi.mesh.get_surface_count():
 			var mat := mi.get_active_material(surf)
 			var material_id: int = mat.get_instance_id() if mat != null else 0
 			if not material_keys.has(material_id):
 				material_keys[material_id] = material_key(mat)
 			var flat := mi.has_meta("psx_disable")   # flat ground kept out of the PSX snap stays out after merging
-			var key := "%s/%s/%s/%s/%s" % [cell_tag, material_keys[material_id], mi.layers, mi.cast_shadow, flat]
+			var key := "%s/%s/%s/%s/%s" % [cell_tag, material_keys[material_id], mi.layers, cast, flat]
 			if not groups.has(key):
 				var tool := SurfaceTool.new()
 				tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -145,7 +161,7 @@ static func _collect_jobs(root: Node3D, use_colony_zones: bool, cell_size: float
 				groups[key] = {
 					"tool": tool,
 					"layers": mi.layers,
-					"shadow": mi.cast_shadow,
+					"shadow": cast,
 					"flat": flat,
 					"is_outer": is_outer,
 					"center_sum": Vector3.ZERO,
@@ -156,7 +172,7 @@ static func _collect_jobs(root: Node3D, use_colony_zones: bool, cell_size: float
 			grp["count"] = int(grp["count"]) + 1
 			jobs.append([key, mi.mesh, surf, xf])
 		sources.append(mi)
-	return {"groups": groups, "sources": sources, "jobs": jobs}
+	return {"groups": groups, "sources": sources, "jobs": jobs, "small_off": small_off}
 
 static func _append_job(groups: Dictionary, j: Array) -> void:
 	var st := groups[j[0]]["tool"] as SurfaceTool
@@ -224,6 +240,7 @@ static func build(root: Node3D) -> Dictionary:
 	if root == null or not is_instance_valid(root):
 		return {}
 	var result := _commit_batches(root, collected, true)
+	result["small_off"] = int(collected.get("small_off", 0))
 	var container := root.get_node_or_null("StaticBatches")
 	# precomputed light for the merged house (see baked_light.gd)
 	if container != null:

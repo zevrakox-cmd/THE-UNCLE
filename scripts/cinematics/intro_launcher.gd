@@ -69,6 +69,10 @@ func _begin() -> void:
 		_station.call("setup", sqd, _intro, _player)
 		_station.connect("entered_car", _hide_hud.bind(sqd))
 		_station.connect("on_foot", _show_hud)
+	# [priority 18 Nov, task 2] the first-person arms are drawn for the first time when control comes back at the house.
+	# Warm the scene's (and the arms') materials now, behind the loading screen / the opening drive, instead of compiling
+	# them in front of the player at the station -> house hand-over (the warm-up viewport is off-screen).
+	(load("res://scripts/fx/shader_warmup.gd") as GDScript).call("run", house)
 
 
 func _show_hud() -> void:
@@ -148,7 +152,6 @@ func _on_finished() -> void:
 			u.visible = true
 	if _station != null and is_instance_valid(_station):
 		_station.call("shut_down")
-		_station.queue_free()
 		var sqd := get_parent().get_node_or_null("StoryQuestDirector")
 		if sqd != null:
 			sqd.call("set_objective", _saved_objective)
@@ -163,4 +166,41 @@ func _on_finished() -> void:
 		var cam := _player.get_node_or_null("Head/Camera3D") as Camera3D
 		if cam != null:
 			cam.make_current()
+	# [priority 18 Nov, task 2] chunked free: the one-frame teardown was the station -> house hitch. Awaited here so this
+	# node outlives the batches (a coroutine of a freed node stops, leaving the station in the tree).
+	if _station != null and is_instance_valid(_station):
+		await _free_in_chunks(_station)
 	queue_free()
+
+## [priority 18 Nov, task 2] the station is hundreds of nodes (its own models, lights, colliders): freeing it whole put
+## the entire teardown in one frame, exactly as control came back (the station -> house hitch). Its processing is
+## disabled (scripts, timers and tweens stop) and its leaves go a batch per frame; everything stays in the tree until
+## it is freed, so a quit mid-way still cleans up.
+func _free_in_chunks(node: Node, per_frame: int = 48) -> void:
+	if not is_instance_valid(node):
+		return
+	node.process_mode = Node.PROCESS_MODE_DISABLED
+	var stack: Array[Node] = []
+	for c in node.get_children():
+		stack.append(c)
+	var leaves: Array[Node] = []
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n.get_child_count() == 0:
+			leaves.append(n)
+		else:
+			for c in n.get_children():
+				stack.append(c)
+	print("[Handover] station free: %d leaves, %d per frame" % [leaves.size(), per_frame])
+	var tree := get_tree()
+	var i := 0
+	while i < leaves.size():
+		for k in mini(per_frame, leaves.size() - i):
+			var lf: Node = leaves[i + k]
+			if is_instance_valid(lf) and not lf.is_queued_for_deletion():
+				lf.queue_free()
+		i += per_frame
+		if tree != null:
+			await tree.process_frame
+	if is_instance_valid(node):
+		node.queue_free()

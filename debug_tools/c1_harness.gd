@@ -52,8 +52,12 @@ func _ready() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		call("run_" + mode)
 		return
-	if mode in ["introshots", "junction", "introend", "station", "looks2", "arrival"]:
+	if mode in ["introshots", "junction", "introend", "station", "looks2", "arrival", "handover"]:
 		Game.set("play_intro", true)
+	# [priority 18 Nov, task 2] station -> house hand-over instrumented: the arrival flow, no screenshots, HO lines
+	if mode == "handover":
+		_ho = true
+		mode = "arrival"
 	if mode == "looks2":   # quality tier for the screenshots: low / medium / high / ultra
 		var tiers := {"low": 0, "medium": 1, "high": 2, "ultra": 3}
 		for t in tiers:
@@ -80,6 +84,7 @@ var _watch_on := false
 var _watch_bw_t := 0.0
 var _watch_bw_n := 0
 var _watch_bw_last_read := false
+var _watch_bw_busy := false
 var _watch_atm: Node = null
 var _watch_atm_at := -100000
 
@@ -104,7 +109,23 @@ func _watch_tick(delta: float) -> void:
 	if _watch_bw_t > 0.0 or DisplayServer.get_name() == "headless":
 		return
 	_watch_bw_t = 0.3
+	if not _watch_bw_busy:
+		_watch_bw_sample()
+
+## [priority 18 Nov, task 1] sample like shot() does: two frames after the request, so the picture is the one the
+## player sees. A read inside _process caught frames mid-present (a lit porch sampled 0.0018 next to a 0.25 screenshot).
+func _watch_bw_sample() -> void:
+	_watch_bw_busy = true
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var fade_a := 0.0
+	if is_instance_valid(sqd):
+		var fade: Variant = sqd.get("_fade_rect")
+		if fade is ColorRect:
+			fade_a = (fade as ColorRect).color.a
+	var ctx := _watch_ctx()
 	var img := get_viewport().get_texture().get_image()
+	_watch_bw_busy = false
 	if img == null:
 		return
 	_watch_bw_last_read = true
@@ -115,6 +136,8 @@ func _watch_tick(delta: float) -> void:
 			var c := img.get_pixel(x, y)
 			lum += 0.2126 * float(c.r) + 0.7152 * float(c.g) + 0.0722 * float(c.b)
 	lum /= float(64 * 36)
+	# [priority 18 Nov, task 1] the loader is a black screen and the intro's own black overlay hides the world:
+	# log both so a "black at start" frame can be attributed instead of guessed. `watchall` logs every sample.
 	if fade_a >= 0.5:
 		say("[BLACKWATCH] lum=%.4f %s cut=1" % [lum, ctx])   # designed fade: logged, no evidence shot
 		return
@@ -126,9 +149,22 @@ func _watch_tick(delta: float) -> void:
 		return
 	if lum < 0.05:
 		say("[BLACKWATCH] low lum=%.4f %s" % [lum, ctx])
+	elif "watchall" in OS.get_cmdline_user_args():
+		say("[BLACKWATCH] ok lum=%.4f %s" % [lum, ctx])
 
 func _watch_ctx() -> String:
 	var parts: Array[String] = ["t=%.1f" % (Time.get_ticks_msec() / 1000.0)]
+	# [priority 18 Nov, task 1] who is covering the screen: the loading screen (black backdrop) or the intro's
+	# own black overlay (alpha 1 until its title card fades the world in)
+	parts.append("load=%d" % (1 if get_tree().root.get_node_or_null("LoadingScreen") != null else 0))
+	# [priority 18 Nov, task 2] the petrol station tree is freed whole when the intro hands over; mark its lifetime so
+	# the frames around that free can be picked out of the log.
+	parts.append("stn=%d" % (1 if get_tree().root.find_child("StationOpening", true, false) != null else 0))
+	var intro := get_tree().root.find_child("IntroSequence", true, false)
+	if intro != null and is_instance_valid(intro):
+		var bo: Variant = intro.get("_black_overlay")
+		if bo is ColorRect:
+			parts.append("intro=%.2f" % (bo as ColorRect).color.a)
 	if is_instance_valid(sqd):
 		parts.append("stage=%d" % int(sqd.get("current_stage")))
 		var fade: Variant = sqd.get("_fade_rect")
@@ -2915,6 +2951,18 @@ func run_full() -> void:
 			await shot("intro_cinematic_t%d" % int(waited))
 			_press_menu_button("Enter House")
 	say("  current scene after %.0fs: %s" % [waited, str(get_tree().current_scene.scene_file_path if get_tree().current_scene else "none")])
+	# [priority 18 Nov, task 1] boot measurement: the real menu -> loading screen -> house opening path, sampled
+	# every 0.5 s (with `watchall`) so the first gameplay frame's brightness can be proven, not guessed.
+	if "bootonly" in OS.get_cmdline_user_args():
+		var bt := 0.0
+		while bt < 16.0:
+			await get_tree().create_timer(0.5).timeout
+			bt += 0.5
+			if absf(bt - 1.0) < 0.01 or absf(bt - 5.0) < 0.01 or absf(bt - 12.0) < 0.01:
+				await shot("boot_t%04.1f" % bt)
+		say("BOOT done: loader/intro timeline in the BLACKWATCH lines above")
+		get_tree().quit()
+		return
 	house = get_tree().current_scene
 	for i in 60: await get_tree().process_frame
 	player = house.find_child("Player", true, false)
@@ -5576,6 +5624,10 @@ func run_peek() -> void:
 
 
 ## Getting out of the car at the house: the exit, the hand-over and 8 s after, frame times and camera jumps logged.
+## [priority 18 Nov, task 2] `handover` runs this same flow with no screenshots and logs the frames around the
+## launcher freeing the station tree (`stn=` flips 1 -> 0), to measure the station -> house hand-over.
+var _ho := false
+
 func run_arrival() -> void:
 	_shot_prefix = "arr_"
 	var intro: Node = null
@@ -5614,7 +5666,8 @@ func run_arrival() -> void:
 	ccam.make_current()
 	say("ARR car at %s parked at %s" % [str(croot.global_position.snapped(Vector3.ONE * 0.01)), str(parked.global_position.snapped(Vector3.ONE * 0.01))])
 	await get_tree().create_timer(1.0).timeout
-	await shot("seated")
+	if not _ho:
+		await shot("seated")
 	if "noperf" in OS.get_cmdline_user_args():
 		get_node("/root/Perf").process_mode = Node.PROCESS_MODE_DISABLED
 	intro.call("_start_beat_3")
@@ -5622,6 +5675,11 @@ func run_arrival() -> void:
 	var next_shot := 0.3
 	var last_cam := Vector3.INF
 	var n := 0
+	var ho_max := 0.0
+	var ho_n40 := 0
+	var ho_n80 := 0
+	var ho_tick := 0.0
+	var ho_stn := get_tree().root.find_child("StationOpening", true, false) != null
 	while t < 14.0:
 		await get_tree().process_frame
 		var d := get_process_delta_time()
@@ -5633,10 +5691,51 @@ func run_arrival() -> void:
 		last_cam = cp
 		if d > 0.045 or jump > 0.12:
 			say("ARR t=%.2f frame=%.0f ms proc=%.1f phys=%.1f nav=%.1f objs=%d draws=%d jump=%.2f m cam=%s (%s)" % [t, d * 1000.0, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_NAVIGATION_PROCESS) * 1000.0, int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), jump, str(cp.snapped(Vector3.ONE * 0.01)), cam.name])
-		if t >= next_shot:
+		if not _ho and t >= next_shot:
 			next_shot += 0.45 if t < 6.0 else 1.5
 			await shot("t%04.1f" % t)
+		if _ho:
+			ho_max = maxf(ho_max, d)
+			if d > 0.04:
+				ho_n40 += 1
+			if d > 0.08:
+				ho_n80 += 1
+			var stn_now := get_tree().root.find_child("StationOpening", true, false) != null
+			if ho_stn and not stn_now:
+				ho_stn = false
+				say("[HO] station tree freed at t=%.2f frame=%.0f ms draws=%d" % [t, d * 1000.0, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))])
+			if t >= ho_tick:
+				ho_tick += 1.0
+				var arms_v := 0
+				if is_instance_valid(player):
+					var a: Variant = player.get("arms")
+					if a is Node3D:
+						arms_v = 1 if (a as Node3D).visible else 0
+				say("[HO] t=%.0f max=%.0fms n>40=%d n>80=%d stn=%d arms=%d draws=%d" % [t, ho_max * 1000.0, ho_n40, ho_n80, 1 if stn_now else 0, arms_v, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))])
 	say("ARR done frames=%d player=%s" % [n, str(player.global_position.snapped(Vector3.ONE * 0.01))])
+	if not _ho:
+		# [priority 18 Nov, task 1] acceptance: the porch 0.5 s after the hand-over, and the darkest sample of the next 3 s
+		await get_tree().create_timer(0.5).timeout
+		await shot("porch_t05")
+		var lo := 1.0
+		var sum := 0.0
+		var cnt := 0
+		for i in 9:
+			await get_tree().create_timer(0.3).timeout
+			var bimg := get_viewport().get_texture().get_image()
+			if bimg == null:
+				continue
+			bimg.resize(64, 36, Image.INTERPOLATE_BILINEAR)
+			var l := 0.0
+			for y in 36:
+				for x in 64:
+					var c := bimg.get_pixel(x, y)
+					l += 0.2126 * float(c.r) + 0.7152 * float(c.g) + 0.0722 * float(c.b)
+			l /= float(64 * 36)
+			lo = minf(lo, l)
+			sum += l
+			cnt += 1
+		say("[BRIGHTCHECK] after hand-over min=%.3f mean=%.3f over %d samples" % [lo, sum / maxf(float(cnt), 1.0), cnt])
 	get_tree().quit()
 
 
@@ -6131,6 +6230,85 @@ func run_census() -> void:
 		await get_tree().process_frame
 	say("CENSUS 30 frames, small props hidden (%d): avg %.1f ms draws=%d" % [hidden, (Time.get_ticks_usec() - t0) / 30000.0, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))])
 	get_tree().quit()
+
+
+## [priority 18 Nov, task 3] the same census at the three places the review names, AFTER the async static batch and the
+## perf tuner have both run (run_census waits 6 s and so only sees the pre-batch geometry). Draws and a timed average
+## come from the renderer; surfaces/shadows counted are the in-tree, in-range ones the renderer can still pick.
+func run_census3() -> void:
+	await get_tree().create_timer(45.0).timeout
+	say("CENSUS3 waited 45 s for static batch + perf tuner")
+	player.set_physics_process(false)
+	var spots: Array = [
+		["driveway", Vector3(0.5, 0.5, 3.0), Vector3(2.0, 1.4, -1.5)],
+		["dining", Vector3(6.4, 0.65, -4.6), Vector3(8.6, 1.0, -6.9)],
+		["upstairs_hall", Vector3(5.48, 4.0, -8.13), Vector3(5.0, 4.6, -5.0)],
+	]
+	for s in spots:
+		var pos: Vector3 = s[1]
+		var look: Vector3 = s[2]
+		for i in 16:
+			player.global_position = pos
+			player.velocity = Vector3.ZERO
+			look_at_point(look)
+			await get_tree().process_frame
+		await get_tree().create_timer(0.6).timeout
+		await _census3_spot(String(s[0]))
+	get_tree().quit()
+
+
+func _census3_spot(tag: String) -> void:
+	var cam := get_viewport().get_camera_3d()
+	var meshes := 0
+	var surfaces := 0
+	var shadow_meshes := 0
+	var shadow_surfaces := 0
+	for n in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+		var gi := n as GeometryInstance3D
+		if not gi.is_visible_in_tree():
+			continue
+		var d := gi.global_position.distance_to(cam.global_position)
+		if gi.visibility_range_end > 0.0 and d > gi.visibility_range_end:
+			continue
+		var surf := 1
+		if gi is MeshInstance3D and (gi as MeshInstance3D).mesh != null:
+			surf = (gi as MeshInstance3D).mesh.get_surface_count()
+		meshes += 1
+		surfaces += surf
+		if gi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			shadow_meshes += 1
+			shadow_surfaces += surf
+	var lights := 0
+	var in15 := 0
+	var nearest := 999.0
+	var nearest_name := "-"
+	var near_lines: Array[String] = []
+	for n in get_tree().root.find_children("*", "Light3D", true, false):
+		var l := n as Light3D
+		if not l.is_visible_in_tree() or l.light_energy <= 0.0 or not l.shadow_enabled:
+			continue
+		lights += 1
+		var dl := l.global_position.distance_to(cam.global_position)
+		if dl < nearest:
+			nearest = dl
+			nearest_name = String(l.name)
+		if dl <= 15.0:
+			in15 += 1
+			near_lines.append("%s %.1fm e=%.2f" % [l.name, dl, l.light_energy])
+	var t0 := Time.get_ticks_usec()
+	var worst := 0.0
+	var last := t0
+	for i in 30:
+		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		worst = maxf(worst, (now - last) / 1000.0)
+		last = now
+	var avg := (Time.get_ticks_usec() - t0) / 30000.0
+	say("CENSUS3 %s draws=%d ms avg=%.1f worst=%.1f meshes=%d surfaces=%d shadow_meshes=%d shadow_surfaces=%d shadow_lights=%d within15m=%d nearest=%.1fm %s" % [tag, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), avg, worst, meshes, surfaces, shadow_meshes, shadow_surfaces, lights, in15, nearest, nearest_name])
+	for l in near_lines:
+		say("CENSUS3 %s shadow light %s" % [tag, l])
+	await shot("c3_" + tag)
+
 
 
 ## The upstairs startle: Chachu's walk back to his room (the path, doors, never through a wall) and how he lies in bed.

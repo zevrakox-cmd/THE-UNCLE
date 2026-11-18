@@ -162,6 +162,10 @@ func _start_arrival() -> void:
 	_update_cabin_camera(0.0)
 	car_camera.make_current()
 	_start_engine_audio()
+	# [priority 18 Nov, task 1] the loading screen already covers the scene switch: reveal the road from here instead of
+	# holding a fully black frame through the title card's typing (the "black screen at the start" report). The title
+	# still types over the picture and the night look is untouched; the old fade under the second line is now a no-op.
+	create_tween().tween_property(_black_overlay, "color:a", 0.0, 0.9)
 	_title_card()
 
 

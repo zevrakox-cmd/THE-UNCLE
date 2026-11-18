@@ -31,6 +31,7 @@ var mobile := false
 var env: Environment = null
 var zone := "colony"
 var _cur := {}
+var _first_zone := true
 var _tick := 0.0
 var _indoor := 0.0
 var _our_fog := Color(0.05, 0.068, 0.12)
@@ -226,6 +227,11 @@ func _process(delta: float) -> void:
 		_indoor = lerpf(_indoor, 1.0 if indoor_now else 0.0, 0.6)
 		_sync_moonlight(indoor_now)
 	var target: Dictionary = ZONES[zone]
+	# [priority 18 Nov, task 1] the first processed frame is already at this zone's settled exposure instead of ramping
+	# up from the colony value (the "ground goes black" report). Later zone changes still blend as before.
+	if _first_zone:
+		_first_zone = false
+		_cur = (target as Dictionary).duplicate()
 	var k := clampf(delta * 0.6, 0.0, 1.0)
 	if _view_scale <= 0.0:
 		_view_scale = float((load(GS) as GDScript).call("view_scale"))
