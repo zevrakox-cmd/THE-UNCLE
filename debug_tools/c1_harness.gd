@@ -6102,6 +6102,74 @@ func run_argonshots() -> void:
 	get_tree().quit()
 
 
+## Decal placement and basement baluster review with a free camera and no HUD.
+func run_decalshots() -> void:
+	_shot_prefix = "decal_"
+	await get_tree().create_timer(4.0).timeout
+	A11y.reduce_gore = false   # review every decal texture; production still honors the saved accessibility setting.
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	cap.set("active", true)
+	cap.call("_start_captive")
+	await get_tree().create_timer(4.0).timeout
+	var decal_house: Node3D = cap.get("house") as Node3D
+	if decal_house != null:
+		var decals: Array[Node] = decal_house.find_children("*", "Decal", true, false)
+		say("DECAL REVIEW count=%d" % decals.size())
+		for decal_node: Node in decals:
+			var decal: Decal = decal_node as Decal
+			say("DECAL %s at=%s texture=%s" % [decal.name, str(decal.global_position.snapped(Vector3.ONE * 0.01)), decal.texture_albedo.resource_path if decal.texture_albedo != null else "missing"])
+		for mesh: MeshInstance3D in decal_house.find_children("*", "MeshInstance3D", true, false):
+			if String(mesh.name).to_lower().contains("ventana"):
+				var bounds: AABB = mesh.global_transform * mesh.get_aabb()
+				say("WINDOW %s bounds=%s" % [mesh.name, str(bounds)])
+	var fade: ColorRect = sqd.get("_fade_rect")
+	if fade != null:
+		fade.color.a = 0.0
+	sqd.guest_stalker.visible = false
+	sqd.guest_stalker.set_physics_process(false)
+	player.set_physics_process(false)
+	var voice: AudioStreamPlayer = sqd.get("_audio_dialogue") as AudioStreamPlayer
+	if voice != null:
+		voice.stop()
+	for layer: CanvasLayer in get_tree().root.find_children("*", "CanvasLayer", true, false):
+		(layer as CanvasLayer).visible = false
+	var cam := Camera3D.new()
+	cam.fov = 68.0
+	cam.near = 0.03
+	get_tree().root.add_child(cam)
+	cam.make_current()
+	var lamp := OmniLight3D.new()
+	lamp.omni_range = 6.0
+	lamp.light_energy = 1.2
+	cam.add_child(lamp)
+	var shots: Array = [
+		["trail", Vector3(365.4, 2.2, -128.3), Vector3(365.4, -0.16, -128.3)],
+		["door_hand", Vector3(369.8, 0.94, -127.42), Vector3(368.85, 0.94, -127.42)],
+		["rail_hand", Vector3(369.8, 0.18, -127.42), Vector3(368.85, 0.18, -127.42)],
+		["grime_ground", Vector3(363.94, 2.3, -136.0), Vector3(363.94, -0.16, -136.0)],
+		["grime_cellar", Vector3(367.0, -2.1, -130.5), Vector3(365.5, -3.75, -132.0)],
+	]
+	for spec in shots:
+		var camera_position: Vector3 = spec[1]
+		var target: Vector3 = spec[2]
+		cam.global_position = camera_position
+		var view_up: Vector3 = Vector3.FORWARD if absf((target - camera_position).normalized().dot(Vector3.UP)) > 0.98 else Vector3.UP
+		cam.look_at(target, view_up)
+		await get_tree().create_timer(0.3).timeout
+		await shot(String(spec[0]))
+	# Landing side, about 1.5 m back from the bars and at the player's eye height.
+	cam.global_position = Vector3(364.4, 0.05, -125.83)
+	cam.look_at(Vector3(364.4, -0.95, -127.33), Vector3.UP)
+	await get_tree().create_timer(0.3).timeout
+	await shot("cellar_rail_check")
+	cam.global_position = Vector3(364.4, 0.05, -128.83)
+	cam.look_at(Vector3(364.4, -0.98, -127.33), Vector3.UP)
+	await get_tree().create_timer(0.3).timeout
+	await shot("cellar_rail_reverse")
+	get_tree().quit()
+
+
 ## The held-pose release: his left hand's path per frame when he stands up from the sofa (a snap = one big jump).
 func run_posefade() -> void:
 	await get_tree().create_timer(4.0).timeout

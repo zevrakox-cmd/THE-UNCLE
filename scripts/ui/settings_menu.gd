@@ -272,7 +272,7 @@ func _tab_controls(a: Node) -> void:
 		_toggle("Gyro look", "Rotate the phone to fine-tune your aim.", a.gyro_look, func(v): _put(a, "gyro_look", v))
 		_option("Controls layout", ["Right-handed", "Left-handed"], 1 if Prefs.get_bool("touch_left_handed") else 0, func(i): Prefs.set_pref("touch_left_handed", i == 1))
 		return
-	_content.add_child(UI.label("Q/E lean when not throwing or interacting. Double-tap back to turn around.", int(14.0 * _dp), UI.DIM))
+	_content.add_child(UI.label("Q/E lean when not throwing or interacting. Controller: LB + right stick to lean. Double-tap back to turn around.", int(14.0 * _dp), UI.DIM))
 	_option("Controls layout", ["Right-handed", "Left-handed"], 1 if Prefs.get_bool("touch_left_handed") else 0,
 		func(i): Prefs.set_pref("touch_left_handed", i == 1), "Touch screens: which thumb gets the buttons.")
 	_content.add_child(UI.label("Click a binding, then press the new key. Esc cancels.", int(14 * _dp), UI.DIM))

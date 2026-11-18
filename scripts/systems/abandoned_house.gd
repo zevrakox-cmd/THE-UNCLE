@@ -163,6 +163,7 @@ func build() -> bool:
 	_build_patio_walls()
 	_build_stair_ramps()
 	_dress_washrooms_and_rails()
+	call_deferred("_add_horror_decals")
 	ready_ok = true
 	return true
 
@@ -559,6 +560,87 @@ func _dress_washrooms_and_rails() -> void:
 	# basement landing: balusters between the two bare bars (y -1.237..-0.829), three sections along the 2.72 m span
 	for x in [-36.51, -35.61, -34.70]:
 		_prop(RAIL, Vector3(x, -1.237, -127.33), Basis(), Vector3(0.905, 0.39, 1.0))
+
+
+func _add_horror_decals() -> void:
+	await get_tree().physics_frame   # wait until the house collision created above is queryable
+	var a11y: Node = get_node_or_null("/root/A11y")
+	var reduce_gore: bool = a11y != null and bool(a11y.get("reduce_gore"))
+	if not reduce_gore:
+		# Six marks follow the main hall floor to the stair treads beginning at model (-29.83, 0.04, -127.38).
+		var trail_start := Vector3(-39.2, 0.0, -129.5)
+		var trail_end := Vector3(-29.9, 0.0, -127.38)
+		var trail_direction := trail_end - trail_start
+		var trail_yaw := atan2(-trail_direction.z, trail_direction.x)
+		for index in 6:
+			var t: float = float(index) / 5.0
+			var mark: Vector3 = trail_start.lerp(trail_end, t)
+			_add_floor_decal("drag_smear", mark, Vector3(1.2, 0.38, 0.48), trail_yaw + randf_range(-0.08, 0.08), Color(1.0, 1.0, 1.0, 1.0), 0.25)
+		# Project each handprint from the room side onto its actual stair-door/rail wall.
+		_add_wall_decal("handprint", Vector3(-30.0, 0.94, -127.42), Vector3.LEFT, Vector3(0.55, 0.45, 0.44), 0.0, Color(1.0, 1.0, 1.0, 1.0), 0.35)
+		_add_wall_decal("handprint", Vector3(-30.0, 0.18, -127.42), Vector3.LEFT, Vector3(0.55, 0.45, 0.44), 0.0, Color(1.0, 1.0, 1.0, 1.0), 0.35)
+	# Five patches sit on the floor below surveyed windows; two more cover basement corners.
+	_add_floor_decal("grime", Vector3(-36.06, 0.0, -136.0), Vector3(1.2, 0.85, 0.42), 0.0, Color(1.0, 1.0, 1.0, 1.0), 0.25)
+	_add_floor_decal("grime", Vector3(-32.93, -0.6, -136.0), Vector3(1.2, 0.85, 0.42), 0.0, Color(1.0, 1.0, 1.0, 1.0), 0.25)
+	_add_floor_decal("grime", Vector3(-28.67, 0.0, -130.0), Vector3(1.2, 0.85, 0.42), 0.0, Color(1.0, 1.0, 1.0, 1.0), 0.25)
+	_add_floor_decal("grime", Vector3(-26.05, 0.0, -130.0), Vector3(1.2, 0.85, 0.42), 0.0, Color(1.0, 1.0, 1.0, 1.0), 0.25)
+	_add_floor_decal("grime", Vector3(-39.14, 0.0, -123.0), Vector3(1.2, 0.85, 0.42), 0.0, Color(1.0, 1.0, 1.0, 1.0), 0.25)
+	_add_floor_decal("grime", Vector3(-34.5, -3.8, -132.0), Vector3(1.2, 0.42, 1.0), 0.2, Color(1.0, 1.0, 1.0, 1.0), 0.25)
+	_add_floor_decal("grime", Vector3(-29.0, -3.8, -123.8), Vector3(1.2, 0.42, 1.0), -0.4, Color(1.0, 1.0, 1.0, 1.0), 0.25)
+
+
+func _add_floor_decal(texture_name: String, floor_hint: Vector3, decal_size: Vector3, yaw: float, tint: Color, fade: float) -> void:
+	var ray_from: Vector3 = to_global(floor_hint + Vector3.UP * 1.2)
+	var ray_to: Vector3 = to_global(floor_hint - Vector3.UP * 1.8)
+	var query := PhysicsRayQueryParameters3D.create(ray_from, ray_to, 1)
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		push_warning("[AbandonedHouse] decal floor ray missed at %s" % str(floor_hint))
+		return
+	var normal: Vector3 = hit.normal.normalized()
+	var tangent: Vector3 = Vector3(cos(yaw), 0.0, -sin(yaw))
+	tangent = (tangent - normal * tangent.dot(normal)).normalized()
+	var depth_axis: Vector3 = tangent.cross(normal).normalized()
+	_add_oriented_decal(texture_name, hit.position + normal * 0.025, Basis(tangent, normal, depth_axis), decal_size, tint, fade)
+
+
+func _add_wall_decal(texture_name: String, ray_from_local: Vector3, direction_local: Vector3, decal_size: Vector3, roll: float, tint: Color, fade: float) -> void:
+	var ray_from: Vector3 = to_global(ray_from_local)
+	var ray_to: Vector3 = to_global(ray_from_local + direction_local.normalized() * 4.0)
+	var query := PhysicsRayQueryParameters3D.create(ray_from, ray_to, 1)
+	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		push_warning("[AbandonedHouse] decal wall ray missed from %s" % str(ray_from_local))
+		return
+	var normal: Vector3 = hit.normal.normalized()
+	var x_axis: Vector3 = normal.cross(Vector3.UP)
+	if x_axis.length_squared() < 0.001:
+		x_axis = Vector3.FORWARD
+	else:
+		x_axis = x_axis.normalized()
+	var depth_axis: Vector3 = x_axis.cross(normal).normalized()
+	var decal_basis: Basis = Basis(x_axis, normal, depth_axis).rotated(normal, roll)
+	_add_oriented_decal(texture_name, hit.position + normal * 0.025, decal_basis, decal_size, tint, fade)
+	print("[AbandonedHouse] wall decal %s on %s at %s" % [texture_name, String(hit.collider.name) if hit.collider is Node else "surface", str((hit.position + normal * 0.025).snapped(Vector3.ONE * 0.01))])
+
+
+func _add_oriented_decal(texture_name: String, world_position: Vector3, world_basis: Basis, decal_size: Vector3, tint: Color, fade: float) -> void:
+	var decal := _new_decal(texture_name, decal_size, tint, fade)
+	add_child(decal)
+	decal.global_position = world_position
+	decal.global_basis = world_basis
+
+
+func _new_decal(texture_name: String, decal_size: Vector3, tint: Color, fade: float) -> Decal:
+	var decal := Decal.new()
+	decal.name = "HorrorDecal_" + texture_name
+	decal.texture_albedo = load("res://assets/textures/decals/" + texture_name + ".png") as Texture2D
+	decal.size = decal_size
+	decal.modulate = tint
+	decal.normal_fade = fade
+	decal.upper_fade = 0.0
+	decal.lower_fade = 0.0
+	return decal
 
 
 func _prop(path: String, at: Vector3, basis: Basis, scale_v: Vector3) -> void:

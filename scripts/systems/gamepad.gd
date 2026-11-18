@@ -39,6 +39,8 @@ static var _sony := false
 
 static func install() -> void:
 	for action: String in BINDINGS:
+		if action == "throw":
+			continue   # LB is handled as a chord in _process so a lean never starts a throw.
 		if not InputMap.has_action(action):
 			continue   # its owner registers it with its keys first (phone, inventory); the pad joins on the next pass
 		var b: Array = BINDINGS[action]
@@ -102,6 +104,10 @@ func _input(event: InputEvent) -> void:
 
 const INJECTED := 7   # device id of the look events made from the right stick
 var _install_clock := 0.0
+var _lb_was_down: bool = false
+var _lb_lean_used: bool = false
+var _throw_release_pending: bool = false
+var _pad_lean_action: String = ""
 
 ## Right stick → the same look path the mouse uses (player, hiding peek, car seat), so every look in the game works on a pad.
 func _process(delta: float) -> void:
@@ -109,9 +115,32 @@ func _process(delta: float) -> void:
 	if _install_clock > 2.0:   # actions registered later by their scenes (phone, inventory) get their pad buttons too
 		_install_clock = 0.0
 		install()
-	if Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED or Input.get_connected_joypads().is_empty():
+	if _throw_release_pending:
+		Input.action_release("throw")
+		_throw_release_pending = false
+	var pads: Array[int] = Input.get_connected_joypads()
+	if Input.get_mouse_mode() != Input.MOUSE_MODE_CAPTURED or pads.is_empty():
+		_set_pad_lean("")
+		_lb_was_down = false
+		_lb_lean_used = false
 		return
-	var v := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
+	var pad_id: int = pads[0]
+	var stick_x: float = Input.get_joy_axis(pad_id, JOY_AXIS_RIGHT_X)
+	var lb_down: bool = Input.is_joy_button_pressed(pad_id, JOY_BUTTON_LEFT_SHOULDER)
+	if lb_down and absf(stick_x) > 0.6:
+		_lb_lean_used = true
+		_set_pad_lean("lean_left" if stick_x < -0.6 else "lean_right")
+	else:
+		_set_pad_lean("")
+	if _lb_was_down and not lb_down:
+		if not _lb_lean_used:
+			Input.action_press("throw")
+			_throw_release_pending = true
+		_lb_lean_used = false
+	_lb_was_down = lb_down
+	var v := Vector2(stick_x, Input.get_joy_axis(pad_id, JOY_AXIS_RIGHT_Y))
+	if lb_down and absf(stick_x) > 0.6:
+		v.x = 0.0   # the shoulder+horizontal-stick chord leans instead of turning or throwing
 	var m := v.length()
 	if m < DEADZONE:
 		return
@@ -123,6 +152,16 @@ func _process(delta: float) -> void:
 	ev.device = INJECTED
 	Input.parse_input_event(ev)
 	_set_pad(true)
+
+
+func _set_pad_lean(action: String) -> void:
+	if action == _pad_lean_action:
+		return
+	if _pad_lean_action != "" and InputMap.has_action(_pad_lean_action):
+		Input.action_release(_pad_lean_action)
+	_pad_lean_action = action
+	if action != "" and InputMap.has_action(_pad_lean_action):
+		Input.action_press(_pad_lean_action)
 
 
 ## Rumble for a haptic preset (A11y.vibrate calls this for pads; phones keep their own vibration).
