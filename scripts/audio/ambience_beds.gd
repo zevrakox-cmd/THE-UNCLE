@@ -4,6 +4,7 @@ extends Node
 ## storm house-detail 3D one-shots (branches knocking, shutter rattling, door-gap wind whistle).
 
 const AudioMix := preload("res://scripts/audio/audio_mix.gd")
+const I18N := preload("res://scripts/systems/i18n.gd")
 
 const LAYERS := {
 	"crickets": "res://assets/audio/ambience/crickets_night.ogg",
@@ -335,7 +336,7 @@ func _target_for_layer(id: String) -> float:
 			target += _insect_hush_db
 	var bus_sidechain: bool = bool(Engine.get_meta("audio_director_sidechain_active", false))
 	if _duck > 0.0 and target > -79.0 and AudioMix.sidechain_duck_enabled() and not bus_sidechain:
-		target += AudioMix.sidechain_duck_db()
+		target += AudioMix.sidechain_duck_db() * (1.0 if I18N.voices_on() else 0.45)
 	if target > -79.0 and _silence_db < -0.1:
 		target = maxf(-80.0, target + _silence_db)
 	return target

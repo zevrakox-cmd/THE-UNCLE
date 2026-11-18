@@ -13,12 +13,12 @@ const I18N := preload("res://scripts/systems/i18n.gd")
 
 ## speaker → [characters per second, tick pitch, tick level dB]
 const VOICES := {
-	"chachu": [22.0, 0.78, -21.0],
-	"noor": [34.0, 1.08, -23.0],
-	"farhan": [30.0, 0.92, -22.0],
-	"attendant": [26.0, 0.86, -22.0],
-	"broadcast": [40.0, 1.18, -27.0],
-	"": [30.0, 1.0, -23.0],
+	"chachu": [22.0, 0.72, -23.0],
+	"noor": [34.0, 1.12, -25.0],
+	"farhan": [30.0, 0.88, -24.0],
+	"attendant": [26.0, 0.83, -24.0],
+	"broadcast": [40.0, 1.08, -29.0],
+	"": [30.0, 1.0, -25.0],
 }
 const MIN_TICK_GAP := 0.07
 const PAUSES := {".": 0.20, "!": 0.20, "?": 0.22, ",": 0.09, ";": 0.12, ":": 0.10, "—": 0.14, "-": 0.04, "۔": 0.20, "،": 0.09, "؟": 0.22}

@@ -4,6 +4,7 @@ extends Node
 ## and adaptive multi-stem tension music (wired in Part 7).
 
 const AudioMix := preload("res://scripts/audio/audio_mix.gd")
+const I18N := preload("res://scripts/systems/i18n.gd")
 const TV_STATIC := "res://assets/audio/ambience/fs_alt_tv_static_loop.ogg"
 const TV_STAGE := 6 # StoryStage.TV_EVENING in story_quest_director.gd.
 const TV_FALLBACK_POSITION := Vector3(9.25, 1.9, -2.23)
@@ -197,8 +198,9 @@ func _tick_sidechain_ducking(delta: float) -> void:
 			_duck_hold_t = 0.12
 		else:
 			_duck_hold_t = maxf(0.0, _duck_hold_t - delta)
-		var target_db: float = AudioMix.sidechain_duck_db() if (_duck_hold_t > 0.0) else 0.0
-		var rate: float = absf(AudioMix.sidechain_duck_db()) / (AudioMix.sidechain_attack_s() if target_db < _duck_db else AudioMix.sidechain_release_s())
+		var dialogue_duck_db: float = AudioMix.sidechain_duck_db() * (1.0 if I18N.voices_on() else 0.45)
+		var target_db: float = dialogue_duck_db if (_duck_hold_t > 0.0) else 0.0
+		var rate: float = absf(dialogue_duck_db) / (AudioMix.sidechain_attack_s() if target_db < _duck_db else AudioMix.sidechain_release_s())
 		_duck_db = move_toward(_duck_db, target_db, rate * delta)
 
 	for bus_name: String in _duck_fx:

@@ -26,6 +26,7 @@ const HEARTBEAT_PATH := "res://assets/audio/heartbeat.tres"
 const CREAK_PATH := "res://assets/audio/creak.tres"
 const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
 const RecordingLoader := preload("res://scripts/audio/recorded_sfx_loader.gd")
+const I18N := preload("res://scripts/systems/i18n.gd")
 var _recording_loader: ResourceFormatLoader = null
 
 
@@ -7370,6 +7371,7 @@ var _voice_pitch_offsets: Dictionary = {}   # id -> float
 # dialogue cuts through the music bed. Fades in/out over DUCK_FADE_SECONDS
 # so transitions feel smooth. Reverts to 0dB offset when no voice plays.
 const DUCK_AMOUNT_DB := -8.0                # music dips by 8dB during voice
+const TEXT_MODE_DUCK_DB := -3.0             # captions do not need the full voice slot
 const DUCK_FADE_SECONDS := 0.30             # fade in/out window
 const DUCK_HOLD_AFTER_END := 0.20           # brief hold after voice ends
 var _duck_target_db: float = 0.0            # target offset (0 = no duck)
@@ -7621,7 +7623,7 @@ func silence_window(hold: float = 3.0, depth_db: float = -42.0, fade: float = 0.
 func _begin_voice_duck(duration: float) -> void:
 	## Internal — called from play_voice() / play_character_voice() to start
 	## the music duck. `duration` is the length of the voice stream.
-	_duck_target_db = DUCK_AMOUNT_DB
+	_duck_target_db = DUCK_AMOUNT_DB if I18N.voices_on() else TEXT_MODE_DUCK_DB
 	_duck_time_remaining = maxf(duration + DUCK_HOLD_AFTER_END, _duck_time_remaining)
 
 
