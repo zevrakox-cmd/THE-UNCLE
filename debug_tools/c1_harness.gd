@@ -1820,6 +1820,82 @@ func run_guestwalk() -> void:
 	await shot("guest_chase_walk")
 	_finish()
 
+## [100x plan, item 2] Chachu's gait: stare + head tilt at chase start, a burst, then the limp. Numbers every 0.1 s
+## (gait weights, the head's roll, the trunk's lateral lean, the right knee bend, speed) and one shot of each.
+func run_gait() -> void:
+	var g: CharacterBody3D = (load("res://scenes/enemy/Guest.tscn") as PackedScene).instantiate()
+	house.add_child(g)
+	g.global_position = Vector3(4.0, 0.65, -8.2)
+	player.global_position = Vector3(9.0, 0.65, -8.2)
+	player.set_physics_process(false)
+	for i in 10: await get_tree().process_frame
+	g.set("catch_distance", 0.01)   # he never strikes: the whole run is his walk
+	var sk: Skeleton3D = g.find_children("*", "Skeleton3D", true, false)[0]
+	var gait: Node = sk.get_node_or_null("UncleGait")
+	say("GAIT node=%s order=%s" % [str(gait != null), str(sk.get_children().map(func(c): return String(c.name)))])
+	if gait == null:
+		_finish()
+		return
+	var cam := Camera3D.new()
+	house.add_child(cam)
+	player.get_node("Head/Camera3D").current = false
+	cam.current = true
+	cam.global_position = Vector3(5.6, 1.6, -7.7)
+	cam.look_at(Vector3(4.0, 1.45, -8.2), Vector3.UP)
+	g.set("state", 2)
+	# the modified pose only exists inside the modifier stage (the skeleton restores the clip pose after it): a probe at
+	# the end of the chain copies the final bone transforms
+	var probe_src := GDScript.new()
+	probe_src.source_code = "extends SkeletonModifier3D
+var data := {}
+func _process_modification_with_delta(_d: float) -> void:
+	var sk := get_skeleton()
+	for n in [\"Hips\", \"Neck\", \"Head\", \"LeftArm\", \"RightArm\", \"RightUpLeg\", \"RightLeg\", \"RightFoot\"]:
+		data[n] = sk.get_bone_global_pose(sk.find_bone(\"mixamorig_\" + n))
+"
+	probe_src.reload()
+	var probe: SkeletonModifier3D = probe_src.new()
+	sk.add_child(probe)
+	var bx := func(n: String) -> Transform3D: return sk.global_transform * (probe.get("data").get(n, Transform3D.IDENTITY) as Transform3D)
+	var bi := func(n: String) -> Vector3: return (bx.call(n) as Transform3D).origin
+	var shots := {}
+	var bursted := false
+	for i in 45:
+		await get_tree().create_timer(0.1).timeout
+		if i == 20:   # standing at the player: back to 5 m, the burst clock run out
+			g.global_position = Vector3(4.0, 0.65, -8.2)
+			g.set("_burst_cd", 0.0)
+		var hips: Vector3 = bi.call("Hips")
+		var neck: Vector3 = bi.call("Neck")
+		var right: Vector3 = (bi.call("RightArm") as Vector3) - (bi.call("LeftArm") as Vector3)
+		var up := (neck - hips).normalized()
+		right = (right - up * right.dot(up)).normalized()
+		var hb := (bx.call("Head") as Transform3D).basis
+		var head_up := hb.y.normalized()
+		var roll := rad_to_deg(asin(clampf(head_up.dot(right), -1.0, 1.0)))
+		var lean := rad_to_deg(asin(clampf(up.dot(Vector3(right.x, 0, right.z).normalized()), -1.0, 1.0)))
+		var th: Vector3 = (bi.call("RightLeg") as Vector3) - (bi.call("RightUpLeg") as Vector3)
+		var sh: Vector3 = (bi.call("RightFoot") as Vector3) - (bi.call("RightLeg") as Vector3)
+		var knee := rad_to_deg(th.angle_to(sh))
+		var v := Vector2(g.velocity.x, g.velocity.z).length()
+		var bl := float(g.get("_burst_left"))
+		say("[GAIT] t=%.1f frozen=%.2f state=%d v=%.2f anim=%s x%.2f limp_w=%.2f s=%+.2f tilt_w=%.2f head_roll=%+.1f trunk_lean=%+.1f r_knee=%.0f burst=%.2f dist=%.2f" % [i * 0.1, maxf(float(g.get("_freeze_until")) - Time.get_ticks_msec() / 1000.0, 0.0), int(g.get("state")), v, str(g._anim_player.current_animation), g._anim_player.speed_scale, float(gait.get("_limp_w")), float(gait.get("_s")), float(gait.get("_tilt_w")), roll, lean, knee, bl, g.global_position.distance_to(player.global_position)])
+		if not shots.has("tilt") and float(gait.get("_tilt_w")) >= 0.95:
+			shots["tilt"] = true
+			await shot("gait_tilt")
+		if not shots.has("burst") and bl > 0.0 and bl < 0.25:
+			shots["burst"] = true
+			bursted = true
+			cam.global_position = g.global_position + Vector3(0.6, 1.3, 2.6)
+			cam.look_at(g.global_position + Vector3(0, 1.0, 0), Vector3.UP)
+			await shot("gait_burst")
+		if shots.has("tilt") and not shots.has("limp") and bl <= 0.0 and float(gait.get("_limp_w")) > 0.8 and float(gait.get("_s")) > 0.6:
+			shots["limp"] = true   # from in front: the lurch is sideways
+			cam.global_position = g.global_position + Vector3(2.4, 1.2, 0.3)
+			cam.look_at(g.global_position + Vector3(0, 1.0, 0), Vector3.UP)
+			await shot("gait_limp")
+	_finish()
+
 func run_tableitems() -> void:
 	var box := AABB(Vector3(6.4, 1.0, -7.3), Vector3(2.2, 0.8, 0.9))
 	for m in house.find_children("*", "MeshInstance3D", true, false):

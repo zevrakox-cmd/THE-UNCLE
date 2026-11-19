@@ -1095,6 +1095,7 @@ func _exit_tree() -> void:
 			Game.noise_emitted.disconnect(on_noise)
 
 func _physics_process(delta: float) -> void:
+	_tick_gait()
 	# Recognition freeze (set when we *just* saw the player after a long gap).
 	# While frozen we don't apply movement / facing rotation; the body just
 	# sits and stares for FREEZE_DURATION seconds.
@@ -1278,7 +1279,7 @@ func _physics_process(delta: float) -> void:
 		var did_reveal := _maybe_first_look_reveal(now)
 		# Body freezes for 0.4s when the LOS gap is large (recognition beat).
 		if not did_reveal and (now - _personality.last_player_seen_time) > 30.0:
-			_freeze_until = now + FREEZE_DURATION
+			_freeze_until = now + (STARE_SEC if _gait != null else FREEZE_DURATION)
 			if _variant == GuestVariant.SOLDIER:
 				_soldier_salute_timer = SOLDIER_SALUTE_DURATION
 		# Improvement #3: feed the last-seen direction snapshot so the Guest
@@ -1446,6 +1447,16 @@ func _do_chase(delta: float) -> void:
 	# moving with intent to cut off the player's exit, not just react.
 	if _active_hunt_mode == HuntMode.CORRIDOR_HUNT:
 		chase_spd *= 1.15
+	# 100x plan, item 2: every few seconds while you are well ahead, a 0.4 s burst with no limp at all
+	if _gait != null:
+		_burst_cd -= delta
+		if _burst_left <= 0.0 and _burst_cd <= 0.0 and not _lunging and _windup_left <= 0.0 and global_position.distance_to(player.global_position) > BURST_MIN_DIST:
+			_burst_left = BURST_SEC
+			_burst_cd = randf_range(3.0, 6.0)
+		if _burst_left > 0.0:
+			_burst_left -= delta
+			chase_spd = maxf(chase_spd * 1.35, 5.0)   # ~2 m in 0.4 s
+		_gait.set("limp", 0.0 if _burst_left > 0.0 else 1.0)
 	if _windup_left > 0.0:
 		_windup_left -= delta
 		chase_spd *= 0.3          # the gather (then his normal chase speed: the wind-up gives the player a beat, it never
@@ -2059,6 +2070,31 @@ var _quiet_until: float = 0.0
 var _menace_ray_t: float = 0.0
 var _menace_seen: bool = false
 var _head_look: SkeletonModifier3D = null
+## Chachu's signature movement (scripts/characters/uncle_gait.gd): limp, the head tilt before the chase, the bursts.
+const STARE_SEC := 0.8          # his recognition freeze: long enough for the whole tilt (other guests: FREEZE_DURATION)
+const TILT_HOLD_SEC := 2.0
+const BURST_SEC := 0.4
+const BURST_MIN_DIST := 4.0     # never a burst that decides a catch: only while you are well ahead
+var _gait: SkeletonModifier3D = null
+var _burst_left := 0.0
+var _burst_cd := 3.0
+var _anim_scale_base := 1.0
+var _tilt_until := 0.0
+
+
+## The tilt rides the sight freezes (the first look, the recognition beat): it rolls in while he stands and stares and
+## holds TILT_HOLD_SEC into the chase. Out of a chase the limp is back and the burst clock rewinds.
+func _tick_gait() -> void:
+	if _gait == null or not is_instance_valid(_gait):
+		return
+	var now := float(Time.get_ticks_msec()) / 1000.0
+	if now < _freeze_until:
+		_tilt_until = _freeze_until + TILT_HOLD_SEC
+	_gait.set("tilt", now < _tilt_until)
+	if state != State.CHASE:
+		_burst_left = 0.0
+		_burst_cd = randf_range(2.5, 4.0)
+		_gait.set("limp", 1.0)
 
 func _menace_gain_mult() -> float:
 	var diff: String = str(Game.selected_difficulty) if Game != null else "normal"
@@ -3054,6 +3090,12 @@ func _init_animation_bridge() -> void:
 		_head_look = (load("res://scripts/characters/head_look.gd") as GDScript).new() as SkeletonModifier3D
 		_head_look.name = "HeadLook"
 		(skeletons[0] as Skeleton3D).add_child(_head_look)
+		# his walk: the limp, the tilt, the bursts - before HeadLook, so the eyes still find you through the lurch
+		_gait = (load("res://scripts/characters/uncle_gait.gd") as GDScript).new() as SkeletonModifier3D
+		_gait.name = "UncleGait"
+		_gait.set("anim", _anim_player)
+		(skeletons[0] as Skeleton3D).add_child(_gait)
+		(skeletons[0] as Skeleton3D).move_child(_gait, _head_look.get_index())
 
 func _load_enemy_clip(clip_name: String, glb_path: String) -> void:
 	if _anim_player == null or not ResourceLoader.exists(glb_path):
@@ -3212,7 +3254,9 @@ func _sync_animation_state(delta: float) -> void:
 		var cur := String(_anim_current).to_lower()
 		var ref := 1.27 if (cur.contains("walk") or cur.contains("patrol")) else (2.94 if (cur.contains("chase") or cur.contains("run")) else 0.0)
 		var want_scale := clampf(moving_speed / ref, 0.55, 1.75) if ref > 0.0 and moving_speed > 0.12 else 1.0
-		_anim_player.speed_scale = lerpf(_anim_player.speed_scale, want_scale, clampf(6.0 * delta, 0.0, 1.0))
+		_anim_scale_base = lerpf(_anim_scale_base, want_scale, clampf(6.0 * delta, 0.0, 1.0))
+		# the limp: the bad leg's swing drags, the good one hurries (uncle_gait.step_scale)
+		_anim_player.speed_scale = _anim_scale_base * (float(_gait.call("step_scale")) if _gait != null and is_instance_valid(_gait) else 1.0)
 
 	if not has_clips:
 		var target_walk_amt: float = clampf(moving_speed / 2.2, 0.0, 1.35) if moving_speed > 0.08 else 0.0

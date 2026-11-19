@@ -4146,6 +4146,12 @@ func _spawn_uncle_nadeem() -> void:
 		for c0 in uncle_actor.find_children("*", "Skeleton3D", true, false):
 			_uncle_skeleton = c0 as Skeleton3D
 			break
+		# his walk in the story scenes too: the bad right leg (scripts/characters/uncle_gait.gd; only over walk clips)
+		if _uncle_skeleton != null and not _uncle_skeleton.has_node("UncleGait"):
+			var gait: SkeletonModifier3D = (load("res://scripts/characters/uncle_gait.gd") as GDScript).new()
+			gait.name = "UncleGait"
+			gait.set("anim", _uncle_anim)
+			_uncle_skeleton.add_child(gait)
 		var walk_scene: PackedScene = load("res://assets/animations/guest_walk.glb")
 		if walk_scene and _uncle_anim and not _uncle_anim.has_animation("walk"):
 			var walk_temp = walk_scene.instantiate()
