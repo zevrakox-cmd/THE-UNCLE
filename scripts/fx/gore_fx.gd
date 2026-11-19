@@ -101,6 +101,7 @@ static func _decal(size: Vector2, tex: Texture2D, wet: bool) -> Decal:
 	d.distance_fade_begin = 22.0
 	d.distance_fade_length = 4.0
 	d.cull_mask = 1
+	preload("res://scripts/fx/decal_fallback.gd").attach(d)   # phones (Compatibility) draw no decals: a flat quad too
 	return d
 
 

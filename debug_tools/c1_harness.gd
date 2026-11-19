@@ -5868,6 +5868,41 @@ func run_knockcam() -> void:
 	await shot("knockcam")
 	get_tree().quit()
 
+## [20 Nov] the blood in the captive house (drag trail by the hall stairs): counts, and one look, on either renderer.
+func run_blood() -> void:
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	cap.set("active", true)
+	cap.call("_start_captive")
+	await get_tree().create_timer(3.0).timeout
+	player.set_physics_process(false)
+	var decals := get_tree().root.find_children("*", "Decal", true, false)
+	var quads := get_tree().root.find_children("DecalQuad", "MeshInstance3D", true, false)
+	var hd: Array = decals.filter(func(d): return String(d.name).begins_with("HorrorDecal") or String(d.name) == "Blood")
+	say("BLOOD method=%s decals=%d horror/blood=%d quads=%d" % [RenderingServer.get_current_rendering_method(), decals.size(), hd.size(), quads.size()])
+	var first: Node3D = null
+	for d in hd:
+		if String(d.name).contains("drag") or first == null:
+			first = d
+	if first != null:
+		say("BLOOD first=%s at=%s" % [first.name, str(first.global_position.snapped(Vector3.ONE * 0.01))])
+		var bc := Camera3D.new()
+		house.add_child(bc)
+		bc.global_position = first.global_position + Vector3(0.4, 2.3, 1.4)
+		bc.look_at(first.global_position, Vector3.UP)
+		bc.make_current()
+		var lamp := OmniLight3D.new()   # the torch's job, from the camera
+		house.add_child(lamp)
+		lamp.global_position = bc.global_position
+		lamp.omni_range = 6.0
+		lamp.light_energy = 1.6
+		for i in 8: await get_tree().process_frame
+		await shot("blood_" + RenderingServer.get_current_rendering_method())
+	get_tree().quit()
+
 func run_perfcap() -> void:
 	await get_tree().create_timer(4.0).timeout
 	for t in get_tree().get_processed_tweens():

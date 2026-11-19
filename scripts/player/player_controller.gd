@@ -1062,8 +1062,9 @@ func _interact_target() -> Object:
 			var hit: Object = interact_probe.get_collider(i)
 			if hit == null or hit is Area3D:
 				continue
-			# Exclude doors from sphere probe — doors must be aimed at directly with crosshair
-			if hit is HouseDoor:
+			# Closed doors need the crosshair (their whole face is a big target); an OPEN door shows only its 2-9 cm edge, so
+			# the probe may pick it to close it (20 Nov: "the arrow has to sit exactly on the door"). Never through a wall.
+			if hit is HouseDoor and not bool(hit.get("is_open")):
 				continue
 			if hit is Interactable and (hit as Interactable).can_interact():
 				var hit_point: Vector3 = interact_probe.get_collision_point(i)

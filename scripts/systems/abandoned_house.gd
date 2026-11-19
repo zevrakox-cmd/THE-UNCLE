@@ -575,10 +575,11 @@ func _add_horror_decals() -> void:
 		for index in 6:
 			var t: float = float(index) / 5.0
 			var mark: Vector3 = trail_start.lerp(trail_end, t)
-			_add_floor_decal("drag_smear", mark, Vector3(1.2, 0.38, 0.48), trail_yaw + randf_range(-0.08, 0.08), Color(1.0, 1.0, 1.0, 1.0), 0.25)
+			# [20 Nov] wider and darker: the bright thin streak read as a red scribble, players missed it
+			_add_floor_decal("drag_smear", mark, Vector3(1.6, 0.38, 0.8), trail_yaw + randf_range(-0.08, 0.08), Color(0.62, 0.2, 0.17, 1.0), 0.25)
 		# Project each handprint from the room side onto its actual stair-door/rail wall.
-		_add_wall_decal("handprint", Vector3(-30.0, 0.94, -127.42), Vector3.LEFT, Vector3(0.55, 0.45, 0.44), 0.0, Color(1.0, 1.0, 1.0, 1.0), 0.35)
-		_add_wall_decal("handprint", Vector3(-30.0, 0.18, -127.42), Vector3.LEFT, Vector3(0.55, 0.45, 0.44), 0.0, Color(1.0, 1.0, 1.0, 1.0), 0.35)
+		_add_wall_decal("handprint", Vector3(-30.0, 0.94, -127.42), Vector3.LEFT, Vector3(0.55, 0.45, 0.44), 0.0, Color(0.7, 0.24, 0.2, 1.0), 0.35)
+		_add_wall_decal("handprint", Vector3(-30.0, 0.18, -127.42), Vector3.LEFT, Vector3(0.55, 0.45, 0.44), 0.0, Color(0.7, 0.24, 0.2, 1.0), 0.35)
 	# Five patches sit on the floor below surveyed windows; two more cover basement corners.
 	_add_floor_decal("grime", Vector3(-36.06, 0.0, -136.0), Vector3(1.2, 0.85, 0.42), 0.0, Color(1.0, 1.0, 1.0, 1.0), 0.25)
 	_add_floor_decal("grime", Vector3(-32.93, -0.6, -136.0), Vector3(1.2, 0.85, 0.42), 0.0, Color(1.0, 1.0, 1.0, 1.0), 0.25)
@@ -640,6 +641,7 @@ func _new_decal(texture_name: String, decal_size: Vector3, tint: Color, fade: fl
 	decal.normal_fade = fade
 	decal.upper_fade = 0.0
 	decal.lower_fade = 0.0
+	preload("res://scripts/fx/decal_fallback.gd").attach(decal)   # phones (Compatibility) draw no decals: a flat quad too
 	return decal
 
 
