@@ -378,10 +378,18 @@ func _start_captive() -> void:
 	escape.call("setup", self, cells, int(saved_escape.get("seed", 0)))
 	# never start him inside Dadi's room (the safe room behind the bookcase): he would be shut in
 	var sr = escape.get("secret")
-	if sr != null and bool(sr.call("contains", guest_start)):
+	# ...nor anywhere near the real Chachu's locked room (nadeem_room.gd): his walks and your hiding never reach inside
+	var nr = escape.get("nadeem")
+	if nr != null:
+		var open_cells: Array[Vector3] = []
+		for c in cells:
+			if not bool(nr.call("contains", c)):
+				open_cells.append(c)
+		cells = open_cells
+	if (sr != null and bool(sr.call("contains", guest_start))) or (nr != null and bool(nr.call("contains", guest_start))):
 		var far_d := -1.0
 		for c in cells:
-			if absf(c.y - spawn_pos.y) < 1.2 and not bool(sr.call("contains", c)):
+			if absf(c.y - spawn_pos.y) < 1.2 and (sr == null or not bool(sr.call("contains", c))):
 				var dd := c.distance_to(spawn_pos)
 				if dd > far_d and dd < 30.0:
 					far_d = dd
@@ -392,6 +400,8 @@ func _start_captive() -> void:
 		add_child(rooms)
 		var walk: Array[Vector3] = []
 		walk.assign(house.get("reachable"))   # every walkable cell: the "roomy" ones keep away from walls
+		if nr != null:
+			walk.assign(walk.filter(func(c: Vector3) -> bool: return not bool(nr.call("contains", c))))
 		rooms.call("setup", self, walk, int(escape.get("seed_value")))
 	# he learns: which way out you keep trying, where you like to hide (scripts/ai/hunter_memory.gd)
 	if memory == null:

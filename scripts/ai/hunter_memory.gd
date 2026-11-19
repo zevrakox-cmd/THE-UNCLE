@@ -10,6 +10,7 @@ extends Node
 
 const SEEN_EXIT_S := 8.0       # seconds near an exit before it counts as "your" exit
 const SEEN_HIDE_S := 4.0
+const USED_HIDE_S := 2.0       # 100x plan, item 4: from the second night every place you hid in this long is suspected
 const EXIT_RADIUS := 7.0
 
 var cap: Node = null
@@ -81,11 +82,22 @@ func on_night(night: int) -> void:
 	var wps: Array[Vector3] = house.call("pick_spread", cells, 12, 6.0, none, 5150 + night * 7919)
 	if fav_exit != "" and exits.has(fav_exit):
 		wps.append_array(_cells_near(exits[fav_exit], 2.5, 7.0, 3, night))
+	# the places you hid, most used first: each is suspected tonight (checked first, 80 % found, spent when empty) and
+	# he walks past the three you used most
+	var used: Array = hide_time.keys().filter(func(k) -> bool: return float(hide_time[k]) >= USED_HIDE_S and String(k) != fav_hide)
+	used.sort_custom(func(a, b) -> bool: return float(hide_time[a]) > float(hide_time[b]))
+	var used_n := 0
 	for n in get_tree().get_nodes_in_group("hiding_spot"):
 		var s := n as Node3D
 		if s == null:
 			continue
-		s.remove_meta("hunter_suspects")   # tonight's suspicions start over (the learned one is set below)
+		s.remove_meta("hunter_suspects")   # tonight's suspicions start over (the learned ones are set below)
+		var rank := used.find(String(s.name))
+		if rank >= 0:
+			s.set_meta("hunter_suspects", true)
+			used_n += 1
+			if rank < 3:
+				wps.append_array(_cells_near(s.global_position, 1.0, 4.0, 1, night + rank + 1))
 		s.remove_meta("hunter_checked_at")
 		if "uses_tonight" in s:
 			s.set("uses_tonight", 0)
@@ -106,10 +118,12 @@ func on_night(night: int) -> void:
 			hints.append("He has been looking at your car.")
 	if fav_hide != "":
 		hints.append("He knows where you hide.")
+	elif used_n > 0:
+		hints.append("He checks the places you hid.")
 	if hints.is_empty():
 		hints.append("He walks a different way tonight.")
 	last_hint = " ".join(hints)
-	print("[HunterMemory] night %d: exit=%s hide=%s waypoints=%d" % [night, fav_exit, fav_hide, wps.size()])
+	print("[HunterMemory] night %d: exit=%s hide=%s suspected=%d waypoints=%d" % [night, fav_exit, fav_hide, used_n, wps.size()])
 
 
 func _top(d: Dictionary, min_s: float) -> String:

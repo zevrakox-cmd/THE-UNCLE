@@ -64,6 +64,7 @@ var gate_used: Dictionary = {"chain": false, "padlock": false, "winch": false, "
 var door_state: Dictionary = {"boards": false, "lock": false, "open": false}
 var chest_state: Dictionary = {"open": false, "spot": -1}
 var inventory: Node = null
+var nadeem: Node = null   # NadeemRoom: the real Chachu's locked room, its key turns up on the second night
 var menu: CanvasLayer = null
 var _door_pos := Vector3.ZERO
 var _door_out := Vector3.LEFT
@@ -135,6 +136,7 @@ func setup(captive: Node, cells: Array[Vector3], seed_in: int) -> void:
 	_add_prop_containers(cells)
 	_build_secret_room()
 	_build_walls(cells)
+	_build_nadeem_room()
 	_place_chest()
 	_build_barriers()
 	# [bug hunt 18 Nov] every search container must exist BEFORE the items are placed: an empty crate created
@@ -146,10 +148,15 @@ func setup(captive: Node, cells: Array[Vector3], seed_in: int) -> void:
 		if spots[i].type == "search" and not containers.has(i) and i != chest_state.spot:
 			_make_container(i, "")
 	_place_items()
-	_place_traps(cells)
+	_place_nadeem_key()
+	var open_cells: Array[Vector3] = []   # never inside the locked room
+	for c in cells:
+		if nadeem == null or not nadeem.call("contains", c):
+			open_cells.append(c)
+	_place_traps(open_cells)
 	_scatter_notes()
 	var fuse_cells: Array[Vector3] = []
-	for c in cells:
+	for c in open_cells:
 		if secret == null or not secret.call("contains", c):
 			fuse_cells.append(c)
 	_build_fuse_box(fuse_cells)
@@ -162,6 +169,56 @@ func setup(captive: Node, cells: Array[Vector3], seed_in: int) -> void:
 
 
 # ---- the missing people's story: every captive-house note goes to a different free surface, all floors ---------------
+## [100x plan, item 4] the real Chachu's room: one more locked door (scripts/systems/nadeem_room.gd). After the side door
+## exists (it must stay outside the room); nothing else is placed in the room.
+func _build_nadeem_room() -> void:
+	nadeem = (load("res://scripts/systems/nadeem_room.gd") as GDScript).new()
+	add_child(nadeem)
+	var keep: Array = [house.call("to_world", GRILLE_AT), house.call("to_world", PLANKS_AT), _door_pos]
+	if not bool(nadeem.call("setup", self, keep)):
+		nadeem.queue_free()
+		nadeem = null
+		return
+	var kept: Array = []
+	for sp in spots:
+		if not nadeem.call("contains", sp.stand) and not nadeem.call("contains", sp.pos):
+			kept.append(sp)
+	spots = kept
+
+
+## Its key joins the chain but stays out of the world ("dormant") until he has caught you once.
+func _place_nadeem_key() -> void:
+	if nadeem == null:
+		return
+	var avoid: Array = [cap.get("spawn_pos")]
+	for id in placed:
+		avoid.append(spots[int(placed[id].spot)].pos)
+	var i := _pick_spot(true, avoid)
+	if i < 0:
+		i = _pick_spot(false, avoid)
+	if i < 0:
+		push_warning("[Escape] no spot for the iron key")
+		return
+	placed["key_nadeem"] = {"spot": i, "taken": false, "node": null, "ia": null, "dormant": true}
+	if int(sqd.get("_captive_catches")) > 0:
+		wake_nadeem_key(true)
+
+
+## The second night: the key is in the house now (Noor hears it fall).
+func wake_nadeem_key(silent := false) -> void:
+	if not placed.has("key_nadeem") or not bool(placed["key_nadeem"].get("dormant", false)):
+		return
+	placed["key_nadeem"].dormant = false
+	if not bool(placed["key_nadeem"].taken):
+		_materialise("key_nadeem")
+		_tag_hand_reach()
+	if not silent:
+		get_tree().create_timer(7.5).timeout.connect(func() -> void:
+			if is_instance_valid(sqd):
+				ItemSfx.play(get_tree(), "pickup")
+				sqd.show_subtitle("Noor", "That door with his name on it... I heard a key fall somewhere.", 3.6))
+
+
 func _scatter_notes() -> void:
 	var notes := sqd.get_node_or_null("StoryNotes")
 	if notes == null:
@@ -927,6 +984,7 @@ func _update_objective() -> void:
 ## Caught: he takes back the last thing you found and hides it again, somewhere new.
 func on_caught() -> void:
 	reset_outside()
+	wake_nadeem_key()
 	if last_taken == "" or not inventory.call("has", last_taken) or last_taken == "shotgun":
 		return
 	var id := last_taken

@@ -40,6 +40,8 @@ const ITEMS := {
 		"desc": "A tiny key. A padlock on a chest, maybe."},
 	"key_toolbox": {"name": "Toolbox key", "kind": "key", "len": 0.07, "src": ["res://assets/props/padlocks_keys/key_brass.glb", []],
 		"desc": "A little brass key on a string. A paper tag: TOOLBOX."},
+	"key_nadeem": {"name": "Iron key", "kind": "key", "len": 0.1, "src": [KEYS + "key_brass.glb", []],
+		"desc": "Heavy and cold, on a loop of string, as if someone wore it round his neck. The door upstairs with NADEEM scratched into it."},
 	"key_desk": {"name": "Drawer key", "kind": "key", "len": 0.06, "src": ["res://assets/props/padlocks_keys/key_house.glb", []],
 		"desc": "A tiny flat key. Scratched into it: DRAWER."},
 	"shotgun": {"name": "Shotgun", "kind": "weapon", "len": 0.75,

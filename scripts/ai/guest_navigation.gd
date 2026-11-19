@@ -145,6 +145,7 @@ func _tick_solid_doors(delta: float) -> void:
 	for node in _body.get_tree().get_nodes_in_group("door"):
 		var door := node as Node3D
 		if door == null or door.is_in_group("front_door") or bool(door.get("is_front_door")): continue
+		if door.has_meta("hunter_never"): continue   # the real Chachu's room (nadeem_room.gd): never opened, never broken
 		if bool(door.get("is_open")) or not bool(door.get("enabled")): continue
 		if _body.has_method("_is_bedroom_safe") and _body.call("_is_bedroom_safe") and _body.call("_point_in_bedroom",door.global_position): continue
 		var offset := door.global_position-_body.global_position

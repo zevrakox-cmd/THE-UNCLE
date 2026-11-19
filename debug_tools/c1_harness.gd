@@ -5416,6 +5416,112 @@ func run_itemaudit() -> void:
 
 
 ## Dadi's room + the doors: report, shots of the bookcase (closed / open), a door, the cabinet code.
+## [100x plan, item 4] the real Chachu's room: found, locked, key dormant -> first catch -> key in the house -> use it
+## at the door -> safe room. Plus the second-night hiding rule (HunterMemory). Two shots: the locked door, inside.
+func run_nadeem() -> void:
+	_shot_prefix = "nad_"
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	cap.set("active", true)
+	cap.call("_start_captive")
+	await get_tree().create_timer(2.0).timeout
+	var bad := 0
+	var esc: Node = cap.get("escape")
+	var nr: Node = esc.get("nadeem")
+	if nr == null:
+		say("NADEEM none this layout")
+		say("[C1-RESULT] failures=1 nadeem")
+		get_tree().quit(0)
+		return
+	var dc: Vector3 = nr.get("door_center")
+	var cells: Array = nr.get("region_cells")
+	var cen := Vector3.ZERO
+	for c in cells:
+		cen += c
+	cen /= float(cells.size())
+	var into := Vector3(cen.x - dc.x, 0, cen.z - dc.z).normalized()
+	var door: Node = nr.get("door")
+	var placed: Dictionary = esc.get("placed")
+	var kp: Dictionary = placed.get("key_nadeem", {})
+	say("NADEEM door=%s into=%s cells=%d locked=%s never=%s key_spot=%s dormant=%s node=%s" % [str(dc.snapped(Vector3.ONE * 0.1)), str(into.snapped(Vector3.ONE * 0.01)), cells.size(), str(door.get("locked")), str(door.has_meta("hunter_never")), str(kp.get("spot", -1)), str(kp.get("dormant", "-")), str(kp.get("node") != null)])
+	if kp.is_empty() or not bool(door.get("locked")):
+		bad += 1
+	var spots: Array = esc.get("spots")
+	var inside_items := 0
+	for id in placed:
+		if bool(nr.call("contains", spots[int(placed[id].spot)].stand)):
+			inside_items += 1
+	say("NADEEM items inside the room=%d (must be 0)" % inside_items)
+	bad += inside_items
+	if not bool(player.get("flashlight_on")):
+		player.call("_toggle_flashlight")
+	await _place_and_shot(dc - into * 1.8 + Vector3(0, 0.3, 0), dc + Vector3(0, 1.45, 0), "locked_door", 10)
+	door.call("interact")
+	await get_tree().create_timer(0.3).timeout
+	say("NADEEM after a try: locked=%s open=%s" % [str(door.get("locked")), str(door.get("is_open"))])
+	# the first catch: the key wakes
+	sqd.set("_captive_catches", int(sqd.get("_captive_catches")) + 1)
+	esc.call("on_caught")
+	await get_tree().create_timer(0.5).timeout
+	var ksp := int(kp.spot)
+	var cont: Dictionary = (esc.get("containers") as Dictionary).get(ksp, {})
+	say("NADEEM after catch: dormant=%s node=%s container_item=%s type=%s" % [str(kp.get("dormant")), str(kp.get("node") != null), str(cont.get("item", "-")), String(spots[ksp].type)])
+	if bool(kp.get("dormant")) or (kp.get("node") == null and String(cont.get("item", "")) != "key_nadeem"):
+		bad += 1
+	# the key in hand, at the door
+	var inv: Node = sqd.get("inventory")
+	inv.call("add", "key_nadeem", 1)
+	kp.taken = true
+	player.global_position = dc - into * 1.0 + Vector3(0, 0.3, 0)
+	look_at_point(dc + Vector3(0, 1.2, 0))
+	await get_tree().create_timer(1.0).timeout
+	say("NADEEM at the door with the key: opened=%s locked=%s key_left=%s" % [str(nr.get("opened")), str(door.get("locked")), str(inv.call("has", "key_nadeem"))])
+	if not bool(nr.get("opened")):
+		bad += 1
+	await get_tree().create_timer(1.5).timeout
+	var note: Node3D = null
+	for c in nr.get_children():
+		if c.has_method("set_available"):
+			note = c
+	var look_at := note.global_position if note != null else cen + Vector3(0, 0.8, 0)
+	# from the room's middle, a step back from the notebook's table
+	var stand: Vector3 = cells[0]
+	var best_d := INF
+	for c in cells:
+		var d := absf((c as Vector3).distance_to(look_at) - 2.2)
+		if d < best_d:
+			best_d = d
+			stand = c
+	await _place_and_shot(stand + Vector3(0, 0.3, 0), look_at, "inside", 12)
+	var g = sqd.guest_stalker
+	var sc: Dictionary = g.get("safe_cells") if g != null else {}
+	var rk: Array = (nr.get("region") as Dictionary).keys()
+	say("NADEEM safe_cells=%d has_room=%s note=%s" % [sc.size(), str(sc.has(rk[0])), str(note != null)])
+	if not sc.has(rk[0]):
+		bad += 1
+	# the second-night hiding rule: three places used, one a favourite
+	var mem: Node = cap.get("memory")
+	var hs := get_tree().get_nodes_in_group("hiding_spot")
+	if mem != null and hs.size() >= 3:
+		var ht: Dictionary = mem.get("hide_time")
+		ht[String(hs[0].name)] = 9.0
+		ht[String(hs[1].name)] = 3.0
+		ht[String(hs[2].name)] = 2.5
+		mem.call("on_night", 1)
+		var sus := 0
+		var rem := 0
+		for n in hs:
+			sus += 1 if n.has_meta("hunter_suspects") else 0
+			rem += 1 if n.has_meta("hunter_remembers") else 0
+		say("MEMORY suspected=%d remembered=%d hint=%s" % [sus, rem, String(mem.get("last_hint"))])
+		if sus != 2 or rem != 1:
+			bad += 1
+	say("[C1-RESULT] failures=%d nadeem" % bad)
+	get_tree().quit(0)
+
 func run_secretcheck() -> void:
 	_shot_prefix = "sec_"
 	await get_tree().create_timer(4.0).timeout
