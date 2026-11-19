@@ -112,8 +112,10 @@ func _blow_from_behind(player: CharacterBody3D) -> void:
 		skel.add_child(grip)
 		var stick := _make_stick()
 		grip.add_child(stick)
-		stick.position = Vector3(0.0, 0.07, 0.0)
-		stick.rotation_degrees = Vector3(90.0, 0.0, 0.0)   # across the palm, out past the thumb
+		# [20 Nov] held in a fist: through the curled fingers (the hand bone's +Y runs along them), along the thumb axis,
+		# a hand's width poking out the far side - it stuck straight out of the palm before, like part of the arm
+		stick.position = Vector3(-0.12, 0.045, 0.035)
+		stick.rotation_degrees = Vector3(0.0, 0.0, -90.0)
 	if player.has_method("cine_follow") and uncle != null:
 		player.call("cine_follow", func() -> Vector3:
 			return uncle.global_position + Vector3(0, 1.6, 0) if is_instance_valid(uncle) else Vector3.ZERO, 58.0, 14.0)

@@ -5827,6 +5827,25 @@ func _mob_window(tag: String, seconds: float) -> void:
 			lights += 1
 	say("MOBPERF %-14s fps %.0f draws %d prims %dk process %.1f ms physics %.1f ms lights<25m %d" % [tag, n / t, draws / n, prims / n / 1000, proc / n * 1000.0, phys / n * 1000.0, lights])
 
+## [20 Nov] the stick in his fist: the cellar blow, two frames (turned, the swing).
+func run_stick() -> void:
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	await _place_and_shot(Vector3(5.25, -2.35, -24.95), Vector3(5.25, -1.5, -25.7), "stick_00_box", 6)
+	var cc: Node = (load("res://scripts/systems/captive_chapter.gd") as GDScript).new()
+	sqd.add_child(cc)
+	cc.call("setup", sqd)
+	cc.call("prepare")
+	await get_tree().create_timer(1.0).timeout
+	player.set_physics_process(true)
+	cc.call("cellar_trap")
+	await get_tree().create_timer(0.55).timeout
+	await shot("stick_01_turned")
+	await get_tree().create_timer(0.22).timeout
+	await shot("stick_02_swing")
+	get_tree().quit()
+
 func run_perfcap() -> void:
 	await get_tree().create_timer(4.0).timeout
 	for t in get_tree().get_processed_tweens():
