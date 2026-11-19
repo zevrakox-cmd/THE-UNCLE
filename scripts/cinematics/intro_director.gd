@@ -1758,6 +1758,7 @@ func _seamless_exit() -> void:
 		# the head ~12 deg above the centre, a little left of it: the whole figure in the frame, sill to hair
 		var up := clampf(atan2(dv.y, Vector2(dv.x, dv.z).length()) - deg_to_rad(12.0) - pitch0, 0.0, deg_to_rad(32.0))
 		wu.visible = true
+		Engine.set_meta("saw_window_figure", true)   # the dinner payoff: "I was in the kitchen all evening"
 		var glance := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		glance.tween_property(player, "rotation:y", yaw_win - deg_to_rad(8.0), 0.5)   # stops a little short of him
 		glance.tween_property(player, "_pitch", pitch0 + up, 0.5)

@@ -1143,6 +1143,11 @@ func _dinner_sequence() -> void:
 	_talk_cam_off()
 	await _await_bite(1)
 	_talk_cam_on(_uncle_head_pos, 58.0)
+	# the window's payoff (100x plan, item 1): only when Noor really saw the man in the gable window on arrival.
+	# Caption-only until the voice is recorded (empty path).
+	if bool(Engine.get_meta("saw_window_figure", false)):
+		await _say("", "Noor", "Chachu... when the car pulled in, were you upstairs? Someone was standing at the window.", 3.6, 0.6)
+		await _say("", "Chachu Nadeem", "Upstairs? No, beta. I was in the kitchen all evening.", 3.4, 0.9)
 	_uncle_act_gesture("nod")
 	await _say("res://assets/audio/voice/uncle_dinner_line3.wav", "Chachu Nadeem", "Gulgasht is quiet at night. No one looks into anyone else's business. No one asks questions. People should stay where they belong.", 5.7)
 	_talk_cam_off()

@@ -1253,11 +1253,22 @@ func run_dinner() -> void:
 	sqd.current_stage = sqd.StoryStage.WAIT_FOR_DINNER_SEATING
 	sqd._sit_uncle_at_table()
 	var t0 := Time.get_ticks_msec()
+	# [100x plan, item 1] `window`: Noor saw the man in the gable window on arrival - log the subtitles, no shots
+	var lines_only := "window" in OS.get_cmdline_user_args()
+	if lines_only:
+		Engine.set_meta("saw_window_figure", true)
+	var last_sub := ""
 	sqd.advance_to_dinner()
 	var t := 0.0
 	while sqd.current_stage != sqd.StoryStage.DINNER_FINISHED and t < 90.0:
 		await get_tree().create_timer(0.5).timeout
 		t += 0.5
+		if lines_only:
+			var st: Label = sqd.get("_subtitle_text") as Label
+			if st != null and st.text != last_sub:
+				last_sub = st.text
+				say("[DINNER] t=%.1f %s: %s" % [t, (sqd.get("_subtitle_speaker") as Label).text, last_sub])
+			continue
 		if int(t) % 8 == 0 and t - int(t) < 0.1:
 			await shot("dinner_t%02d" % int(t))
 	say("DINNER_FINISHED after %.1fs" % ((Time.get_ticks_msec() - t0) / 1000.0))
