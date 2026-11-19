@@ -3968,6 +3968,16 @@ func _trigger_game_completion_ending() -> void:
 	if guest_stalker != null and is_instance_valid(guest_stalker):
 		guest_stalker.set_physics_process(false)
 		guest_stalker.set_process(false)
+	# 100x plan, item 4: after an escape (gate / side door / car) the night's text, then the morning after - Noor back at
+	# Briar Lane with Farhan (scripts/cinematics/dawn_epilogue.gd) - then the case file
+	var dawn: Node = null
+	if _ending_route in ["", "gate", "door", "car"] and player != null:
+		dawn = (load("res://scripts/cinematics/dawn_epilogue.gd") as GDScript).new()
+		add_child(dawn)
+		if _obj_container != null: _obj_container.hide()
+		if _subtitle_container != null: _subtitle_container.hide()
+		await _play_epilogue(_ending_lines)
+		await dawn.run(self)
 	if player != null and player.has_method("set_seated"):
 		player.call("set_seated", true, 1.6)
 	Game.begin_story_ending()
@@ -3979,10 +3989,13 @@ func _trigger_game_completion_ending() -> void:
 	if _obj_container != null: _obj_container.hide()
 	if _subtitle_container != null: _subtitle_container.hide()
 	set_objective("")
-	await _play_epilogue(_ending_lines)
+	if dawn == null:
+		await _play_epilogue(_ending_lines)
 	# the case file: the real Nadeem was dead before Noor arrived (the doppelganger reveal, developer 16 Nov)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	await PoliceReport.present(self)
+	if dawn != null and is_instance_valid(dawn):
+		dawn.queue_free()   # its black held the screen until the case file was up
 	# a held silence after the last line of the case file, before the end screen and its music (pacing research 16)
 	_silence_before_reveal(2.6)
 	await get_tree().create_timer(2.4).timeout

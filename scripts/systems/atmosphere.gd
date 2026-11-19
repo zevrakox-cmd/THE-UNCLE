@@ -264,7 +264,38 @@ func _process(delta: float) -> void:
 		mat.set_shader_parameter("cloud_cover", maxf(float(_cur["clouds"]), 0.93) if storm_on else float(_cur["clouds"]))
 		mat.set_shader_parameter("storm", 1.0 if storm_on else 0.0)
 		mat.set_shader_parameter("fog_col", env.fog_light_color)
+	_apply_dawn()
 	_tick_fx()
+
+
+## The morning after (dawn_epilogue.gd, Engine meta "dawn" 0..1): the rain is over, an overcast grey-blue morning - the
+## sky closes over, fog and ambient go pale, the exposure opens up. Applied on top of the zone values every frame.
+var _dawn_sky: ProceduralSkyMaterial = null
+var _night_sky: Material = null
+
+func _apply_dawn() -> void:
+	var dawn := clampf(float(Engine.get_meta("dawn", 0.0)), 0.0, 1.0)
+	if dawn <= 0.0:
+		if _dawn_sky != null and env.sky != null and env.sky.sky_material == _dawn_sky:
+			env.sky.sky_material = _night_sky
+			_dawn_sky = null
+		return
+	env.tonemap_exposure *= lerpf(1.0, 1.15, dawn)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.05, 0.06, 0.1).lerp(Color(0.56, 0.6, 0.68), dawn)
+	env.ambient_light_energy = lerpf(env.ambient_light_energy, lerpf(0.6, 0.32, _indoor), dawn)
+	env.fog_light_color = _our_fog.lerp(Color(0.38, 0.41, 0.46), dawn)
+	# no stars: an overcast morning sky in place of the night sky shader (the night one comes back if dawn ends)
+	if env.sky != null and _dawn_sky == null:
+		_night_sky = env.sky.sky_material
+		_dawn_sky = ProceduralSkyMaterial.new()
+		_dawn_sky.sky_top_color = Color(0.36, 0.4, 0.46)
+		_dawn_sky.sky_horizon_color = Color(0.6, 0.6, 0.6)
+		_dawn_sky.ground_horizon_color = Color(0.5, 0.5, 0.5)
+		_dawn_sky.ground_bottom_color = Color(0.16, 0.17, 0.18)
+		_dawn_sky.sun_angle_max = 0.0
+		_dawn_sky.sky_cover_modulate = Color(0.7, 0.7, 0.72)
+		env.sky.sky_material = _dawn_sky
 
 
 func _player() -> Node3D:

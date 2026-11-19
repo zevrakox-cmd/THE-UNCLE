@@ -5522,6 +5522,91 @@ func run_nadeem() -> void:
 	say("[C1-RESULT] failures=%d nadeem" % bad)
 	get_tree().quit(0)
 
+## [100x plan, item 4] the morning after (dawn_epilogue.gd): the gate ending with a one-line text, then the beats driven
+## by teleports + the beat calls. Logs every subtitle / objective; shots: the street, the table, the man in the lane.
+func run_dawn() -> void:
+	_shot_prefix = "dawn_"
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	cap.set("active", true)
+	cap.call("_start_captive")
+	await get_tree().create_timer(2.0).timeout
+	sqd.call("select_escape_ending", "gate")
+	sqd.set("_ending_lines", ["You reached the road."])
+	sqd.call("_trigger_game_completion_ending")
+	var dawn: Node = null
+	var last_sub := ""
+	var last_obj := ""
+	var t := 0.0
+	var shots := {}
+	var steps := {}
+	while t < 150.0:
+		await get_tree().create_timer(0.25).timeout
+		t += 0.25
+		if dawn == null:
+			dawn = sqd.get_node_or_null("DawnEpilogue")
+			if dawn == null:
+				continue
+		if not is_instance_valid(dawn):
+			break
+		var st: Label = sqd.get("_subtitle_text") as Label
+		if st != null and st.text != last_sub:
+			last_sub = st.text
+			say("[DAWN] t=%.1f beat=%d %s: %s" % [t, int(dawn.get("beat")), (sqd.get("_subtitle_speaker") as Label).text, last_sub])
+		var ob := String(sqd.get("_objective_source"))
+		if ob != last_obj:
+			last_obj = ob
+			say("[DAWN] t=%.1f objective: %s" % [t, ob])
+		var beat := int(dawn.get("beat"))
+		if beat == 0 and ob == "Go inside with Farhan." and not shots.has("street"):
+			shots["street"] = true
+			await get_tree().create_timer(2.5).timeout
+			var f: Node3D = dawn.get("farhan")
+			say("[DAWN] street: player=%s farhan=%s dawn_meta=%.1f exposure=%.2f" % [str(player.global_position.snapped(Vector3.ONE * 0.1)), str(f.global_position.snapped(Vector3.ONE * 0.1)), float(Engine.get_meta("dawn", 0.0)), get_viewport().world_3d.environment.tonemap_exposure if get_viewport().world_3d.environment != null else -1.0])
+			await shot("street")
+			await get_tree().create_timer(5.0).timeout
+			player.global_position = Vector3(2.04, 0.62, -3.2)
+		elif beat == 1 and ob == "Look around." and not steps.has("table"):
+			steps["table"] = true
+			player.global_position = Vector3(7.5, 0.62, -5.2)
+			look_at_point(Vector3(7.5, 1.0, -6.85))
+			await get_tree().create_timer(0.6).timeout
+			say("[DAWN] table target=%s" % str(player.call("_interact_target")))
+			await shot("table")
+			dawn.call("_look_table")
+		elif beat == 2 and not steps.has("window") and ob.begins_with("Go upstairs"):
+			steps["window"] = true
+			await get_tree().create_timer(1.0).timeout
+			var w: Node = sqd.get_node_or_null("DawnWindow")
+			say("[DAWN] window ia=%s" % str(w != null))
+			dawn.call("_look_window")
+			await get_tree().create_timer(5.4).timeout
+			var u: Node3D = sqd.get("uncle_actor")
+			var cam := get_viewport().get_camera_3d()
+			var hd := u.global_position + Vector3(0, 1.6, 0)
+			var sp := cam.unproject_position(hd) / get_viewport().get_visible_rect().size
+			var occ := cam.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(cam.global_position, hd))
+			say("[DAWN] figure vis=%s at=%s screen=(%.2f, %.2f) behind=%s occluded_by=%s" % [str(u.visible), str(u.global_position.snapped(Vector3.ONE * 0.1)), sp.x, sp.y, str(cam.is_position_behind(hd)), str(occ.collider.name) if not occ.is_empty() else "-"])
+			var mv := 0
+			var mt := 0
+			for m in u.find_children("*", "MeshInstance3D", true, false):
+				mt += 1
+				mv += 1 if (m as MeshInstance3D).is_visible_in_tree() else 0
+			say("[DAWN] figure in_tree=%s meshes %d/%d parent=%s scale=%s" % [str(u.is_visible_in_tree()), mv, mt, str(u.get_parent().name), str(u.scale)])
+			await shot("window_figure")
+		elif beat == 3 and not steps.has("down"):
+			steps["down"] = true
+			var f2: Node3D = dawn.get("farhan")
+			player.global_position = f2.global_position + Vector3(-2.0, 0.05, 0)
+		elif beat == 4 and not steps.has("end"):
+			steps["end"] = true
+	say("[DAWN] done t=%.1f beat=%d" % [t, int(dawn.get("beat")) if is_instance_valid(dawn) else -1])
+	say("[C1-RESULT] failures=%d dawn" % (0 if steps.has("end") else 1))
+	get_tree().quit(0)
+
 func run_secretcheck() -> void:
 	_shot_prefix = "sec_"
 	await get_tree().create_timer(4.0).timeout
