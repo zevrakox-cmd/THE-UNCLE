@@ -69,6 +69,9 @@ var voices_on: bool = false:
 			apply_audio()
 var subtitle_language: String = "en"
 var first_run_done: bool = false
+## Endings gallery: the route ids the player has reached ("gate", "door", "car", "police", "caught").
+## Recorded once per ending by the story director, kept under [progress] and never cleared by a settings reset.
+var endings_found: Array = []
 
 # Photosensitive-epilepsy safety: cap flashes at 0.3 alpha so rapid screen
 # flashes don't trigger seizures. ON by default for medical safety.
@@ -290,6 +293,9 @@ func load_settings() -> void:
 	voices_on = cf.get_value("language", "voices_on", voices_on)
 	subtitle_language = cf.get_value("language", "subtitle_language", subtitle_language)
 	first_run_done = cf.get_value("language", "first_run_done", first_run_done)
+	var found: Variant = cf.get_value("progress", "endings_found", endings_found)
+	if found is Array:
+		endings_found = found.duplicate()
 	jump_toggle = cf.get_value("gameplay", "jump_toggle", jump_toggle)
 	flashlight_toggle = cf.get_value("gameplay", "flashlight_toggle", flashlight_toggle)
 	gyro_look = cf.get_value("gameplay", "gyro_look", gyro_look)
@@ -354,6 +360,7 @@ func save_settings() -> void:
 	cf.set_value("language", "voices_on", voices_on)
 	cf.set_value("language", "subtitle_language", subtitle_language)
 	cf.set_value("language", "first_run_done", first_run_done)
+	cf.set_value("progress", "endings_found", endings_found)
 	cf.set_value("gameplay", "jump_toggle", jump_toggle)
 	cf.set_value("gameplay", "flashlight_toggle", flashlight_toggle)
 	cf.set_value("gameplay", "gyro_look", gyro_look)
@@ -402,7 +409,7 @@ func reset_to_defaults() -> void:
 	var defaults := (get_script() as GDScript).new() as Node
 	for property: Dictionary in (get_script() as GDScript).get_script_property_list():
 		var key := String(property.name)
-		if key.begins_with("_") or key in ["settings_loaded", "first_run_done", "first_launch_done"]:
+		if key.begins_with("_") or key in ["settings_loaded", "first_run_done", "first_launch_done", "endings_found"]:
 			continue
 		if not (int(property.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE):
 			continue
@@ -418,6 +425,17 @@ func flush() -> void:
 	if _save_pending != null and is_instance_valid(_save_pending):
 		_save_pending = null
 	save_settings()
+
+## The five ways out. Order is also the gallery order (A, C, D, E, B).
+const ENDING_IDS := ["gate", "door", "car", "police", "caught"]
+
+## Remember one ending the player reached. Called once by the story director when the end screen opens.
+func record_ending(route: String) -> void:
+	if not ENDING_IDS.has(route) or endings_found.has(route):
+		return
+	endings_found.append(route)
+	mark_dirty()
+	flush()
 
 # ----------------------------------------------------------------------------
 # Color helpers

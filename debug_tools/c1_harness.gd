@@ -47,7 +47,7 @@ func _ready() -> void:
 	elif "en" in args:
 		A11y.voice_language = "en"
 		A11y.subtitle_language = "en"
-	if mode in ["full", "creditscheck", "parsecheck"]:
+	if mode in ["full", "creditscheck", "parsecheck", "endingsgallery"]:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		call("run_" + mode)
@@ -296,6 +296,56 @@ func run_creditscheck() -> void:
 		await shot("credits_" + language)
 		menu.queue_free()
 		await get_tree().process_frame
+	_finish()
+
+func run_endingsgallery() -> void:
+	await get_tree().process_frame
+	A11y.ui_language = "en"
+	A11y.endings_found = ["gate", "car"]
+	var menu := (load("res://scenes/ui/main_menu.tscn") as PackedScene).instantiate()
+	get_tree().root.add_child(menu)
+	await get_tree().create_timer(5.2).timeout   # the launch card runs ~4.8 s before the menu is visible
+	if "phone" in OS.get_cmdline_user_args():
+		get_window().mode = Window.MODE_WINDOWED
+		get_window().size = Vector2i(800, 360)
+		await get_tree().create_timer(0.4).timeout
+	var btn := menu.find_child("Btn_endings", true, false) as Button
+	if btn == null:
+		say("FAILED: ENDINGS button missing on the main menu with 2 endings found")
+		_finish()
+		return
+	say("menu: ENDINGS button '%s' visible=%s" % [btn.text, str(btn.is_visible_in_tree())])
+	if btn.text != "ENDINGS 2/5":
+		say("FAILED: ENDINGS button text expected 'ENDINGS 2/5', got '%s'" % btn.text)
+	btn.pressed.emit()
+	await get_tree().create_timer(0.5).timeout
+	var overlay: Control = menu.get("_overlay_endings")
+	if overlay == null or not overlay.visible:
+		say("FAILED: ENDINGS overlay did not open")
+		_finish()
+		return
+	var texts: Array[String] = []
+	for label: Label in overlay.find_children("*", "Label", true, false):
+		if label.is_visible_in_tree():
+			texts.append(label.text)
+	for expected in [
+		"ENDING A — THE OPEN GATE",
+		"ENDING D — NO LOOKING BACK",
+		"You left the gate open and ran straight into the dark forest.",
+		"The wooden gate splintered across the bonnet. You never lifted your foot off the accelerator.",
+	]:
+		if not texts.has(String(expected)):
+			say("FAILED: endings gallery missing '%s'" % expected)
+	var locked := 0
+	for t in texts:
+		if t == "Not found yet":
+			locked += 1
+	if locked != 3:
+		say("FAILED: endings gallery expected 3 locked cards, got %d" % locked)
+	say("endings gallery: found=2 locked=%d card_labels=%d" % [locked, texts.size()])
+	await shot("endings_gallery")
+	menu.queue_free()
+	await get_tree().process_frame
 	_finish()
 
 func run_endingb() -> void:

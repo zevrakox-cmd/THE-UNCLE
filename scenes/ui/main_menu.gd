@@ -6,6 +6,7 @@ extends Control
 
 const UI := preload("res://scripts/ui/chilla_ui.gd")
 const Saves := preload("res://scripts/systems/save_manager.gd")
+const Story := preload("res://scripts/systems/story_quest_director.gd")
 const HOUSE_SCENE := "res://scenes/environment/house.tscn"
 const SETTINGS_SCRIPT := "res://scripts/ui/settings_menu.gd"
 const MUSIC := "res://assets/audio/music/menu_theme.tres"
@@ -23,6 +24,10 @@ var _column: VBoxContainer
 var _window_light: ColorRect
 var _overlay_setup: Control
 var _overlay_credits: Control
+var _overlay_endings: Control
+var _endings_panel: PanelContainer
+var _endings_scroll: ScrollContainer
+var _endings_flow: HFlowContainer
 var _overlay_quit: Control
 var _settings: Control
 var _transitioning: bool = false
@@ -76,6 +81,7 @@ func _ready() -> void:
 	MadeInPakistan.splash(self)   # the launch card (once per launch)
 	resized.connect(_draw_art)
 	resized.connect(_fit_menu)
+	resized.connect(_fit_endings)
 	_draw_art()
 	_fit_menu()
 	_start_music()
@@ -280,6 +286,10 @@ func _build_column() -> void:
 	cont.disabled = not (Saves.read_slot(0) is Dictionary)
 	_menu_button("settings", "SETTINGS", _on_settings)
 	_menu_button("credits", "CREDITS", _on_credits)
+	var found := _found_endings()
+	if not found.is_empty():
+		var endings := _menu_button("endings", "ENDINGS %d/5", _on_endings)
+		endings.text = UI.I18N.tf("ENDINGS %d/5", [found.size()])
 	_menu_button("quit", "QUIT", _on_quit)
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -416,6 +426,90 @@ func _build_overlays() -> void:
 	leave.add_theme_color_override("font_color", UI.BLOOD_HI)
 	leave.pressed.connect(func() -> void: get_tree().quit())
 	qrow.add_child(leave)
+	# endings gallery (the menu button only exists once at least one ending has been found)
+	var e := _overlay("ENDINGS")
+	_overlay_endings = e[0]
+	var ev: VBoxContainer = e[1]
+	_endings_panel = ev.get_parent() as PanelContainer
+	var found := _found_endings()
+	var counter := UI.label("", 15, UI.BLOOD_HI)
+	counter.text = UI.I18N.tf("ENDINGS %d/5", [found.size()])
+	ev.add_child(counter)
+	_endings_scroll = ScrollContainer.new()
+	_endings_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	ev.add_child(_endings_scroll)
+	_endings_flow = HFlowContainer.new()
+	_endings_flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_endings_flow.add_theme_constant_override("h_separation", 10)
+	_endings_flow.add_theme_constant_override("v_separation", 10)
+	_endings_scroll.add_child(_endings_flow)
+	for route in Story.ENDING_GALLERY:
+		_endings_flow.add_child(_ending_card(String(route), found.has(route)))
+	var eb := UI.button("BACK", 20)
+	eb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	eb.pressed.connect(func() -> void: _overlay_endings.visible = false)
+	ev.add_child(eb)
+	_fit_endings()
+
+
+## The route ids the player has found, in gallery order (deduped, unknown ids ignored).
+func _found_endings() -> Array:
+	var a := get_node_or_null("/root/A11y")
+	if a == null:
+		return []
+	var saved: Variant = a.get("endings_found")
+	if not saved is Array:
+		return []
+	var stored: Array = saved
+	var found: Array = []
+	for route in Story.ENDING_GALLERY:
+		if stored.has(route) and not found.has(route):
+			found.append(route)
+	return found
+
+
+## One ending card: title + first epilogue line when found, a dark "?" card when not.
+func _ending_card(route: String, found: bool) -> PanelContainer:
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(180, 168)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.add_theme_stylebox_override("panel", UI.flat(UI.PANEL if found else UI.BG, UI.LINE, 1, Vector2(14, 12)))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	card.add_child(v)
+	if found:
+		var title := UI.label(Story.ending_title(route), 18, UI.BONE, true)
+		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(title)
+		v.add_child(UI.divider(1.0))
+		var line := UI.label(Story.ending_first_line(route), 12, UI.DIM)
+		line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		line.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		v.add_child(line)
+	else:
+		var q := UI.label("?", 58, UI.DIM, true)
+		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		q.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		v.add_child(q)
+		var nf := UI.label("Not found yet", 13, UI.DIM)
+		nf.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nf.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(nf)
+	return card
+
+
+## Five cards in one row on desktop; the flow container wraps them into rows on phones.
+func _fit_endings() -> void:
+	if _endings_panel == null or _endings_scroll == null:
+		return
+	var view := get_viewport_rect().size
+	var win := get_window().size
+	var narrow := win.x < 1100 or win.y < 620
+	var panel_w := clampf(view.x - 96.0, 560.0, 1080.0)
+	if narrow:
+		panel_w = minf(panel_w, 760.0)
+	_endings_panel.custom_minimum_size = Vector2(panel_w, 0)
+	_endings_scroll.custom_minimum_size = Vector2(0, 360.0 if narrow else clampf(view.y - 260.0, 120.0, 190.0))
 
 
 ## How the characters speak this night, picked on the same card as the difficulty (also in Settings > Language).
@@ -489,6 +583,11 @@ func _on_credits() -> void:
 	_show_overlay(_overlay_credits)
 
 
+func _on_endings() -> void:
+	_fit_endings()
+	_show_overlay(_overlay_endings)
+
+
 func _on_quit() -> void:
 	_show_overlay(_overlay_quit)
 
@@ -507,7 +606,7 @@ func _refresh_menu_language() -> void:
 	if _menu_language == UI.I18N.ui_lang():
 		return
 	_menu_language = UI.I18N.ui_lang()
-	for control in [_menu_layout, _overlay_setup, _overlay_credits, _overlay_quit]:
+	for control in [_menu_layout, _overlay_setup, _overlay_credits, _overlay_endings, _overlay_quit]:
 		if is_instance_valid(control):
 			remove_child(control)
 			control.queue_free()
@@ -580,7 +679,7 @@ func _start_music() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and not event.is_echo():
-		for o in [_overlay_setup, _overlay_credits, _overlay_quit]:
+		for o in [_overlay_setup, _overlay_credits, _overlay_endings, _overlay_quit]:
 			if o != null and o.visible:
 				o.visible = false
 				get_viewport().set_input_as_handled()

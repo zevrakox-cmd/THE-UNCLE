@@ -3768,6 +3768,28 @@ const ENDING_POLICE_LINES := [
 	"Chachu was never found.",
 	"Sometimes, at 3:07 AM, your phone still buzzes. From a number that doesn't exist.",
 ]
+## The five ways out, in gallery order (A, C, D, E, B). The end screen below reads these same titles.
+const ENDING_TITLES := {
+	"gate": "ENDING A — THE OPEN GATE",
+	"door": "ENDING C — THROUGH THE TREES",
+	"car": "ENDING D — NO LOOKING BACK",
+	"police": "ENDING E — THE LAST BAR",
+	"caught": "ENDING B — FAMILY STAYS",
+}
+const ENDING_GALLERY := ["gate", "door", "car", "police", "caught"]
+
+static func ending_title(route: String) -> String:
+	return String(ENDING_TITLES.get(route, ENDING_TITLES["gate"]))
+
+## The first epilogue sentence, for the ending-gallery card.
+static func ending_first_line(route: String) -> String:
+	match route:
+		"door": return String(ENDING_DOOR_LINES[0])
+		"car": return String(ENDING_CAR_LINES[0])
+		"police": return String(ENDING_POLICE_LINES[0])
+		"caught": return String(ENDING_B_LINES[0])
+		_: return String(ENDING_A_LINES[0])
+
 var _ending_lines: Array = ENDING_A_LINES
 
 
@@ -3782,25 +3804,25 @@ func select_escape_ending(route_id: String) -> void:
 	match route_id:
 		"door":
 			_ending_lines = ENDING_DOOR_LINES
-			_ending_title = "ENDING C — THROUGH THE TREES"
+			_ending_title = String(ENDING_TITLES["door"])
 			_ending_description = "You left without giving him a sound to follow."
 		"car":
 			_ending_lines = ENDING_CAR_LINES
-			_ending_title = "ENDING D — NO LOOKING BACK"
+			_ending_title = String(ENDING_TITLES["car"])
 			_ending_description = "You took your car back. Something came with it."
 		"police":
 			_ending_lines = ENDING_POLICE_LINES.duplicate()
 			if _captive_catches > 0:
 				_ending_lines[2] = "They searched the house until noon. Upstairs, they found the Polaroids. Four pins. Four faces. One was yours."
-			_ending_title = "ENDING E — THE LAST BAR"
+			_ending_title = String(ENDING_TITLES["police"])
 			_ending_description = "Farhan reached you. Chachu is still missing."
 		"caught":
 			_ending_lines = ENDING_B_LINES
-			_ending_title = "ENDING B — FAMILY STAYS"
+			_ending_title = String(ENDING_TITLES["caught"])
 			_ending_description = "You stayed."
 		_:
 			_ending_lines = ENDING_A_LINES
-			_ending_title = "ENDING A — THE OPEN GATE"
+			_ending_title = String(ENDING_TITLES["gate"])
 			_ending_description = "You reached the road. The house is still there."
 	if _end_sub != null:
 		_end_sub.text = I18N.t(_ending_title)
@@ -3932,6 +3954,7 @@ func _play_epilogue(lines: Array) -> void:
 func _trigger_game_completion_ending() -> void:
 	if game_ended:
 		return   # one ending only (the car, the door, the gate and the police can never stack)
+	A11y.record_ending(_ending_route if ENDING_TITLES.has(_ending_route) else "gate")
 	current_stage = StoryStage.GAME_COMPLETED
 	game_ended = true
 	print("[STORY] ENDING: %s" % _ending_title)
