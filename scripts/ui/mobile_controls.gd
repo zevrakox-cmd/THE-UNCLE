@@ -208,6 +208,30 @@ func _build_ui() -> void:
 		l.add_theme_constant_override("shadow_offset_y", 1)
 		b.add_child(l)
 		l.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		# [20 Nov] icons, not words (Granny / Evil Nun style): white symbols in the game's bone colour; USE keeps a small
+		# verb under its icon (OPEN / TAKE / HIDE ...). Icons: assets/ui/touch_icons (game-icons.net CC BY 3.0, Kenney CC0)
+		var tex := _icon_tex(String(ICONS.get(action, "")))
+		if tex != null:
+			var ic := TextureRect.new()
+			ic.name = "Icon"
+			ic.texture = tex
+			ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			ic.modulate = Color(UI.BONE, 0.95)
+			b.add_child(ic)
+			ic.set_anchors_preset(Control.PRESET_FULL_RECT)
+			var top := 0.2 if action == "interact" else 0.24
+			var bottom := 0.36 if action == "interact" else 0.24
+			ic.anchor_left = 0.24
+			ic.anchor_right = 0.76
+			ic.anchor_top = top
+			ic.anchor_bottom = 1.0 - bottom
+			if action == "interact":
+				l.anchor_top = 0.62
+				l.anchor_bottom = 0.9
+			else:
+				l.visible = false
 		_buttons[action] = b
 		_labels[action] = l
 		_touch_buttons.append(b)
@@ -223,10 +247,30 @@ func _refresh_labels() -> void:
 		_set_label(action, key)
 
 
+const ICONS := {
+	"interact": "use", "flashlight": "torch", "crouch": "crouch", "sprint": "run", "jump": "jump", "drop": "drop",
+	"throw": "throw", "inventory": "bag", "hold_breath": "breath", "weapon_fire": "fire", "weapon_toggle": "gun",
+	"quick_turn": "turn", "pause": "pause",
+}
+
+static func _icon_tex(base: String) -> Texture2D:
+	if base == "":
+		return null
+	for ext in [".svg", ".png"]:
+		var path: String = "res://assets/ui/touch_icons/" + base + String(ext)
+		if ResourceLoader.exists(path):
+			return load(path) as Texture2D
+	return null
+
+
 func _set_label(action: String, key: String) -> void:
 	var l: Label = _labels[action]
 	l.text = I18N.t(key)
 	var b: Panel = _buttons[action]
+	if action == "interact":
+		var ic := b.get_node_or_null("Icon") as TextureRect
+		if ic != null:
+			ic.texture = _icon_tex("hide" if key == "HIDE" else "use")
 	var size_px := int(clampf(b.size.x * 0.20, 11.0, 30.0)) if b.size.x > 0.0 else 16
 	if I18N.is_ur_ui():
 		I18N.style_text(l, "ur", size_px)

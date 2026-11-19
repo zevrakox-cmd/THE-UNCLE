@@ -1,0 +1,65 @@
+Touch HUD icons - game-icons.net attribution
+
+Source: game-icons.net (repository: https://github.com/game-icons/icons)
+License: CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+Modifications: background square removed, icon filled white (#ffffff), viewBox kept at 0 0 512 512.
+
+File: torch.svg
+  Icon: torch
+  Author: delapouite
+  URL: https://raw.githubusercontent.com/game-icons/icons/master/delapouite/torch.svg
+  CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+
+File: crouch.svg
+  Icon: kneeling
+  Author: delapouite
+  URL: https://raw.githubusercontent.com/game-icons/icons/master/delapouite/kneeling.svg
+  CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+
+File: run.svg
+  Icon: run
+  Author: lorc
+  URL: https://raw.githubusercontent.com/game-icons/icons/master/lorc/run.svg
+  CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+
+File: hide.svg
+  Icon: hidden
+  Author: lorc
+  URL: https://raw.githubusercontent.com/game-icons/icons/master/lorc/hidden.svg
+  CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+
+File: breath.svg
+  Icon: lungs
+  Author: delapouite
+  URL: https://raw.githubusercontent.com/game-icons/icons/master/delapouite/lungs.svg
+  CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+
+File: gun.svg
+  Icon: pistol-gun
+  Author: john-colburn
+  URL: https://raw.githubusercontent.com/game-icons/icons/master/john-colburn/pistol-gun.svg
+  CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+
+File: use.svg
+  Icon: pointing
+  Author: lorc
+  URL: https://raw.githubusercontent.com/game-icons/icons/master/lorc/pointing.svg
+  CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+
+File: bag.svg
+  Icon: backpack
+  Author: delapouite
+  URL: https://raw.githubusercontent.com/game-icons/icons/master/delapouite/backpack.svg
+  CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+
+File: throw.svg
+  Icon: throwing-ball
+  Author: delapouite
+  URL: https://raw.githubusercontent.com/game-icons/icons/master/delapouite/throwing-ball.svg
+  CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+
+File: jump.svg
+  Icon: jump-across
+  Author: delapouite
+  URL: https://raw.githubusercontent.com/game-icons/icons/master/delapouite/jump-across.svg
+  CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
