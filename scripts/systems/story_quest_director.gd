@@ -546,7 +546,62 @@ func _say(file_path: String, speaker: String, text: String, fallback_dur: float 
 	while _audio_dialogue != null and (_audio_dialogue.playing or not _voice_queue.is_empty()):
 		await get_tree().process_frame
 	var length := _start_voice_line(file_path, speaker, text, fallback_dur)
-	await get_tree().create_timer(length + gap).timeout
+	# [20 Nov] skippable: the SKIP button / Enter ends this line at once (the scene goes on to the next one)
+	_say_busy = true
+	var my := _skip_serial
+	var left := length + gap
+	while left > 0.0 and _skip_serial == my and is_inside_tree():
+		await get_tree().process_frame
+		if not get_tree().paused:
+			left -= get_process_delta_time()
+	_say_busy = false
+
+
+## Conversations can be skipped a line at a time (tester, 20 Nov): the SKIP button beside the subtitles (a tap on
+## phones), or Enter on a keyboard. Stops the voice, drops queued lines, and the waiting _say goes straight on.
+var _skip_serial := 0
+var _say_busy := false
+var _skip_btn: Button = null
+
+func skip_line() -> void:
+	if not _say_busy and (_audio_dialogue == null or not _audio_dialogue.playing):
+		return
+	_skip_serial += 1
+	_voice_queue.clear()
+	if _audio_dialogue != null and _audio_dialogue.playing:
+		_audio_dialogue.stop()
+	if _subtitle_text != null:
+		_subtitle_text.text = ""
+	if _subtitle_speaker != null:
+		_subtitle_speaker.text = ""
+
+
+func _build_skip_button() -> void:
+	var UIk := preload("res://scripts/ui/chilla_ui.gd")
+	var phone := bool((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("is_mobile"))
+	_skip_btn = UIk.button(I18N.t("SKIP") + "  ▸" if phone else I18N.t("Enter  SKIP") + "  ▸", 18 if phone else 15, false)
+	_skip_btn.name = "SkipLine"
+	_skip_btn.focus_mode = Control.FOCUS_NONE
+	_skip_btn.custom_minimum_size = Vector2(132, 52) if phone else Vector2(0, 30)
+	_skip_btn.modulate.a = 0.95
+	_skip_btn.add_theme_color_override("font_color", UIk.BONE)
+	_skip_btn.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_skip_btn.add_theme_constant_override("outline_size", 4)
+	_skip_btn.visible = false
+	_skip_btn.pressed.connect(skip_line)
+	_skip_btn.add_to_group("touch_ui_block")
+	_ui.add_child(_skip_btn)
+
+
+func _tick_skip_button() -> void:
+	if _skip_btn == null or _subtitle_container == null:
+		return
+	var on := (_say_busy or (_audio_dialogue != null and _audio_dialogue.playing)) and _subtitle_container.visible 			and _subtitle_text != null and _subtitle_text.text != "" and not get_tree().paused
+	_skip_btn.visible = on
+	if on:
+		var r := _subtitle_container.get_global_rect()
+		var vp := get_viewport().get_visible_rect().size
+		_skip_btn.position = Vector2(minf(r.end.x + 12.0, vp.x - _skip_btn.size.x - 12.0), r.position.y + (r.size.y - _skip_btn.size.y) * 0.5)
 
 
 var _amb_tween: Tween = null
@@ -4018,6 +4073,7 @@ var _beds: Node = null
 var _hud_was_blocked: bool = false
 
 func _process(delta: float) -> void:
+	_tick_skip_button()
 	# [bug hunt 18 Nov] cinematics hide the HUD like a paused/UI screen: the objective container had no cine term
 	# and the interact prompt kept following the cinema camera (fixed at the source in player_controller.gd).
 	var cine: bool = player != null and bool(player.get("cine_lock"))
@@ -4114,6 +4170,10 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER) 			and _skip_btn != null and _skip_btn.visible:
+		skip_line()
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_TAB:
 			_toggle_objective_display()
@@ -4885,13 +4945,13 @@ func _build_narrative_hud() -> void:
 	obj.add_child(_obj_label)
 	_ui.add_child(obj)
 
-	# Subtitles: bottom-anchored dark translucent pill so text stays crisp over bright surfaces.
+	# Subtitles: bottom-anchored, text only (20 Nov: the dark card behind them annoyed players; the text keeps its outline)
 	var sub_panel := PanelContainer.new()
 	sub_panel.name = "SubtitleContainer"
 	sub_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sub_panel.modulate.a = 0.0
 	var sub_sb := StyleBoxFlat.new()
-	sub_sb.bg_color = Color(0.03, 0.03, 0.04, 0.72)
+	sub_sb.bg_color = Color(0, 0, 0, 0)
 	sub_sb.corner_radius_top_left = 2   # the game's UI is square-cut (chilla_ui.gd); a hint of softening only
 	sub_sb.corner_radius_top_right = 2
 	sub_sb.corner_radius_bottom_left = 2
@@ -4919,9 +4979,10 @@ func _build_narrative_hud() -> void:
 	_subtitle_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_subtitle_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_subtitle_text.add_theme_color_override("font_color", Color(0.96, 0.96, 0.93))
-	_outline(_subtitle_text, 15, 3)
+	_outline(_subtitle_text, 15, 5)   # no card behind it: a heavier edge keeps it readable on the white walls
 	sub.add_child(_subtitle_text)
 	_ui.add_child(sub_panel)
+	_build_skip_button()
 
 	# Fullscreen fade rect for bedtime eyelid closure
 	_fade_rect = ColorRect.new()

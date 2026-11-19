@@ -497,6 +497,10 @@ func _in_stick_zone(pos: Vector2) -> bool:
 
 func _handle_touch(event: InputEventScreenTouch) -> void:
 	if event.pressed:
+		# on-screen story buttons (the conversation SKIP): their tap is theirs, not a look-drag or a tap-to-interact
+		for n in get_tree().get_nodes_in_group("touch_ui_block"):
+			if n is Control and (n as Control).is_visible_in_tree() and (n as Control).get_global_rect().grow(8.0).has_point(event.position):
+				return
 		var action := _button_at(event.position)
 		if action != "":
 			_touch_actions[event.index] = action
@@ -546,7 +550,7 @@ func _handle_drag(event: InputEventScreenDrag) -> void:
 func _press_button(action: String) -> void:
 	match action:
 		"pause":
-			_toggle_pause()
+			(_buttons[action] as Panel).scale = Vector2.ONE * 0.92   # it opens on release (see _release_button)
 		"crouch":
 			if A11y.crouch_toggle:
 				_crouch_latched = not _crouch_latched
@@ -564,7 +568,12 @@ func _press_button(action: String) -> void:
 
 
 func _release_button(action: String) -> void:
-	if action == "pause" or (action == "crouch" and A11y.crouch_toggle) or (action == "sprint" and A11y.sprint_toggle):
+	if action == "pause":
+		# [20 Nov] pause on finger UP: opened on DOWN, the same touch's release landed on the new menu's buttons
+		(_buttons[action] as Panel).scale = Vector2.ONE
+		_toggle_pause()
+		return
+	if (action == "crouch" and A11y.crouch_toggle) or (action == "sprint" and A11y.sprint_toggle):
 		return
 	(_buttons[action] as Panel).scale = Vector2.ONE
 	if not action in _touch_actions.values():

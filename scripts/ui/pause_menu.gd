@@ -167,6 +167,9 @@ func _game() -> Node:
 	return get_node_or_null("/root/Game")
 
 
+var _shown_at := -100000
+var _quit_armed_at := -100000
+
 func _add_item(text: String, action: Callable) -> void:
 	_item_keys.append(text)
 	var row := HBoxContainer.new()
@@ -185,6 +188,15 @@ func _add_item(text: String, action: Callable) -> void:
 	b.add_theme_color_override("font_color", UI.BONE)
 	b.focus_mode = Control.FOCUS_ALL
 	b.pressed.connect(func() -> void:
+		if Time.get_ticks_msec() - _shown_at < 400:
+			return   # the touch that opened the menu never presses an item in it
+		if text == "QUIT TO TITLE" and Time.get_ticks_msec() - _quit_armed_at > 2500:
+			_quit_armed_at = Time.get_ticks_msec()   # first tap arms it: progress since the last save would be lost
+			b.text = I18N.t("TAP AGAIN TO QUIT")
+			get_tree().create_timer(2.5, true, false, true).timeout.connect(func() -> void:
+				if is_instance_valid(b):
+					b.text = I18N.t(text))
+			return
 		_sound(CONFIRM, -16.0, 0.8)
 		action.call())
 	b.focus_entered.connect(_select.bind(b))
@@ -224,6 +236,8 @@ func _on_shown() -> void:
 			(oc as CanvasItem).visible = not visible
 	if not visible:
 		return
+	_shown_at = Time.get_ticks_msec()
+	_quit_armed_at = -100000
 	_apply_language()
 	_apply_phone_metrics()
 	_column.visible = true

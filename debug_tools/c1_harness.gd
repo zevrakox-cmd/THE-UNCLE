@@ -1254,7 +1254,9 @@ func run_dinner() -> void:
 	sqd._sit_uncle_at_table()
 	var t0 := Time.get_ticks_msec()
 	# [100x plan, item 1] `window`: Noor saw the man in the gable window on arrival - log the subtitles, no shots
-	var lines_only := "window" in OS.get_cmdline_user_args()
+	var skiptest := "skiptest" in OS.get_cmdline_user_args()
+	var lines_only := "window" in OS.get_cmdline_user_args() or skiptest
+	var skip_shot := false
 	if lines_only:
 		Engine.set_meta("saw_window_figure", true)
 	var last_sub := ""
@@ -1268,6 +1270,15 @@ func run_dinner() -> void:
 			if st != null and st.text != last_sub:
 				last_sub = st.text
 				say("[DINNER] t=%.1f %s: %s" % [t, (sqd.get("_subtitle_speaker") as Label).text, last_sub])
+				if skiptest and last_sub != "":
+					await get_tree().create_timer(0.6).timeout
+					var sb: Button = sqd.get("_skip_btn")
+					say("[DINNER] skip button visible=%s at=%s" % [str(sb.visible), str(sb.position.snapped(Vector2.ONE))])
+					if not skip_shot:
+						skip_shot = true
+						await shot("skip_button")
+					sqd.call("skip_line")
+					t += 0.6
 			continue
 		if int(t) % 8 == 0 and t - int(t) < 0.1:
 			await shot("dinner_t%02d" % int(t))
