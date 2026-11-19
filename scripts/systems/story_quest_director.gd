@@ -942,6 +942,8 @@ func _yaw_for_dir(d: Vector3) -> float:
 ## Walk the Uncle along XZ waypoints (floor height comes from real collision), then turn to final_yaw.
 func _uncle_walk_path(points: Array, final_yaw: float, on_done: Callable = Callable()) -> void:
 	if uncle_actor == null:
+		if on_done.is_valid():
+			on_done.call_deferred()   # [20 Nov audit] an awaiting _uncle_walk_wait must not hang forever
 		return
 	if _uncle_walk_tw != null and _uncle_walk_tw.is_valid():
 		_uncle_walk_tw.kill()
@@ -3546,6 +3548,11 @@ func _trigger_uncle_catch_jumpscare() -> void:
 	if player:
 		if player.has_method("set_seated"):
 			player.call("set_seated", false)
+		# [20 Nov audit] leave the hiding place properly (its `inside`, the player's hidden flag, the veil)
+		for spot in get_tree().get_nodes_in_group("hiding_spot"):
+			if bool(spot.get("inside")) and spot.has_method("exit_hide"):
+				spot.call("exit_hide")
+		player.set("hidden_in_spot", false)
 		is_hiding = false
 		player.global_position = respawn_point
 		player.velocity = Vector3.ZERO

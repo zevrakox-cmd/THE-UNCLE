@@ -105,10 +105,12 @@ static func device_tier() -> int:
 	return 1
 
 
-## The preset a phone starts on: a budget phone (Helio G81 / Mali-G52, tier 0) Low, mid phones Medium, high-end High.
+## The preset a phone starts on: a budget phone (Helio G81 / Mali-G52, tier 0) Medium, mid and high-end phones High.
 ## (Tier 0 on High = 2048 shadow atlas, soft shadows, MSAA 2x: the POCO C75 crash audit, 2026-11-13.) Players can step up.
 static func phone_preset() -> int:
-	return [0, 1, 2][clampi(device_tier(), 0, 2)]   # 20 Nov: one step down (budget phones were Medium: 5-10 fps)
+	# 20 Nov: Medium / High kept (the developer: optimise, don't downgrade) - the phone path is now much cheaper (no baked
+	# subdivided meshes, PSX off, light / prop / far budgets) and dynamic_resolution.gd holds the frame rate on top
+	return [1, 2, 2][clampi(device_tier(), 0, 2)]
 
 
 static func psx_level() -> int:
@@ -184,6 +186,9 @@ static func apply_all(tree: SceneTree) -> void:
 		return
 	var t := _effective_tier()
 	var vp := tree.root
+	# phones: hold the frame rate by the 3D resolution alone (scripts/systems/dynamic_resolution.gd), never the preset
+	if is_mobile() and vp.get_node_or_null("DynamicResolution") == null:
+		vp.add_child.call_deferred((load("res://scripts/systems/dynamic_resolution.gd") as GDScript).new())
 	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][clampi(int(d["aa"]), 0, 2)]
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 	# PC Forward+ Ultra: temporal AA (the clean, film-like edge of modern games); never on the PSX-strong looks

@@ -1700,7 +1700,11 @@ func _seamless_exit() -> void:
 	_place_player_at_arrival(true)
 	_gliding = true
 	await get_tree().process_frame
+	if _current_state == State.FINISHED:
+		return   # skipped mid-exit: control is already back with the player
 	await get_tree().create_timer(0.4).timeout   # the door most of the way open before he moves
+	if _current_state == State.FINISHED:
+		return   # skipped mid-exit: control is already back with the player
 	var from := car_camera.global_transform
 	var to := cam_p.global_transform
 	var side: Vector3 = f.side
@@ -1735,6 +1739,8 @@ func _seamless_exit() -> void:
 		car_camera.global_transform = Transform3D(Basis(q), pos)
 		car_camera.fov = lerpf(fov0, fov1, k), 0.0, 1.0, 2.2)
 	await glide.finished
+	if _current_state == State.FINISHED:
+		return   # skipped mid-exit: control is already back with the player
 	if is_instance_valid(cam_p):
 		car_camera.global_transform = cam_p.global_transform
 		cam_p.make_current()
@@ -1748,6 +1754,8 @@ func _seamless_exit() -> void:
 	step.tween_property(player, "global_position", aside, 0.8)
 	step.tween_property(player, "rotation:y", lerpf(player.rotation.y, yaw_end, 0.35), 0.8)
 	await step.finished
+	if _current_state == State.FINISHED:
+		return   # skipped mid-exit: control is already back with the player
 	# the third wrong detail: stepping clear of the car Noor glances up at the house - a man stands in the upstairs
 	# gable window, looking down at her - then turns to the door; when the view settles the window is empty
 	var wu := _window_uncle()
@@ -1763,7 +1771,11 @@ func _seamless_exit() -> void:
 		glance.tween_property(player, "rotation:y", yaw_win - deg_to_rad(8.0), 0.5)   # stops a little short of him
 		glance.tween_property(player, "_pitch", pitch0 + up, 0.5)
 		await glance.finished
+		if _current_state == State.FINISHED:
+			return   # skipped mid-exit: control is already back with the player
 		await get_tree().create_timer(0.3).timeout
+		if _current_state == State.FINISHED:
+			return   # skipped mid-exit: control is already back with the player
 	if _ldoor != null:
 		var dc := create_tween()
 		dc.tween_property(_ldoor, "rotation_degrees:y", 0.0, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -1774,11 +1786,15 @@ func _seamless_exit() -> void:
 				_audio_sfx.pitch_scale = 0.8
 				_audio_sfx.play())
 		await dc.finished
+		if _current_state == State.FINISHED:
+			return   # skipped mid-exit: control is already back with the player
 	var turn := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	turn.tween_property(player, "rotation:y", yaw_end, 0.8 if wu != null else 0.7)
 	if wu != null:
 		turn.tween_property(player, "_pitch", pitch0, 0.8)
 	await turn.finished
+	if _current_state == State.FINISHED:
+		return   # skipped mid-exit: control is already back with the player
 	if wu != null and is_instance_valid(wu):
 		wu.visible = false
 	if player.has_method("reset_safe_spot"):

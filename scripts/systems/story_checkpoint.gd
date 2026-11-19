@@ -1,7 +1,7 @@
 extends RefCounted
 ## Authoritative story snapshot. Reconstruct presentation from stable story data;
 ## callbacks stay in their original scripts and are never serialized.
-const FLAGS := ["has_flashlight", "has_cellar_key", "has_bolt_cutters", "has_shotgun", "times_spotted", "_captive_catches", "window_looked", "uncle_room_checked", "_door_is_open", "_has_food_container", "_food_heated", "_door_deadbolted", "_startle_triggered", "_oven_ticking", "fridge_door_open", "micro_state", "_tube_broken", "_player_seated", "_uncle_is_seated"]
+const FLAGS := ["has_flashlight", "has_cellar_key", "has_bolt_cutters", "has_shotgun", "times_spotted", "_captive_catches", "window_looked", "uncle_room_checked", "_door_is_open", "_has_food_container", "_food_heated", "_door_deadbolted", "_startle_triggered", "_oven_ticking", "fridge_door_open", "micro_state", "_tube_broken", "_player_seated", "_uncle_is_seated", "_cellar_trap_started"]
 const PROPS := ["flashlight_world_mesh", "cellar_key_world_mesh", "bolt_cutters_world_mesh", "shotgun_world_mesh", "food_container_mesh", "cellar_pit_mesh", "gate_chain_mesh"]
 
 static func vector(v: Vector3) -> Array:

@@ -2218,7 +2218,11 @@ func _verify_ending_and_menu() -> void:
 	for layer: CanvasLayer in player.find_children("*","CanvasLayer",true,false):
 		terminal_ui = terminal_ui and not layer.visible
 	say("  ending HUD hidden and terminal input owner=%s" % str(terminal_ui))
-	if not terminal_ui: say("FAILED: gameplay HUD or input remains above ending")
+	# the escapes now go on into the playable morning after (dawn_epilogue.gd) before the case file: HUD and control
+	# belong to it there, which the bot does not play
+	var dawn_on := sqd.get_node_or_null("DawnEpilogue") != null
+	if not terminal_ui and not dawn_on: say("FAILED: gameplay HUD or input remains above ending")
+	elif dawn_on: say("  ending: the dawn epilogue is playing (HUD + control are its own)")
 	var btn: Button = sqd._end_screen.find_children("*", "Button", true, false)[0]
 	say("  button '%s' visible=%s; pressing it (returns to main menu)" % [btn.text, str(btn.is_visible_in_tree())])
 	_guest_log_on = false

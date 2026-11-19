@@ -32,19 +32,23 @@ const STICK_ZONE := Vector2(0.38, 0.45)       # stick spawns where the thumb lan
 const LOOK_ZONE_X := 0.40                     # look-drag: x > 40 % W (mirrored when left-handed)
 const CENTRE_KEEP_OUT := 0.56                 # no button reaches closer to the screen middle than 56 % W
 ## action -> [centre in dp from the thumb-side bottom corner, visual diameter dp, hit diameter dp]
+## [20 Nov] Granny / Evil Nun style (docs/research/MOBILE_HUD_REFERENCE.md): a thumb cluster in the bottom corner - USE big
+## where the thumb rests, RUN and CROUCH on the bottom row, TORCH above; JUMP small on the inside; DROP / THROW appear only
+## while holding something, HOLD BREATH / GUN / FIRE only when they apply, BAG near the top. Every button >= ~13 % of the
+## screen height (the old 3x3 grid of 48-56 dp text discs was too small and always on).
 const SLOTS := {
-	"interact": [Vector2(73, 82), 72.0, 88.0],
-	"flashlight": [Vector2(73, 181), 56.0, 72.0],
-	"weapon_fire": [Vector2(73, 181), 64.0, 80.0],
-	"weapon_toggle": [Vector2(73, 271), 48.0, 64.0],
-	"crouch": [Vector2(210, 66), 56.0, 72.0],
-	"sprint": [Vector2(210, 156), 56.0, 72.0],
-	"throw": [Vector2(210, 247), 48.0, 64.0],
-	"jump": [Vector2(330, 66), 48.0, 64.0],
-	"drop": [Vector2(330, 156), 48.0, 64.0],
-	"inventory": [Vector2(330, 247), 48.0, 64.0],
-	"hold_breath": [Vector2(73, 181), 64.0, 80.0],
-	"quick_turn": [Vector2(330, 156), 48.0, 64.0],
+	"interact": [Vector2(104, 182), 92.0, 108.0],
+	"sprint": [Vector2(104, 70), 74.0, 90.0],
+	"crouch": [Vector2(236, 70), 74.0, 90.0],
+	"flashlight": [Vector2(104, 286), 66.0, 82.0],
+	"weapon_fire": [Vector2(236, 182), 82.0, 98.0],
+	"hold_breath": [Vector2(236, 182), 74.0, 90.0],
+	"weapon_toggle": [Vector2(236, 286), 58.0, 74.0],
+	"jump": [Vector2(358, 70), 60.0, 76.0],
+	"drop": [Vector2(358, 182), 62.0, 78.0],
+	"throw": [Vector2(358, 286), 62.0, 78.0],
+	"quick_turn": [Vector2(358, 182), 62.0, 78.0],
+	"inventory": [Vector2(64, 362), 62.0, 78.0],
 }
 const PAUSE_SLOT := [Vector2(40, 34), 44.0, 56.0]   # from the top-left corner in both layouts (system corner)
 const LABELS := {
@@ -174,7 +178,7 @@ func _make_circle(node_name: String) -> Panel:
 	var p := Panel.new()
 	p.name = node_name
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_theme_stylebox_override("panel", _circle_style(Color(0.04, 0.035, 0.04, 0.42), Color(UI.BONE, 0.55)))
+	p.add_theme_stylebox_override("panel", _circle_style(Color(0.04, 0.035, 0.04, 0.55), Color(UI.BONE, 0.7)))
 	add_child(p)
 	return p
 
@@ -378,7 +382,7 @@ func _update_contextual(p: Node) -> void:
 	var show_interact := _prompt_visible() or hidden or seated
 	_show_interact = show_interact
 	var want := {
-		"hold_breath": hidden, "quick_turn": not hidden and not seated and not holding,
+		"hold_breath": hidden, "quick_turn": not hidden and not seated and not holding and float(Engine.get_meta("hunter_menace", 0.0)) > 35.0,
 		"interact": show_interact, "flashlight": not hidden and not raised and bool(p.get("owns_flashlight")), "weapon_fire": raised and not hidden, "weapon_toggle": gun != null and not hidden,
 		"throw": holding, "drop": holding, "crouch": true, "sprint": true, "jump": not hidden, "pause": true,
 		"inventory": _bag_available(),

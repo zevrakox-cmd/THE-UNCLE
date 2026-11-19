@@ -822,26 +822,55 @@ func _tick_guest_visuals(delta: float) -> void:
 	# wall in front of the Guest. We shoot a short ray from chest height and
 	# scale + alpha the shadow based on distance.
 	if _wall_shadow:
-		_update_wall_shadow()
+		_wall_shadow_t -= get_physics_process_delta_time()
+		if _wall_shadow_t <= 0.0:
+			_wall_shadow_t = 0.1   # [20 Nov perf] 4 rays at 10 Hz, not every physics tick
+			_update_wall_shadow()
 
 ## Spawn a single dark ground quad at the Guest's feet that will fade out
 ## and queue_free itself. Used by the trail effect.
+## [20 Nov perf] one mesh and one material per kind of mark (trail, footprint, breath), shared by every instance.
+static var _fx_meshes := {}
+static var _fx_mats := {}
+
+static func _fx_mesh(kind: String) -> Mesh:
+	if not _fx_meshes.has(kind):
+		var m: Mesh
+		match kind:
+			"trail":
+				m = QuadMesh.new()
+				(m as QuadMesh).size = Vector2(0.55, 0.55)
+			"foot":
+				m = QuadMesh.new()
+				(m as QuadMesh).size = Vector2(0.22, 0.34)
+			_:
+				m = SphereMesh.new()
+				(m as SphereMesh).radius = 0.10
+				(m as SphereMesh).height = 0.20
+				(m as SphereMesh).radial_segments = 6
+				(m as SphereMesh).rings = 3
+		_fx_meshes[kind] = m
+	return _fx_meshes[kind]
+
+static func _fx_mat(kind: String, col: Color) -> StandardMaterial3D:
+	if not _fx_mats.has(kind):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = col
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_fx_mats[kind] = m
+	return _fx_mats[kind]
+
 func _spawn_trail_quad() -> void:
 	if _trail_root == null:
 		return
 	var mi := MeshInstance3D.new()
-	var qmesh := QuadMesh.new()
-	qmesh.size = Vector2(0.55, 0.55)
-	mi.mesh = qmesh
+	mi.mesh = _fx_mesh("trail")
 	mi.position = global_position + Vector3(0.0, 0.02, 0.0)
 	# Face up (QuadMesh is XY by default; rotate to lie flat on XZ).
 	mi.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.02, 0.02, 0.04, 0.42)
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = m
+	mi.material_override = _fx_mat("trail", Color(0.02, 0.02, 0.04, 0.42))
 	mi.set_meta("lifetime", VISUAL_TRAIL_LIFETIME)
 	mi.set_meta("age", 0.0)
 	_trail_root.add_child(mi)
@@ -852,9 +881,7 @@ func _spawn_footprint_quad() -> void:
 	if _footprint_root == null:
 		return
 	var mi := MeshInstance3D.new()
-	var qmesh := QuadMesh.new()
-	qmesh.size = Vector2(0.22, 0.34)
-	mi.mesh = qmesh
+	mi.mesh = _fx_mesh("foot")
 	# Place the footprint just under the Guest and rotate it to face the
 	# direction of motion so the long axis aligns with the foot.
 	var pos: Vector3 = global_position + Vector3(0.0, 0.015, 0.0)
@@ -864,12 +891,7 @@ func _spawn_footprint_quad() -> void:
 	if v2.length() > 0.05:
 		yaw = atan2(v2.x, v2.y)
 	mi.rotation_degrees = Vector3(-90.0, rad_to_deg(yaw), 0.0)
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.0, 0.0, 0.0, 0.85)
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = m
+	mi.material_override = _fx_mat("foot", Color(0.0, 0.0, 0.0, 0.85))
 	mi.set_meta("lifetime", VISUAL_FOOTPRINT_LIFETIME)
 	mi.set_meta("age", 0.0)
 	_footprint_root.add_child(mi)
@@ -879,18 +901,8 @@ func _spawn_breath_puff() -> void:
 	if _breath_root == null or not is_inside_tree():
 		return
 	var mi := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.10
-	sphere.height = 0.20
-	sphere.radial_segments = 6
-	sphere.rings = 3
-	mi.mesh = sphere
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.95, 0.96, 0.98, 0.55)
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = m
+	mi.mesh = _fx_mesh("breath")
+	mi.material_override = _fx_mat("breath", Color(0.95, 0.96, 0.98, 0.55))
 	var fwd := -global_transform.basis.z
 	mi.set_meta("lifetime", 2.5)
 	mi.set_meta("age", 0.0)
@@ -920,19 +932,17 @@ func _fade_and_free_children(root: Node3D, delta: float, default_lifetime: float
 			# Expand gently.
 			var s: float = 1.0 + age * 0.4
 			mi.scale = Vector3.ONE * s
-		# Fade alpha via the material override.
-		var m: StandardMaterial3D = mi.material_override as StandardMaterial3D
-		if m:
-			var t: float = clampf(1.0 - (age / maxf(0.001, life)), 0.0, 1.0)
-			var c0: Color = m.albedo_color
-			# Re-apply base color but with the new alpha.
-			m.albedo_color = Color(c0.r, c0.g, c0.b, c0.a * t)
+		# [20 Nov perf] the fade is per instance (shared mesh + material, no material write per mark per tick)
+		var t: float = clampf(1.0 - (age / maxf(0.001, life)), 0.0, 1.0)
+		mi.transparency = 1.0 - t * t * t
 		if age >= life:
 			mi.queue_free()
 
 ## Cast a short ray forward from the Guest's chest and orient the wall
 ## shadow quad to face the wall we hit. If we hit something close, the
 ## shadow grows + darkens (more visible on the wall).
+var _wall_shadow_t := 0.0
+
 func _update_wall_shadow() -> void:
 	if _wall_shadow == null:
 		return
@@ -1303,8 +1313,17 @@ func _physics_process(delta: float) -> void:
 
 # --- States -------------------------------------------------------------------
 
+var _sqd_ref: Node = null
+var _sqd_look_ms := -100000
+
 func is_blackout_active() -> bool:
-	var sqd = get_tree().root.find_child("StoryQuestDirector", true, false)
+	# [20 Nov perf] cached: this ran a whole-scene find_child several times per physics tick per Guest
+	if (_sqd_ref == null or not is_instance_valid(_sqd_ref)) and Time.get_ticks_msec() - _sqd_look_ms > 2000:
+		_sqd_look_ms = Time.get_ticks_msec()
+		_sqd_ref = get_tree().get_first_node_in_group("story_director")
+		if _sqd_ref == null:
+			_sqd_ref = get_tree().root.find_child("StoryQuestDirector", true, false)
+	var sqd = _sqd_ref if is_instance_valid(_sqd_ref) else null
 	if sqd != null and "current_stage" in sqd:
 		return int(sqd.get("current_stage")) >= 6
 	if typeof(Game) != TYPE_NIL and Game != null and Game.has_method("is_blackout_active"):
@@ -3189,6 +3208,8 @@ func _play_clip_direct(clip_name: StringName, loop: bool = false, blend: float =
 			_anim_current = StringName(cn)
 			return
 
+var _clip_memo := {}
+
 func _play_state_clip() -> void:
 	if _anim_player == null:
 		return
@@ -3204,10 +3225,15 @@ func _play_state_clip() -> void:
 		candidates = ["lurk", "idle"]               # planning / blocked for a moment: crouched and tense, never running in place
 	if candidates.is_empty():
 		return
+	# [20 Nov perf] the usual tick (already playing the right clip) returns before listing and lower-casing every clip
+	var memo_key := "|".join(candidates)
+	if _clip_memo.has(memo_key) and _anim_current == _clip_memo[memo_key]:
+		return
 	var list := _anim_player.get_animation_list()
 	for key in candidates:
 		for clip_name in list:
 			if String(clip_name).to_lower().contains(String(key)):
+				_clip_memo[memo_key] = StringName(clip_name)
 				if _anim_current == StringName(clip_name):
 					return
 				# Locomotion/stand names loop; the rest keep import flags.

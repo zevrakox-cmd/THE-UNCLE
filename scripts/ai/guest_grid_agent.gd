@@ -56,7 +56,8 @@ func is_navigation_finished() -> bool:
 	return _idx >= _path.size() - 1 and _flat_dist(_body.global_position, last) < target_desired_distance
 
 func get_next_path_position() -> Vector3:
-	if _partial and not _path.is_empty() and _flat_dist(_body.global_position, _path[-1]) < target_desired_distance:
+	# [20 Nov perf] through the same 5-a-second cap as _replan: standing at a partial path's end replanned every tick
+	if _partial and not _path.is_empty() and _flat_dist(_body.global_position, _path[-1]) < target_desired_distance 			and Time.get_ticks_msec() - _plan_ms >= 200:
 		_plan(_target)
 	_check_stall()
 	if _path.is_empty():
@@ -341,7 +342,21 @@ func _plan(_t: Vector3) -> void:
 	if _reachable and goal_exact and not _path.is_empty() and _flat_dist(_path[_path.size() - 1], _target) < 1.5:
 		_path[_path.size() - 1] = Vector3(_target.x, gy, _target.z)
 
+## [20 Nov perf] the houses do not move: every edge's answer is kept (3 rays each, hundreds per plan on a phone CPU).
+var _edge_cache := {}
+
 func _edge_ok(ax: float, ay: float, az: float, bx: float, bz: float) -> bool:
+	var key := [roundi(ax * 4.0), roundi(ay * 10.0), roundi(az * 4.0), roundi(bx * 4.0), roundi(bz * 4.0)]
+	if _edge_cache.has(key):
+		return bool(_edge_cache[key])
+	var ok := _edge_ok_rays(ax, ay, az, bx, bz)
+	if _edge_cache.size() > 60000:
+		_edge_cache.clear()
+	_edge_cache[key] = ok
+	return ok
+
+
+func _edge_ok_rays(ax: float, ay: float, az: float, bx: float, bz: float) -> bool:
 	var space := _body.get_world_3d().direct_space_state
 	var prev := ay
 	for i in range(1, 4):

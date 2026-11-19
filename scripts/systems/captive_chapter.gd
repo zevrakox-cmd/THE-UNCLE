@@ -552,6 +552,12 @@ func _fallback_to_gate() -> void:
 	if fade != null:
 		create_tween().tween_property(fade, "color:a", 0.0, 1.5)
 	sqd.has_bolt_cutters = true
+	# [20 Nov audit] the cellar-door path froze him for its cinematic; only _start_guest released him, and this fallback
+	# returns before it - he stood frozen for the whole colony-gate ending
+	var g = sqd.guest_stalker
+	if g != null and is_instance_valid(g):
+		g.set_meta("story_cinematic_lock", false)
+		g.set_physics_process(true)
 	sqd.set_objective("The colony gate is chained. Run to it and cut the chain.")
 	if sqd.gate_escape_interactable:
 		sqd.gate_escape_interactable.call("set_enabled", true)
@@ -838,7 +844,9 @@ func _process(delta: float) -> void:
 	if gate_open and along < -0.15:
 		_gate_entered_from_inside = true
 	if gate_open and _gate_ready and _gate_entered_from_inside and not _ending_done and not bool(sqd.get("game_ended")) and not bool(sqd.get("_catch_active")) and along > 0.65 and across < 1.5 and absf(to_gate.y) < 1.5:
-		_ending_done = true   # out through the gate: not the end - the car (and the keys) are
+		# out through the gate: not the end - the car (and the keys) are. [20 Nov audit] no _ending_done here: it made a
+		# second gate exit (after stepping back in) silently do nothing for the rest of the night; walk back in first
+		_gate_entered_from_inside = false
 		if escape != null and is_instance_valid(escape):
 			escape.call("player_left", "gate")
 		return

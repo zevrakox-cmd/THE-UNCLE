@@ -154,7 +154,7 @@ func _apply_language() -> void:
 func _apply_phone_metrics() -> void:
 	if not is_inside_tree():
 		return
-	_dp = MC.dp_scale(get_viewport().get_visible_rect().size, bool(get_meta("qa_touch", false)))
+	_dp = minf(MC.dp_scale(get_viewport().get_visible_rect().size, bool(get_meta("qa_touch", false))), 1.2)   # menus: capped like Settings
 	var phone := _dp > 1.01
 	_veil.color = Color(0.0, 0.0, 0.0, 0.78 if phone else 0.55)
 	for b in _buttons:

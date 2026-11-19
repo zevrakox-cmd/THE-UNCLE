@@ -43,6 +43,7 @@ var _speech_envelope: Array = []
 var _speech_hz := 50.0
 static var _envelopes: Dictionary = {}
 
+var _bs_idx := {}
 func _skin_bone(skin: Skin, bind: int) -> int:
 	var named := skin.get_bind_name(bind)
 	return sk.find_bone(named) if named != &"" else skin.get_bind_bone(bind)
@@ -267,8 +268,12 @@ func _process(delta: float) -> void:
 	var rate := 20.0 if target > _open else 11.0
 	_open = lerpf(_open, target, 1.0 - exp(-rate * delta))
 	for mesh in _jaw_meshes:
-		mesh.set_blend_shape_value(mesh.find_blend_shape_by_name("SpeechJaw"), _open)
-		mesh.set_blend_shape_value(mesh.find_blend_shape_by_name("FaceReaction"), clampf(0.45 - _curve, 0.0, 1.0))
+		# [20 Nov perf] the blend-shape indices are looked up once per mesh, not by name twice a frame
+		if not _bs_idx.has(mesh):
+			_bs_idx[mesh] = [mesh.find_blend_shape_by_name("SpeechJaw"), mesh.find_blend_shape_by_name("FaceReaction")]
+		var ix: Array = _bs_idx[mesh]
+		mesh.set_blend_shape_value(int(ix[0]), _open)
+		mesh.set_blend_shape_value(int(ix[1]), clampf(0.45 - _curve, 0.0, 1.0))
 	# blinking
 	_blink_t -= delta
 	if _blink_t <= 0.0 and _blink_left <= 0.0:

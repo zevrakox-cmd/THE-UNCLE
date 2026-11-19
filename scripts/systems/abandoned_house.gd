@@ -527,9 +527,17 @@ func fill_pool_with_rain() -> void:
 	var level := minf(deepest + 0.95, ab.end.y - 0.45)   # a deep end holding most of a metre of rain
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(ab.size.x - 0.1, ab.size.z - 0.1)   # the pool walls hide the edges (it sits inside the basin)
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://assets/shaders/rain_pond.gdshader")
-	plane.material = mat
+	if bool((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("is_mobile")):
+		# [20 Nov perf] phones: still dark water, no ripple shader (54 noise cells per pixel)
+		var still := StandardMaterial3D.new()
+		still.albedo_color = Color(0.05, 0.07, 0.08)
+		still.roughness = 0.08
+		still.metallic_specular = 0.8
+		plane.material = still
+	else:
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://assets/shaders/rain_pond.gdshader")
+		plane.material = mat
 	var water := MeshInstance3D.new()
 	water.name = "PoolRainwater"
 	water.mesh = plane

@@ -811,8 +811,7 @@ func _apply_pending_load(slot: int) -> void:
 func _auto_save_quiet() -> void:
 	var ok: bool = SaveManager.auto_save()
 	if ok:
-		show_message(I18N.t(TranslationManager.t("autosave_done")), 1.4)
-		flash_save_indicator(-1)  # Final polish V2 — save indicator
+		flash_save_indicator(-1)   # the quiet SAVED mark only (20 Nov: no second text message on top of it)
 	else:
 		push_warning("[Game] auto-save failed")
 
@@ -3756,42 +3755,48 @@ func _build_save_indicator() -> void:
 		return
 	if _ui == null:
 		return
+	# [20 Nov] in the game's own look (testers: the dark box "does not match the art style"): no panel - SAVED in the IM Fell
+	# title face, bone white, a thin blood rule drawing in under it; right edge under the phone icon, clear of the touch
+	# buttons. Same node names / API (flash_save_indicator).
+	var UIk := preload("res://scripts/ui/chilla_ui.gd")
 	_save_indicator = Panel.new()
 	_save_indicator.name = "SaveIndicator"
-	_save_indicator.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_save_indicator.offset_left = -90.0
-	_save_indicator.offset_right = 90.0
-	_save_indicator.offset_top = 14.0
-	_save_indicator.offset_bottom = 50.0
+	_save_indicator.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	_save_indicator.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_save_indicator.offset_left = -260.0
+	_save_indicator.offset_right = -28.0
+	_save_indicator.offset_top = 92.0
+	_save_indicator.offset_bottom = 140.0
 	_save_indicator.modulate = Color(1, 1, 1, 0.0)
 	_save_indicator.visible = false
 	_save_indicator.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui.add_child(_save_indicator)
-	var bg := ColorRect.new()
-	bg.color = Color(0.04, 0.04, 0.05, 0.92)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_save_indicator.add_child(bg)
-	var tick := ColorRect.new()
-	tick.color = Color(0.95, 0.78, 0.32, 1.0)
-	tick.set_anchors_preset(Control.PRESET_LEFT_WIDE)
-	tick.offset_left = 0.0
-	tick.offset_right = 4.0
-	tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_save_indicator.add_child(tick)
 	_save_indicator_label = Label.new()
 	_save_indicator_label.text = I18N.t("SAVED")
-	_save_indicator_label.add_theme_font_size_override("font_size", 14)
+	_save_indicator_label.add_theme_font_size_override("font_size", 22)
+	var f := UIk.font(UIk.FONT_TITLE)
+	if f != null:
+		_save_indicator_label.add_theme_font_override("font", f)
 	_localize_hud(_save_indicator_label)
-	_save_indicator_label.add_theme_color_override("font_color", Color(0.95, 0.9, 0.78))
-	_save_indicator_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_save_indicator_label.add_theme_color_override("font_color", Color(UIk.BONE, 0.9))
+	_save_indicator_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	_save_indicator_label.add_theme_constant_override("outline_size", 5)
+	_save_indicator_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_save_indicator_label.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_save_indicator_label.offset_left = 10.0
-	_save_indicator_label.offset_right = -10.0
-	_save_indicator_label.offset_top = 6.0
-	_save_indicator_label.offset_bottom = -6.0
+	_save_indicator_label.offset_bottom = -10.0
 	_save_indicator_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_save_indicator.add_child(_save_indicator_label)
+	var rule := ColorRect.new()
+	rule.name = "Rule"
+	rule.color = Color(UIk.BLOOD_HI, 0.85)
+	rule.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	rule.offset_left = -120.0
+	rule.offset_top = -6.0
+	rule.offset_bottom = -5.0
+	rule.offset_right = 0.0
+	rule.pivot_offset = Vector2(120.0, 0.0)
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_save_indicator.add_child(rule)
 
 func flash_save_indicator(slot: int = -1) -> void:
 	if _save_indicator == null:
@@ -3809,9 +3814,13 @@ func flash_save_indicator(slot: int = -1) -> void:
 	if _save_indicator_tween and _save_indicator_tween.is_valid():
 		_save_indicator_tween.kill()
 	_save_indicator_tween = create_tween()
-	_save_indicator_tween.tween_property(_save_indicator, "modulate:a", 1.0, 0.12)
-	_save_indicator_tween.tween_interval(0.9)
-	_save_indicator_tween.tween_property(_save_indicator, "modulate:a", 0.0, 0.35)
+	var rule := _save_indicator.get_node_or_null("Rule") as Control
+	if rule != null:
+		rule.scale.x = 0.0
+		_save_indicator_tween.parallel().tween_property(rule, "scale:x", 1.0, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_save_indicator_tween.parallel().tween_property(_save_indicator, "modulate:a", 1.0, 0.25)
+	_save_indicator_tween.tween_interval(1.2)
+	_save_indicator_tween.tween_property(_save_indicator, "modulate:a", 0.0, 0.6)
 	_save_indicator_tween.tween_callback(func() -> void:
 		if _save_indicator and is_instance_valid(_save_indicator):
 			_save_indicator.visible = false)

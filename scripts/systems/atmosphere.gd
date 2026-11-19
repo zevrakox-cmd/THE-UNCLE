@@ -130,7 +130,8 @@ func apply_tier() -> void:
 	mobile = bool(_gs().call("is_mobile"))
 	var mat := env.sky.sky_material as ShaderMaterial if env.sky != null else null
 	if mat != null:
-		mat.set_shader_parameter("quality", tier)
+		# [20 Nov perf] phones: star layers / cloud octaves of quality 1 at most (the sky runs ~20 noise calls per pixel)
+		mat.set_shader_parameter("quality", mini(tier, 1) if mobile else tier)
 	# filmic tonemap: AgX keeps the lamps from clipping to flat white and the dark from going muddy
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 1.3

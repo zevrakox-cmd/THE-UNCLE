@@ -375,6 +375,9 @@ func _fix_window_transparency() -> void:
 	# window panes get rain running down them (assets/shaders/window_rain_glass.gdshader); other glass stays plain
 	var rain_glass: Material = glass_mat
 	var sh := load("res://assets/shaders/window_rain_glass.gdshader") as Shader
+	# [20 Nov perf] phones keep the plain glass: blended, double-sided drop panes on every window cost fill rate on Mali
+	if bool((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("is_mobile")):
+		sh = null
 	if sh != null:
 		var rg := ShaderMaterial.new()
 		rg.shader = sh

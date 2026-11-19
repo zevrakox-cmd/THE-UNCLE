@@ -30,6 +30,9 @@ static func go(tree: SceneTree, path: String) -> void:
 	var old := tree.root.get_node_or_null("LoadingScreen")
 	if old != null:
 		return   # already loading something
+	var dr := tree.root.get_node_or_null("DynamicResolution")
+	if dr != null:
+		dr.call("settle")   # load spikes are not the game's frame rate
 	var ls: CanvasLayer = (load("res://scripts/ui/loading_screen.gd") as GDScript).new()
 	ls.name = "LoadingScreen"
 	ls.set("_path", path)

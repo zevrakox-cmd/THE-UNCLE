@@ -455,7 +455,30 @@ var _footstep_event_pending: bool = false
 ## end-of-life. Falls back to a generic RigidBody3D-cube if the id is unknown.
 @export var held_item_scene: String = ""
 
+## [20 Nov] phones are 20:9: with the vertical field of view fixed, the extra width only added more view and everything
+## looked small and far ("the screen ratio is very bad, too small"). On phones the vertical FOV narrows so the horizontal
+## view equals 16:9's - the same framing as on a PC screen. Cinematic close-ups lerp from this base (cine_follow).
+var _phone_fov_base := -1.0
+
+func _fit_phone_fov() -> void:
+	if camera == null:
+		return
+	if _phone_fov_base < 0.0:
+		_phone_fov_base = camera.fov
+	var vp := get_viewport().get_visible_rect().size
+	var aspect := vp.x / maxf(vp.y, 1.0)
+	var ref := 16.0 / 9.0
+	var v := _phone_fov_base
+	if aspect > ref:
+		v = rad_to_deg(2.0 * atan(tan(deg_to_rad(_phone_fov_base) * 0.5) * ref / aspect))
+	if not cine_lock:
+		camera.fov = v
+	_cine_fov_base = v
+
 func _ready() -> void:
+	if bool((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("is_mobile")):
+		_fit_phone_fov.call_deferred()
+		get_viewport().size_changed.connect(_fit_phone_fov)
 	# Capture mouse cursor for first person look
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
@@ -1486,8 +1509,17 @@ func _scan_for_psx(n: Node) -> ShaderMaterial:
 			return hit
 	return null
 
+## [20 Nov perf] the prompt's target refreshes at 15 Hz (a ray, a sphere cast and line-of-sight rays every frame on a phone
+## CPU); pressing interact still runs the live check (_try_interact), so actions stay exact.
+var _prompt_target: Object = null
+var _prompt_ms := -100000
+
 func _get_current_prompt() -> String:
-	var collider: Object = _interact_target()
+	var now := Time.get_ticks_msec()
+	if now - _prompt_ms >= 66 or (_prompt_target != null and not is_instance_valid(_prompt_target)):
+		_prompt_ms = now
+		_prompt_target = _interact_target()
+	var collider: Object = _prompt_target if is_instance_valid(_prompt_target) else null
 	if collider != null:
 		return "[E] " + (collider as Interactable).get_prompt()
 	return ""

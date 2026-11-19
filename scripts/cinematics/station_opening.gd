@@ -747,6 +747,8 @@ func _on_thread_read(thread_id: String) -> void:
 				return
 			if phone != null and bool(phone.call("is_open")):
 				await phone.closed
+				if not is_instance_valid(self) or not is_inside_tree():
+					return   # [20 Nov audit] the station was freed while the phone was open
 			_say("aarav_station_phone", "Noor", "Ammi worries way too much.", 2.0))
 	if thread_id == "chacha" and not _read_chacha:
 		_read_chacha = true

@@ -53,7 +53,8 @@ func _on_resize() -> void:
 
 
 func _build() -> void:
-	_dp = MC.dp_scale(get_viewport().get_visible_rect().size, bool(get_meta("qa_touch", false)))
+	# [20 Nov] capped: at the phone's ~1.7 dp per canvas unit the rows took 11 % of the screen height ("everything too big")
+	_dp = minf(MC.dp_scale(get_viewport().get_visible_rect().size, bool(get_meta("qa_touch", false))), 1.2)
 	_row_h = maxf(44.0, 48.0 * _dp)
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.97)   # the pause title must not ghost through behind the panel
