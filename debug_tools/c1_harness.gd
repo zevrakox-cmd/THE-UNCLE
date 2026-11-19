@@ -5740,6 +5740,68 @@ func _hole_test(cells: Array, tag: String) -> int:
 
 ## Frame timing with no screenshots (screenshots stall a frame): the captive house with Chachu hunting, then outside by
 ## the car after the escape. Prints [PERFCAP] lines: average / worst frame per 5 s window.
+## [20 Nov, phone performance] the phone path measured on a PC (run with `as_mobile` + --method gl_compatibility):
+## the house at night in the rain (outside, inside), the rain off, the captive house. Per window: fps, draw calls,
+## primitives, process / physics ms, visible lights.
+func run_mobperf() -> void:
+	await get_tree().create_timer(5.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	var GS := load("res://scripts/systems/graphics_settings.gd") as GDScript
+	say("MOBPERF mobile=%s method=%s tier=%d scale=%.2f 3d_scale=%.2f psx=%s" % [str(GS.call("is_mobile")), RenderingServer.get_current_rendering_method(), int(GS.call("current_tier")), float(GS.call("render_scale")), get_tree().root.scaling_3d_scale, str(A11y.get("psx_effects_enabled"))])
+	player.set_physics_process(false)
+	player.global_position = Vector3(2.6, 0.45, 7.0)
+	look_at_point(Vector3(2.0, 2.0, -2.0))
+	await _mob_window("porch_rain", 5.0)
+	for n in get_tree().root.find_children("Storm", "Node3D", true, false):
+		n.call("set_raining", false)
+	await _mob_window("porch_dry", 4.0)
+	var hid: Array = []
+	for l in get_tree().root.find_children("*", "Light3D", true, false):
+		if not (l is DirectionalLight3D) and (l as Light3D).visible:
+			(l as Light3D).visible = false
+			hid.append(l)
+	await _mob_window("porch_no_lamps", 3.0)
+	for l in hid:
+		(l as Light3D).visible = true
+	for n in get_tree().root.find_children("Storm", "Node3D", true, false):
+		n.call("set_raining", true)
+	player.global_position = Vector3(4.0, 0.62, -5.0)
+	look_at_point(Vector3(7.5, 1.0, -7.0))
+	await _mob_window("inside_rain", 5.0)
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	cap.set("active", true)
+	cap.call("_start_captive")
+	await get_tree().create_timer(3.0).timeout
+	player.set_physics_process(false)
+	await _mob_window("captive_spawn", 6.0)
+	get_tree().quit(0)
+
+func _mob_window(tag: String, seconds: float) -> void:
+	await get_tree().create_timer(0.8).timeout
+	var t := 0.0
+	var n := 0
+	var draws := 0
+	var prims := 0
+	var proc := 0.0
+	var phys := 0.0
+	while t < seconds:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		n += 1
+		draws += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+		prims += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
+		proc += Performance.get_monitor(Performance.TIME_PROCESS)
+		phys += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)
+	var lights := 0
+	var cam := get_viewport().get_camera_3d()
+	for l in get_tree().root.find_children("*", "Light3D", true, false):
+		var li := l as Light3D
+		if li.is_visible_in_tree() and li.light_energy > 0.01 and not (li is DirectionalLight3D) and cam != null and li.global_position.distance_to(cam.global_position) < 25.0:
+			lights += 1
+	say("MOBPERF %-14s fps %.0f draws %d prims %dk process %.1f ms physics %.1f ms lights<25m %d" % [tag, n / t, draws / n, prims / n / 1000, proc / n * 1000.0, phys / n * 1000.0, lights])
+
 func run_perfcap() -> void:
 	await get_tree().create_timer(4.0).timeout
 	for t in get_tree().get_processed_tweens():

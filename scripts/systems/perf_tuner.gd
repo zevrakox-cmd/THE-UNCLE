@@ -19,6 +19,11 @@ const MID_RANGE := 40.0
 
 
 static func apply(root: Node) -> Dictionary:
+	var _phone := bool((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("is_mobile"))
+	if _phone:
+		# the fog is opaque by ~105 m in the colony: on phones nothing past 85 m is drawn (far houses, trees: draw calls)
+		for c in root.find_children("*", "Camera3D", true, false):
+			(c as Camera3D).far = minf((c as Camera3D).far, 85.0)
 	var stats := {"lights_faded": 0, "shadows_off": 0, "props_culled": 0, "casters_off": 0}
 	var house := root.get_node_or_null("HouseModel") as Node3D
 	if house == null:
@@ -62,8 +67,9 @@ static func apply(root: Node) -> Dictionary:
 			var ol := l as OmniLight3D
 			ol.omni_range = minf(ol.omni_range, 9.0 if important else 7.5)
 		l.distance_fade_enabled = true
-		l.distance_fade_begin = LIGHT_FADE_BEGIN
-		l.distance_fade_length = LIGHT_FADE_LENGTH
+		# phones: every lamp in range is one more pass over each mesh it touches (GL Compatibility) - fade them sooner
+		l.distance_fade_begin = LIGHT_FADE_BEGIN * (0.55 if _phone else 1.0)
+		l.distance_fade_length = LIGHT_FADE_LENGTH * (0.6 if _phone else 1.0)
 		l.distance_fade_shadow = SHADOW_FADE_BEGIN
 		stats.lights_faded += 1
 		if not l.has_meta("gs_shadow_orig"):
@@ -89,12 +95,12 @@ static func apply(root: Node) -> Dictionary:
 				gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				stats.casters_off += 1
 			if gi.visibility_range_end == 0.0:
-				gi.visibility_range_end = SMALL_RANGE * vs
+				gi.visibility_range_end = SMALL_RANGE * vs * (0.65 if _phone else 1.0)
 				gi.visibility_range_end_margin = 3.0
 				gi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF   # dither out, no pop
 				stats.props_culled += 1
 		elif size < MID_PROP and gi.visibility_range_end == 0.0:
-			gi.visibility_range_end = MID_RANGE * vs
+			gi.visibility_range_end = MID_RANGE * vs * (0.7 if _phone else 1.0)   # phones: ~28 m (draw calls)
 			gi.visibility_range_end_margin = 6.0
 			gi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 			stats.props_culled += 1

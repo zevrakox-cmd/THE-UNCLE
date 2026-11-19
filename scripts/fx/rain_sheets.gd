@@ -103,7 +103,9 @@ func setup(anchor: Node3D) -> void:
 		_tier = int(gs.call("current_tier"))
 	var sh := Shader.new()
 	sh.code = SHADER
-	var count := 2 if _tier <= 0 else 3   # Low: near + far only (no middle layer)
+	var phone := bool(gs.call("is_mobile")) if gs != null else false
+	# Low: near + far only; a Low phone only the near sheet (each sheet is a full-screen blended pass: fill-rate on Mali)
+	var count := (1 if phone else 2) if _tier <= 0 else (2 if phone else 3)
 	_mid_index = 1 if count == 3 else -1
 	_far_radius = float(LAYERS[2][0])
 	for i in count:

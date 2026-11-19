@@ -51,8 +51,10 @@ static func apply(set_name: String, meshes: Dictionary) -> int:
 		return 0
 	# the Low preset keeps the original (lighter) meshes: ~2.5x the vertices is too much for the weakest phones.
 	# Read at load time; a preset change takes effect at the next load.
-	var cfg: Dictionary = (load("res://scripts/systems/graphics_settings.gd") as GDScript).call("load_cfg")
-	if int(cfg.get("preset", 2)) <= 0:
+	# [20 Nov] and on every phone: the subdivided meshes put the house at 350-520k triangles a frame (POCO C75: 5-10 fps)
+	var gs := load("res://scripts/systems/graphics_settings.gd") as GDScript
+	var cfg: Dictionary = gs.call("load_cfg")
+	if int(cfg.get("preset", 2)) <= 0 or bool(gs.call("is_mobile")):
 		return 0
 	var p := path_for(set_name)
 	if not ResourceLoader.exists(p):

@@ -127,6 +127,7 @@ static func divider(width: float = 2.0) -> ColorRect:
 
 ## Scanline overlay: a tiled 1x4 texture, drawn over everything for the CRT/PSX feel.
 static func scanlines(alpha: float = 0.22) -> TextureRect:
+	alpha = 0.0   # 20 Nov: no CRT lines anywhere (players found them irritating); the call sites keep their layout
 	var img := Image.create(1, 4, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	img.set_pixel(0, 0, Color(0, 0, 0, alpha))

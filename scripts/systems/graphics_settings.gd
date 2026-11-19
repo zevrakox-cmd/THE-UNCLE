@@ -27,7 +27,7 @@ const PSX_SNAP := [Vector2(640, 360), Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
 const PSX_AFFINE := [0.12, 0.0, 0.0, 0.0]
 const PSX_POST := [1.0, 0.6, 0.3, 0.12]   # dither / grain / pixel grid of the post pass
 const PRESET_VALUES := {
-	0: {"shadows": 1, "aa": 0, "tex": 0, "scale": 3, "psx": 0},
+	0: {"shadows": 0, "aa": 0, "tex": 0, "scale": 2, "psx": 0},   # 20 Nov: no shadows, 70 % (budget phones start here)
 	1: {"shadows": 1, "aa": 0, "tex": 1, "scale": 5, "psx": 1},
 	2: {"shadows": 2, "aa": 1, "tex": 1, "scale": 5, "psx": 2},
 	3: {"shadows": 2, "aa": 2, "tex": 2, "scale": 5, "psx": 3},
@@ -37,7 +37,7 @@ static var d: Dictionary = {}
 
 
 static func _defaults() -> Dictionary:
-	return {"window_mode": 0, "resolution": 0, "vsync": true, "preset": 2, "shadows": 2, "aa": 1, "aa_schema": 2, "tex": 1, "scale": 5, "psx": 2, "auto_tuned": false}
+	return {"window_mode": 0, "resolution": 0, "vsync": true, "preset": 2, "shadows": 2, "aa": 1, "aa_schema": 2, "tex": 1, "scale": 5, "psx": 2, "auto_tuned": false, "auto_tuned_v2": false}
 
 
 static func load_cfg() -> Dictionary:
@@ -46,13 +46,15 @@ static func load_cfg() -> Dictionary:
 	d = _defaults()
 	var cf := ConfigFile.new()
 	var loaded := cf.load(CFG) == OK
-	if is_mobile() and not (loaded and bool(cf.get_value("video", "auto_tuned", false))):
+	# auto_tuned_v2 (20 Nov): phones tuned by the old table (a Helio G81 started on Medium at 100 %) are tuned again once
+	if is_mobile() and not (loaded and bool(cf.get_value("video", "auto_tuned_v2", false))):
 		# First start on a phone: pick the preset from the device itself (the player can still change it in Settings).
 		var tier := phone_preset()
 		d["preset"] = tier
 		for k in PRESET_VALUES[tier].keys():
 			d[k] = PRESET_VALUES[tier][k]
 		d["auto_tuned"] = true
+		d["auto_tuned_v2"] = true
 		print("[Graphics] auto-tuned for %s: %s" % [device_summary(), PRESETS[tier]])
 		save_cfg()
 		return d
@@ -69,7 +71,10 @@ static func load_cfg() -> Dictionary:
 
 
 static func is_mobile() -> bool:
-	return OS.get_name() == "Android" or OS.get_name() == "iOS"
+	if OS.get_name() == "Android" or OS.get_name() == "iOS":
+		return true
+	# debug runs only: measure the phone path on a PC (c1_harness `as_mobile`, with --rendering-method gl_compatibility)
+	return OS.is_debug_build() and "as_mobile" in OS.get_cmdline_user_args()
 
 
 ## 0 = Low, 1 = Medium, 2 = High (phones never start on Ultra). GPU family first, then RAM and CPU cores.
@@ -78,6 +83,10 @@ static func is_mobile() -> bool:
 static func device_tier() -> int:
 	if not is_mobile():
 		return 2
+	if OS.is_debug_build():
+		for a in OS.get_cmdline_user_args():
+			if String(a).begins_with("as_tier="):
+				return clampi(int(String(a).substr(8)), 0, 2)   # harness: pose as a phone of this tier
 	var gpu := RenderingServer.get_video_adapter_name().to_lower()
 	var ram_gb := float(OS.get_memory_info().get("physical", 0)) / 1073741824.0
 	var cores := OS.get_processor_count()
@@ -96,10 +105,10 @@ static func device_tier() -> int:
 	return 1
 
 
-## The preset a phone starts on: a budget phone (Helio G81 / Mali-G52, tier 0) Medium, mid phones High, high-end Ultra.
+## The preset a phone starts on: a budget phone (Helio G81 / Mali-G52, tier 0) Low, mid phones Medium, high-end High.
 ## (Tier 0 on High = 2048 shadow atlas, soft shadows, MSAA 2x: the POCO C75 crash audit, 2026-11-13.) Players can step up.
 static func phone_preset() -> int:
-	return [1, 2, 3][clampi(device_tier(), 0, 2)]
+	return [0, 1, 2][clampi(device_tier(), 0, 2)]   # 20 Nov: one step down (budget phones were Medium: 5-10 fps)
 
 
 static func psx_level() -> int:

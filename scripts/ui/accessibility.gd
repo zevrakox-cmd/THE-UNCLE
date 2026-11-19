@@ -18,7 +18,7 @@ var settings_loaded: bool = false
 var _authored_audio_db: Dictionary = {}
 
 # --- Graphics --------------------------------------------------------------
-var psx_effects_enabled: bool = true
+var psx_effects_enabled: bool = false   # 20 Nov: the art is PS1 already; the post pass gave players headaches
 var scanline_intensity: float = 0.0   # PS1, not a CRT TV: no scanlines by default
 var vignette_enabled: bool = true
 var brightness: float = 1.0
@@ -247,10 +247,11 @@ func load_settings() -> void:
 		# No file yet — keep defaults. Caller may check first_launch_done.
 		return
 	psx_effects_enabled = cf.get_value("graphics", "psx_effects_enabled", psx_effects_enabled)
-	# Look v3 (2026-11-11): the PSX pipeline is the game's intended look; switch it on once for older configs.
-	var old_look := int(cf.get_value("graphics", "look_version", 0)) < 3
+	# Look v4 (2026-11-20): the PSX post pass (dither, grain, wobble, low-res 3D) is off for everyone once - the assets are
+	# PS1-style already and testers got headaches from it; the toggle stays in Settings for those who want it.
+	var old_look := int(cf.get_value("graphics", "look_version", 0)) < 4
 	if old_look:
-		psx_effects_enabled = true
+		psx_effects_enabled = false
 	scanline_intensity = cf.get_value("graphics", "scanline_intensity", scanline_intensity)
 	if old_look:
 		scanline_intensity = 0.0
@@ -322,7 +323,7 @@ func load_settings() -> void:
 func save_settings() -> void:
 	var cf := ConfigFile.new()
 	cf.set_value("graphics", "psx_effects_enabled", psx_effects_enabled)
-	cf.set_value("graphics", "look_version", 3)
+	cf.set_value("graphics", "look_version", 4)
 	cf.set_value("graphics", "scanline_intensity", scanline_intensity)
 	cf.set_value("graphics", "vignette_enabled", vignette_enabled)
 	cf.set_value("graphics", "brightness", brightness)
