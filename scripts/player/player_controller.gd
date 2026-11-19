@@ -2380,9 +2380,10 @@ func _tick_survival_controls(delta: float) -> void:
 		_ambient_breath_t -= delta
 		if _ambient_breath_t <= 0.0:
 			var scared: bool = hidden_in_spot or bool(Engine.get_meta("blackout_active", false))
-			_ambient_breath_t = randf_range(3.2, 4.8) if scared else randf_range(5.5, 8.0)
-			if (Time.get_ticks_msec() - _last_heavy_breath_ms) >= 2200:
-				_play_body_variant("breath_scared" if scared else "breath_calm", 3, -19.0 if scared else -25.0)
+			_ambient_breath_t = randf_range(4.5, 7.0) if scared else randf_range(5.5, 8.0)
+			# [20 Nov] no breath at all while calm; a quiet scared one when hiding / in the blackout
+			if scared and (Time.get_ticks_msec() - _last_heavy_breath_ms) >= 2200:
+				_play_body_variant("breath_scared", 3, -26.0)
 	var lean_target: float = 0.0
 	# E keeps its nearby interaction, Q keeps throw while carrying an object.
 	if not blocked and not hidden_in_spot and not _mobile_controls_active:

@@ -1595,11 +1595,12 @@ func _uncle_blanket_on() -> void:
 	var b := (load(PATH) as PackedScene).instantiate() as Node3D
 	b.name = "Razai"
 	uncle_actor.add_child(b)
-	# the mattress top under the middle of him (his own capsule is off layer 1)
-	var mid := Vector3(UNCLE_BED_LIE.x + 0.87, UNCLE_BED_LIE.y, UNCLE_BED_LIE.z)
-	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(mid + Vector3(0, 1.2, 0), mid - Vector3(0, 1.0, 0), 1))
-	var top: float = (hit.position as Vector3).y if not hit.is_empty() else UNCLE_BED_LIE.y - 0.12
-	b.global_transform = Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(mid.x, top, mid.z))   # the imported razai runs along Z: turned to lie along his bed (X)
+	# [20 Nov] from his body, not a ray: the bed's collision box tops out at 5.05, 30 cm over the mattress, and the razai
+	# floated there. Lying, his hips sit at the root height (4.68); the razai's top (0.237 m over its pivot) lands just
+	# over his belly and its edges hang to the mattress.
+	var mid := Vector3(UNCLE_BED_LIE.x + 0.55, UNCLE_BED_LIE.y, UNCLE_BED_LIE.z)   # feet to chest (his head is at +X)
+	var top: float = UNCLE_BED_LIE.y + 0.15 - 0.237
+	b.global_transform = Transform3D(Basis.IDENTITY, Vector3(mid.x, top, mid.z))   # the import already runs along X, his length (the old quarter turn laid it across him)
 	for mi in b.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 

@@ -59,9 +59,9 @@
     "percussion_db": -16.0
   },
   "footsteps": {
-    "walk": -17,
-    "sprint": -12,
-    "crouch": -24,
+    "walk": -21,
+    "sprint": -16,
+    "crouch": -27,
     "actor": -9
   },
   "doors": {

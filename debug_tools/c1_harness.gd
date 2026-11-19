@@ -3816,9 +3816,23 @@ func run_unclebed() -> void:
 	player.global_position = Vector3(6.4, 4.06, -9.3)
 	player.call("look_at_target", Vector3(6.7, 4.7, -11.6))
 	sqd.call("_uncle_lie_in_bed")
-	for t in [0.6, 1.2, 1.2, 1.4, 1.2]:
-		await get_tree().create_timer(t).timeout
-		await shot("ubed_%d" % int(Time.get_ticks_msec() / 100 % 100000))
+	await get_tree().create_timer(5.6).timeout
+	if ua.get_node_or_null("Razai") == null:
+		sqd.call("_uncle_blanket_on")
+	await get_tree().create_timer(0.3).timeout
+	var rz := ua.get_node_or_null("Razai") as Node3D
+	var mid := Vector3(sqd.UNCLE_BED_LIE.x + 0.87, sqd.UNCLE_BED_LIE.y, sqd.UNCLE_BED_LIE.z)
+	var hit := ua.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(mid + Vector3(0, 1.2, 0), mid - Vector3(0, 1.0, 0), 1))
+	var sk: Skeleton3D = sqd.get("_uncle_skeleton")
+	var hip := sk.global_transform * sk.get_bone_global_pose(sk.find_bone("mixamorig_Hips")).origin
+	say("RAZAI y=%s ray_hit=%s on=%s hips=%s actor=%s" % [str(rz.global_position.y) if rz != null else "none", str((hit.position as Vector3).y) if not hit.is_empty() else "-", str(hit.collider.name) if not hit.is_empty() else "-", str(hip.snapped(Vector3.ONE * 0.01)), str(ua.global_position.snapped(Vector3.ONE * 0.01))])
+	var bc := Camera3D.new()
+	house.add_child(bc)
+	bc.global_position = Vector3(6.6, 5.75, -9.9)
+	bc.look_at(Vector3(6.4, 4.75, -11.85), Vector3.UP)
+	bc.make_current()
+	for i in 4: await get_tree().process_frame
+	await shot("ubed")
 	get_tree().quit()
 
 

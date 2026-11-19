@@ -80,11 +80,12 @@ func _process(delta: float) -> void:
 		_audible_wait = 2.5
 		# A quiet breath reaches only a nearby hunter; holding it suppresses this event.
 		Game.emit_noise(player.global_position, lerpf(0.025, 0.09, _fear))
-	var vol := lerpf(-34.0, -11.0, _fear)
+	# [20 Nov] calm = silent (testers: "breathing like he ran 10 km while standing"); audible only once afraid
+	var vol := -80.0 if _fear < 0.12 else lerpf(-38.0, -16.0, (_fear - 0.12) / 0.88)
 	if _held:
 		vol = -46.0
 	_p.volume_db = lerpf(_p.volume_db, vol, 1.0 - exp(-4.0 * delta))
-	_p.pitch_scale = lerpf(_p.pitch_scale, lerpf(0.92, 1.38, _fear), 1.0 - exp(-3.0 * delta))
+	_p.pitch_scale = lerpf(_p.pitch_scale, lerpf(0.94, 1.2, _fear), 1.0 - exp(-3.0 * delta))
 
 
 func _exhale() -> void:
