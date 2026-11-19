@@ -3843,7 +3843,7 @@ const ENDING_DOOR_LINES := [
 	"Beneath the boards, there were fresh nail marks. Right at the height of your hands.",
 ]
 const ENDING_CAR_LINES := [
-	"The wooden gate splintered across the bonnet. You never lifted your foot off the accelerator.",
+	"He reached the gate as the engine caught. You never lifted your foot off the accelerator.",
 	"You drove out of the forest on a wobbly wheel and a dying battery.",
 	"Farhan met you at the petrol pump. Your mother picked up on the first ring.",
 	"By the time police reached Dadi's old house, the garage was empty.",
@@ -4078,13 +4078,25 @@ func _trigger_game_completion_ending() -> void:
 	if _obj_container != null: _obj_container.hide()
 	if _subtitle_container != null: _subtitle_container.hide()
 	set_objective("")
+	var hold_black: CanvasLayer = null
 	if dawn == null:
+		# [20 Nov] black stays up between the last line and the case file (the 3D scene flashed behind the paper)
+		hold_black = CanvasLayer.new()
+		hold_black.layer = 105
+		var hb := ColorRect.new()
+		hb.color = Color.BLACK
+		hb.set_anchors_preset(Control.PRESET_FULL_RECT)
+		hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hold_black.add_child(hb)
+		add_child(hold_black)
 		await _play_epilogue(_ending_lines)
 	# the case file: the real Nadeem was dead before Noor arrived (the doppelganger reveal, developer 16 Nov)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	await PoliceReport.present(self)
 	if dawn != null and is_instance_valid(dawn):
 		dawn.queue_free()   # its black held the screen until the case file was up
+	if hold_black != null and is_instance_valid(hold_black):
+		hold_black.queue_free()
 	# a held silence after the last line of the case file, before the end screen and its music (pacing research 16)
 	_silence_before_reveal(2.6)
 	await get_tree().create_timer(2.4).timeout

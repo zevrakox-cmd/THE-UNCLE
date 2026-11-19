@@ -182,7 +182,8 @@ func _walk(path: Array, speed := 1.4) -> Tween:
 		var to: Vector3 = p
 		var d := Vector3(to.x - prev.x, 0, to.z - prev.z)
 		if d.length() > 0.05:
-			tw.tween_callback(func() -> void: farhan.rotation_degrees.y = Officer.yaw_for_dir(d.normalized()))
+			var yaw_to := Officer.yaw_for_dir(d.normalized())
+			tw.tween_property(farhan, "rotation_degrees:y", farhan.rotation_degrees.y + wrapf(yaw_to - farhan.rotation_degrees.y, -180.0, 180.0), 0.3)   # a turn, not a snap
 		tw.tween_property(farhan, "global_position", to, maxf(0.35, d.length() / speed))
 		prev = to
 	tw.tween_callback(func() -> void: farhan.call("play", "idle", 0.3))
@@ -300,7 +301,9 @@ func _look_window() -> void:
 		if gait != null:
 			gait.set("tilt", false)
 			gait.set("limp", 0.0)
-		u.rotation.y = 0.0
+		var back := create_tween()
+		back.tween_property(u, "rotation:y", 0.0, 0.35).set_trans(Tween.TRANS_SINE)   # he wheels round to run (no snap)
+		await back.finished
 		sqd.call("_play_uncle_anim", "walk", 0.1)
 		var anim := sqd.get("_uncle_anim") as AnimationPlayer
 		if anim != null:

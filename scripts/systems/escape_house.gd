@@ -1352,10 +1352,21 @@ func _start_car() -> void:
 	# 4. down the track: 0 -> ~40 km/h in 6 s, the tyres on the gravel rise as the idle fades into the rev
 	var start := _car.global_position
 	var dist := 34.0
+	# [20 Nov] the wheels roll with the distance travelled (the whole car slid on still tyres)
+	var wheels: Array[Node3D] = []
+	for wn in ["FLWheel", "FRWheel", "RLWheel", "RRWheel"]:
+		var w := _car.find_child(wn, true, false) as Node3D
+		if w != null:
+			wheels.append(w)
+	var wheel_x0: Array[float] = []
+	for w in wheels:
+		wheel_x0.append(w.rotation.x)
 	var dv := create_tween()
 	dv.tween_method(func(k: float) -> void:
 		var d := dist * k * k   # constant acceleration
 		_car.global_position = start + _car_dir * d
+		for wi in wheels.size():
+			wheels[wi].rotation.x = wheel_x0[wi] - d / 0.33   # tyre radius ~0.33 m
 		p.global_position = _seat_transform(eye).origin - Vector3(0, 1.1, 0)
 		if roll != null:
 			roll.volume_db = lerpf(-30.0, -8.0, minf(k * 2.0, 1.0))
@@ -2096,6 +2107,8 @@ func _wall_run(root: Node3D, from: float, to: float, fixed: float, along_x: bool
 
 
 ## One 4 m kit panel (a single plane at local z = 1.95) placed so the plane lies on the wall line, facing into the plot.
+var _wall_mats := {}
+
 func _wall_piece(root: Node3D, piece: String, centre: float, fixed: float, along_x: bool, inward: Vector3, floor_y: float, sx: float) -> void:
 	var ps := load(GEO + piece + ".glb") as PackedScene
 	if ps == null:
@@ -2111,10 +2124,14 @@ func _wall_piece(root: Node3D, piece: String, centre: float, fixed: float, along
 		for s in mi.mesh.get_surface_count():
 			var mat := mi.get_active_material(s)
 			if mat is BaseMaterial3D:
-				var d := (mat as BaseMaterial3D).duplicate() as BaseMaterial3D
-				d.cull_mode = BaseMaterial3D.CULL_DISABLED
-				d.uv1_scale = Vector3(sx, 1.0, 1.0)
-				mi.set_surface_override_material(s, d)
+				# [20 Nov perf] one material per (surface, stretch), shared by every panel - a copy per panel broke batching
+				var key := "%d|%.3f" % [mat.get_instance_id(), sx]
+				if not _wall_mats.has(key):
+					var d := (mat as BaseMaterial3D).duplicate() as BaseMaterial3D
+					d.cull_mode = BaseMaterial3D.CULL_DISABLED
+					d.uv1_scale = Vector3(sx, 1.0, 1.0)
+					_wall_mats[key] = d
+				mi.set_surface_override_material(s, _wall_mats[key])
 
 
 func _cut_plot_wall_gap(walls: StaticBody3D, along_x: bool, wall_coord: float, gap_center: float, half_gap: float) -> void:
@@ -2327,7 +2344,7 @@ func _progress_key() -> String:
 func _process(delta: float) -> void:
 	_progress_poll -= delta
 	if _progress_poll <= 0.0:
-		_progress_poll = 0.25
+		_progress_poll = 1.0   # [20 Nov perf] a full capture + JSON: once a second is plenty to notice progress
 		var current: String = _progress_key()
 		if current != _progress_signature:
 			_progress_signature = current
@@ -2567,6 +2584,8 @@ func _police_pickup() -> void:
 	_police_car.call("door_open")
 	sqd.show_subtitle("Sub-Inspector Farhan Ali", "Get in! Get in, Noor - now!", 2.2)
 	var seat: Vector3 = _police_car.call("driver_point")
+	p.set_physics_process(false)   # [20 Nov] moved by the tween only: physics fought it (and slid him through the gate)
+	p.set("velocity", Vector3.ZERO)
 	var tw := create_tween()
 	tw.tween_property(p, "global_position", seat + Vector3(0, 0.05, 0), 1.2).set_trans(Tween.TRANS_SINE)
 	await tw.finished

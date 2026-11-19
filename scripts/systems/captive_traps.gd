@@ -67,16 +67,21 @@ func _make(kind: String, at: Vector3) -> void:
 			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			mat.roughness = 0.05
 			mat.metallic_specular = 1.0
+			# [20 Nov perf] the 14 shards are one merged mesh (one draw instead of 14 transparent ones); same rng order
+			var st := SurfaceTool.new()
 			for i in 14:
-				var s := MeshInstance3D.new()
 				var q := PrismMesh.new()
 				q.size = Vector3(rng.randf_range(0.03, 0.09), 0.006, rng.randf_range(0.03, 0.08))
-				s.mesh = q
-				s.material_override = mat
-				s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				root.add_child(s)
-				s.position = Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4))
-				s.rotation = Vector3(rng.randf_range(-0.2, 0.2), rng.randf_range(-PI, PI), rng.randf_range(-0.2, 0.2))
+				var pos := Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4))
+				var rot := Vector3(rng.randf_range(-0.2, 0.2), rng.randf_range(-PI, PI), rng.randf_range(-0.2, 0.2))
+				st.append_from(q, 0, Transform3D(Basis.from_euler(rot), pos))
+			var shards := MeshInstance3D.new()
+			shards.name = "Shards"
+			shards.mesh = st.commit()
+			shards.material_override = mat
+			shards.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			shards.visibility_range_end = 15.0
+			root.add_child(shards)
 			t.node = root
 			t.r = 0.5
 		"bucket":
