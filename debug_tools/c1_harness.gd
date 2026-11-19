@@ -5846,6 +5846,28 @@ func run_stick() -> void:
 	await shot("stick_02_swing")
 	get_tree().quit()
 
+## [20 Nov] knock from the side of the porch: the greeting camera must land on Chachu, not the wall.
+func run_knockcam() -> void:
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	var fy := _floor_at(3.6, 0.0, 2.0)
+	player.global_position = Vector3(3.6, (fy if not is_nan(fy) else 0.75) + 0.05, 0.0)
+	look_at_point(Vector3(2.04, 1.5, -1.7))
+	await get_tree().create_timer(0.5).timeout
+	sqd.call("interact_front_door_knock")
+	var t := 0.0
+	while t < 30.0 and not bool(player.get("cine_lock")):
+		await get_tree().create_timer(0.2).timeout
+		t += 0.2
+	await get_tree().create_timer(1.6).timeout
+	var cam := get_viewport().get_camera_3d()
+	var head: Vector3 = sqd.call("_uncle_head_pos")
+	var to := (head - cam.global_position).normalized()
+	say("KNOCKCAM t=%.1f cine=%s player=%s cam_to_head_deg=%.1f" % [t, str(player.get("cine_lock")), str(player.global_position.snapped(Vector3.ONE * 0.01)), rad_to_deg((-cam.global_basis.z).angle_to(to))])
+	await shot("knockcam")
+	get_tree().quit()
+
 func run_perfcap() -> void:
 	await get_tree().create_timer(4.0).timeout
 	for t in get_tree().get_processed_tweens():

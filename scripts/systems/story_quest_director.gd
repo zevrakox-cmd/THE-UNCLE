@@ -713,6 +713,7 @@ func _porch_greeting_sequence() -> void:
 	if front_door and front_door.has_method("open"):
 		front_door.call("open")
 	await get_tree().create_timer(0.6).timeout
+	await _face_the_doorway()
 	_talk_cam_on(_uncle_head_pos)
 	_uncle_act_gesture("nod")
 	await _say("res://assets/audio/voice/uncle_door_greeting_n2.wav", "Chachu Nadeem", "Noor, you came! Masha'Allah, just like your father. Come inside, beta, don't stand in the rain.", 5.5)
@@ -725,6 +726,31 @@ func _porch_greeting_sequence() -> void:
 		set_objective("Follow Chachu inside.")
 		current_stage = StoryStage.ENTER_HOUSE
 	_play_voice_line("res://assets/audio/voice/uncle_dinner_ready.wav", "Chachu Nadeem", "Leave your shoes by the mat, beta. Dinner's on the table. Cooked for two... I always cook for two.", 5.0)
+
+
+## [20 Nov] the greeting camera turns to his face in the doorway; from the side of the porch that line ran through the wall
+## and the view settled on bricks. If it is blocked, Noor first steps in front of the door (the spot Farhan knocks from).
+func _face_the_doorway() -> void:
+	if player == null or uncle_actor == null:
+		return
+	var cam := player.get_node_or_null("Head/Camera3D") as Node3D
+	var eye := cam.global_position if cam != null else player.global_position + Vector3(0, 1.6, 0)
+	var space := player.get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(eye, _uncle_head_pos(), 1)
+	q.exclude = [player.get_rid()]
+	var hit := space.intersect_ray(q)
+	var spot := Vector3(2.04, player.global_position.y, 0.55)
+	var flat := Vector2(player.global_position.x - spot.x, player.global_position.z - spot.z).length()
+	if hit.is_empty() or (hit.position as Vector3).distance_to(_uncle_head_pos()) < 0.4:
+		if flat < 2.5:
+			return   # he can already see Chachu
+	var down := space.intersect_ray(PhysicsRayQueryParameters3D.create(spot + Vector3(0, 2.5, 0), spot - Vector3(0, 2.0, 0), 1))
+	if not down.is_empty():
+		spot.y = (down.position as Vector3).y + 0.05
+	player.set("velocity", Vector3.ZERO)
+	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(player, "global_position", spot, clampf(flat / 2.2, 0.35, 1.2))
+	await tw.finished
 
 
 ## Down flight 1 (heavy, unhurried, the old stairs creaking), then across the hall to the door.
