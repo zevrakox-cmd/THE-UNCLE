@@ -2552,11 +2552,45 @@ func _police_arrive() -> void:
 	_police_car = (load("res://scripts/world/police_car.gd") as GDScript).new() as Node3D
 	sqd.get_parent().add_child(_police_car)
 	_police_car.call("drive_in", stop - side * 40.0, stop, 6.0)
+	_farhan_out(gate_pos, outward)
 	_say("Lights. Red and blue... at the gate!")
 	sqd.set_objective("The police are at the gate. Go to them.")
 	var g = sqd.guest_stalker
 	if g != null and is_instance_valid(g):
 		g.set("state", 3)   # he knows; he searches for you one last time
+
+
+## [20 Nov] Farhan is there: when the patrol car stops he gets out of the driver's door, walks towards the gate and calls
+## Noor over (the pickup's "Get in!" had no one standing there).
+var _farhan: Node3D = null
+
+func _farhan_out(gate_pos: Vector3, outward: Vector3) -> void:
+	await get_tree().create_timer(6.6).timeout
+	if not is_instance_valid(_police_car) or bool(sqd.get("game_ended")):
+		return
+	_police_car.call("door_open")
+	await get_tree().create_timer(0.5).timeout
+	var Officer := load("res://scripts/characters/officer_actor.gd") as GDScript
+	_farhan = sqd.call("_create_officer_mesh") as Node3D
+	sqd.get_parent().add_child(_farhan)
+	var from: Vector3 = _police_car.call("driver_point")
+	_farhan.global_position = from
+	var to := gate_pos + outward * 2.4
+	var hit := _farhan.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(to + Vector3(0, 3, 0), to - Vector3(0, 4, 0), 1))
+	to.y = (hit.position as Vector3).y if not hit.is_empty() else from.y
+	var d := Vector3(to.x - from.x, 0, to.z - from.z)
+	_farhan.rotation_degrees.y = float(Officer.call("yaw_for_dir", d.normalized())) if d.length() > 0.05 else 0.0
+	_farhan.call("play", "walk", 0.2)
+	var tw := create_tween()
+	tw.tween_property(_farhan, "global_position", to, maxf(0.6, d.length() / 1.5))
+	await tw.finished
+	if not is_instance_valid(_farhan):
+		return
+	_farhan.call("play", "idle", 0.3)
+	var p := sqd.player as Node3D
+	_farhan.call("look_at_world", func() -> Vector3: return p.global_position + Vector3(0, 1.55, 0) if is_instance_valid(p) else Vector3.ZERO)
+	if not bool(sqd.get("game_ended")):
+		sqd.show_subtitle("Sub-Inspector Farhan Ali", "Noor! Over here - to the gate, now!", 2.6)
 
 
 func _flash_lights(delta: float) -> void:

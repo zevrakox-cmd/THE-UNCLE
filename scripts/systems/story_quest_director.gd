@@ -3531,6 +3531,12 @@ func _trigger_uncle_catch_jumpscare() -> void:
 		_captive_catches += 1
 		if _captive_catches >= captive_nights():
 			_catch_active = false
+			# [20 Nov] the whisper plays out over the black first (the ending's music silence cut it off mid-line)
+			var waited := 0.0
+			while waited < 6.0 and ((_audio_dialogue != null and _audio_dialogue.playing) or waited < 3.4):
+				await get_tree().create_timer(0.1).timeout
+				waited += 0.1
+			await get_tree().create_timer(0.6).timeout
 			_trigger_bad_ending()
 			return
 		if captive != null and is_instance_valid(captive):

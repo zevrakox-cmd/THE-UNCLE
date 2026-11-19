@@ -311,12 +311,16 @@ func _end_the_rain() -> void:
 			n.call("set_raining", false)
 
 
+var _building := false   # the house is being built across frames: nothing reacts to it yet
+
 func _start_captive() -> void:
+	_building = true
 	_end_the_rain()
 	var player: CharacterBody3D = sqd.player
 	var spawn_hint: Vector3 = house.spawn_point_world()
 	var all_cells: Array[Vector3] = house.flood(spawn_hint)   # all four levels: the stair ramps join them
 	var cells: Array[Vector3] = house.roomy(all_cells)
+	await get_tree().process_frame   # [20 Nov] the build is spread over frames (one long freeze on phones)
 	if cells.size() < 150:
 		cells = all_cells
 	if cells.size() < 150:
@@ -361,6 +365,7 @@ func _start_captive() -> void:
 	guest_start = gcell[0] if not gcell.is_empty() else same_floor[same_floor.size() / 2]
 	_make_gate()
 	_make_hide_spots(cells)
+	await get_tree().process_frame   # [20 Nov] the build is spread over frames (one long freeze on phones)
 	# real hinged doors in the doorways (scripts/systems/captive_doors.gd): some start closed, he opens them, you hear it
 	if doors == null:
 		doors = (load("res://scripts/systems/captive_doors.gd") as GDScript).new()
@@ -372,12 +377,14 @@ func _start_captive() -> void:
 		var hbw := AABB(house.to_world(hb.position), hb.size)
 		doors.call("build", house, all_cells, {}, keep_d, drng, hbw)   # every cell: a wide doorway's cells count as roomy
 		doors.call("restore", _restore_data.get("doors", []))
+	await get_tree().process_frame   # [20 Nov] the build is spread over frames (one long freeze on phones)
 	# the Granny-style escape: items hidden somewhere new every game, containers to search, two exits, the weapon chest
 	escape = (load("res://scripts/systems/escape_house.gd") as GDScript).new()
 	escape.name = "EscapeHouse"
 	add_child(escape)
 	var saved_escape: Dictionary = _restore_data.get("escape", {})
 	escape.call("setup", self, cells, int(saved_escape.get("seed", 0)))
+	await get_tree().process_frame   # [20 Nov] the build is spread over frames (one long freeze on phones)
 	# never start him inside Dadi's room (the safe room behind the bookcase): he would be shut in
 	var sr = escape.get("secret")
 	# ...nor anywhere near the real Chachu's locked room (nadeem_room.gd): his walks and your hiding never reach inside
@@ -405,6 +412,7 @@ func _start_captive() -> void:
 		if nr != null:
 			walk.assign(walk.filter(func(c: Vector3) -> bool: return not bool(nr.call("contains", c))))
 		rooms.call("setup", self, walk, int(escape.get("seed_value")))
+	await get_tree().process_frame   # [20 Nov] the build is spread over frames (one long freeze on phones)
 	# he learns: which way out you keep trying, where you like to hide (scripts/ai/hunter_memory.gd)
 	if memory == null:
 		memory = (load("res://scripts/ai/hunter_memory.gd") as GDScript).new()
@@ -434,6 +442,7 @@ func _start_captive() -> void:
 	if house != null and is_instance_valid(house) and not house.has_node("StaticBatches"):
 		const CAPTIVE_EXCLUDES := ["cofre", "caja", "closet", "refrigerador", "lavadora", "secadora", "cesta", "estufa", "mesa", "mesa_trabajo", "estanteria", "librero", "anaquel", "estante", "cama", "puerta", "reja", "grille", "plank", "gate", "pasto", "grass", "planta", "flor", "arbol", "basura", "papel"]
 		(load("res://scripts/systems/static_geometry_batcher.gd") as GDScript).call("build_sync", house, 20.0, CAPTIVE_EXCLUDES)
+	_building = false
 	# compile the new props' / items' shaders off-screen now, not the first time the torch lands on them
 	get_tree().create_timer(0.4).timeout.connect(func() -> void: ShaderWarmupScript.run(sqd.get_parent()))
 	if not saved_escape.is_empty():
@@ -546,6 +555,7 @@ func _fallback_to_gate() -> void:
 	# should never happen; keeps the game finishable: the old colony-gate route
 	var player: CharacterBody3D = sqd.player
 	active = false
+	_building = false
 	player.call("set_seated", false)
 	player.global_position = Vector3(5.0, 0.4, -18.0)
 	var fade: ColorRect = sqd.get("_fade_rect")
@@ -832,7 +842,7 @@ func _flicker(l: OmniLight3D) -> void:
 
 func _process(delta: float) -> void:
 	_tick_meal_consequence(delta)
-	if not active or sqd == null:
+	if not active or sqd == null or _building:
 		return
 	var player: Node3D = sqd.player
 	if player == null:

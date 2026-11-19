@@ -5940,6 +5940,28 @@ func run_carend() -> void:
 		await shot(String(shots[at]))
 	get_tree().quit(0)
 
+## [20 Nov] the police ending: the patrol car pulls up and Farhan walks to the gate (one frame from inside the gate).
+func run_policeend() -> void:
+	_shot_prefix = "polend_"
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	cap.set("active", true)
+	cap.call("_start_captive")
+	await get_tree().create_timer(3.0).timeout
+	var esc: Node = cap.get("escape")
+	var gp: Vector3 = cap.get("gate_pos")
+	var out: Vector3 = cap.get("gate_outward")
+	esc.call("_police_arrive")
+	await get_tree().create_timer(9.5).timeout
+	var f: Node3D = esc.get("_farhan")
+	say("POLICEEND farhan=%s at=%s gate=%s" % [str(f != null), str(f.global_position.snapped(Vector3.ONE * 0.1)) if f != null else "-", str(gp.snapped(Vector3.ONE * 0.1))])
+	var fy := _floor_at(gp.x - out.x * 3.0, gp.z - out.z * 3.0, gp.y + 1.0)
+	await _place_and_shot(Vector3(gp.x - out.x * 3.0, (fy if not is_nan(fy) else gp.y) + 0.05, gp.z - out.z * 3.0), (f.global_position + Vector3(0, 1.4, 0)) if f != null else gp + out * 4.0, "farhan_at_gate", 10)
+	get_tree().quit(0)
+
 func run_perfcap() -> void:
 	await get_tree().create_timer(4.0).timeout
 	for t in get_tree().get_processed_tweens():
