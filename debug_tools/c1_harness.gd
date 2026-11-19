@@ -5907,6 +5907,39 @@ func run_blood() -> void:
 		await shot("blood_" + RenderingServer.get_current_rendering_method())
 	get_tree().quit()
 
+## [20 Nov] the car escape ending: three cabin frames (the engine catching, the look back at him, the drive) + wheel spin.
+func run_carend() -> void:
+	_shot_prefix = "carend_"
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	cap.set("active", true)
+	cap.call("_start_captive")
+	await get_tree().create_timer(2.5).timeout
+	var esc: Node = cap.get("escape")
+	var car: Node3D = esc.get("_car")
+	if car == null:
+		say("CAREND no car this layout")
+		get_tree().quit(0)
+		return
+	var cs: Dictionary = esc.get("car_state")
+	for k in ["wheel", "battery", "key"]:
+		cs[k] = true
+	var w := car.find_child("FLWheel", true, false) as Node3D
+	var w0 := w.rotation.x if w != null else 0.0
+	esc.call("_start_car")
+	var t := 0.0
+	var shots := {2.6: "engine", 7.2: "lookback", 10.6: "drive"}
+	for at in [2.6, 7.2, 10.6]:
+		await get_tree().create_timer(at - t).timeout
+		t = at
+		var g: Node3D = sqd.guest_stalker
+		say("CAREND t=%.1f car=%s wheel_turn=%.1f rad guest=%s vis=%s" % [t, str(car.global_position.snapped(Vector3.ONE * 0.1)), (w.rotation.x - w0) if w != null else 0.0, str(g.global_position.snapped(Vector3.ONE * 0.1)) if g != null else "-", str(g.visible) if g != null else "-"])
+		await shot(String(shots[at]))
+	get_tree().quit(0)
+
 func run_perfcap() -> void:
 	await get_tree().create_timer(4.0).timeout
 	for t in get_tree().get_processed_tweens():
