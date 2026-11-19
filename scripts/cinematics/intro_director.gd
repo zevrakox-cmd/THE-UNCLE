@@ -1748,6 +1748,21 @@ func _seamless_exit() -> void:
 	step.tween_property(player, "global_position", aside, 0.8)
 	step.tween_property(player, "rotation:y", lerpf(player.rotation.y, yaw_end, 0.35), 0.8)
 	await step.finished
+	# the third wrong detail: stepping clear of the car Noor glances up at the house - a man stands in the upstairs
+	# gable window, looking down at her - then turns to the door; when the view settles the window is empty
+	var wu := _window_uncle()
+	var pitch0 := float(player.get("_pitch"))
+	if wu != null:
+		var dv := wu.global_position + Vector3(0, 1.55, 0) - cam_p.global_position
+		var yaw_win := player.rotation.y + wrapf(atan2(-dv.x, -dv.z) - player.rotation.y, -PI, PI)
+		# the head ~12 deg above the centre, a little left of it: the whole figure in the frame, sill to hair
+		var up := clampf(atan2(dv.y, Vector2(dv.x, dv.z).length()) - deg_to_rad(12.0) - pitch0, 0.0, deg_to_rad(32.0))
+		wu.visible = true
+		var glance := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		glance.tween_property(player, "rotation:y", yaw_win - deg_to_rad(8.0), 0.5)   # stops a little short of him
+		glance.tween_property(player, "_pitch", pitch0 + up, 0.5)
+		await glance.finished
+		await get_tree().create_timer(0.3).timeout
 	if _ldoor != null:
 		var dc := create_tween()
 		dc.tween_property(_ldoor, "rotation_degrees:y", 0.0, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -1758,12 +1773,23 @@ func _seamless_exit() -> void:
 				_audio_sfx.pitch_scale = 0.8
 				_audio_sfx.play())
 		await dc.finished
-	var turn := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	turn.tween_property(player, "rotation:y", yaw_end, 0.7)
+	var turn := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	turn.tween_property(player, "rotation:y", yaw_end, 0.8 if wu != null else 0.7)
+	if wu != null:
+		turn.tween_property(player, "_pitch", pitch0, 0.8)
 	await turn.finished
+	if wu != null and is_instance_valid(wu):
+		wu.visible = false
 	if player.has_method("reset_safe_spot"):
 		player.call("reset_safe_spot")
 	_finish_seamless()
+
+
+## The launcher poses Chachu behind the upstairs front window (meta "at_window") and keeps him hidden on the drive in.
+func _window_uncle() -> Node3D:
+	var sqd := get_parent().get_node_or_null("StoryQuestDirector")
+	var u := sqd.get("uncle_actor") as Node3D if sqd != null else null
+	return u if u != null and is_instance_valid(u) and u.has_meta("at_window") else null
 
 
 func _finish_seamless() -> void:

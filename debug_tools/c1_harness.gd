@@ -5680,6 +5680,11 @@ func run_arrival() -> void:
 	var ho_n80 := 0
 	var ho_tick := 0.0
 	var ho_stn := get_tree().root.find_child("StationOpening", true, false) != null
+	var winfig := "winfig" in OS.get_cmdline_user_args()
+	var wf_t0 := -1.0
+	var wf_next := 0.0
+	var wf_shot := false
+	var wf_done := false
 	while t < 14.0:
 		await get_tree().process_frame
 		var d := get_process_delta_time()
@@ -5691,6 +5696,38 @@ func run_arrival() -> void:
 		last_cam = cp
 		if d > 0.045 or jump > 0.12:
 			say("ARR t=%.2f frame=%.0f ms proc=%.1f phys=%.1f nav=%.1f objs=%d draws=%d jump=%.2f m cam=%s (%s)" % [t, d * 1000.0, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_NAVIGATION_PROCESS) * 1000.0, int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), jump, str(cp.snapped(Vector3.ONE * 0.01)), cam.name])
+		# [100x plan, item 1] the window figure: where it lands on screen each 0.1 s it is shown, one shot mid-way
+		if winfig:
+			var wu := sqd.get("uncle_actor") as Node3D
+			if wu != null and wu.visible and wu.has_meta("at_window"):
+				if wf_t0 < 0.0:
+					wf_t0 = t
+				if t >= wf_next:
+					wf_next = t + 0.1
+					var hd := wu.global_position + Vector3(0, 1.55, 0)
+					var occ := cam.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(cp, hd))
+					var vp := get_viewport().get_visible_rect().size
+					var sp := cam.unproject_position(hd)
+					say("[WINFIG] t=%.2f in_view=%s screen=(%.2f, %.2f) dist=%.1f occluded_by=%s" % [t, str(not cam.is_position_behind(hd) and Rect2(Vector2.ZERO, vp).has_point(sp)), sp.x / vp.x, sp.y / vp.y, cp.distance_to(hd), str(occ.collider.name) if not occ.is_empty() else "-"])
+				if not wf_shot and t - wf_t0 >= 0.5:
+					wf_shot = true
+					await shot("winfig")
+					if "winprobe" in OS.get_cmdline_user_args():
+						var vps := get_viewport().get_visible_rect().size
+						for fp in [Vector2(0.06, 0.08), Vector2(0.1, 0.12), Vector2(0.73, 0.25), Vector2(0.75, 0.3)]:
+							var o := cam.project_ray_origin(fp * vps)
+							var hit := cam.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(o, o + cam.project_ray_normal(fp * vps) * 30.0))
+							say("[WINPROBE] screen=%s hit=%s on=%s" % [str(fp), str((hit.position as Vector3).snapped(Vector3.ONE * 0.01)) if not hit.is_empty() else "-", str(hit.collider.name) if not hit.is_empty() else "-"])
+						for mi in house.find_children("*", "MeshInstance3D", true, false):
+							var nm := String(mi.name).to_lower()
+							if ("window" in nm or "glass" in nm or "pane" in nm) and (mi as MeshInstance3D).is_visible_in_tree():
+								var bb := (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()
+								if bb.get_center().y > 3.3:
+									say("[WINPROBE] mesh %s center=%s size=%s" % [mi.name, str(bb.get_center().snapped(Vector3.ONE * 0.01)), str(bb.size.snapped(Vector3.ONE * 0.01))])
+			elif wf_t0 >= 0.0 and not wf_done:
+				wf_done = true
+				say("[WINFIG] hidden at t=%.2f after %.2f s" % [t, t - wf_t0])
+			continue
 		if not _ho and t >= next_shot:
 			next_shot += 0.45 if t < 6.0 else 1.5
 			await shot("t%04.1f" % t)
@@ -5713,6 +5750,9 @@ func run_arrival() -> void:
 						arms_v = 1 if (a as Node3D).visible else 0
 				say("[HO] t=%.0f max=%.0fms n>40=%d n>80=%d stn=%d arms=%d draws=%d" % [t, ho_max * 1000.0, ho_n40, ho_n80, 1 if stn_now else 0, arms_v, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))])
 	say("ARR done frames=%d player=%s" % [n, str(player.global_position.snapped(Vector3.ONE * 0.01))])
+	if winfig:
+		get_tree().quit()
+		return
 	if not _ho:
 		# [priority 18 Nov, task 1] acceptance: the porch 0.5 s after the hand-over, and the darkest sample of the next 3 s
 		await get_tree().create_timer(0.5).timeout

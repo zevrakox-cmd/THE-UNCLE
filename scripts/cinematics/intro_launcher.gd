@@ -14,9 +14,9 @@ var _intro: Node = null
 var _hidden_uis: Array = []
 var _car: Node3D = null
 var _uncle_saved := {}
-## While the car drives in, Chacha stands in the lit upstairs window over the porch, watching the road: it marks the house the
-## car is going to (the only lit porch, a man in the window) and it is the first wrong note of the night. Gone when you get out.
-const WINDOW_WATCH := Vector3(5.15, 0.0, 0.2)   # behind the front window above the porch (front wall z 0.7)
+## Chacha waits behind the upstairs gable window left of the porch, hidden on the drive in. The intro shows him for about a
+## second while Noor turns to the house after stepping out (intro_director._window_figure); gone when the view settles.
+const WINDOW_WATCH := Vector3(-1.62, 0.0, -2.25)   # behind the upstairs gable window left of the porch (glass z -1.79); the porch roof hides the one over the porch from the drive
 
 
 func _ready() -> void:
@@ -120,7 +120,8 @@ func _uncle_to_window(sqd: Node) -> void:
 	var p := WINDOW_WATCH
 	p.y = float(sqd.call("_floor_y_at", p.x, p.z, 4.6, 3.37)) if sqd.has_method("_floor_y_at") else 3.37
 	u.global_transform = Transform3D(Basis(Vector3.UP, deg_to_rad(-90.0)), p)   # the rig faces +X at yaw 0; -90 = toward the street
-	u.visible = true
+	u.visible = false
+	u.set_meta("at_window", true)
 
 
 func _restore_uncle() -> void:
@@ -128,6 +129,7 @@ func _restore_uncle() -> void:
 		return
 	var u := _uncle_saved.node as Node3D
 	if is_instance_valid(u):
+		u.remove_meta("at_window")
 		u.global_transform = _uncle_saved.xf
 		u.visible = bool(_uncle_saved.vis)
 		var sqd := get_parent().get_node_or_null("StoryQuestDirector")
