@@ -1411,6 +1411,18 @@ func _play_radio_bulletin() -> void:
 			_audio_voice.volume_db = 0.0
 			_audio_voice.play()
 		_set_subtitle(I18N.sub_str("Newsreader: \"City FM. The Meteorological Department has warned of heavy rain overnight in Multan. Water may collect on low-lying roads. Police are still searching for two residents reported missing near Gulgasht Colony. Drivers are advised to avoid poorly lit roads tonight.\""), 17.2)
+		# The first wrong thing (plan item 1, 19 Nov): the bulletin dies in static, and out of the static one word, in a
+		# voice that is not the newsreader's. Noor's "That's comforting" lands right after it.
+		get_tree().create_timer(11.8).timeout.connect(func() -> void:   # right after "missing near Gulgasht Colony"
+			if _current_state != State.BEAT1_DRIVE:
+				return
+			_audio_voice.stop()
+			if _radio_scratch != null:
+				_audio_sfx.stream = _radio_scratch
+				_audio_sfx.volume_db = -4.0
+				_audio_sfx.pitch_scale = 0.8
+				_audio_sfx.play()
+			_set_subtitle(I18N.sub_str("Radio: \"...beta.\""), 1.4))
 
 		get_tree().create_timer(17.4).timeout.connect(func() -> void:
 			if _current_state == State.BEAT1_DRIVE or _current_state == State.BEAT2_PARK:

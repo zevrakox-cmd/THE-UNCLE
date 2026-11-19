@@ -809,6 +809,10 @@ func _on_pay() -> void:
 	_paid = true
 	_busy = false
 	sqd.call("set_objective", "Get back in the car")
+	# The second wrong thing (plan item 1, 19 Nov): he said he would wait at the window, miles away. He can see the pump.
+	get_tree().create_timer(2.2).timeout.connect(func() -> void:
+		if phone != null and is_instance_valid(phone):
+			phone.call("push_message", "chacha", "Chachu Nadeem", "Who is that standing with you at the pump, beta?", true))
 	_place_door_box()
 	_door_ia.call("set_enabled", true)
 
