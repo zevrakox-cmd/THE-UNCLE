@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://doj4jo7bcrisd"
-path="res://.godot/imported/diary_closed_binder_notebook_diff_1k.jpg-f40a5f75db378ddd0003d06df88ba969.ctex"
+path.s3tc="res://.godot/imported/diary_closed_binder_notebook_diff_1k.jpg-f40a5f75db378ddd0003d06df88ba969.s3tc.ctex"
+path.etc2="res://.godot/imported/diary_closed_binder_notebook_diff_1k.jpg-f40a5f75db378ddd0003d06df88ba969.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "350b914ade57b57fe2c36a79749c7ae3"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/diary/diary_closed_binder_notebook_diff_1k.jpg"
-dest_files=["res://.godot/imported/diary_closed_binder_notebook_diff_1k.jpg-f40a5f75db378ddd0003d06df88ba969.ctex"]
+dest_files=["res://.godot/imported/diary_closed_binder_notebook_diff_1k.jpg-f40a5f75db378ddd0003d06df88ba969.s3tc.ctex", "res://.godot/imported/diary_closed_binder_notebook_diff_1k.jpg-f40a5f75db378ddd0003d06df88ba969.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

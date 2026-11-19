@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dr5s4tpf6pboe"
-path="res://.godot/imported/stair_rail_section_Wood051_1K-JPG_Color.jpg-f2f5fe61a111bb69f9d605b90b814a31.ctex"
+path.s3tc="res://.godot/imported/stair_rail_section_Wood051_1K-JPG_Color.jpg-f2f5fe61a111bb69f9d605b90b814a31.s3tc.ctex"
+path.etc2="res://.godot/imported/stair_rail_section_Wood051_1K-JPG_Color.jpg-f2f5fe61a111bb69f9d605b90b814a31.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "cab2d4b309cfaa96892899cf75684c0c"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/rail/stair_rail_section_Wood051_1K-JPG_Color.jpg"
-dest_files=["res://.godot/imported/stair_rail_section_Wood051_1K-JPG_Color.jpg-f2f5fe61a111bb69f9d605b90b814a31.ctex"]
+dest_files=["res://.godot/imported/stair_rail_section_Wood051_1K-JPG_Color.jpg-f2f5fe61a111bb69f9d605b90b814a31.s3tc.ctex", "res://.godot/imported/stair_rail_section_Wood051_1K-JPG_Color.jpg-f2f5fe61a111bb69f9d605b90b814a31.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c1ca8mtqmofwx"
-path="res://.godot/imported/diary_closed_binder_notebook_arm_1k.jpg-5c5e0f3dd8cbb3e9acb20997f06461f3.ctex"
+path.s3tc="res://.godot/imported/diary_closed_binder_notebook_arm_1k.jpg-5c5e0f3dd8cbb3e9acb20997f06461f3.s3tc.ctex"
+path.etc2="res://.godot/imported/diary_closed_binder_notebook_arm_1k.jpg-5c5e0f3dd8cbb3e9acb20997f06461f3.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ef56776322b4d62c38123c8b178c9b1d"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/diary/diary_closed_binder_notebook_arm_1k.jpg"
-dest_files=["res://.godot/imported/diary_closed_binder_notebook_arm_1k.jpg-5c5e0f3dd8cbb3e9acb20997f06461f3.ctex"]
+dest_files=["res://.godot/imported/diary_closed_binder_notebook_arm_1k.jpg-5c5e0f3dd8cbb3e9acb20997f06461f3.s3tc.ctex", "res://.godot/imported/diary_closed_binder_notebook_arm_1k.jpg-5c5e0f3dd8cbb3e9acb20997f06461f3.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

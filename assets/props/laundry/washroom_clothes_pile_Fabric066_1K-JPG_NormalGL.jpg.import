@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c3mx0m6ydtaeo"
-path="res://.godot/imported/washroom_clothes_pile_Fabric066_1K-JPG_NormalGL.jpg-a1ff48686e7ef70dc5d6687065d1712d.ctex"
+path.s3tc="res://.godot/imported/washroom_clothes_pile_Fabric066_1K-JPG_NormalGL.jpg-a1ff48686e7ef70dc5d6687065d1712d.s3tc.ctex"
+path.etc2="res://.godot/imported/washroom_clothes_pile_Fabric066_1K-JPG_NormalGL.jpg-a1ff48686e7ef70dc5d6687065d1712d.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "095c49f35644a9cf2a286f7c6fe9d9af"
@@ -14,17 +16,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/laundry/washroom_clothes_pile_Fabric066_1K-JPG_NormalGL.jpg"
-dest_files=["res://.godot/imported/washroom_clothes_pile_Fabric066_1K-JPG_NormalGL.jpg-a1ff48686e7ef70dc5d6687065d1712d.ctex"]
+dest_files=["res://.godot/imported/washroom_clothes_pile_Fabric066_1K-JPG_NormalGL.jpg-a1ff48686e7ef70dc5d6687065d1712d.s3tc.ctex", "res://.godot/imported/washroom_clothes_pile_Fabric066_1K-JPG_NormalGL.jpg-a1ff48686e7ef70dc5d6687065d1712d.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

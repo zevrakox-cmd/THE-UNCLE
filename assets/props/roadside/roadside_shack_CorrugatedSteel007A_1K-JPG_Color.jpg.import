@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bagknn7ybc5mv"
-path="res://.godot/imported/roadside_shack_CorrugatedSteel007A_1K-JPG_Color.jpg-acdfc8bae5bf54ddda1f46cf8cbd7044.ctex"
+path.s3tc="res://.godot/imported/roadside_shack_CorrugatedSteel007A_1K-JPG_Color.jpg-acdfc8bae5bf54ddda1f46cf8cbd7044.s3tc.ctex"
+path.etc2="res://.godot/imported/roadside_shack_CorrugatedSteel007A_1K-JPG_Color.jpg-acdfc8bae5bf54ddda1f46cf8cbd7044.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "91bd5dd21403e9bcb953521e1d76cf80"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/roadside/roadside_shack_CorrugatedSteel007A_1K-JPG_Color.jpg"
-dest_files=["res://.godot/imported/roadside_shack_CorrugatedSteel007A_1K-JPG_Color.jpg-acdfc8bae5bf54ddda1f46cf8cbd7044.ctex"]
+dest_files=["res://.godot/imported/roadside_shack_CorrugatedSteel007A_1K-JPG_Color.jpg-acdfc8bae5bf54ddda1f46cf8cbd7044.s3tc.ctex", "res://.godot/imported/roadside_shack_CorrugatedSteel007A_1K-JPG_Color.jpg-acdfc8bae5bf54ddda1f46cf8cbd7044.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

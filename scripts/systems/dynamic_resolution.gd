@@ -4,7 +4,7 @@ extends Node
 ## below MIN_FACTOR of the preset's scale); comfortably over target for a few seconds -> a step back up. Textures,
 ## lights, effects and the HUD (2D, always native) are untouched, so Medium / High keep their look - only a busy moment
 ## (the rain at the porch, a chase) gets a slightly softer image instead of a stutter.
-## Budget phones (tier 0) also cap at 30 fps: an even 30 with the SoC kept cool beats 22-40 with thermal throttling.
+## Target 40 fps on budget phones, 50 on others, capped at 60.
 ##   Added by GraphicsSettings.apply_all on phones (named "DynamicResolution" under the root).
 
 const MIN_FACTOR := 0.65
@@ -25,8 +25,9 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var gs := load("res://scripts/systems/graphics_settings.gd") as GDScript
 	var tier := int(gs.call("device_tier"))
-	target_fps = 30.0 if tier <= 0 else 45.0
-	Engine.max_fps = 30 if tier <= 0 else 60
+	# the developer's target: 40-60 fps on every phone; the governor trades 3D resolution for it, never the preset
+	target_fps = 40.0 if tier <= 0 else 50.0
+	Engine.max_fps = 60
 	print("[DynRes] phone tier %d: target %d fps, max_fps %d" % [tier, int(target_fps), Engine.max_fps])
 
 
@@ -54,8 +55,7 @@ func _process(delta: float) -> void:
 	if fps < target_fps - 3.0:
 		factor = maxf(MIN_FACTOR, factor - STEP_DOWN)
 		_good = 0
-	elif fps > target_fps - 1.0 and factor < 1.0:
-		# at a 30 cap the phone never shows "more than 30": a full second at the cap is the headroom signal
+	elif fps > target_fps + 6.0 and factor < 1.0:
 		_good += 1
 		if _good >= GOOD_WINDOWS:
 			factor = minf(1.0, factor + STEP_UP)

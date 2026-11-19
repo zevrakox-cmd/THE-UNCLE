@@ -94,9 +94,8 @@ func _ready() -> void:
 	# Build all the particle systems up front and keep them disabled.
 	_build_rain_light()
 	_build_rain_heavy()
-	_build_wind()
-	_build_snow()
-	_build_fog()
+	# [20 Nov] no blowing leaves / snow flakes / fog motes (floating particles removed); their sounds still play
+
 	# Build the canvas flash overlay for lightning (added to scene root lazily).
 	_build_flash_overlay()
 	# Build the audio players (added as children of self so they get cleaned up).

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bkg6a3g3j5gv3"
-path="res://.godot/imported/boarded_window_barricade_Planks037A_1K-JPG_Color.jpg-87d992a56768c278d39a5704c1535c29.ctex"
+path.s3tc="res://.godot/imported/boarded_window_barricade_Planks037A_1K-JPG_Color.jpg-87d992a56768c278d39a5704c1535c29.s3tc.ctex"
+path.etc2="res://.godot/imported/boarded_window_barricade_Planks037A_1K-JPG_Color.jpg-87d992a56768c278d39a5704c1535c29.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4d60e07645998eb3310b5edad4b4fdd3"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/boards/boarded_window_barricade_Planks037A_1K-JPG_Color.jpg"
-dest_files=["res://.godot/imported/boarded_window_barricade_Planks037A_1K-JPG_Color.jpg-87d992a56768c278d39a5704c1535c29.ctex"]
+dest_files=["res://.godot/imported/boarded_window_barricade_Planks037A_1K-JPG_Color.jpg-87d992a56768c278d39a5704c1535c29.s3tc.ctex", "res://.godot/imported/boarded_window_barricade_Planks037A_1K-JPG_Color.jpg-87d992a56768c278d39a5704c1535c29.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

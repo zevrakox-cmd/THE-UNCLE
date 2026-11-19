@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bp3vu6wh16k6d"
-path="res://.godot/imported/boarded_door_barricade_Planks037A_1K-JPG_Color.jpg-69a26eea7cc70d16d7bb6b78dbd74c71.ctex"
+path.s3tc="res://.godot/imported/boarded_door_barricade_Planks037A_1K-JPG_Color.jpg-69a26eea7cc70d16d7bb6b78dbd74c71.s3tc.ctex"
+path.etc2="res://.godot/imported/boarded_door_barricade_Planks037A_1K-JPG_Color.jpg-69a26eea7cc70d16d7bb6b78dbd74c71.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4d60e07645998eb3310b5edad4b4fdd3"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/boards/boarded_door_barricade_Planks037A_1K-JPG_Color.jpg"
-dest_files=["res://.godot/imported/boarded_door_barricade_Planks037A_1K-JPG_Color.jpg-69a26eea7cc70d16d7bb6b78dbd74c71.ctex"]
+dest_files=["res://.godot/imported/boarded_door_barricade_Planks037A_1K-JPG_Color.jpg-69a26eea7cc70d16d7bb6b78dbd74c71.s3tc.ctex", "res://.godot/imported/boarded_door_barricade_Planks037A_1K-JPG_Color.jpg-69a26eea7cc70d16d7bb6b78dbd74c71.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

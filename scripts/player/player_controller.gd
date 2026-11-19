@@ -842,7 +842,7 @@ func _setup_flashlight() -> void:
 	_spill.shadow_enabled = false
 	flashlight.add_child(_spill)
 	_flashlight_base_energy = flashlight_energy
-	_add_beam_dust()
+	# [20 Nov] no dust specks in the torch beam (removed with the other floating particles)
 
 	# Add the visible flashlight model attached to the viewmodel arm or camera
 	var fl_path := "res://assets/player/flashlight/FlashLight_001.glb"

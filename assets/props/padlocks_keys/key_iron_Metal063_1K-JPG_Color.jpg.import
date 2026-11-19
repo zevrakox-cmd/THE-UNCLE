@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ddth160jj7op2"
-path="res://.godot/imported/key_iron_Metal063_1K-JPG_Color.jpg-52fd9cc9fb013ec2f2c795f83c949532.ctex"
+path.s3tc="res://.godot/imported/key_iron_Metal063_1K-JPG_Color.jpg-52fd9cc9fb013ec2f2c795f83c949532.s3tc.ctex"
+path.etc2="res://.godot/imported/key_iron_Metal063_1K-JPG_Color.jpg-52fd9cc9fb013ec2f2c795f83c949532.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ca5a8c77f4e83f894a8a3a4bf2119258"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/padlocks_keys/key_iron_Metal063_1K-JPG_Color.jpg"
-dest_files=["res://.godot/imported/key_iron_Metal063_1K-JPG_Color.jpg-52fd9cc9fb013ec2f2c795f83c949532.ctex"]
+dest_files=["res://.godot/imported/key_iron_Metal063_1K-JPG_Color.jpg-52fd9cc9fb013ec2f2c795f83c949532.s3tc.ctex", "res://.godot/imported/key_iron_Metal063_1K-JPG_Color.jpg-52fd9cc9fb013ec2f2c795f83c949532.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

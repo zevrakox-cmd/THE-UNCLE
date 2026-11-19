@@ -210,7 +210,7 @@ func _lights_and_sound() -> void:
 	_loop3d("res://assets/audio/ambience/crickets_night.ogg", Vector3(-8.0, 1.0, -28.0), -10.0, 8.0)
 	_schedule_traffic_passes()
 	# moths round the canopy lights
-	for z2 in [-2.0, 4.0, 9.6]:
+	for z2 in []:   # [20 Nov] no moth particles round the canopy lights (floating particles removed)
 		var m := CPUParticles3D.new()
 		m.amount = 7
 		m.lifetime = 3.0

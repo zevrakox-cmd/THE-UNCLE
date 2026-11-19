@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cs761orq4bcif"
-path="res://.godot/imported/plate_dinner_set_carved_wooden_plate_diff_1k.jpg-9a54e845a2a3b1368da8ed717692173b.ctex"
+path.s3tc="res://.godot/imported/plate_dinner_set_carved_wooden_plate_diff_1k.jpg-9a54e845a2a3b1368da8ed717692173b.s3tc.ctex"
+path.etc2="res://.godot/imported/plate_dinner_set_carved_wooden_plate_diff_1k.jpg-9a54e845a2a3b1368da8ed717692173b.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "88c0fe1998bd027c2c1615ca83c2d3c5"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/food/plate_dinner_set_carved_wooden_plate_diff_1k.jpg"
-dest_files=["res://.godot/imported/plate_dinner_set_carved_wooden_plate_diff_1k.jpg-9a54e845a2a3b1368da8ed717692173b.ctex"]
+dest_files=["res://.godot/imported/plate_dinner_set_carved_wooden_plate_diff_1k.jpg-9a54e845a2a3b1368da8ed717692173b.s3tc.ctex", "res://.godot/imported/plate_dinner_set_carved_wooden_plate_diff_1k.jpg-9a54e845a2a3b1368da8ed717692173b.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

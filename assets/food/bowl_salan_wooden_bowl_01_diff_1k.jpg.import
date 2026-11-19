@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://qcrasfexjvbi"
-path="res://.godot/imported/bowl_salan_wooden_bowl_01_diff_1k.jpg-c42d9f014e8bcdfcfa0041d91617b9fa.ctex"
+path.s3tc="res://.godot/imported/bowl_salan_wooden_bowl_01_diff_1k.jpg-c42d9f014e8bcdfcfa0041d91617b9fa.s3tc.ctex"
+path.etc2="res://.godot/imported/bowl_salan_wooden_bowl_01_diff_1k.jpg-c42d9f014e8bcdfcfa0041d91617b9fa.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e3f81c89ee6c43135980d99b16da030b"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/food/bowl_salan_wooden_bowl_01_diff_1k.jpg"
-dest_files=["res://.godot/imported/bowl_salan_wooden_bowl_01_diff_1k.jpg-c42d9f014e8bcdfcfa0041d91617b9fa.ctex"]
+dest_files=["res://.godot/imported/bowl_salan_wooden_bowl_01_diff_1k.jpg-c42d9f014e8bcdfcfa0041d91617b9fa.s3tc.ctex", "res://.godot/imported/bowl_salan_wooden_bowl_01_diff_1k.jpg-c42d9f014e8bcdfcfa0041d91617b9fa.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

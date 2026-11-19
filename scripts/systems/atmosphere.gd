@@ -497,13 +497,15 @@ void fragment(){
 
 
 func _apply_fx_tier() -> void:
+	# [20 Nov] no floating specks anywhere (the developer: the particles are "bad and annoying"): fireflies and dust are
+	# never shown; the ground mist cards (fog, not specks) stay
 	if _flies != null:
-		_flies.emitting = tier >= 1
-		_flies.visible = tier >= 1
+		_flies.emitting = false
+		_flies.visible = false
 		_flies.amount = 8 if tier == 1 else (12 if tier == 2 else 18)
 	if _dust != null:
-		_dust.emitting = tier >= 2
-		_dust.visible = tier >= 2
+		_dust.emitting = false
+		_dust.visible = false
 		_dust.amount = (40 if tier == 2 else 60) if _dust is CPUParticles3D else (90 if tier == 2 else 180)
 	var mist_on := tier >= 1 and not (fplus and tier >= 2)
 	_mist_count = 0 if not mist_on else (10 if tier == 1 else 18)

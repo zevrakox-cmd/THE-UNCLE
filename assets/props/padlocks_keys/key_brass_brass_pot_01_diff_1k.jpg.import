@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d375gtb87ofmo"
-path="res://.godot/imported/key_brass_brass_pot_01_diff_1k.jpg-cdeab12949f03f07e162e400252f8316.ctex"
+path.s3tc="res://.godot/imported/key_brass_brass_pot_01_diff_1k.jpg-cdeab12949f03f07e162e400252f8316.s3tc.ctex"
+path.etc2="res://.godot/imported/key_brass_brass_pot_01_diff_1k.jpg-cdeab12949f03f07e162e400252f8316.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "3edb4bcfbd150cffd5860c8ab024da6a"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/padlocks_keys/key_brass_brass_pot_01_diff_1k.jpg"
-dest_files=["res://.godot/imported/key_brass_brass_pot_01_diff_1k.jpg-cdeab12949f03f07e162e400252f8316.ctex"]
+dest_files=["res://.godot/imported/key_brass_brass_pot_01_diff_1k.jpg-cdeab12949f03f07e162e400252f8316.s3tc.ctex", "res://.godot/imported/key_brass_brass_pot_01_diff_1k.jpg-cdeab12949f03f07e162e400252f8316.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

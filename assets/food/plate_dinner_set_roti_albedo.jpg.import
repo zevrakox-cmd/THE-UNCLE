@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ctliq1oga8esx"
-path="res://.godot/imported/plate_dinner_set_roti_albedo.jpg-c8333ecbf37328765204c1466136dcb7.ctex"
+path.s3tc="res://.godot/imported/plate_dinner_set_roti_albedo.jpg-c8333ecbf37328765204c1466136dcb7.s3tc.ctex"
+path.etc2="res://.godot/imported/plate_dinner_set_roti_albedo.jpg-c8333ecbf37328765204c1466136dcb7.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "cb3f2d175484e73060eaf6b59832d3fd"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/food/plate_dinner_set_roti_albedo.jpg"
-dest_files=["res://.godot/imported/plate_dinner_set_roti_albedo.jpg-c8333ecbf37328765204c1466136dcb7.ctex"]
+dest_files=["res://.godot/imported/plate_dinner_set_roti_albedo.jpg-c8333ecbf37328765204c1466136dcb7.s3tc.ctex", "res://.godot/imported/plate_dinner_set_roti_albedo.jpg-c8333ecbf37328765204c1466136dcb7.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bp7iol8amdwni"
-path="res://.godot/imported/bowl_salan_salan_albedo.jpg-f1ada517b2acbd950517c579f9f8ec6f.ctex"
+path.s3tc="res://.godot/imported/bowl_salan_salan_albedo.jpg-f1ada517b2acbd950517c579f9f8ec6f.s3tc.ctex"
+path.etc2="res://.godot/imported/bowl_salan_salan_albedo.jpg-f1ada517b2acbd950517c579f9f8ec6f.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "bc6fef9913fdfd02d27b84db135a708a"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/food/bowl_salan_salan_albedo.jpg"
-dest_files=["res://.godot/imported/bowl_salan_salan_albedo.jpg-f1ada517b2acbd950517c579f9f8ec6f.ctex"]
+dest_files=["res://.godot/imported/bowl_salan_salan_albedo.jpg-f1ada517b2acbd950517c579f9f8ec6f.s3tc.ctex", "res://.godot/imported/bowl_salan_salan_albedo.jpg-f1ada517b2acbd950517c579f9f8ec6f.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
