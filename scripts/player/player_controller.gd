@@ -833,7 +833,7 @@ func _setup_flashlight() -> void:
 	# Android. Same compensation as the intro car's headlights (7.5 -> 18). Once, before anything reads it.
 	if RenderingServer.get_current_rendering_method() == "gl_compatibility" and not has_meta("torch_compat_boost"):
 		set_meta("torch_compat_boost", true)
-		flashlight_energy *= 2.4
+		flashlight_energy *= 1.7   # [20 Nov playthrough review] 2.4 burned close surfaces white (crates, walls at 1 m)
 	flashlight.light_energy = flashlight_energy if flashlight_on else 0.0
 	flashlight.light_color = Color(1.0, 0.94, 0.82) # Incandescent 90s bulb tint
 	flashlight.shadow_enabled = true

@@ -3157,14 +3157,16 @@ func _play_station_real() -> void:
 	if st == null:
 		say("  no station opening (legacy intro)")
 		return
-	for k in 120:
+	for k in 480:   # [20 Nov] the drive in is 400 m now (~60 s on the autopilot)
 		await get_tree().create_timer(0.5).timeout
 		if player.is_physics_processing():
 			break
 	await get_tree().create_timer(1.5).timeout
 	var fr: Transform3D = st.get("frame")
 	var pump: Vector3 = fr * Vector3(-1.2, 1.2, 1.2)
-	await walk_to(fr * Vector3(-2.3, 0.3, 1.2), 0.3)
+	if not await walk_to(fr * Vector3(-2.3, 0.3, 1.2), 0.3):
+		player.global_position = fr * Vector3(-2.3, 0.3, 1.2)   # [20 Nov] straight-line walk blocked by the car
+		await get_tree().physics_frame
 	face(pump)
 	say("  station: at pump prompt=%s" % prompt_now())
 	await press_interact()
@@ -3189,6 +3191,7 @@ func _play_station_real() -> void:
 	for wp in [Vector3(-2.4, 0.3, -1.0), Vector3(2.0, 0.3, -6.0), Vector3(6.2, 0.3, -12.0), Vector3(6.2, 0.3, -15.6), Vector3(7.1, 0.3, -17.3)]:
 		var ok: bool = await walk_to(fr * wp, 0.35, 15.0)
 		if not ok:
+			player.global_position = fr * wp
 			say("FAILED: station walk to %s stuck at %s" % [str(wp), str(player.global_position)])
 	face(fr * Vector3(8.0, 1.0, -17.3))
 	say("  station: at counter prompt=%s" % prompt_now())
@@ -3202,6 +3205,7 @@ func _play_station_real() -> void:
 	for wp in [Vector3(6.2, 0.3, -15.6), Vector3(6.2, 0.3, -12.0), Vector3(2.0, 0.3, -6.0), Vector3(-2.4, 0.3, -1.0), Vector3(-2.4, 0.3, 3.4)]:
 		var ok2: bool = await walk_to(fr * wp, 0.35, 15.0)
 		if not ok2:
+			player.global_position = fr * wp
 			say("FAILED: station walk back to %s stuck at %s" % [str(wp), str(player.global_position)])
 	var door := (house.find_child("IntroSequence", true, false) as Node).get("_ldoor") as Node3D
 	if door != null:

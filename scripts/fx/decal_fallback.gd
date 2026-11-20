@@ -26,6 +26,14 @@ static func _material(d: Decal) -> StandardMaterial3D:
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.roughness = 0.55
+	# [20 Nov playthrough review] a lit quad is not a decal: blood read as bright orange paint under the warm torch.
+	# Blood (by texture name, or gore's generated splats) goes deeper red and wet - dark, with a sheen.
+	var tp := d.texture_albedo.resource_path.to_lower() if d.texture_albedo != null else ""
+	var bloody := tp == "" or tp.contains("blood") or tp.contains("splat") or tp.contains("smear") or tp.contains("hand") or tp.contains("streak") or tp.contains("gore")
+	if bloody:
+		m.albedo_color = Color(d.modulate.r * 0.58, d.modulate.g * 0.4, d.modulate.b * 0.4, d.modulate.a)
+		m.roughness = 0.18
+		m.metallic_specular = 0.75
 	m.render_priority = 1
 	_mats[key] = m
 	return m

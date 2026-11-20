@@ -4958,6 +4958,12 @@ func _outline(l: Label, size_px: int, outline: int) -> void:
 	l.add_theme_constant_override("shadow_offset_y", 1)
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.92))
 	l.add_theme_constant_override("outline_size", outline)
+	# [20 Nov playthrough review] white text vanished on the white foyer walls and lamp-lit spots: a wide, soft dark halo
+	# behind the glyphs (a thick, translucent shadow) - the readable-on-anything look of shipped games, still no card
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
+	l.add_theme_constant_override("shadow_outline_size", maxi(outline * 3, 9))
+	l.add_theme_constant_override("shadow_offset_x", 0)
+	l.add_theme_constant_override("shadow_offset_y", 2)
 
 func _build_narrative_hud() -> void:
 	_ui = CanvasLayer.new()
@@ -5029,7 +5035,7 @@ func _build_narrative_hud() -> void:
 	_subtitle_speaker = Label.new()
 	_subtitle_speaker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_subtitle_speaker.add_theme_color_override("font_color", Color(0.92, 0.20, 0.18))
-	_outline(_subtitle_speaker, 12, 2)
+	_outline(_subtitle_speaker, 13, 3)   # [20 Nov review] the name was too small / dark to read on dark scenes
 	sub.add_child(_subtitle_speaker)
 
 	_subtitle_text = Label.new()
