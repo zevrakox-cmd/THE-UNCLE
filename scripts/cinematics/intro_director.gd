@@ -523,7 +523,7 @@ func _extend_route_with_forest_road() -> void:
 ## its forecourt 1 m off the asphalt. Pack frame: +X along the road, +Z toward it. The car waits at the first pump island
 ## facing the road and pulls out on a smooth curve (sampled cubic) that joins the lane 12 m before the road start.
 const STATION_BACK_M := 30.0
-const ARRIVAL_ROAD_M := 300.0   # forest road driven before the station (jungle_road LEAD_M must cover it)
+const ARRIVAL_ROAD_M := 400.0   # forest road driven before the station (jungle_road LEAD_M must cover it)
 const STATION_EDGE := Vector3(4.0, 0.0, 19.0)    # pack: the forecourt's front edge
 const STATION_BAY := Vector3(-3.8, 0.0, 3.9)     # pack: beside pump island 1, nose toward the shop (pack -Z)
 const STATION_Y := 0.2

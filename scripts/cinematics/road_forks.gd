@@ -144,43 +144,60 @@ func chosen(id: String, side: int) -> void:
 	var pts: PackedVector3Array = f["L"] if side > 0 else f["R"]
 	var kind := String(f["scare_l"] if side > 0 else f["scare_r"])
 	_end_scare()
-	_scare = {"kind": kind, "pts": pts, "stage": 0, "t": 0.0}
+	# [20 Nov] every beat fires on how far along the side road the car is (an index on it), never on a distance: a
+	# car on the far edge of the lane passed the roadside man 14.2 m away and the 14 m check never fired (stuck).
+	_scare = {"kind": kind, "pts": pts, "stage": 0, "t": 0.0, "ci": 0}
+	var n := pts.size() - 1
 	match kind:
 		"figure_in_road":
-			_scare["at"] = _pt(pts, 0.52)
+			_scare["at_i"] = int(0.52 * n)
 		"handprint":
-			_scare["at"] = _pt(pts, 0.5)
+			_scare["at_i"] = int(0.5 * n)
 		"same_man":
-			_scare["spots"] = [_side_pt(pts, 0.28, 9.0, 1.0), _side_pt(pts, 0.46, 6.0, -1.0), _side_pt(pts, 0.64, 2.6, 1.0)]
-			_scare["at"] = _pt(pts, 0.64)
+			_scare["spots"] = [[int(0.28 * n), 9.0, 1.0], [int(0.46 * n), 6.0, -1.0], [int(0.64 * n), 2.6, 1.0]]
 		"thud":
-			_scare["at"] = _pt(pts, 0.5)
+			_scare["at_i"] = int(0.5 * n)
 
 
-func _pt(pts: PackedVector3Array, f: float) -> Vector3:
-	return pts[clampi(int(f * float(pts.size() - 1)), 0, pts.size() - 1)]
-
-
-## A point beside the side road (lateral m, side +1 left) at fraction f, and which way the road runs there.
-func _side_pt(pts: PackedVector3Array, f: float, lateral: float, side: float) -> Vector3:
-	var i := clampi(int(f * float(pts.size() - 1)), 2, pts.size() - 3)
+## A point beside the side road (lateral m, side +1 left) at index i.
+func _side_pt(pts: PackedVector3Array, i: int, lateral: float, side: float) -> Vector3:
+	i = clampi(i, 2, pts.size() - 3)
 	var t := Vector3(pts[i + 2].x - pts[i - 2].x, 0.0, pts[i + 2].z - pts[i - 2].z).normalized()
 	return pts[i] + Vector3.UP.cross(t).normalized() * lateral * side
+
+
+## How far along the side road the car is (index of its nearest point; searched forward from the last one).
+func _progress(car: Vector3) -> int:
+	var pts: PackedVector3Array = _scare["pts"]
+	var ci := int(_scare["ci"])
+	var best := ci
+	var best_d := INF
+	for i in range(maxi(ci - 4, 0), mini(ci + 80, pts.size())):
+		var d := _flat(pts[i], car)
+		if d < best_d:
+			best_d = d
+			best = i
+	_scare["ci"] = best
+	return best
 
 
 func tick(car: Vector3, delta: float) -> void:
 	if _scare.is_empty():
 		return
 	_scare["t"] = float(_scare["t"]) + delta
+	var p := _progress(car)
+	if p >= (_scare["pts"] as PackedVector3Array).size() - 3 and String(_scare["kind"]) != "thud":
+		_end_scare()   # off the side road again (merged): nothing may hang around
+		return
 	match String(_scare["kind"]):
 		"figure_in_road":
-			_tick_figure(car)
+			_tick_figure(car, p)
 		"handprint":
-			_tick_handprint(car)
+			_tick_handprint(p)
 		"same_man":
-			_tick_same_man(car)
+			_tick_same_man(car, p)
 		"thud":
-			_tick_thud(car)
+			_tick_thud(car, p)
 
 
 func _flat(a: Vector3, b: Vector3) -> float:
@@ -189,17 +206,17 @@ func _flat(a: Vector3, b: Vector3) -> float:
 
 ## 1) the arrival's left road: a man stands in the middle of the road in the headlights, facing the car. The beams cut
 ## out for a blink just before you reach him - when they come back he is gone.
-func _tick_figure(car: Vector3) -> void:
-	var at: Vector3 = _scare["at"]
-	var d := _flat(car, at)
+func _tick_figure(car: Vector3, p: int) -> void:
+	var at_i := int(_scare["at_i"])
+	var pts: PackedVector3Array = _scare["pts"]
 	match int(_scare["stage"]):
 		0:
-			if d < 75.0:
-				_place_uncle(at, car)
+			if p >= at_i - 75:
+				_place_uncle(pts[at_i], car)
 				_scare["stage"] = 1
 		1:
 			_face(car)
-			if d < 12.0:
+			if p >= at_i - 11:
 				_scare["stage"] = 2
 				_lights(false)
 				_release_uncle()
@@ -213,8 +230,8 @@ func _tick_figure(car: Vector3) -> void:
 
 ## 2) the arrival's right road: a slam on the windscreen out of nowhere and a bloody handprint on the glass in front
 ## of you. There is nobody on the road.
-func _tick_handprint(car: Vector3) -> void:
-	if int(_scare["stage"]) != 0 or _flat(car, _scare["at"]) > 4.0:
+func _tick_handprint(p: int) -> void:
+	if int(_scare["stage"]) != 0 or p < int(_scare["at_i"]):
 		return
 	_scare["stage"] = 1
 	_slam(0.5, 4.0)
@@ -250,21 +267,21 @@ func _tick_handprint(car: Vector3) -> void:
 
 ## 3) the drive out, left road: the same man stands among the trees ahead, three times - each time closer to the
 ## road. The third time he is right beside the car.
-func _tick_same_man(car: Vector3) -> void:
+func _tick_same_man(car: Vector3, p: int) -> void:
 	var spots: Array = _scare["spots"]
 	var k := int(_scare["stage"])
 	if k >= spots.size():
 		return
-	var spot: Vector3 = spots[k]
-	var d := _flat(car, spot)
+	var sp: Array = spots[k]
+	var idx := int(sp[0])
 	if not bool(_scare.get("shown", false)):
-		if d < 70.0:
-			_place_uncle(spot, car)
+		if p >= idx - 70:
+			_place_uncle(_side_pt(_scare["pts"], idx, float(sp[1]), float(sp[2])), car)
 			_scare["shown"] = true
 		return
 	_face(car)
-	var passing := d < (7.0 if k == spots.size() - 1 else 14.0)
-	if not passing:
+	var last := k == spots.size() - 1
+	if p < idx - (3 if last else -2):   # the last one fires as you draw level; the others once you are past
 		return
 	_release_uncle()
 	_scare["shown"] = false
@@ -283,10 +300,10 @@ func _tick_same_man(car: Vector3) -> void:
 
 ## 4) the drive out, right road: a heavy thud under the car as if you hit someone, the car lurches. Nothing on the
 ## road. Then a slap on the back window - and he is standing in the road behind you.
-func _tick_thud(car: Vector3) -> void:
+func _tick_thud(car: Vector3, p: int) -> void:
 	match int(_scare["stage"]):
 		0:
-			if _flat(car, _scare["at"]) > 3.5:
+			if p < int(_scare["at_i"]):
 				return
 			_scare["stage"] = 1
 			_scare["t"] = 0.0
@@ -302,16 +319,9 @@ func _tick_thud(car: Vector3) -> void:
 			_slam(0.75, 2.0)
 			JumpFX.sting(_dir, 1.0)
 			_jolt(0.05)
-			var pts: PackedVector3Array = _scare["pts"]
 			# behind the car, in the road, facing it: only seen by looking back (or in the mirror)
-			var ic := 0
-			var best := INF
-			for i in pts.size():
-				var dd := _flat(pts[i], car)
-				if dd < best:
-					best = dd
-					ic = i
-			_place_uncle(pts[maxi(ic - 14, 0)], car)
+			var pts: PackedVector3Array = _scare["pts"]
+			_place_uncle(pts[maxi(p - 14, 0)], car)
 			_say("Noor", "Nothing there. There's nothing th-", 2.0, 0.2)
 			_say("Noor", "Drive. Just drive.", 2.4, 2.6)
 		2:

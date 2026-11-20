@@ -4,6 +4,7 @@ const I18N_PATH := preload("res://scripts/systems/i18n.gd")
 ## (ui_up etc.) and real physics; no teleporting except where a step says so explicitly.
 ## Run: Godot --path . --resolution 1280x720 res://debug_tools/c1_harness.tscn -- <mode>
 const OUT := "res://evidence/shots/"
+const RoadForksScriptH := preload("res://scripts/cinematics/road_forks.gd")
 var house: Node
 var player: CharacterBody3D
 var sqd: Node
@@ -54,7 +55,7 @@ func _ready() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		call("run_" + mode)
 		return
-	if mode in ["introshots", "junction", "introend", "station", "looks2", "arrival", "handover"]:
+	if mode in ["introshots", "junction", "introend", "station", "looks2", "arrival", "handover", "forks"]:
 		Game.set("play_intro", true)
 	# [priority 18 Nov, task 2] station -> house hand-over instrumented: the arrival flow, no screenshots, HO lines
 	if mode == "handover":
@@ -8482,4 +8483,179 @@ func run_gpuprof() -> void:
 		func() -> void:
 		root.scaling_3d_scale = sc
 		for l in shadowed: (l as Light3D).shadow_enabled = true)
+	get_tree().quit(0)
+
+## [20 Nov] braided forest roads: drive both forks taking one side (fork=L / fork=R; default L) with the real driving
+## code (free drive forced on: the harness's own args switch it off), gas held. Logs the route lengths around each
+## splice and every scare stage, shots at the fork mouth / the scare / the merge, a top view of each fork, and checks
+## the car still arrives at the pump and reaches the colony.
+func _fk_topview(intro: Node, fork: Dictionary, tag: String) -> void:
+	var path := (intro.get("path_follow") as Node).get_parent() as Node3D
+	var a := int(fork["a"])
+	var b := int(fork["b"])
+	var pts: PackedVector3Array = fork["L"]
+	var mid := path.to_global(pts[pts.size() / 2])
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.far = 900.0
+	cam.fov = 70.0
+	cam.global_position = mid + Vector3(0, 175.0, 0)
+	cam.look_at(mid, Vector3(0, 0, -1))
+	var was := get_viewport().get_camera_3d()
+	cam.current = true
+	var hidden: Array = []
+	for n in get_tree().root.find_children("*", "Node3D", true, false):
+		if String(n.name) in ["Storm", "RainSheets"] or (n.get_script() != null and String((n.get_script() as Script).resource_path).ends_with("rain_sheets.gd")):
+			if (n as Node3D).visible:
+				(n as Node3D).visible = false
+				hidden.append(n)
+	var sun := DirectionalLight3D.new()
+	sun.light_energy = 2.5
+	add_child(sun)
+	sun.look_at_from_position(Vector3.ZERO, Vector3(0.2, -1, 0.1))
+	for i in 4:
+		await get_tree().process_frame
+	await shot("fk_top_%s" % tag)
+	sun.queue_free()
+	for n in hidden:
+		(n as Node3D).visible = true
+	say("FORKS %s top: a=%d b=%d L=%d pts R=%d pts" % [tag, a, b, pts.size(), (fork["R"] as PackedVector3Array).size()])
+	if was != null:
+		was.current = true
+	cam.queue_free()
+
+func _fk_scare_state(intro: Node) -> String:
+	var fk: Node = intro.get("_forks")
+	if fk == null:
+		return "-"
+	var sc: Dictionary = fk.get("_scare")
+	return "none" if sc.is_empty() else "%s stage %d" % [sc.get("kind"), int(sc.get("stage", 0))]
+
+var _fk_last_close := -10.0
+func _fk_close_shot(intro: Node, tag: String) -> void:
+	var fk: Node = intro.get("_forks")
+	if fk == null:
+		return
+	var u: Variant = fk.get("_uncle")
+	if u == null or not is_instance_valid(u) or not (u as Node3D).visible:
+		return
+	var d := (u as Node3D).global_position.distance_to((intro.get("car_root") as Node3D).global_position)
+	var now := Time.get_ticks_msec() / 1000.0
+	if d < 25.0 and now - _fk_last_close > 1.2:
+		_fk_last_close = now
+		say("FORKS man %.1f m from the car (%s)" % [d, tag])
+		await shot("close_%s_%d" % [tag, int(d)])
+
+func run_forks() -> void:
+	_shot_prefix = "fk_"
+	var side := 1.0
+	for a in OS.get_cmdline_user_args():
+		if String(a) == "fork=R":
+			side = -1.0
+	var tag := "L" if side > 0.0 else "R"
+	var intro: Node = null
+	for i in 600:
+		await get_tree().process_frame
+		intro = get_tree().root.find_child("IntroSequence", true, false)
+		if intro != null and (intro.get("_route") as PackedVector3Array).size() > 10:
+			break
+	if intro == null:
+		say("FAILED: no IntroSequence")
+		get_tree().quit(1)
+		return
+	intro.set("_free_drive", true)
+	var af: Dictionary = intro.get("_arr_fork")
+	var df: Dictionary = intro.get("_dep_fork")
+	say("FORKS planned arr=%s dep=%s arr_len=%d turn=%.0f route=%.0f jungle=%.0f prefix=%.0f" % [str(not af.is_empty()), str(not df.is_empty()), (intro.get("_arr") as PackedVector3Array).size(), float(intro.get("_arr_turn_s")), float(intro.get("_route_len")), float(intro.get("_jungle_len")), float(intro.get("_prefix_m"))])
+
+	# ---- the drive in
+	Input.action_press("ui_up")
+	var t := 0.0
+	var shots := {}
+	var last_state := ""
+	while t < 90.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		var s := float(intro.get("_arr_s"))
+		if not af.is_empty():
+			var a := int(af["a"])
+			if s > a - 2.0 and s < a + float(RoadForksScriptH.DECIDE_AT) and not bool((intro.get("_arr_fork") as Dictionary).get("done", false)):
+				intro.set("_arr_lat", 1.9 * side)   # steer toward the side road
+			if s > a - 14.0 and not shots.has("arr_mouth"):
+				shots["arr_mouth"] = true
+				await shot("arr_mouth_%s" % tag)
+			if s > a + 60.0 and not shots.has("arr_in"):
+				shots["arr_in"] = true
+				say("FORKS arr after choice: arr_len=%d turn=%.0f lat=%.2f" % [(intro.get("_arr") as PackedVector3Array).size(), float(intro.get("_arr_turn_s")), float(intro.get("_arr_lat"))])
+				await shot("arr_branch_%s" % tag)
+		await _fk_close_shot(intro, "arr")
+		var st := _fk_scare_state(intro)
+		if st != last_state:
+			say("FORKS t=%.1f arr_s=%.0f scare: %s" % [t, s, st])
+			last_state = st
+			if st.contains("stage 1") or st == "none" and shots.has("arr_in") and not shots.has("arr_scare"):
+				shots["arr_scare"] = true
+				await shot("arr_scare_%s_%.0f" % [tag, t])
+		if int(intro.get("_current_state")) != 1 and t > 3.0:   # 1 = BEAT0_ARRIVAL (enum State order)
+			break
+	Input.action_release("ui_up")
+	say("FORKS arrival ended t=%.1f state=%d car=%s" % [t, int(intro.get("_current_state")), str((intro.get("car_root") as Node3D).global_position.snapped(Vector3.ONE * 0.1))])
+	await shot("arr_end_%s" % tag)
+	# ---- the drive out
+	await get_tree().create_timer(1.0).timeout
+	intro.set("_free_drive", false)   # the autopilot follows the road; the harness takes the wheel only at the fork
+	intro.call("begin_drive")
+	Input.action_press("ui_up")
+	t = 0.0
+	last_state = ""
+	var next_log := 0.0
+	var ccam := intro.get("car_camera") as Camera3D
+	while t < 200.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		if ccam != null and get_viewport().get_camera_3d() != ccam:
+			ccam.make_current()   # the harness skips the station walk, whose camera would stay current
+		var s2 := float(intro.get("_s"))
+		if t > next_log:
+			next_log = t + 5.0
+			var fk: Node = intro.get("_forks")
+			var sc: Dictionary = fk.get("_scare") if fk != null else {}
+			say("FORKS dep t=%.0f s=%.0f speed=%.1f drive=%d jungle=%.0f route=%.0f shown=%s uncle=%s" % [t, s2, float(intro.get("_speed")), int(intro.get("_drive")), float(intro.get("_jungle_len")), float(intro.get("_route_len")), str(sc.get("shown", "-")), str(fk.get("_uncle") != null) if fk != null else "-"])
+		if not df.is_empty():
+			var a2 := int(df["a"])
+			var dep_done := bool((intro.get("_dep_fork") as Dictionary).get("done", false))
+			if s2 > a2 - 8.0 and not dep_done and not bool(intro.get("_free_drive")):
+				intro.set("_free_drive", true)   # manual at the fork: the choice is read from the lane offset
+			if dep_done and bool(intro.get("_free_drive")):
+				intro.set("_free_drive", false)
+				intro.set("_drive", 0)           # back to the road-following autopilot (gas still held = quicker)
+				say("FORKS dep decided at s=%.0f, autopilot on" % s2)
+			if s2 > a2 - 3.0 and s2 < a2 + float(RoadForksScriptH.DECIDE_AT) and not dep_done:
+				var route: PackedVector3Array = intro.get("_route")
+				var i := clampi(int(s2), 1, route.size() - 2)
+				var dir := Vector3(route[i + 1].x - route[i - 1].x, 0, route[i + 1].z - route[i - 1].z).normalized()
+				var c: Vector3 = route[i]
+				var left := Vector3.UP.cross(dir).normalized()
+				var pos: Vector3 = intro.get("_pos")
+				var lat := (pos - c).dot(left)
+				intro.set("_pos", pos + left * (2.4 * side - lat))
+			if s2 > a2 - 18.0 and not shots.has("dep_mouth"):
+				shots["dep_mouth"] = true
+				await shot("dep_mouth_%s" % tag)
+			if s2 > a2 + 70.0 and not shots.has("dep_in"):
+				shots["dep_in"] = true
+				say("FORKS dep after choice: route=%.0f jungle=%.0f bilal=%.0f" % [float(intro.get("_route_len")), float(intro.get("_jungle_len")), float(intro.get("_bilal_s"))])
+				await shot("dep_branch_%s" % tag)
+		await _fk_close_shot(intro, "dep")
+		var st2 := _fk_scare_state(intro)
+		if st2 != last_state:
+			say("FORKS t=%.1f s=%.0f scare: %s speed=%.1f" % [t, s2, st2, float(intro.get("_speed"))])
+			last_state = st2
+			if shots.has("dep_in"):
+				await shot("dep_scare_%s_%.0f" % [tag, t])
+		if s2 > float(intro.get("_jungle_len")) + 5.0:
+			say("FORKS reached the colony t=%.1f s=%.0f jungle=%.0f" % [t, s2, float(intro.get("_jungle_len"))])
+			break
+	Input.action_release("ui_up")
+	await shot("dep_end_%s" % tag)
 	get_tree().quit(0)

@@ -19,7 +19,7 @@ const SHOULDER := 8.0
 const CHUNK_M := 50.0
 const VIS_END := 145.0
 const GROUND_Y := 0.10
-const LEAD_M := 330.0   # road behind the car's starting point: the drive in to the station (intro ARRIVAL_ROAD_M) plus margin
+const LEAD_M := 440.0   # road behind the car's starting point: the drive in to the station (intro ARRIVAL_ROAD_M) plus margin
 const ROAD_Y := 0.30     # local: ~2 cm under the colony asphalt it runs into
 const JOIN_HALF := 10.0  # the colony cross street is 20 m wide; the last JOIN_M of forest road widens to it
 const JOIN_M := 45.0
@@ -660,6 +660,20 @@ func _on_branch(pos: Vector3, r: float) -> bool:
 	return _on_road(pos, r, true)
 
 
+func _on_main(pos: Vector3, r: float) -> bool:
+	var c := Vector2i(floori(pos.x / GRID_M), floori(pos.z / GRID_M))
+	var reach := int(ceil(r / GRID_M))
+	for dx in range(-reach, reach + 1):
+		for dz in range(-reach, reach + 1):
+			var cell: Variant = _road_grid.get(Vector2i(c.x + dx, c.y + dz))
+			if cell == null:
+				continue
+			for q: Vector3 in cell:
+				if q.y < 0.0 and Vector2(q.x - pos.x, q.z - pos.z).length() < r:
+					return true
+	return false
+
+
 ## A side road: a little narrower than the main road, laid 1 cm under it so where they overlap (the fork, the merge)
 ## the main road's asphalt and lines win; its verges sit under both asphalts.
 func _build_branch_ribbon(pts: PackedVector3Array, bi: int) -> void:
@@ -697,6 +711,48 @@ func _build_branch_ribbon(pts: PackedVector3Array, bi: int) -> void:
 	sm.material_override = _dirt_material()
 	sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(sm)
+	_build_branch_posts(pts, half, bi)
+
+
+## White reflector posts along both edges of a side road's first and last 70 m: at night the headlights only show the
+## split if something catches them (playtest 20 Nov: the forks could not be seen, so nobody knew where to steer).
+func _build_branch_posts(pts: PackedVector3Array, half: float, bi: int) -> void:
+	var xf: Array[Transform3D] = []
+	var n := pts.size()
+	var idx: Array[int] = []
+	for i in range(10, mini(70, n - 1), 6):
+		idx.append(i)
+	for i in range(maxi(n - 70, 70), n - 10, 6):
+		idx.append(i)
+	for i in idx:
+		var l := _left(_ptangent(pts, i))
+		for sd: float in [1.0, -1.0]:
+			var p := pts[i] + l * (half + 0.9) * sd
+			if _on_main(p, ROAD_HALF + 0.8):
+				continue   # the inner edge at the mouth lies on the main road itself
+			xf.append(Transform3D(Basis.IDENTITY, Vector3(p.x, ROAD_Y + 0.45, p.z)))
+	if xf.is_empty():
+		return
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.12, 0.9, 0.12)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.85, 0.84, 0.8)
+	m.emission_enabled = true
+	m.emission = Color(0.9, 0.85, 0.75)
+	m.emission_energy_multiplier = 0.18   # a reflector's glint, readable in the dark without lighting anything
+	m.roughness = 0.6
+	bm.material = m
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = bm
+	mm.instance_count = xf.size()
+	for k in xf.size():
+		mm.set_instance_transform(k, xf[k])
+	var inst := MultiMeshInstance3D.new()
+	inst.name = "SideRoadPosts_%d" % bi
+	inst.multimesh = mm
+	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(inst)
 
 
 func _ptangent(pts: PackedVector3Array, i: int) -> Vector3:
