@@ -360,6 +360,7 @@ func _update_arrival(delta: float) -> void:
 	var prev := _pos
 	var prev_fwd := _fwd
 	_arr_s = minf(_arr_s + _arr_speed * dt, float(_arr.size() - 1))
+	_fork_arrival()
 	var i := int(_arr_s)
 	var j := mini(i + 1, _arr.size() - 1)
 	_pos = _arr[i].lerp(_arr[j], _arr_s - float(i))
@@ -389,6 +390,8 @@ func _update_arrival(delta: float) -> void:
 	if _audio_engine_cabin != null and _audio_engine_cabin.playing:
 		_audio_engine_cabin.pitch_scale = lerpf(_audio_engine_cabin.pitch_scale, 0.62 + clampf(_arr_speed / MAX_SPEED, 0.0, 1.2) * 0.55, 1.0 - exp(-4.0 * dt))
 	_apply_pose()
+	if _forks != null:
+		_forks.call("tick", _pos, dt)
 	if float(_arr.size() - 1) - _arr_s < 0.05:
 		_end_arrival()
 
@@ -749,6 +752,7 @@ func _is_curve_valid() -> bool:
 # =============================================================================
 enum Drive { AUTO, MANUAL, PARKING, DONE }
 const JungleRoadScript := preload("res://scripts/cinematics/jungle_road.gd")
+const RoadForksScript := preload("res://scripts/cinematics/road_forks.gd")
 const AUTO_SPEED := 14.0            # m/s (~50 km/h) cruising the forest road - what people drive on roads like this
 const FOREST_BOOST := 19.5          # m/s (~70 km/h) holding forward (W / up) on the forest road
 const FOREST_SLOW := 7.0            # m/s holding back (S / down)
@@ -790,6 +794,11 @@ var _end_fwd: Vector3 = Vector3(1, 0, 0)
 var _has_end_pose: bool = false
 var _hint_label: Label = null
 var _jungle: Node3D = null
+## [20 Nov] the braided forest roads (scripts/cinematics/road_forks.gd): one fork on the drive to the pump, one on the
+## drive to the colony; every road arrives at the same place, every side road has its own scare
+var _forks: Node3D = null
+var _arr_fork := {}
+var _dep_fork := {}
 # first-person cabin view (default): the camera sits at the driver's eyes inside the car; C toggles the chase view
 var _cabin: bool = true
 var _cab_yaw: float = 0.0
@@ -842,7 +851,15 @@ func _build_route() -> void:
 		road_len = _jungle_len - float(k)
 		var lc := path.global_transform.affine_inverse() * station_frame
 		_jungle.set("clear_zones", [[lc * Vector3(5.0, 0.0, -5.0), 24.0]])   # the forest comes right up behind the shop (42 m left a bare void)
+	_plan_forks(path)
 	_jungle.call("build", road_route, road_len)
+	if _forks != null:
+		path.add_child(_forks)
+		_forks.call("setup", self, path)
+		if not _arr_fork.is_empty():
+			_forks.call("add", "arr", _arr_fork, "figure_in_road", "handprint")
+		if not _dep_fork.is_empty():
+			_forks.call("add", "dep", _dep_fork, "same_man", "thud")
 	# starting pose: first sample, already rolling
 	_s = 0.0
 	_pos = _route[0]
@@ -1173,6 +1190,8 @@ func _update_drive(delta: float) -> void:
 	if suv_model != null and suv_model.has_method("set_speed_kmh"):
 		suv_model.call("set_speed_kmh", absf(_speed) * 3.6)
 	_apply_pose()
+	if _forks != null:
+		_forks.call("tick", _pos, dt)
 
 
 func _update_manual(dt: float) -> void:
@@ -1233,6 +1252,7 @@ func _update_manual(dt: float) -> void:
 		var yy := atan2(tdir.z, tdir.x) + signf(da) * 1.25
 		_fwd = Vector3(cos(yy), 0.0, sin(yy))
 	_s = ns
+	_fork_departure()
 	_pos.y = c.y
 	if _s >= _route_len - PARK_BEFORE_END_M and not _free_drive:
 		_drive = Drive.PARKING
@@ -2123,3 +2143,99 @@ func _emit_arrival_finished() -> void:
 	var director: Node = get_parent().get_node_or_null("StoryQuestDirector")
 	if is_instance_valid(director) and int(director.get("current_stage")) == 0:
 		director.call("set_objective", "Knock on Chachu's door.")
+
+# ---- [20 Nov] braided forest roads ------------------------------------------------------------------------------------
+
+## Both forks are planned on the routes before the forest is built (its side roads, trees cleared off them). The drive
+## in: the fork sits on the straight forest road, merging back 34 m before the turn into the forecourt. The drive out:
+## between the forecourt and Bilal's motorbike (that beat stays on the shared road), on the straightest stretch.
+func _plan_forks(path: Node3D) -> void:
+	if not station_mode or path == null:
+		return
+	var side_roads: Array = []
+	if _arr.size() > 300:
+		var b := int(_arr_turn_s) - 34
+		var a := b - RoadForksScript.SPAN
+		if a >= 25:
+			_arr_fork = RoadForksScript.plan(_arr, a, b)
+			if not _arr_fork.is_empty():
+				side_roads.append(_arr_fork["L"])
+				side_roads.append(_arr_fork["R"])
+	var lo := int(_prefix_m) + 50
+	var hi := int(_jungle_len * BILAL_AT) - 30
+	if hi - lo >= RoadForksScript.SPAN:
+		_dep_fork = RoadForksScript.plan(_route, lo, hi)
+		if not _dep_fork.is_empty():
+			side_roads.append(_dep_fork["L"])
+			side_roads.append(_dep_fork["R"])
+	if side_roads.is_empty():
+		return
+	_jungle.set("branches", side_roads)
+	_forks = RoadForksScript.new()
+
+
+func _fork_hint(show: bool) -> void:
+	if _hint_label == null:
+		return
+	if show:
+		if _hint_label.modulate.a < 0.5:
+			_hint_label.text = I18N.t("The road splits: steer left or right for a side road")
+			_hint_label.modulate.a = 1.0
+	elif _hint_label.modulate.a > 0.5:
+		_hint_label.modulate.a = 0.0
+
+
+## Which road: the car's offset from the lane centre a few metres after the fork (left of centre -> left road).
+func _fork_side(lat: float) -> int:
+	return 1 if lat > 1.0 else (-1 if lat < -1.0 else 0)
+
+
+func _fork_arrival() -> void:
+	if _arr_fork.is_empty() or bool(_arr_fork.get("done", false)):
+		return
+	var a := int(_arr_fork["a"])
+	if _arr_s < float(a + RoadForksScript.DECIDE_AT):
+		_fork_hint(_free_drive and _state_time > 2.5 and _arr_s > float(a) - 45.0)
+		return
+	_arr_fork["done"] = true
+	_fork_hint(false)
+	var side := _fork_side(_arr_lat) if _free_drive else 0
+	if side != 0:
+		var b := int(_arr_fork["b"])
+		var br: PackedVector3Array = _arr_fork["L"] if side > 0 else _arr_fork["R"]
+		var delta := float(br.size() - 1) - float(b - a)
+		# the side road is offset_at(DECIDE_AT) off the main road here: the lane offset carries that over, no jump
+		_arr_lat -= float(side) * RoadForksScript.offset_at(float(RoadForksScript.DECIDE_AT), float(b - a))
+		_arr = RoadForksScript.splice(_arr, a, b, br)
+		_arr_turn_s += delta
+	if _forks != null:
+		_forks.call("chosen", "arr", side)
+
+
+func _fork_departure() -> void:
+	if _dep_fork.is_empty() or bool(_dep_fork.get("done", false)):
+		return
+	var a := int(_dep_fork["a"])
+	if _s < float(a + RoadForksScript.DECIDE_AT):
+		_fork_hint(_free_drive and _s > float(a) - 80.0)
+		return
+	_dep_fork["done"] = true
+	_fork_hint(false)
+	var c := _route_at(_s)
+	var left := Vector3.UP.cross(_route_dir(_s)).normalized()
+	var side := _fork_side((_pos - c).dot(left)) if _free_drive else 0
+	if side != 0:
+		if not _bilal_built:
+			_build_bilal_beat()   # placed on the shared road by the original lengths, then shifted with them
+		var b := int(_dep_fork["b"])
+		var br: PackedVector3Array = _dep_fork["L"] if side > 0 else _dep_fork["R"]
+		var delta := float(br.size() - 1) - float(b - a)
+		_route = RoadForksScript.splice(_route, a, b, br)
+		_route_len = float(_route.size() - 1)
+		_jungle_len += delta
+		if _bilal_s > 0.0:
+			_bilal_s += delta
+		_s = _nearest_s(_pos, _s)
+	if _forks != null:
+		_forks.call("chosen", "dep", side)
+

@@ -30,6 +30,12 @@ var _tree_parts: Array = []   # [{mesh, xform, height}] per tree type
 var _rng := RandomNumberGenerator.new()
 ## [Vector3 centre (path-local), radius] areas kept free of trees (the petrol station at the start of the road)
 var clear_zones: Array = []
+## [20 Nov] side roads (scripts/cinematics/road_forks.gd): path-local 1 m polylines that leave the main road and rejoin
+## it. Each gets asphalt, verges and its own forest; no tree or roadside prop stands on any road.
+var branches: Array = []
+var _road_grid := {}          # Vector2i cell (8 m) -> PackedVector2Array of road centre points (main + side roads)
+const GRID_M := 8.0
+const ROAD_CLEAR := 9.0       # trees keep this far from any road's centre line (the main road's verge is 8 m)
 
 
 ## route: dense (1 m) samples, local space. end_s: arc length (m) at which the jungle ends and the colony's own road takes over.
@@ -47,10 +53,15 @@ func build(route: PackedVector3Array, end_s: float) -> void:
 	# as the car moves. Keep the forest road perspective-correct (scripts/fx/psx_materials.gd honours this meta).
 	set_meta("psx_disable", true)
 	_rng.seed = 7731
+	_build_road_grid()
 	_build_ribbons()
+	for bi in branches.size():
+		_build_branch_ribbon(branches[bi], bi)
 	_build_ground()
 	_load_tree_parts()
 	_scatter()
+	for bi in branches.size():
+		_scatter_branch(branches[bi], bi)
 	_add_sign()
 	_build_mist()
 	_build_roadside()
@@ -310,7 +321,7 @@ func _scatter() -> void:
 			for z in clear_zones:
 				if Vector2(pos.x - (z[0] as Vector3).x, pos.z - (z[0] as Vector3).z).length() < float(z[1]):
 					in_clear = true
-			if in_clear:
+			if in_clear or (not branches.is_empty() and _on_branch(pos, ROAD_CLEAR)):
 				continue
 			per_type[ti].append([pos, ti])
 		for ti in _tree_parts.size():
@@ -494,6 +505,8 @@ func _emit_parts(parts: Array, xforms: Array[Transform3D], nm: String, vis_end: 
 
 
 func _clear_at(pos: Vector3) -> bool:
+	if not branches.is_empty() and _on_branch(pos, 6.0):
+		return false   # the poles / props of the main verge stand back from a side road's mouth
 	for z in clear_zones:
 		if Vector2(pos.x - (z[0] as Vector3).x, pos.z - (z[0] as Vector3).z).length() < float(z[1]):
 			return false
@@ -600,3 +613,135 @@ func _build_wires(tops: Array[Vector3]) -> void:
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+
+
+# ---- [20 Nov] side roads ---------------------------------------------------------------------------------------------
+
+func _grid_add(p: Vector3, tag: int) -> void:
+	var c := Vector2i(floori(p.x / GRID_M), floori(p.z / GRID_M))
+	if not _road_grid.has(c):
+		_road_grid[c] = []
+	(_road_grid[c] as Array).append(Vector3(p.x, float(tag), p.z))   # y carries which road: -1 main, else branch index
+
+
+func _build_road_grid() -> void:
+	_road_grid.clear()
+	if branches.is_empty():
+		return
+	for i in range(0, int(_end_s), 2):
+		_grid_add(_route[i], -1)
+	for bi in branches.size():
+		var pts: PackedVector3Array = branches[bi]
+		for i in range(0, pts.size(), 2):
+			_grid_add(pts[i], bi)
+
+
+## Any road (main or side) within r of pos (XZ).
+func _on_road(pos: Vector3, r: float, only_branches: bool = false) -> bool:
+	var c := Vector2i(floori(pos.x / GRID_M), floori(pos.z / GRID_M))
+	var reach := int(ceil(r / GRID_M))
+	var r2 := r * r
+	for dx in range(-reach, reach + 1):
+		for dz in range(-reach, reach + 1):
+			var cell: Variant = _road_grid.get(Vector2i(c.x + dx, c.y + dz))
+			if cell == null:
+				continue
+			for q: Vector3 in cell:
+				if only_branches and q.y < 0.0:
+					continue
+				var ddx := q.x - pos.x
+				var ddz := q.z - pos.z
+				if ddx * ddx + ddz * ddz < r2:
+					return true
+	return false
+
+
+func _on_branch(pos: Vector3, r: float) -> bool:
+	return _on_road(pos, r, true)
+
+
+## A side road: a little narrower than the main road, laid 1 cm under it so where they overlap (the fork, the merge)
+## the main road's asphalt and lines win; its verges sit under both asphalts.
+func _build_branch_ribbon(pts: PackedVector3Array, bi: int) -> void:
+	if pts.size() < 4:
+		return
+	var half := ROAD_HALF * 0.85
+	var road := SurfaceTool.new()
+	road.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var shoulder := SurfaceTool.new()
+	shoulder.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var step := 2
+	var n := (pts.size() - 1) / step
+	for k in n:
+		var i0 := k * step
+		var i1 := mini((k + 1) * step, pts.size() - 1)
+		var c0 := pts[i0]
+		var c1 := pts[i1]
+		var l0 := _left(_ptangent(pts, i0))
+		var l1 := _left(_ptangent(pts, i1))
+		var v0 := float(i0) / 6.0
+		var v1 := float(i1) / 6.0
+		var s := half + (SHOULDER - ROAD_HALF)
+		_quad(road, c0 + l0 * half, c0 - l0 * half, c1 - l1 * half, c1 + l1 * half, ROAD_Y - 0.012, Vector2(0, v0), Vector2(1, v0), Vector2(1, v1), Vector2(0, v1))
+		_quad(shoulder, c0 + l0 * s, c0 + l0 * half, c1 + l1 * half, c1 + l1 * s, ROAD_Y - 0.065, Vector2(0, v0), Vector2(1, v0), Vector2(1, v1), Vector2(0, v1))
+		_quad(shoulder, c0 - l0 * half, c0 - l0 * s, c1 - l1 * s, c1 - l1 * half, ROAD_Y - 0.065, Vector2(0, v0), Vector2(1, v0), Vector2(1, v1), Vector2(0, v1))
+	var rm := MeshInstance3D.new()
+	rm.name = "SideRoadAsphalt_%d" % bi
+	rm.mesh = road.commit()
+	rm.material_override = _asphalt_material()
+	rm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(rm)
+	var sm := MeshInstance3D.new()
+	sm.name = "SideRoadShoulder_%d" % bi
+	sm.mesh = shoulder.commit()
+	sm.material_override = _dirt_material()
+	sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sm)
+
+
+func _ptangent(pts: PackedVector3Array, i: int) -> Vector3:
+	var a := pts[maxi(i - 1, 0)]
+	var b := pts[mini(i + 1, pts.size() - 1)]
+	var t := Vector3(b.x - a.x, 0.0, b.z - a.z)
+	return t.normalized() if t.length() > 0.0001 else Vector3(1, 0, 0)
+
+
+## Forest along a side road (both sides, a bit thinner than the main road's; the space between the two roads is
+## filled from both). Chunk names are offset so they never clash with the main road's.
+func _scatter_branch(pts: PackedVector3Array, bi: int) -> void:
+	if _tree_parts.is_empty() or pts.size() < 20:
+		return
+	var total := float(pts.size() - 1)
+	var chunks := int(ceil(total / CHUNK_M))
+	for c in chunks:
+		var s0 := float(c) * CHUNK_M
+		var s1 := minf(s0 + CHUNK_M, total)
+		var per_type: Array = []
+		for t in _tree_parts.size():
+			per_type.append([])
+		for k in 60:
+			var i := clampi(int(_rng.randf_range(s0, s1)), 0, pts.size() - 1)
+			var side := 1.0 if _rng.randf() < 0.5 else -1.0
+			var band := _rng.randf()
+			var off: float
+			if band < 0.4:
+				off = _rng.randf_range(SHOULDER + 1.0, SHOULDER + 7.0)
+			elif band < 0.8:
+				off = _rng.randf_range(SHOULDER + 7.0, SHOULDER + 24.0)
+			else:
+				off = _rng.randf_range(SHOULDER + 24.0, SHOULDER + 60.0)
+			var pos := pts[i] + _left(_ptangent(pts, i)) * off * side
+			if _on_road(pos, ROAD_CLEAR) or not _clear_zone_ok(pos):
+				continue
+			var ti := _rng.randi() % _tree_parts.size()
+			per_type[ti].append([pos, ti])
+		for ti in _tree_parts.size():
+			if not (per_type[ti] as Array).is_empty():
+				_emit_chunk(ti, per_type[ti], 1000 + bi * 100 + c)
+
+
+func _clear_zone_ok(pos: Vector3) -> bool:
+	for z in clear_zones:
+		if Vector2(pos.x - (z[0] as Vector3).x, pos.z - (z[0] as Vector3).z).length() < float(z[1]):
+			return false
+	return true
