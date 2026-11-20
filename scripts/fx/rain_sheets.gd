@@ -96,6 +96,9 @@ void fragment() {
 """
 
 
+var _phone_lean := false
+
+
 func setup(anchor: Node3D) -> void:
 	_anchor = anchor
 	var gs := load("res://scripts/systems/graphics_settings.gd")
@@ -106,6 +109,7 @@ func setup(anchor: Node3D) -> void:
 	var phone := bool(gs.call("is_mobile")) if gs != null else false
 	# Low: near + far only; a Low phone only the near sheet (each sheet is a full-screen blended pass: fill-rate on Mali)
 	var count := (1 if phone else 2) if _tier <= 0 else (2 if phone else 3)
+	_phone_lean = phone and _tier <= 1
 	_mid_index = 1 if count == 3 else -1
 	_far_radius = float(LAYERS[2][0])
 	for i in count:
@@ -173,6 +177,10 @@ func _process(delta: float) -> void:
 		if i == 0 and (_covered or in_car):
 			show = false
 		if i == _mid_index and _covered:
+			show = false
+		# [20 Nov] a Low / Medium phone under a roof: the far ring is a blended cylinder round the camera that the walls
+		# mostly hide anyway (14% of the GPU frame in the living room); the rain on the glass and the sound carry it
+		if _covered and _phone_lean and i == _layers.size() - 1:
 			show = false
 		_layers[i].visible = show and density > 0.02
 		_mats[i].set_shader_parameter("density", clampf(0.25 + density * 0.75, 0.0, 1.0))

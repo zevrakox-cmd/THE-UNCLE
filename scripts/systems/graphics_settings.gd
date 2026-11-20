@@ -189,6 +189,16 @@ static func apply_all(tree: SceneTree) -> void:
 	# phones: hold the frame rate by the 3D resolution alone (scripts/systems/dynamic_resolution.gd), never the preset
 	if is_mobile() and vp.get_node_or_null("DynamicResolution") == null:
 		vp.add_child.call_deferred((load("res://scripts/systems/dynamic_resolution.gd") as GDScript).new())
+	# phones: only the lights that matter for the view light it (scripts/systems/light_budget.gd), budget by preset
+	if is_mobile():
+		var lb := vp.get_node_or_null("LightBudget")
+		if lb == null:
+			vp.add_child.call_deferred((load("res://scripts/systems/light_budget.gd") as GDScript).new())
+		else:
+			lb.call("refresh_budget")
+		# release phone builds: a three-finger tap shows fps / worst frame / 3D scale for testers (debug has Perf)
+		if not OS.is_debug_build() and vp.get_node_or_null("FpsOverlay") == null:
+			vp.add_child.call_deferred((load("res://scripts/ui/fps_overlay.gd") as GDScript).new())
 	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][clampi(int(d["aa"]), 0, 2)]
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 	# PC Forward+ Ultra: temporal AA (the clean, film-like edge of modern games); never on the PSX-strong looks

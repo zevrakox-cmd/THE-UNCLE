@@ -17,6 +17,8 @@ var _checkpoint_observed: Dictionary = {}
 func _process(delta: float) -> void:
 	if _watch_on:
 		_watch_tick(delta)
+	if _mode == "hitch":
+		_hp_tick()
 	if _mode == "station":
 		_process_figure_watch()
 	if _mode != "full" or not "checkpoint-capture" in OS.get_cmdline_user_args() or not is_instance_valid(sqd):
@@ -5829,6 +5831,11 @@ func _mob_window(tag: String, seconds: float) -> void:
 		var li := l as Light3D
 		if li.is_visible_in_tree() and li.light_energy > 0.01 and not (li is DirectionalLight3D) and cam != null and li.global_position.distance_to(cam.global_position) < 25.0:
 			lights += 1
+	var lit := 0
+	for l in get_tree().root.find_children("*", "Light3D", true, false):
+		if (l as Light3D).is_visible_in_tree() and (l as Light3D).light_energy > 0.01 and (l as Light3D).light_cull_mask != 0 and not (l is DirectionalLight3D):
+			lit += 1
+	say("MOBPERF lit by budget %d (budget %s)" % [lit, str(get_tree().root.get_node_or_null("LightBudget").get("budget") if get_tree().root.get_node_or_null("LightBudget") != null else "none")])
 	say("MOBPERF %-14s fps %.0f draws %d prims %dk process %.1f ms physics %.1f ms lights<25m %d" % [tag, n / t, draws / n, prims / n / 1000, proc / n * 1000.0, phys / n * 1000.0, lights])
 
 ## [20 Nov] the stick in his fist: the cellar blow, two frames (turned, the swing).
@@ -7958,3 +7965,521 @@ func run_headlook() -> void:
 	look_at_point(g.global_position + Vector3(0, 1.5, 0))
 	await shot("chase_track")
 	get_tree().quit()
+
+## [20 Nov] stutter hunt: phone simulation sweep. Every frame over 40 ms is logged with what changed in it (resources
+## loaded, objects / nodes made, texture memory) and where the sweep was; each place is swept twice so a first-use
+## cost (shader compile, a load) shows as a spike on pass 1 that is gone on pass 2.
+var _hp_tag := "boot"
+var _hp_last := 0
+var _hp_mon := {}
+var _hp_count := {}
+var _hp_worst := {}
+
+func _hp_snap() -> Dictionary:
+	return {"res": Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT), "obj": Performance.get_monitor(Performance.OBJECT_COUNT),
+		"node": Performance.get_monitor(Performance.OBJECT_NODE_COUNT), "tex": Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED),
+		"draw": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)}
+
+func _hp_tick() -> void:
+	var now := Time.get_ticks_usec()
+	var snap := _hp_snap()
+	if _hp_last > 0:
+		var ms := (now - _hp_last) / 1000.0
+		if ms > 40.0 and not _hp_tag.begins_with("-"):
+			_hp_count[_hp_tag] = int(_hp_count.get(_hp_tag, 0)) + 1
+			_hp_worst[_hp_tag] = maxf(float(_hp_worst.get(_hp_tag, 0.0)), ms)
+			var vp := get_viewport().get_viewport_rid()
+			say("[HITCH] %5.0f ms  %-18s proc %.0f phys %.0f rcpu %.0f rgpu %.0f setup %.0f | res %+d obj %+d node %+d tex %+.1fMB draws %d t=%.1f" % [ms, _hp_tag,
+				Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
+				RenderingServer.viewport_get_measured_render_time_cpu(vp), RenderingServer.viewport_get_measured_render_time_gpu(vp), RenderingServer.get_frame_setup_time_cpu(),
+				int(snap.res - _hp_mon.get("res", 0)), int(snap.obj - _hp_mon.get("obj", 0)), int(snap.node - _hp_mon.get("node", 0)),
+				(snap.tex - _hp_mon.get("tex", 0)) / 1048576.0, int(snap.draw), Time.get_ticks_msec() / 1000.0])
+	_hp_last = now
+	_hp_mon = snap
+
+func _hp_spin(tag: String, seconds: float, pitch := 0.0) -> void:
+	_hp_tag = tag
+	var t := 0.0
+	var y0: float = player.rotation.y
+	while t < seconds:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		player.rotation.y = y0 + TAU * t / seconds
+		player.set("_pitch", pitch)
+		player.get("head").rotation.x = pitch
+
+func _hp_place(tag: String, at: Vector3, torch: bool) -> void:
+	_hp_tag = "-move"
+	player.global_position = at
+	if torch:
+		player.call("equip_flashlight", true, true)
+	else:
+		player.call("equip_flashlight", false, true)
+	await get_tree().process_frame
+	for pass_i in 2:
+		await _hp_spin("%s#%d" % [tag, pass_i + 1], 4.0, -0.15)
+
+func run_hitch() -> void:
+	_hp_tag = "-boot"
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	await get_tree().create_timer(6.0).timeout
+	for tw in get_tree().get_processed_tweens():
+		tw.kill()
+	var GS := load("res://scripts/systems/graphics_settings.gd") as GDScript
+	say("HITCH mobile=%s method=%s tier=%d" % [str(GS.call("is_mobile")), RenderingServer.get_current_rendering_method(), int(GS.call("current_tier"))])
+	player.set_physics_process(false)
+	await _hp_place("porch", Vector3(2.6, 0.45, 7.0), false)
+	await _hp_place("porch_torch", Vector3(2.6, 0.45, 7.0), true)
+	await _hp_place("hall", Vector3(2.04, 0.75, 1.0), true)
+	await _hp_place("living", Vector3(4.0, 0.62, -5.0), true)
+	await _hp_place("kitchen", Vector3(7.845, 0.645, -9.345), true)
+	await _hp_place("upstairs", Vector3(4.7, 3.97, -5.4), true)
+	await _hp_place("upstairs_dark", Vector3(4.7, 3.97, -5.4), false)
+	_hp_tag = "idle_house"
+	await get_tree().create_timer(12.0).timeout
+	_hp_tag = "-captive"
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	cap.set("active", true)
+	cap.call("_start_captive")
+	_hp_tag = "captive_build"
+	await get_tree().create_timer(6.0).timeout
+	player.set_physics_process(false)
+	for pass_i in 2:
+		await _hp_spin("captive#%d" % (pass_i + 1), 4.0, -0.15)
+	player.call("equip_flashlight", true, true)
+	for pass_i in 2:
+		await _hp_spin("captive_torch#%d" % (pass_i + 1), 4.0, -0.15)
+	_hp_tag = "idle_captive"
+	await get_tree().create_timer(12.0).timeout
+	_hp_tag = "-end"
+	var keys := _hp_count.keys()
+	keys.sort()
+	for k in keys:
+		say("HITCHSUM %-18s spikes %3d worst %4.0f ms" % [k, _hp_count[k], _hp_worst[k]])
+	get_tree().quit(0)
+
+## [20 Nov] CPU knockout profile (phone simulation): which scripts cost the frame. Baseline, then every script that
+## processes is switched off for a while and the drop in average / worst process+physics time is its cost.
+func _cp_measure(seconds: float) -> Vector2:
+	var t := 0.0
+	var n := 0
+	var sum := 0.0
+	var worst := 0.0
+	while t < seconds:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		var c := (Performance.get_monitor(Performance.TIME_PROCESS) + Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)) * 1000.0
+		sum += c
+		worst = maxf(worst, c)
+		n += 1
+	return Vector2(sum / maxf(1.0, n), worst)
+
+func run_cpuprof() -> void:
+	await get_tree().create_timer(8.0).timeout
+	for tw in get_tree().get_processed_tweens():
+		tw.kill()
+	var spot := "living"
+	for a in OS.get_cmdline_user_args():
+		if String(a).begins_with("at="):
+			spot = String(a).substr(3)
+	if spot == "captive":
+		sqd.call("_ensure_captive")
+		var cap: Node = sqd.get("captive")
+		cap.set("active", true)
+		cap.call("_start_captive")
+		await get_tree().create_timer(10.0).timeout
+	elif spot == "porch":
+		player.global_position = Vector3(2.6, 0.45, 7.0)
+		look_at_point(Vector3(2.0, 2.0, -2.0))
+	else:
+		player.global_position = Vector3(4.0, 0.62, -5.0)
+		look_at_point(Vector3(7.5, 1.0, -7.0))
+	player.call("equip_flashlight", true, true)
+	await get_tree().create_timer(2.0).timeout
+	var groups := {}
+	for n in get_tree().root.find_children("*", "Node", true, false):
+		if n == self or n.get_script() == null:
+			continue
+		if not (n.is_processing() or n.is_physics_processing()):
+			continue
+		var key := String((n.get_script() as Script).resource_path).get_file()
+		if key == "":
+			key = "(builtin)" + n.name
+		if not groups.has(key):
+			groups[key] = []
+		groups[key].append(n)
+	var base := await _cp_measure(4.0)
+	say("CPUPROF %s baseline avg %.2f ms worst %.1f ms, %d processing scripts" % [spot, base.x, base.y, groups.size()])
+	var rows: Array = []
+	for key in groups:
+		var nodes: Array = groups[key]
+		var was: Array = []
+		for n in nodes:
+			if is_instance_valid(n):
+				was.append([n, n.is_processing(), n.is_physics_processing()])
+				n.set_process(false)
+				n.set_physics_process(false)
+		var m := await _cp_measure(1.6)
+		for w in was:
+			if is_instance_valid(w[0]):
+				w[0].set_process(w[1])
+				w[0].set_physics_process(w[2])
+		rows.append([base.x - m.x, base.y - m.y, key, nodes.size()])
+		await get_tree().process_frame
+	rows.sort_custom(func(a, b) -> bool: return a[0] > b[0])
+	for r in rows.slice(0, 30):
+		say("CPUPROF %-34s x%-3d saves avg %6.2f ms  worst %6.1f ms" % [r[2], r[3], r[0], r[1]])
+	get_tree().quit(0)
+
+## [20 Nov] PC torch report ("not turning on, glitches"): press the real F key (an InputEventKey through the input
+## map), log the torch's state, energy and visibility each frame for a second after each press, plus a picture.
+func _tk_key(down: bool) -> void:
+	var ev := InputEventKey.new()
+	ev.physical_keycode = KEY_F
+	ev.keycode = KEY_F
+	ev.pressed = down
+	Input.parse_input_event(ev)
+
+func run_torchkey() -> void:
+	await get_tree().create_timer(5.0).timeout
+	for tw in get_tree().get_processed_tweens():
+		tw.kill()
+	player.set("owns_flashlight", true)
+	player.global_position = Vector3(4.0, 0.62, -5.0)
+	look_at_point(Vector3(7.5, 1.0, -7.0))
+	say("TORCHKEY toggle_mode=%s owns=%s on=%s cine=%s ui=%s" % [str(player.get("_accessibility_flashlight_toggle")), str(player.get("owns_flashlight")), str(player.get("flashlight_on")), str(player.get("cine_lock")), str(Game.is_ui_open())])
+	sqd.call("_set_house_lights_for_blackout")
+	await get_tree().create_timer(1.0).timeout
+	await shot("torchkey_off")
+	var fl: SpotLight3D = player.get("flashlight")
+	for press in 3:
+		_tk_key(true)
+		var log := PackedStringArray()
+		for f in 40:
+			await get_tree().process_frame
+			if f == 6:
+				_tk_key(false)
+			if f % 3 == 0:
+				log.append("%d:%s/%.2f/%s" % [f, "on" if bool(player.get("flashlight_on")) else "off", fl.light_energy, "v" if fl.is_visible_in_tree() else "h"])
+		say("TORCHKEY press %d: %s" % [press + 1, " ".join(log)])
+		if press == 0:
+			await shot("torchkey_on")
+			say("TORCHKEY light pos %s fwd %s range %.1f angle %.1f energy %.2f shadow %s cam %s" % [str(fl.global_position), str(-fl.global_basis.z), fl.spot_range, fl.spot_angle, fl.light_energy, str(fl.shadow_enabled), str(get_viewport().get_camera_3d().global_position)])
+		await get_tree().create_timer(0.5).timeout
+	get_tree().quit(0)
+
+## [20 Nov] stutter bisection: freeze one subtree at a time (process_mode DISABLED stops scripts, animation, everything
+## in it) and time real frames; a baseline window runs between every test so drift does not read as a saving.
+func _tp_window(seconds: float) -> Vector3:
+	var t := 0.0
+	var last := Time.get_ticks_usec()
+	var arr: Array[float] = []
+	while t < seconds:
+		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		var ms := (now - last) / 1000.0
+		last = now
+		t += ms / 1000.0
+		arr.append(ms)
+	arr.sort()
+	var avg := 0.0
+	for v in arr:
+		avg += v
+	return Vector3(avg / arr.size(), arr[int(arr.size() * 0.95)], arr[arr.size() - 1])
+
+func run_treeprof() -> void:
+	await get_tree().create_timer(8.0).timeout
+	for tw in get_tree().get_processed_tweens():
+		tw.kill()
+	player.global_position = Vector3(4.0, 0.62, -5.0)
+	look_at_point(Vector3(7.5, 1.0, -7.0))
+	player.call("equip_flashlight", true, true)
+	await get_tree().create_timer(2.0).timeout
+	var cands: Array[Node] = []
+	var depth := 3
+	var stack: Array = [[get_tree().root, 0]]
+	while not stack.is_empty():
+		var e: Array = stack.pop_back()
+		var nd: Node = e[0]
+		for c in nd.get_children():
+			if c == self or c == player or c.is_ancestor_of(player) or c.is_ancestor_of(self):
+				if int(e[1]) + 1 < depth:
+					stack.append([c, int(e[1]) + 1])
+				continue
+			cands.append(c)
+	var rows: Array = []
+	for c in cands:
+		if not is_instance_valid(c) or c.process_mode == Node.PROCESS_MODE_DISABLED:
+			continue
+		var b := await _tp_window(2.0)
+		var was := c.process_mode
+		c.process_mode = Node.PROCESS_MODE_DISABLED
+		var m := await _tp_window(2.0)
+		if is_instance_valid(c):
+			c.process_mode = was
+		rows.append([b.z - m.z, b.y - m.y, b.x - m.x, str(c.get_path()).replace("/root/", ""), c.find_children("*", "", true, false).size(), b.z, m.z])
+	rows.sort_custom(func(a, b) -> bool: return a[0] > b[0])
+	for r in rows.slice(0, 25):
+		say("TREEPROF max -%5.1f p95 -%5.1f avg -%5.1f  (%.0f->%.0f ms)  %s [%d nodes]" % [r[0], r[1], r[2], r[5], r[6], r[3], r[4]])
+	get_tree().quit(0)
+
+## [20 Nov] per-frame main-thread cost, measured directly: a node that processes first stamps the time, one that
+## processes last reads it, so the gap is every script + animation in the frame (same for the physics step).
+class _Stamp extends Node:
+	var h: Object
+	var first := true
+	func _process(_d: float) -> void:
+		if first:
+			h.set("_cs_p0", Time.get_ticks_usec())
+		else:
+			var us := Time.get_ticks_usec() - int(h.get("_cs_p0"))
+			h.call("_cs_add", "p", us)
+			if us > 40000:
+				print("[C1] CPUSPIKE process %.0f ms at t=%.2f frame %d" % [us / 1000.0, Time.get_ticks_msec() / 1000.0, Engine.get_process_frames()])
+	func _physics_process(_d: float) -> void:
+		if first:
+			h.set("_cs_f0", Time.get_ticks_usec())
+		else:
+			h.call("_cs_add", "f", Time.get_ticks_usec() - int(h.get("_cs_f0")))
+
+var _cs_p0 := 0
+var _cs_f0 := 0
+var _cs_p: Array[float] = []
+var _cs_f: Array[float] = []
+
+func _cs_add(kind: String, us: int) -> void:
+	if kind == "p":
+		_cs_p.append(us / 1000.0)
+	else:
+		_cs_f.append(us / 1000.0)
+
+func _cs_stats(a: Array[float]) -> Vector3:
+	if a.is_empty():
+		return Vector3.ZERO
+	var b := a.duplicate()
+	b.sort()
+	var sum := 0.0
+	for v in b:
+		sum += v
+	return Vector3(sum / b.size(), b[b.size() / 2], b[int(b.size() * 0.97)])
+
+func _cs_window(seconds: float) -> Array:
+	_cs_p.clear()
+	_cs_f.clear()
+	await get_tree().create_timer(seconds).timeout
+	return [_cs_stats(_cs_p), _cs_stats(_cs_f)]
+
+func run_cpuavg() -> void:
+	for first in [true, false]:
+		var st := _Stamp.new()
+		st.h = self
+		st.first = first
+		st.process_priority = -100000 if first else 100000
+		st.process_physics_priority = -100000 if first else 100000
+		st.process_mode = Node.PROCESS_MODE_ALWAYS
+		get_tree().root.add_child.call_deferred(st)
+	await get_tree().create_timer(8.0).timeout
+	for tw in get_tree().get_processed_tweens():
+		tw.kill()
+	var spot := "living"
+	for a in OS.get_cmdline_user_args():
+		if String(a).begins_with("at="):
+			spot = String(a).substr(3)
+	if spot == "captive":
+		sqd.call("_ensure_captive")
+		var cap: Node = sqd.get("captive")
+		cap.set("active", true)
+		cap.call("_start_captive")
+		await get_tree().create_timer(12.0).timeout
+		player.set_physics_process(false)
+	else:
+		player.global_position = Vector3(4.0, 0.62, -5.0)
+		look_at_point(Vector3(7.5, 1.0, -7.0))
+	player.call("equip_flashlight", true, true)
+	await get_tree().create_timer(2.0).timeout
+	var base: Array = await _cs_window(4.0)
+	say("CPUAVG %s process avg %.2f med %.2f p97 %.2f | physics avg %.2f med %.2f p97 %.2f ms" % [spot, base[0].x, base[0].y, base[0].z, base[1].x, base[1].y, base[1].z])
+	var cands: Array[Node] = []
+	var stack: Array = [[get_tree().root, 0]]
+	while not stack.is_empty():
+		var e: Array = stack.pop_back()
+		for c in (e[0] as Node).get_children():
+			if c is _Stamp:
+				continue
+			if c == self or c.is_ancestor_of(self) or c.is_ancestor_of(player) or c.find_children("*", "", true, false).size() > 300:
+				if int(e[1]) < 4:
+					stack.append([c, int(e[1]) + 1])
+				if not (c == self or c.is_ancestor_of(self) or c.is_ancestor_of(player)):
+					cands.append(c)
+				continue
+			cands.append(c)
+	var rows: Array = []
+	for c in cands:
+		if not is_instance_valid(c) or c.process_mode == Node.PROCESS_MODE_DISABLED:
+			continue
+		var b: Array = await _cs_window(2.0)
+		var was := c.process_mode
+		c.process_mode = Node.PROCESS_MODE_DISABLED
+		var m: Array = await _cs_window(2.0)
+		if is_instance_valid(c):
+			c.process_mode = was
+		var sav: float = (b[0].x - m[0].x) + (b[1].x - m[1].x)
+		rows.append([sav, b[0].x - m[0].x, b[1].x - m[1].x, b[0].z - m[0].z, str(c.get_path()).replace("/root/", "")])
+		say("CPUAVG test %-60s base %.2f off %.2f" % [str(c.get_path()).replace("/root/", ""), b[0].x, m[0].x])
+	rows.sort_custom(func(a, b) -> bool: return a[0] > b[0])
+	for r in rows.slice(0, 25):
+		say("CPUAVG saves %5.2f ms (process %5.2f physics %5.2f, p97 %5.1f)  %s" % [r[0], r[1], r[2], r[3], r[4]])
+	get_tree().quit(0)
+
+## [20 Nov] is the 60-frame spike the debug-only Perf monitor? 10 s with it, 10 s frozen, 10 s with the harness's
+## own CPU stamps only; CPUSPIKE lines carry the times.
+func run_spikeperf() -> void:
+	for first in [true, false]:
+		var st := _Stamp.new()
+		st.h = self
+		st.first = first
+		st.process_priority = -100000 if first else 100000
+		st.process_physics_priority = -100000 if first else 100000
+		get_tree().root.add_child.call_deferred(st)
+	await get_tree().create_timer(8.0).timeout
+	player.global_position = Vector3(4.0, 0.62, -5.0)
+	look_at_point(Vector3(7.5, 1.0, -7.0))
+	var pm := get_tree().root.get_node_or_null("Perf")
+	say("SPIKEPERF phase perf_on t=%.1f" % (Time.get_ticks_msec() / 1000.0))
+	var a: Array = await _cs_window(10.0)
+	pm.process_mode = Node.PROCESS_MODE_DISABLED
+	say("SPIKEPERF phase perf_off t=%.1f" % (Time.get_ticks_msec() / 1000.0))
+	var b: Array = await _cs_window(10.0)
+	say("SPIKEPERF on: avg %.2f p97 %.1f | off: avg %.2f p97 %.1f" % [a[0].x, a[0].z, b[0].x, b[0].z])
+	get_tree().quit(0)
+
+## [20 Nov] GPU knockout (phone path): what each rendering feature costs the GPU. Baseline GPU time, then one feature
+## at a time switched off for 2 s (shadows per light kind, lights, glow / fog, the sky, every CanvasLayer pass,
+## transparent things, rain, render scale), restored, next.
+func _gp_window(seconds: float) -> float:
+	var vp := get_viewport().get_viewport_rid()
+	var t := 0.0
+	var n := 0
+	var sum := 0.0
+	await get_tree().create_timer(0.4).timeout
+	while t < seconds:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		sum += RenderingServer.viewport_get_measured_render_time_gpu(vp)
+		n += 1
+	return sum / maxf(1.0, n)
+
+func _gp_try(tag: String, base: float, on_fn: Callable, off_fn: Callable) -> void:
+	base = await _gp_window(1.6)
+	on_fn.call()
+	var m := await _gp_window(1.6)
+	off_fn.call()
+	say("GPUPROF %-34s %6.2f ms -> %6.2f ms  (saves %5.2f, %3.0f%%)" % [tag, base, m, base - m, 100.0 * (base - m) / maxf(0.01, base)])
+
+func run_gpuprof() -> void:
+	await get_tree().create_timer(8.0).timeout
+	for tw in get_tree().get_processed_tweens():
+		tw.kill()
+	var pm := get_tree().root.get_node_or_null("Perf")
+	if pm != null:
+		pm.process_mode = Node.PROCESS_MODE_DISABLED
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	var spot := "living"
+	for a in OS.get_cmdline_user_args():
+		if String(a).begins_with("at="):
+			spot = String(a).substr(3)
+	if spot == "porch":
+		player.global_position = Vector3(2.6, 0.45, 7.0)
+		look_at_point(Vector3(2.0, 2.0, -2.0))
+	elif spot == "captive":
+		sqd.call("_ensure_captive")
+		var cap: Node = sqd.get("captive")
+		cap.set("active", true)
+		cap.call("_start_captive")
+		await get_tree().create_timer(12.0).timeout
+		player.set_physics_process(false)
+	else:
+		player.global_position = Vector3(4.0, 0.62, -5.0)
+		look_at_point(Vector3(7.5, 1.0, -7.0))
+	player.call("equip_flashlight", true, true)
+	await _gp_window(4.0)   # the desktop GPU clocks up under load first
+	var base := await _gp_window(3.0)
+	var root := get_tree().root
+	var cam := get_viewport().get_camera_3d()
+	var lights: Array = root.find_children("*", "Light3D", true, false).filter(func(l) -> bool: return (l as Light3D).is_visible_in_tree())
+	var shadowed: Array = lights.filter(func(l) -> bool: return (l as Light3D).shadow_enabled)
+	say("GPUPROF %s baseline GPU %.2f ms, render CPU %.2f ms, 3D scale %.2f, lights visible %d (shadowed %d), draws %d" % [spot, base,
+		RenderingServer.viewport_get_measured_render_time_cpu(get_viewport().get_viewport_rid()), root.scaling_3d_scale, lights.size(), shadowed.size(),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+	for l in shadowed:
+		say("GPUPROF   shadowed %s %s d=%.1f" % [l.get_class(), l.name, (l as Node3D).global_position.distance_to(cam.global_position)])
+	await _gp_try("all shadows off", base, func() -> void:
+		for l in shadowed: (l as Light3D).shadow_enabled = false,
+		func() -> void:
+		for l in shadowed: (l as Light3D).shadow_enabled = true)
+	for kind in ["DirectionalLight3D", "OmniLight3D", "SpotLight3D"]:
+		var ks: Array = shadowed.filter(func(l) -> bool: return l.get_class() == kind)
+		if not ks.is_empty():
+			await _gp_try("shadows off: " + kind, base, func() -> void:
+				for l in ks: (l as Light3D).shadow_enabled = false,
+				func() -> void:
+				for l in ks: (l as Light3D).shadow_enabled = true)
+			await get_tree().create_timer(0.1).timeout
+	for kind in ["OmniLight3D", "SpotLight3D", "DirectionalLight3D"]:
+		var kl: Array = lights.filter(func(l) -> bool: return l.get_class() == kind)
+		if not kl.is_empty():
+			await _gp_try("lights off: %s x%d" % [kind, kl.size()], base, func() -> void:
+				for l in kl: (l as Light3D).visible = false,
+				func() -> void:
+				for l in kl: (l as Light3D).visible = true)
+	var envs: Array = []
+	for we in root.find_children("*", "WorldEnvironment", true, false):
+		if (we as WorldEnvironment).environment != null:
+			envs.append((we as WorldEnvironment).environment)
+	if cam != null and cam.environment != null:
+		envs.append(cam.environment)
+	for prop in ["glow_enabled", "fog_enabled", "volumetric_fog_enabled", "ssao_enabled", "ssr_enabled", "sdfgi_enabled", "ssil_enabled", "adjustment_enabled"]:
+		var had: Array = envs.filter(func(e) -> bool: return bool((e as Environment).get(prop)))
+		if not had.is_empty():
+			await _gp_try("env " + prop + " off", base, func() -> void:
+				for e in had: (e as Environment).set(prop, false),
+				func() -> void:
+				for e in had: (e as Environment).set(prop, true))
+	var sky_envs: Array = envs.filter(func(e) -> bool: return (e as Environment).background_mode == Environment.BG_SKY)
+	if not sky_envs.is_empty():
+		await _gp_try("sky -> flat colour", base, func() -> void:
+			for e in sky_envs: (e as Environment).background_mode = Environment.BG_COLOR,
+			func() -> void:
+			for e in sky_envs: (e as Environment).background_mode = Environment.BG_SKY)
+	for cl in root.find_children("*", "CanvasLayer", true, false):
+		var c := cl as CanvasLayer
+		if c.visible and c.get_child_count() > 0:
+			await _gp_try("canvas hidden: " + str(c.get_path()).replace("/root/", "").right(40), base, func() -> void: c.visible = false, func() -> void: c.visible = true)
+	var trans: Array = []
+	for gi in root.find_children("*", "GeometryInstance3D", true, false):
+		var g := gi as GeometryInstance3D
+		if not g.is_visible_in_tree():
+			continue
+		var mat: Material = g.material_override
+		if mat == null and g is MeshInstance3D and (g as MeshInstance3D).mesh != null and (g as MeshInstance3D).mesh.get_surface_count() > 0:
+			mat = (g as MeshInstance3D).get_active_material(0)
+		if (mat is BaseMaterial3D and (mat as BaseMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED) or (mat is ShaderMaterial and (mat as ShaderMaterial).shader != null and "blend_" in (mat as ShaderMaterial).shader.code):
+			trans.append(g)
+	await _gp_try("transparent things hidden x%d" % trans.size(), base, func() -> void:
+		for g in trans: (g as Node3D).visible = false,
+		func() -> void:
+		for g in trans: (g as Node3D).visible = true)
+	for nm in ["Storm", "RainSheets", "Weather"]:
+		for n in root.find_children(nm, "Node3D", true, false):
+			var nn := n as Node3D
+			await _gp_try("hidden: " + nm, base, func() -> void: nn.visible = false, func() -> void: nn.visible = true)
+	var sc := root.scaling_3d_scale
+	await _gp_try("3D scale 0.5", base, func() -> void: root.scaling_3d_scale = 0.5, func() -> void: root.scaling_3d_scale = sc)
+	await _gp_try("3D scale 0.5 + no shadows", base, func() -> void:
+		root.scaling_3d_scale = 0.5
+		for l in shadowed: (l as Light3D).shadow_enabled = false,
+		func() -> void:
+		root.scaling_3d_scale = sc
+		for l in shadowed: (l as Light3D).shadow_enabled = true)
+	get_tree().quit(0)

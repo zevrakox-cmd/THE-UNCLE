@@ -4126,6 +4126,9 @@ var _hud_was_blocked: bool = false
 
 func _process(delta: float) -> void:
 	_tick_skip_button()
+	# [20 Nov] the fade rect is a full-screen blended quad: at alpha 0 it still cost the phone a screen of blending
+	if _fade_rect != null:
+		_fade_rect.visible = _fade_rect.color.a > 0.002
 	# [bug hunt 18 Nov] cinematics hide the HUD like a paused/UI screen: the objective container had no cine term
 	# and the interact prompt kept following the cinema camera (fixed at the source in player_controller.gd).
 	var cine: bool = player != null and bool(player.get("cine_lock"))
@@ -5344,6 +5347,7 @@ func _setup_milestones_2_to_4_props() -> void:
 	storm_lightning_light = DirectionalLight3D.new()
 	storm_lightning_light.name = "StormLightningLight"
 	storm_lightning_light.light_energy = 0.0
+	storm_lightning_light.visible = false
 	storm_lightning_light.light_color = Color(0.85, 0.90, 1.0)
 	add_child(storm_lightning_light)
 
@@ -5351,19 +5355,26 @@ func _setup_milestones_2_to_4_props() -> void:
 	_build_alpha_ending_screen()
 
 
+## [20 Nov] a directional light left visible at energy 0 still costs a whole lighting pass every frame (37% of the
+## phone GPU time in the house with the storm light + the moon): visible only while it flashes.
+func _set_lightning(e: float) -> void:
+	storm_lightning_light.light_energy = e
+	storm_lightning_light.visible = e > 0.001
+
+
 func _trigger_lightning_flash() -> void:
 	if storm_lightning_light:
 		_play_audio_tone(80.0, 0.4, 0.9)
 		if A11y.reduce_flashing:
-			storm_lightning_light.light_energy = 0.0
+			_set_lightning(0.0)
 			return
-		storm_lightning_light.light_energy = 2.4
+		_set_lightning(2.4)
 		get_tree().create_timer(0.12).timeout.connect(func():
-			storm_lightning_light.light_energy = 0.0
+			_set_lightning(0.0)
 			get_tree().create_timer(0.08).timeout.connect(func():
-				storm_lightning_light.light_energy = 0.0 if A11y.reduce_flashing else 1.8
+				_set_lightning(0.0 if A11y.reduce_flashing else 1.8)
 				get_tree().create_timer(0.14).timeout.connect(func():
-					storm_lightning_light.light_energy = 0.0
+					_set_lightning(0.0)
 				)
 			)
 		)

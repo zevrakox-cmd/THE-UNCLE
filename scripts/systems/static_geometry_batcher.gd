@@ -67,7 +67,8 @@ static func bake_surface(source: Mesh, surface: int, transform: Transform3D) -> 
 	return baked
 
 static func _should_skip(mi: MeshInstance3D, root: Node3D, extra_exclude: Array) -> bool:
-	if mi.mesh == null or mi.skin != null or not mi.is_visible_in_tree():
+	# only ArrayMesh can be merged (a PlaneMesh - the decal quads on phones - has no surface_get_primitive_type: it errored)
+	if mi.mesh == null or not (mi.mesh is ArrayMesh) or mi.skin != null or not mi.is_visible_in_tree():
 		return true
 	if mi.has_meta("static_batch_exclude") or mi.is_in_group("static_batch_exclude"):
 		return true

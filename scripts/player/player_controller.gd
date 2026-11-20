@@ -62,6 +62,7 @@ signal hands_needed
 @export var flashlight_on: bool = false
 ## The player has no light until the story hands them the torch (equip_flashlight). Before that F / TORCH do nothing.
 var owns_flashlight: bool = false
+var _no_torch_hint_at := 0
 ## Beam tuning history: 2.5 blew out everything → ~0.9 still hot on close
 ## walls → 0.35 (room-pass era) → ROUND 4: 0.30 — the live capture still
 ## saturated the pool's core to pure white on the close front door.
@@ -970,7 +971,21 @@ func _update_flashlight_origin() -> void:
 	# Keep its real emitter on this side instead of lighting the next room.
 	flashlight.global_position = desired if hit.is_empty() else hit.position-(desired-start).normalized()*.045
 	# The lens faces the model's +X; SpotLight3D emits along -Z, so turn -Z onto +X (a +90° turn pointed it back at the player).
-	flashlight.global_basis = flashlight_model.global_basis.orthonormalized() * Basis(Vector3.UP, -PI * 0.5)
+	var model_basis := flashlight_model.global_basis.orthonormalized() * Basis(Vector3.UP, -PI * 0.5)
+	# [20 Nov] the hold pose angles the torch ~7° left and down, so the hotspot landed on the nearest wall beside the
+	# crosshair and what you looked at stayed dark (PC report: "the torch does not turn on"). The beam now aims at what
+	# the crosshair is on, keeping a fifth of the hand's own angle so it still sways with the walk.
+	var fwd := -camera.global_basis.z
+	var aq := PhysicsRayQueryParameters3D.create(start, start + fwd * 14.0, 1 | Interactable.SOLID_BLOCK_LAYER)
+	aq.exclude = [get_rid()]
+	var ah := get_world_3d().direct_space_state.intersect_ray(aq)
+	var aim: Vector3 = start + fwd * 14.0 if ah.is_empty() else ah.position
+	var to_aim := aim - flashlight.global_position
+	if to_aim.length() < 0.25:
+		to_aim = fwd
+	var dir := (to_aim.normalized() * 0.8 + (-model_basis.z) * 0.2).normalized()
+	var up := Vector3.UP if absf(dir.y) < 0.98 else camera.global_basis.z
+	flashlight.global_basis = Basis.looking_at(dir, up)
 
 ## Story pickups and save restoration use this rather than changing a bool
 ## without updating the visible rig, animation and light.
@@ -1238,6 +1253,10 @@ func _process(delta: float) -> void:
 	if cine_lock or Game.is_ui_open() or get_tree().paused:
 		want_flashlight = flashlight_on
 	if not owns_flashlight:
+		# [20 Nov] pressing the torch key before the torch is found did nothing at all (read as "the torch is broken")
+		if want_flashlight and not cine_lock and Time.get_ticks_msec() > _no_torch_hint_at:
+			_no_torch_hint_at = Time.get_ticks_msec() + 8000
+			Game.show_message(I18N.t("No torch yet. There must be one in the house."), 2.5)
 		want_flashlight = false   # no torch yet
 	if want_flashlight != flashlight_on:
 		_toggle_flashlight()
