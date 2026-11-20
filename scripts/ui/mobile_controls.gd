@@ -167,10 +167,13 @@ func _circle_style(bg: Color, border: Color) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg
 	sb.border_color = border
-	sb.set_border_width_all(2)
+	sb.set_border_width_all(3)
 	sb.set_corner_radius_all(512)
-	sb.corner_detail = 5   # faceted, low-poly circle: reads as PS1 rather than a smooth modern UI
-	sb.anti_aliasing = false
+	# [21 Nov] the developer: "the HUD buttons look low quality" - the faceted, aliased PS1 circle read as cheap on a
+	# phone's sharp screen. Smooth, anti-aliased discs; the icons are 512 px vectors now (assets/ui/touch_icons/*.svg)
+	sb.corner_detail = 24
+	sb.anti_aliasing = true
+	sb.anti_aliasing_size = 1.2
 	return sb
 
 

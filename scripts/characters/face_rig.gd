@@ -134,9 +134,24 @@ func begin_speech(player: AudioStreamPlayer, path: String) -> void:
 	_speech_envelope = _envelopes.get("clips", {}).get(path, [])
 	speaking = true
 
+## [21 Nov load time] the skin tones, sampled once on PC from the source images with the algorithm below. Reading a
+## character texture back from the GPU (and decompressing it) at every load stalled the phone's first frame.
+const SKIN_TONES := {
+	"res://assets/characters/Uncle_Nadeem_baked.png": Color(0.4612, 0.3615, 0.3099),
+	"res://assets/characters/Uncle_Nadeem_monster_v2.png": Color(0.4263, 0.3555, 0.2985),
+	"res://assets/characters/aarav/Character_12_aarav_baked.png": Color(0.5894, 0.4149, 0.3099),
+	"res://assets/characters/attendant/Character_29.png": Color(0.6660, 0.4620, 0.3815),
+	"res://assets/characters/police/Character_17_Police.png": Color(0.7828, 0.6297, 0.5608),
+	"res://assets/characters/Uncle_Nadeem_monster_baked.png": Color(0.4467, 0.3723, 0.3271),
+	"res://assets/characters/aarav/Character_12_aarav_sleep.png": Color(0.5486, 0.3744, 0.2813),
+	"res://assets/characters/police/Character_17_farhan_baked.png": Color(0.6924, 0.5102, 0.4243),
+}
+
 static func sample_skin(tex_path: String) -> Color:
-	if not ResourceLoader.exists(tex_path):
-		return Color(0.75, 0.55, 0.45)
+	if SKIN_TONES.has(tex_path):
+		return SKIN_TONES[tex_path]
+	if not ResourceLoader.exists(tex_path) or OS.has_feature("mobile"):
+		return Color(0.75, 0.55, 0.45)   # phones never read a texture back from the GPU here
 	var tex := load(tex_path) as Texture2D
 	var img := tex.get_image() if tex != null else null
 	if img == null:

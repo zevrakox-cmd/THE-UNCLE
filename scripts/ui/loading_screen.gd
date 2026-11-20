@@ -26,7 +26,8 @@ const WARM := {"res://scenes/environment/house.tscn": [
 	RS + "plastic_bottle_gallon/plastic_bottle_gallon_1k.gltf", RS + "cardboard_box_01/cardboard_box_01_1k.gltf",
 	RS + "modular_electricity_poles/modular_electricity_poles_1k.gltf",
 ]}
-static var _kept: Array = []        # the warmed resources stay referenced (else the cache would drop them)
+static var _kept: Array = []
+static var last_load_s := 0.0   # [21 Nov] New Game -> the screen lifts, shown in the fps readout for testers        # the warmed resources stay referenced (else the cache would drop them)
 var _warm: Array = []
 const TIPS := [
 	"Headphones help. He is quieter than you think.",
@@ -141,6 +142,9 @@ func _process(delta: float) -> void:
 		_layout_bar(1.0)
 		if _hold <= 0.0:
 			set_process(false)
+			if _t0 > 0:
+				last_load_s = (Time.get_ticks_msec() - _t0) / 1000.0
+				print("[LoadTime] total %.1f s (%s)" % [last_load_s, _path.get_file()])
 			# [priority 18 Nov, task 1] a scene that opens on its own black overlay (the intro's title card) must not
 			# keep it after this screen leaves, or the player gets a second, redundant black screen. Reveal any
 			# intro overlay here (it sits under the loader) so this screen's own fade uncovers the lit world.

@@ -919,11 +919,14 @@ func _build_touch_drive() -> void:
 	var tex := _touch_disc(r, Color(0.08, 0.08, 0.1, 0.45))
 	var m := float(r) * 0.6
 	var specs := [
-		["ui_left", Vector2(m, vp.y - m - r * 2.0), "<"],
-		["ui_right", Vector2(m + r * 2.4, vp.y - m - r * 2.0), ">"],
-		["ui_down", Vector2(vp.x - m - r * 4.4, vp.y - m - r * 2.0), "BRAKE"],
-		["ui_up", Vector2(vp.x - m - r * 2.0, vp.y - m - r * 2.0 - r * 0.6), "GAS"],
+		["ui_left", Vector2(m, vp.y - m - r * 2.0), "", 90.0],
+		["ui_right", Vector2(m + r * 2.4, vp.y - m - r * 2.0), "", -90.0],
+		["ui_down", Vector2(vp.x - m - r * 4.4, vp.y - m - r * 2.0), "BRAKE", 0.0],
+		["ui_up", Vector2(vp.x - m - r * 2.0, vp.y - m - r * 2.0 - r * 0.6), "GAS", 180.0],
 	]
+	# [21 Nov] "the buttons look low quality": vector arrows (game-icons.net "Plain arrow", CC BY 3.0, points down in
+	# the file) instead of "<" / ">" characters; the pedals keep a small word under their arrow
+	var arrow_tex: Texture2D = load("res://assets/ui/touch_icons/arrow.svg") if ResourceLoader.exists("res://assets/ui/touch_icons/arrow.svg") else null
 	for sp in specs:
 		var b := TouchScreenButton.new()
 		b.texture_normal = tex
@@ -931,12 +934,28 @@ func _build_touch_drive() -> void:
 		b.position = sp[1]
 		b.passby_press = true   # sliding a thumb from left to right steering works
 		_touch_layer.add_child(b)
+		var pedal := String(sp[2]) != ""
+		if arrow_tex != null:
+			var ic := TextureRect.new()
+			ic.texture = arrow_tex
+			ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			var isz := r * (0.82 if pedal else 1.0)
+			ic.size = Vector2(isz, isz)
+			ic.position = Vector2(r - isz * 0.5, r - isz * (0.68 if pedal else 0.5))
+			ic.pivot_offset = Vector2(isz, isz) * 0.5
+			ic.rotation_degrees = float(sp[3])
+			ic.modulate = Color(0.93, 0.9, 0.82, 0.95)
+			ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(ic)
 		var l := Label.new()
-		l.text = I18N.t(String(sp[2]))
+		l.text = I18N.t(String(sp[2])) if pedal else ("<" if sp[0] == "ui_left" else ">") if arrow_tex == null else ""
 		l.size = Vector2(r * 2.0, r * 2.0)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		l.add_theme_font_size_override("font_size", int(r * 0.45))
+		l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM if (pedal and arrow_tex != null) else VERTICAL_ALIGNMENT_CENTER
+		if pedal and arrow_tex != null:
+			l.size = Vector2(r * 2.0, r * 1.62)
+		l.add_theme_font_size_override("font_size", int(r * (0.3 if (pedal and arrow_tex != null) else 0.45)))
 		l.add_theme_color_override("font_color", Color(0.95, 0.93, 0.88))
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(l)

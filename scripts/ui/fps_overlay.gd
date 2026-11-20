@@ -56,8 +56,10 @@ func _process(delta: float) -> void:
 	var lb := get_tree().root.get_node_or_null("LightBudget")
 	if lb != null:
 		lit = (lb.get("_on") as Dictionary).size()
-	_label.text = "%.0f fps   worst %.0f ms\n3D %.0f%%   %s   lamps %d   draws %d" % [
-		_frames / _acc, _worst * 1000.0, get_tree().root.scaling_3d_scale * 100.0,
+	var ls := load("res://scripts/ui/loading_screen.gd") as GDScript
+	var last_load := float(ls.get("last_load_s")) if ls != null else 0.0
+	_label.text = "%.0f fps   worst %.0f ms   load %.0f s\n3D %.0f%%   %s   lamps %d   draws %d" % [
+		_frames / _acc, _worst * 1000.0, last_load, get_tree().root.scaling_3d_scale * 100.0,
 		PRESETS[clampi(int(gs.call("current_tier")), 0, 3)], lit,
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)]
 	_acc = 0.0
