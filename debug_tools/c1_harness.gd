@@ -5962,6 +5962,32 @@ func run_policeend() -> void:
 	await _place_and_shot(Vector3(gp.x - out.x * 3.0, (fy if not is_nan(fy) else gp.y) + 0.05, gp.z - out.z * 3.0), (f.global_position + Vector3(0, 1.4, 0)) if f != null else gp + out * 4.0, "farhan_at_gate", 10)
 	get_tree().quit(0)
 
+## [20 Nov] the on-foot escape: out through the gate, 60 m into the trees with him far behind -> the gate ending.
+func run_footend() -> void:
+	await get_tree().create_timer(4.0).timeout
+	for t in get_tree().get_processed_tweens():
+		t.kill()
+	sqd.call("_ensure_captive")
+	var cap: Node = sqd.get("captive")
+	cap.set("active", true)
+	cap.call("_start_captive")
+	await get_tree().create_timer(3.0).timeout
+	var esc: Node = cap.get("escape")
+	var gp: Vector3 = cap.get("gate_pos")
+	var out: Vector3 = cap.get("gate_outward")
+	esc.call("player_left", "gate")
+	var g: Node3D = sqd.guest_stalker
+	if g != null:
+		g.set_physics_process(false)
+		g.global_position = gp - out * 20.0
+	var spot := gp + out * 60.0
+	var fy := _floor_at(spot.x, spot.z, gp.y + 3.0)
+	player.global_position = Vector3(spot.x, (fy if not is_nan(fy) else gp.y) + 0.1, spot.z)
+	await get_tree().create_timer(1.5).timeout
+	say("FOOTEND outside=%s ended=%s route=%s dawn=%s" % [str(esc.get("outside")), str(sqd.get("game_ended")), String(sqd.get("_ending_route")), str(sqd.get_node_or_null("DawnEpilogue") != null)])
+	say("[C1-RESULT] failures=%d footend" % (0 if bool(sqd.get("game_ended")) and String(sqd.get("_ending_route")) == "gate" else 1))
+	get_tree().quit(0)
+
 func run_perfcap() -> void:
 	await get_tree().create_timer(4.0).timeout
 	for t in get_tree().get_processed_tweens():

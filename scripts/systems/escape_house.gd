@@ -2366,6 +2366,8 @@ func _process(delta: float) -> void:
 # Out through the gate or the side door: the night air, the forest - and Noor's own car on the track. On foot he is
 # no match for Chachu, who comes out after him fast; only the car (with the keys) gets him away. Caught = next night.
 var outside := false
+var _left_via := "gate"
+var _pounced := false
 var _outside_t := 0.0
 
 func player_left(via: String) -> void:
@@ -2373,12 +2375,15 @@ func player_left(via: String) -> void:
 		return
 	outside = true
 	_outside_t = 0.0
+	_left_via = via
+	_pounced = false
 	Engine.set_meta("storm_intensity", minf(float(Engine.get_meta("storm_intensity", 0.75)), 0.45))   # easing toward dawn: less rain in the open
 	sqd.set_objective("Your car. Get to it. Now.")
 	_say("I'm out... Wait, my car! He parked it right here.")
 	var g = sqd.guest_stalker
 	if g != null and is_instance_valid(g):
-		g.call("set_speed_multiplier", 1.75)   # he knows these trees; on foot you will not outrun him
+		# he knows these trees: faster than you, but a flat-out run can still make the road (the gate / door endings)
+		g.call("set_speed_multiplier", 1.2)
 		get_tree().create_timer(9.0).timeout.connect(func() -> void:
 			if is_instance_valid(g) and outside and not car_state.gone:
 				var pp := (sqd.player as Node3D).global_position
@@ -2394,17 +2399,27 @@ func _tick_outside(delta: float) -> void:
 		return
 	_outside_t += delta
 	var p := (sqd.player as Node3D).global_position
-	# running off into the forest instead of the car: he is on you within moments
-	if _car_spot != Vector3.INF and p.distance_to(_car_spot) > 30.0 and _outside_t > 9.0:
-		var g = sqd.guest_stalker
-		if g != null and is_instance_valid(g) and (g as Node3D).global_position.distance_to(p) > 6.0:
-			(g as Node3D).global_position = _clear_spot(p - (-(sqd.player as Node3D).global_basis.z) * 5.0 + Vector3(0, 0.05, 0))
+	var g = sqd.guest_stalker
+	# running off into the forest instead of the car: once, he cuts through the trees and comes out behind you
+	if not _pounced and _car_spot != Vector3.INF and p.distance_to(_car_spot) > 30.0 and _outside_t > 9.0:
+		if g != null and is_instance_valid(g) and (g as Node3D).global_position.distance_to(p) > 12.0:
+			_pounced = true
+			(g as Node3D).global_position = _clear_spot(p - (-(sqd.player as Node3D).global_basis.z) * 10.0 + Vector3(0, 0.05, 0))
 			g.set("state", 2)
+			sqd.show_subtitle("Noor", "He's right behind me - RUN!", 2.0)
+	# [20 Nov] on foot all the way: 55 m from the way out and still free - the gate / side-door endings (they could never
+	# fire before: the five-ending gallery topped out at three)
+	var exit_at: Vector3 = (cap.get("gate_pos") as Vector3) if _left_via == "gate" else _door_pos
+	if not _done and p.distance_to(exit_at) > 55.0 and not bool(sqd.get("_catch_active")) 			and (g == null or not is_instance_valid(g) or (g as Node3D).global_position.distance_to(p) > 3.0):
+		_done = true
+		sqd.select_escape_ending("door" if _left_via == "door" else "gate")
+		sqd._trigger_game_completion_ending()
 
 
 ## Caught outside: back in the house, the next night - not out any more.
 func reset_outside() -> void:
 	outside = false
+	_pounced = false
 	var g = sqd.guest_stalker
 	if g != null and is_instance_valid(g):
 		g.call("set_speed_multiplier", 1.0)
