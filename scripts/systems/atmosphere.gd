@@ -16,7 +16,7 @@ extends Node
 const SKY_SHADER := "res://assets/shaders/night_sky_real.gdshader"
 const GS := "res://scripts/systems/graphics_settings.gd"
 var _view_scale := -1.0   # graphics_settings.view_scale(), read once
-const MOON_DIR := Vector3(0.369, 0.62, 0.69)
+const MOON_DIR := Vector3(0.36, 0.36, 0.86)   # [21 Nov] ~21 deg up (was 38): low enough to hang in the windscreen on the drive, long moon shadows
 
 ## per area: depth fog begin / end, height-fog density, volumetric density, fog colour, sky cloud cover
 const ZONES := {
@@ -117,6 +117,7 @@ func _install_sky() -> void:
 	mat.shader = load(SKY_SHADER)
 	if old != null and old.get_shader_parameter("moon_dir") != null:
 		mat.set_shader_parameter("moon_dir", old.get_shader_parameter("moon_dir"))
+	mat.set_shader_parameter("moon_dir", MOON_DIR.normalized())   # [21 Nov] the sky's moon and the moonlight agree
 	env.sky.sky_material = mat
 	env.sky.radiance_size = Sky.RADIANCE_SIZE_64
 	env.sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL if fplus else Sky.PROCESS_MODE_QUALITY
@@ -205,6 +206,12 @@ func _sync_moonlight(indoor_now: bool) -> void:
 	if _sun_light == null or not _sun_light.is_inside_tree():
 		return
 	_sun_light.global_basis = Basis.looking_at((-MOON_DIR).normalized(), Vector3.UP)
+	# [21 Nov] "no moonlight on the drive": outdoors on the phone renderer the moon lights the road and the tree line
+	# (1.8x the scene value, cold blue); indoors it stays the scene's own
+	if not _sun_light.has_meta("moon_base"):
+		_sun_light.set_meta("moon_base", _sun_light.light_energy)
+	var mb := float(_sun_light.get_meta("moon_base"))
+	_sun_light.light_energy = mb * (1.8 if (not fplus and not indoor_now) else 1.0)
 	_sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	_sun_light.directional_shadow_max_distance = 90.0 if tier >= 3 else 65.0
 	_sun_light.shadow_blur = 2.4 if tier >= 3 else 1.8

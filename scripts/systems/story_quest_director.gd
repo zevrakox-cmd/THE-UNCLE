@@ -5378,11 +5378,11 @@ func _trigger_lightning_flash() -> void:
 		if A11y.reduce_flashing:
 			_set_lightning(0.0)
 			return
-		_set_lightning(2.4)
+		_set_lightning(1.6)   # [21 Nov] softer (was 2.4)
 		get_tree().create_timer(0.12).timeout.connect(func():
 			_set_lightning(0.0)
 			get_tree().create_timer(0.08).timeout.connect(func():
-				_set_lightning(0.0 if A11y.reduce_flashing else 1.8)
+				_set_lightning(0.0 if A11y.reduce_flashing else 1.2)
 				get_tree().create_timer(0.14).timeout.connect(func():
 					_set_lightning(0.0)
 				)

@@ -175,6 +175,12 @@ void sky() {
 		// storm: the deck closes (cover > 0.9), the moon only bleeds through thin spots, the undersides are near black
 		dens = mix(dens, max(dens, 0.82 + 0.18 * smoothstep(0.2, 0.7, c)), storm);
 		thick = mix(thick, max(thick, 0.55 + 0.45 * smoothstep(0.3, 0.8, c)), storm);
+		// [21 Nov] the storm deck tears open round the moon (a ragged window that drifts with the cloud noise): the
+		// drive had no moon at all; now it hangs in a hole in the storm and silvers the cloud edges round it
+		float hole = smoothstep(0.955, 0.992, md) * (0.75 + 0.25 * smoothstep(0.3, 0.7, c));
+		dens *= 1.0 - hole * 0.92;
+		thick *= 1.0 - hole;
+		silver += hole * 0.9;
 		silver *= 1.0 - storm * 0.85;
 		vec3 dark = vec3(0.010, 0.012, 0.018) * (1.0 - storm * 0.45);
 		vec3 lit = MOONLIGHT * (0.075 + silver * (1.0 - thick * 0.6)) * (1.0 - storm * 0.6) + SODIUM * pollution * lp * exp(-hp * 5.0) * 0.6;

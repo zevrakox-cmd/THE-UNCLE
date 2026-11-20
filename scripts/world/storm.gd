@@ -152,7 +152,7 @@ func _process(delta: float) -> void:
 		_update_puddles(cam)
 	_next_strike -= delta
 	if _next_strike <= 0.0:
-		_next_strike = randf_range(16.0, 42.0) / maxf(_intensity(), 0.35)
+		_next_strike = randf_range(26.0, 60.0) / maxf(_intensity(), 0.35)   # [21 Nov] "lightning too heavy": rarer (was 16-42 s)
 		_strike(randf() < 0.3)
 	_sky_look -= delta
 	if (_sky_mat == null or not is_instance_valid(_sky_mat)) and _sky_look <= 0.0:
@@ -242,7 +242,7 @@ func _strike(close: bool) -> void:
 	var el := deg_to_rad(randf_range(55.0, 75.0) if close else randf_range(25.0, 45.0))
 	var dir := Vector3(cos(az) * cos(el), -sin(el), sin(az) * cos(el))
 	_flash.global_transform = Transform3D(Basis.looking_at(dir, Vector3.UP if absf(dir.y) < 0.98 else Vector3.FORWARD), Vector3.ZERO)
-	var peak := (3.2 if close else 1.1) * (0.55 if where == "inside" else (0.0 if where == "cellar" else 1.0))
+	var peak := (2.2 if close else 0.8) * (0.55 if where == "inside" else (0.0 if where == "cellar" else 1.0))   # [21 Nov] softer (was 3.2 / 1.1)
 	if _flash_tw != null and _flash_tw.is_valid():
 		_flash_tw.kill()
 	_flash.visible = peak > 0.0
