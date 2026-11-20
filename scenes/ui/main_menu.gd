@@ -553,7 +553,7 @@ func _mark_voices() -> void:
 	for k in _voice_buttons:
 		var b: Button = _voice_buttons[k]
 		var on: bool = k == cur
-		b.add_theme_color_override("font_color", UI.BONE if on else UI.DIM)
+		b.add_theme_color_override("font_color", UI.BONE if on else Color(UI.BONE, 0.75))   # unselected stays readable
 		b.add_theme_stylebox_override("normal", UI.flat(Color(UI.BLOOD, 0.28) if on else Color(0, 0, 0, 0), UI.BLOOD_HI if on else UI.LINE, 1, Vector2(10, 6)))
 
 
@@ -563,6 +563,9 @@ func _pick_difficulty(id: String) -> void:
 		var b: Button = _diff_buttons[k]
 		var base: String = b.text.trim_prefix("► ").trim_prefix("  ")
 		b.text = ("► " if k == id else "  ") + base
+		b.add_theme_color_override("font_color", UI.BONE if k == id else Color(UI.BONE, 0.75))
+	if _diff_buttons.has(id) and _overlay_setup != null and _overlay_setup.visible:
+		(_diff_buttons[id] as Button).grab_focus()   # the highlight follows the choice
 
 
 # ---- actions ----------------------------------------------------------------------------------------------------
@@ -570,6 +573,10 @@ func _show_overlay(o: Control) -> void:
 	if _transitioning:
 		return
 	o.visible = true
+	# "Choose your night": the red focus bar starts on the chosen night (the arrow and the bar must agree), not on Practice
+	if o == _overlay_setup and _diff_buttons.has(_difficulty):
+		(_diff_buttons[_difficulty] as Button).grab_focus()
+		return
 	for b in o.find_children("*", "Button", true, false):
 		(b as Button).grab_focus()
 		break

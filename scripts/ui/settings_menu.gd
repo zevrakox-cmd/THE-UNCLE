@@ -185,6 +185,9 @@ func _tab_display(a: Node) -> void:
 		_option("Window mode", G.WINDOW_MODES, int(g["window_mode"]), func(i): G.set_option("window_mode", i, get_tree()))
 		_option("Resolution", G.RESOLUTIONS.map(func(v: Vector2i) -> String: return "%dx%d" % [v.x, v.y]), int(g["resolution"]), func(i): G.set_option("resolution", i, get_tree()))
 		_toggle("VSync", "Syncs frames to the monitor (no tearing).", bool(g["vsync"]), func(v): G.set_option("vsync", v, get_tree()))
+	_option("Frame-rate cap", ["30 (battery saver)", "60", "Max"], clampi(int(g.get("fps_cap", 1 if G.is_mobile() else 2)), 0, 2), func(i):
+		G.set_option("fps_cap", i, get_tree()),
+		"Lower saves battery and heat. Max uses everything the device can give.")
 	_option("Quality preset", G.PRESETS, int(g["preset"]), func(i):
 		G.set_option("preset", i, get_tree())
 		_fill())
@@ -250,7 +253,39 @@ func _tab_gameplay(a: Node) -> void:
 	_toggle("Toggle sprint", "Press once instead of holding.", a.sprint_toggle, func(v): _put(a, "sprint_toggle", v))
 	_toggle("Toggle crouch", "Press once instead of holding.", a.crouch_toggle, func(v): _put(a, "crouch_toggle", v))
 	_toggle("Toggle flashlight", "", a.flashlight_toggle, func(v): _put(a, "flashlight_toggle", v))
+	_fov_row(a)
 	_slider("Scare frequency", "How often random scares fire.", a.horror_intensity * 100.0, 0.0, 100.0, func(v): _put(a, "horror_intensity", v / 100.0), "%")
+
+
+## Field of view: 60-95 degrees; the lowest notch is "Default" (A11y.fov_deg = 0, the game's own). Applied to the player at once.
+func _fov_row(a: Node) -> void:
+	var row := _row()
+	row.add_child(_row_label("Field of view", "Wider shows more of the room; Default is how the game was made."))
+	var s := HSlider.new()
+	s.custom_minimum_size = Vector2(260, _row_h)
+	s.min_value = 59.0
+	s.max_value = 95.0
+	s.step = 1.0
+	var cur := float(a.get("fov_deg"))
+	s.value = 59.0 if cur < 1.0 else clampf(cur, 60.0, 95.0)
+	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	s.add_theme_stylebox_override("slider", UI.flat(UI.LINE, Color(0, 0, 0, 0), 0, Vector2(0, 2)))
+	s.add_theme_stylebox_override("grabber_area", UI.flat(UI.BLOOD, Color(0, 0, 0, 0), 0, Vector2(0, 2)))
+	s.add_theme_stylebox_override("grabber_area_highlight", UI.flat(UI.BLOOD_HI, Color(0, 0, 0, 0), 0, Vector2(0, 2)))
+	row.add_child(s)
+	var val := UI.label("", int(16 * _dp), UI.BONE)
+	val.custom_minimum_size = Vector2(96, 0)
+	val.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(val)
+	var show := func(v: float) -> void:
+		val.text = I18N.t("Default") if v < 60.0 else "%d°" % int(v)
+	show.call(s.value)
+	s.value_changed.connect(func(v: float) -> void:
+		show.call(v)
+		_put(a, "fov_deg", 0.0 if v < 60.0 else v)
+		var g := get_node_or_null("/root/Game")
+		if g != null and g.get("player") != null and is_instance_valid(g.get("player")):
+			(g.get("player") as Object).call("apply_fov_setting"))
 
 
 func _tab_access(a: Node) -> void:

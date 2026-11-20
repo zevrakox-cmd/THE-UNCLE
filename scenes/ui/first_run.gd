@@ -87,37 +87,73 @@ func _show_page(i: int) -> void:
 	_clear()
 	match i:
 		0:
-			_set_title("LANGUAGE ")
-			_hint("Choose the language for menus and text")
-			_hint("مینو اور تحریر کی زبان چنیں")
-			_choices([["en", "English"], ["ur", "اردو"]], func(v) -> void:
-				_put("ui_language", v)
-				_put("voice_language", v)
-				_put("subtitle_language", "ur" if v == "en" else "en")   # suggested default: the other language
-				_show_page(1))
+			_page_setup()
 		1:
-			_set_title("VOICES")
-			_hint("Off is how the game is meant to be played: the characters stay silent and their words type out on screen.")
-			_hint("You can change this any time in Settings > Language.")
-			_choices([["off", I18N.t("Off - text only (recommended)")], ["en", I18N.t("English voices")], ["ur", "اردو آوازیں"]], func(v) -> void:
-				_put("voices_on", v != "off")
-				if v != "off":
-					_put("voice_language", v)
-				_show_page(2))
-		2:
-			var voiced: bool = _a11y == null or bool(_a11y.get("voices_on"))
-			_set_title("Subtitles" if voiced else "DIALOGUE TEXT")
-			_hint("Choose subtitles" if voiced else "Choose the language the characters' words appear in")
-			var opts: Array = [["en", "English"], ["ur", "اردو"]]
-			if voiced:
-				opts.append(["off", I18N.t("Off")])
-			_choices(opts, func(v) -> void:
-				_put("subtitle_language", v)
-				_show_page(3))
-		3:
 			_page_brightness()
 		_:
 			_page_notice()
+
+
+## "Before you begin": language, voices and subtitles on ONE panel, defaults already chosen (English / Off / English).
+## Each pick is stored at once in the same A11y fields the three old pages set; Continue only moves on.
+func _page_setup() -> void:
+	_set_title("BEFORE YOU BEGIN")
+	var lang := "ur" if _a11y != null and String(_a11y.get("ui_language")) == "ur" else "en"
+	var voices := "off"
+	if _a11y != null and bool(_a11y.get("voices_on")):
+		voices = String(_a11y.get("voice_language"))
+	var subs := "en"
+	if _a11y != null and String(_a11y.get("subtitle_language")) in ["en", "ur", "off"]:
+		subs = String(_a11y.get("subtitle_language"))
+	if voices == "off" and subs == "off":
+		subs = "en"   # silent characters: their words must show
+	_put("ui_language", lang)
+	_put("voices_on", voices != "off")
+	_put("voice_language", voices if voices != "off" else lang)
+	_put("subtitle_language", subs)
+	_choice_row("LANGUAGE", [["en", "English"], ["ur", "اردو"]], lang, func(v: String) -> void:
+		_put("ui_language", v)
+		if voices == "off":
+			_put("voice_language", v)
+		_show_page(0))
+	_choice_row("VOICES", [["off", I18N.t("Off (recommended)")], ["en", I18N.t("English voices")], ["ur", "اردو آوازیں"]], voices, func(v: String) -> void:
+		_put("voices_on", v != "off")
+		if v != "off":
+			_put("voice_language", v)
+		elif subs == "off":
+			_put("subtitle_language", "en")
+		_show_page(0))
+	var sub_opts: Array = [["en", "English"], ["ur", "اردو"]]
+	if voices != "off":
+		sub_opts.append(["off", I18N.t("Off")])
+	_choice_row("Subtitles" if voices != "off" else "DIALOGUE TEXT", sub_opts, subs, func(v: String) -> void:
+		_put("subtitle_language", v)
+		_show_page(0))
+	_hint("Off is how the game is meant to be played: the characters stay silent and their words type out on screen.")
+	_hint("You can change this any time in Settings > Language.")
+	var go := UI.button("CONTINUE ", 26, false)
+	go.pressed.connect(func() -> void: _show_page(1))
+	_body.add_child(go)
+	go.grab_focus()
+
+
+## One captioned row of choice chips. The chosen chip is bone on a blood-tinted plate; the others stay clearly readable
+## (bone at about 75%), never the dim grey of a disabled control.
+func _choice_row(caption: String, options: Array, current: String, on_pick: Callable) -> void:
+	_body.add_child(UI.label(caption.strip_edges(), 15, UI.BLOOD_HI))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	_body.add_child(row)
+	for o in options:
+		var on: bool = String(o[0]) == current
+		var b := UI.button(String(o[1]), 22, false)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_color_override("font_color", UI.BONE if on else Color(UI.BONE, 0.75))
+		b.add_theme_color_override("font_hover_color", UI.BONE)
+		b.add_theme_color_override("font_focus_color", UI.BONE)
+		b.add_theme_stylebox_override("normal", UI.flat(Color(UI.BLOOD, 0.30) if on else Color(0, 0, 0, 0), UI.BLOOD_HI if on else UI.LINE, 1, Vector2(14, 9)))
+		b.pressed.connect(on_pick.bind(String(o[0])))
+		row.add_child(b)
 
 
 func _page_brightness() -> void:
@@ -152,7 +188,7 @@ func _page_brightness() -> void:
 		_put("brightness", v))
 	_body.add_child(slider)
 	var go := UI.button("CONTINUE ", 24, false)
-	go.pressed.connect(func() -> void: _show_page(4))
+	go.pressed.connect(func() -> void: _show_page(2))
 	_body.add_child(go)
 	go.grab_focus()
 
