@@ -23,11 +23,19 @@ var _warmup := 4.0                 # loading spikes are not the game's frame rat
 func _ready() -> void:
 	name = "DynamicResolution"
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	refresh_target()
+
+
+## The player's frame-rate cap (Settings) sets the ceiling; the target stays just under it (30 cap -> 28).
+func refresh_target() -> void:
 	var gs := load("res://scripts/systems/graphics_settings.gd") as GDScript
 	var tier := int(gs.call("device_tier"))
+	var cap := int(gs.call("fps_cap"))
+	Engine.max_fps = cap
 	# the developer's target: 40-60 fps on every phone; the governor trades 3D resolution for it, never the preset
 	target_fps = 40.0 if tier <= 0 else 50.0
-	Engine.max_fps = 60
+	if cap > 0:
+		target_fps = minf(target_fps, float(cap) - 2.0)
 	print("[DynRes] phone tier %d: target %d fps, max_fps %d" % [tier, int(target_fps), Engine.max_fps])
 
 

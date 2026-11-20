@@ -98,8 +98,8 @@ var _wheel_rot: float = 0.0
 
 
 func _ready() -> void:
-	if Engine.max_fps < 60 and Engine.max_fps != 0:
-		Engine.max_fps = 60
+	# [20 Nov] the player's frame-rate cap (Settings: 30 / 60 / max) is respected here too; it used to force 60
+	Engine.max_fps = int((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("fps_cap"))
 	# the house scene already runs the PSX look: a second PSXEffects here meant two full-screen post passes
 	var dup := get_node_or_null("PSXEffects")
 	if dup != null and get_parent() != null and get_parent().get_node_or_null("PSXEffects") != null:

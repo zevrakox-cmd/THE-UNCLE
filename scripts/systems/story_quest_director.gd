@@ -3530,13 +3530,15 @@ func _trigger_uncle_catch_jumpscare() -> void:
 	if current_stage == StoryStage.CAPTIVE_ESCAPE:
 		_captive_catches += 1
 		if _captive_catches >= captive_nights():
-			_catch_active = false
+			# [20 Nov bug hunt] _catch_active stays set through the wait: cleared here, the Guest's 4 s catch recovery
+			# ran out in the black and caught the player a second time (jumpscare replayed, an extra catch counted)
 			# [20 Nov] the whisper plays out over the black first (the ending's music silence cut it off mid-line)
 			var waited := 0.0
 			while waited < 6.0 and ((_audio_dialogue != null and _audio_dialogue.playing) or waited < 3.4):
 				await get_tree().create_timer(0.1).timeout
 				waited += 0.1
 			await get_tree().create_timer(0.6).timeout
+			_catch_active = false
 			_trigger_bad_ending()
 			return
 		if captive != null and is_instance_valid(captive):
@@ -3751,7 +3753,7 @@ func _cellar_trap() -> void:
 			bolt_cutters_interactable.call("set_enabled", true)   # the cutters on the bench: this fallback must stay finishable
 
 
-func _on_pickup_shotgun() -> void:
+func _on_pickup_shotgun(restoring := false) -> void:
 	if has_shotgun or player == null:
 		return
 	has_shotgun = true
@@ -3765,6 +3767,8 @@ func _on_pickup_shotgun() -> void:
 	gun_system.name = "GunSystem"
 	player.add_child(gun_system)
 	gun_system.call("setup", player)
+	if restoring:
+		return   # [20 Nov bug hunt] a Continue: equip it, no pickup line, keep the saved objective
 	_play_voice_line("res://assets/audio/voice/aarav_shotgun_found.wav", "Noor", "His shotgun. Just two shells left. Won't stop him for good... might buy me time.", 6.0)
 	set_objective("Shotgun: [2] raise / lower, Left Click fires. Two shells. He will get back up.")
 
@@ -3781,14 +3785,12 @@ func _on_pickup_bolt_cutters() -> void:
 
 	_play_voice_line("res://assets/audio/voice/aarav_cutters_found.wav", "Noor", "Bolt cutters. Heavy steel. These'll cut right through the gate chain.", 3.8)
 	# C.5 captive chapter: instead of walking to the colony gate, a new door appears in the cellar wall.
-	var cc := (load("res://scripts/systems/captive_chapter.gd") as GDScript).new() as Node
-	if cc.call("available"):
-		captive = cc
-		add_child(cc)
-		cc.call("setup", self)
-		cc.call("begin_door_appears")
+	# [20 Nov bug hunt] the cellar entry already built the captive chapter (_ensure_captive): a second one here
+	# built a second abandoned house on top of the first (orphaned, its colliders still live)
+	_ensure_captive()
+	if captive != null and is_instance_valid(captive):
+		captive.call("begin_door_appears")
 		return
-	cc.free()
 	set_objective("The colony gate is chained. Run to it and cut the chain.")
 
 	if gate_escape_interactable and gate_escape_interactable.has_method("set_enabled"):

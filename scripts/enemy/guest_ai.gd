@@ -2261,6 +2261,12 @@ func _end_stagger() -> void:
 func _catch_player() -> void:
 	if bool(get_meta("story_cinematic_lock", false)):
 		return
+	# [20 Nov bug hunt] one catch at a time: his physics comes back ~1 s into the catch card and the 4 s recovery ran
+	# out while the player still stood in front of him - a second catch (audio replayed, catches double-counted, on
+	# the last night the bad ending re-triggered)
+	is_blackout_active()   # refreshes the cached director
+	if is_instance_valid(_sqd_ref) and (bool(_sqd_ref.get("_catch_active")) or bool(_sqd_ref.get("game_ended"))):
+		return
 	if _player_safe():
 		return
 	# The director runs PROCESS_MODE_ALWAYS, so its proximity grab still reaches here

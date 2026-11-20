@@ -2385,7 +2385,7 @@ func player_left(via: String) -> void:
 		# he knows these trees: faster than you, but a flat-out run can still make the road (the gate / door endings)
 		g.call("set_speed_multiplier", 1.2)
 		get_tree().create_timer(9.0).timeout.connect(func() -> void:
-			if is_instance_valid(g) and outside and not car_state.gone:
+			if is_instance_valid(g) and outside and not car_state.gone and not bool(sqd.get("_catch_active")):
 				var pp := (sqd.player as Node3D).global_position
 				if (g as Node3D).global_position.distance_to(pp) > 22.0:
 					var back := (cap.get("gate_pos") as Vector3) if via == "gate" else _door_pos
@@ -2399,6 +2399,10 @@ func _tick_outside(delta: float) -> void:
 		return
 	_outside_t += delta
 	var p := (sqd.player as Node3D).global_position
+	# [20 Nov bug hunt] back in through the side door: no longer outside (the gate is handled by captive_chapter)
+	if _left_via == "door" and p.x > _door_pos.x + 0.8 and absf(p.z - _door_pos.z) < 3.0:
+		reset_outside()
+		return
 	var g = sqd.guest_stalker
 	# running off into the forest instead of the car: once, he cuts through the trees and comes out behind you
 	if not _pounced and _car_spot != Vector3.INF and p.distance_to(_car_spot) > 30.0 and _outside_t > 9.0:

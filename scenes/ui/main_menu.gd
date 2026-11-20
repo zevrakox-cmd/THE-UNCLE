@@ -639,6 +639,12 @@ func _start_new_game() -> void:
 	if _transitioning:
 		return
 	_overlay_setup.visible = false
+	# [20 Nov bug hunt] a new game after an ending in the same session inherited the last run's world flags: no rain
+	# (storm_intensity 0 after a dawn ending), a morning sky (dawn 1), and the "were you upstairs?" dinner exchange
+	# (saw_window_figure) even when Noor never looked up. Cleared before the house loads; the storm seeds itself again.
+	for k in ["storm_intensity", "dawn", "saw_window_figure", "storm_in_car", "storm_flash", "hunter_menace", "storm_area", "storm_active"]:
+		if Engine.has_meta(k):
+			Engine.remove_meta(k)
 	# the car-arrival cinematic now plays INSIDE the house scene (IntroLauncher) - one scene load, no loading screen
 	_fade_and_go(HOUSE_SCENE, func() -> void:
 		var g := get_node_or_null("/root/Game")

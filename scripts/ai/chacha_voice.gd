@@ -83,7 +83,11 @@ func _process(delta: float) -> void:
 		_pending_memory_taunt = String(memory.get("last_taunt")) if is_instance_valid(memory) else ""
 		_memory_wait = 9.0
 		if _pending_memory_taunt == "":
-			get_tree().create_timer(9.0, false).timeout.connect(func() -> void: _say(["night"], true))
+			# [20 Nov bug hunt] not after the last night (it played over the bad ending), not over a running line
+			if catches < int(sqd.call("captive_nights")):
+				get_tree().create_timer(9.0, false).timeout.connect(func() -> void:
+					if is_instance_valid(self) and is_instance_valid(sqd) and not bool(sqd.get("game_ended")) and not bool(sqd.get("_catch_active")):
+						_say(["night"], not _voice.playing))
 	if st != _last_state:
 		_last_state = st
 		match st:

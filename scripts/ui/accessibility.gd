@@ -104,6 +104,9 @@ var jump_toggle: bool = false
 var flashlight_toggle: bool = true
 var mouse_look_sensitivity: float = 1.0
 var touch_look_sensitivity: float = 1.0
+## [20 Nov] field of view (degrees, vertical, 16:9 framing): 0 = the game's own. Settings slider 60-95; the player
+## applies it live through player_controller.apply_fov_setting().
+var fov_deg: float = 0.0
 var gyro_look: bool = false
 ## Subtitle size for in-game text prompts. Distinct from prompt_size which
 ## controls interaction-prompt buttons only.
@@ -301,6 +304,7 @@ func load_settings() -> void:
 	flashlight_toggle = cf.get_value("gameplay", "flashlight_toggle", flashlight_toggle)
 	gyro_look = cf.get_value("gameplay", "gyro_look", gyro_look)
 	touch_look_sensitivity = cf.get_value("gameplay", "touch_look_sensitivity", touch_look_sensitivity)
+	fov_deg = cf.get_value("gameplay", "fov_deg", fov_deg)
 	mouse_look_sensitivity = cf.get_value("gameplay", "mouse_look_sensitivity", mouse_look_sensitivity)
 	subtitle_size = cf.get_value("accessibility", "subtitle_size", subtitle_size)
 	screen_shake_enabled = cf.get_value("accessibility", "screen_shake_enabled", screen_shake_enabled)
@@ -366,6 +370,7 @@ func save_settings() -> void:
 	cf.set_value("gameplay", "flashlight_toggle", flashlight_toggle)
 	cf.set_value("gameplay", "gyro_look", gyro_look)
 	cf.set_value("gameplay", "touch_look_sensitivity", touch_look_sensitivity)
+	cf.set_value("gameplay", "fov_deg", fov_deg)
 	cf.set_value("gameplay", "mouse_look_sensitivity", mouse_look_sensitivity)
 	cf.set_value("accessibility", "subtitle_size", subtitle_size)
 	cf.set_value("accessibility", "screen_shake_enabled", screen_shake_enabled)

@@ -173,9 +173,14 @@ static func restore(d: Node, state: Dictionary) -> bool:
 		d.get_tree().create_timer(2.5).timeout.connect(Callable(d, "_trigger_downstairs_crash"))
 	if bool(flags.get("has_shotgun", false)):
 		d.set("has_shotgun", false)
-		d.call("_on_pickup_shotgun")
+		d.call("_on_pickup_shotgun", true)
 		(d.get("gun_system") as Node).call("set_ammo", int(state.get("ammo", 2)))
 	p.call("equip_flashlight", bool(state.get("flashlight_on", false)), bool(flags.get("has_flashlight", false)))
+	# [20 Nov bug hunt] scene setup leaves the front door non-interactive until the greeting; a Continue after the
+	# greeting (stage 3+) never re-ran it, so the front door stayed dead for the whole session
+	var fd: Node = d.get("front_door")
+	if fd != null and is_instance_valid(fd) and int(d.get("current_stage")) >= 3:
+		fd.set("enabled", true)
 	p.set("_pitch", float(state.get("pitch", 0.0)))
 	p.set("cine_lock", false)
 	return true

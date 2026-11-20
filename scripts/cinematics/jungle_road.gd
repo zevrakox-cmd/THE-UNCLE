@@ -180,6 +180,7 @@ func _noise_material(base: Color, spread: float, seed_v: int, size: int) -> Stan
 
 func _build_ground() -> void:
 	var pm := PlaneMesh.new()
+	pm.add_uv2 = true   # the macro anti-tiling layer of the forest floor reads UV2
 	pm.size = Vector2(900.0, 760.0)
 	var mi := MeshInstance3D.new()
 	mi.name = "JungleGround"
@@ -208,6 +209,7 @@ func _build_ground() -> void:
 	var under := MeshInstance3D.new()
 	under.name = "JungleGroundUnder"
 	var um := PlaneMesh.new()
+	um.add_uv2 = true   # the macro anti-tiling layer of the forest floor reads UV2
 	um.size = Vector2(900.0, 120.0)
 	under.mesh = um
 	under.material_override = mi.material_override
@@ -233,6 +235,28 @@ func _ground_material(size: Vector2, tile: float) -> StandardMaterial3D:
 	m.roughness = 1.0
 	m.uv1_scale = Vector3(size.x / tile, size.y / tile, 1.0)
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	# [20 Nov] anti-tiling: the 3.5 m mud tile repeated across 900 m read as wallpaper. A large, soft noise (one patch
+	# every ~45 m, darker wet mud to lighter leaf litter) is multiplied over it on UV2 (the planes carry add_uv2), so
+	# the repeat never lines up. One extra texture read.
+	var nz := FastNoiseLite.new()
+	nz.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	nz.frequency = 0.012
+	nz.fractal_octaves = 3
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(0.58, 0.52, 0.44))
+	ramp.set_color(1, Color(1.0, 1.0, 0.94))
+	var nt := NoiseTexture2D.new()
+	nt.width = 256
+	nt.height = 256
+	nt.seamless = true
+	nt.noise = nz
+	nt.color_ramp = ramp
+	m.detail_enabled = true
+	m.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+	m.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+	m.detail_albedo = nt
+	m.uv2_scale = Vector3(size.x / 45.0, size.y / 45.0, 1.0)
+	m.albedo_color = Color(0.92, 0.94, 0.85)   # the macro pass darkens on average: lift the base so the mean stays put
 	return m
 
 
@@ -336,6 +360,7 @@ func _emit_chunk(ti: int, list: Array, chunk_i: int) -> void:
 	var part: Dictionary = entry["parts"][0]
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true   # [20 Nov] per-tree tint for the foliage shader (set before instance_count)
 	mm.mesh = part["mesh"]
 	mm.instance_count = list.size()
 	var base_xf: Transform3D = part["xform"]
@@ -348,6 +373,12 @@ func _emit_chunk(ti: int, list: Array, chunk_i: int) -> void:
 		var basis := Basis.from_euler(Vector3(tilt.x, yaw, tilt.z)).scaled(Vector3(sc, sc * _rng.randf_range(0.9, 1.15), sc))
 		var place := Transform3D(basis, Vector3(pos.x, GROUND_Y - float(entry["bottom"]) * sc * 0.0, pos.z))
 		mm.set_instance_transform(k, place * base_xf)
+		# no two trees the same: brighter / darker, some yellowing, a few sickly grey-green (alpha 1 = tint on)
+		var v := _rng.randf_range(0.78, 1.08)
+		var tint := Color(v * _rng.randf_range(0.86, 1.14), v * _rng.randf_range(0.92, 1.04), v * _rng.randf_range(0.8, 1.0), 1.0)
+		if _rng.randf() < 0.12:
+			tint = Color(v * 0.86, v * 0.9, v * 0.84, 1.0)
+		mm.set_instance_custom_data(k, tint)
 	var inst := MultiMeshInstance3D.new()
 	inst.name = "Forest_%d_%d" % [chunk_i, ti]
 	inst.multimesh = mm

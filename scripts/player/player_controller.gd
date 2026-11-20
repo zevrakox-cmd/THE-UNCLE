@@ -460,12 +460,20 @@ var _footstep_event_pending: bool = false
 ## looked small and far ("the screen ratio is very bad, too small"). On phones the vertical FOV narrows so the horizontal
 ## view equals 16:9's - the same framing as on a PC screen. Cinematic close-ups lerp from this base (cine_follow).
 var _phone_fov_base := -1.0
+var _default_fov := 75.0
+
+## Settings: apply A11y.fov_deg now (the FOV slider calls this after changing it).
+func apply_fov_setting() -> void:
+	_fit_phone_fov()
 
 func _fit_phone_fov() -> void:
 	if camera == null:
 		return
 	if _phone_fov_base < 0.0:
 		_phone_fov_base = camera.fov
+		_default_fov = camera.fov
+	# [20 Nov] the player's FOV setting (A11y.fov_deg, 0 = the game's own) replaces the base; wide phones still fit it
+	_phone_fov_base = clampf(float(A11y.fov_deg), 55.0, 100.0) if float(A11y.fov_deg) > 1.0 else _default_fov
 	var vp := get_viewport().get_visible_rect().size
 	var aspect := vp.x / maxf(vp.y, 1.0)
 	var ref := 16.0 / 9.0
@@ -480,6 +488,8 @@ func _ready() -> void:
 	if bool((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("is_mobile")):
 		_fit_phone_fov.call_deferred()
 		get_viewport().size_changed.connect(_fit_phone_fov)
+	elif float(A11y.fov_deg) > 1.0:
+		_fit_phone_fov.call_deferred()   # PC: the FOV setting
 	# Capture mouse cursor for first person look
 	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
@@ -1170,7 +1180,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		apply_look_delta(event.relative, mouse_sensitivity * A11y.mouse_look_sensitivity)
 
 	# Pause menu via Escape
-	if event.is_action_pressed("ui_cancel"):
+	# [20 Nov bug hunt] the house scene gets unhandled input before the Game autoload, so this ran first and paused
+	# over an open note / keypad / bag / photo mode (Esc never closed them). With anything open the event goes on to
+	# Game._unhandled_input, which closes the top overlay first; only a clear screen pauses from here.
+	var _ui_up := typeof(Game) != TYPE_NIL and Game != null and Game.has_method("is_ui_open") and Game.is_ui_open()
+	var _pc: Node = Game.call("get_photo_capture") if (typeof(Game) != TYPE_NIL and Game != null and Game.has_method("get_photo_capture")) else null
+	if _pc != null and _pc.has_method("is_photo_mode") and bool(_pc.call("is_photo_mode")):
+		_ui_up = true
+	if event.is_action_pressed("ui_cancel") and not _ui_up:
 		if typeof(Game) != TYPE_NIL and Game != null and Game.has_method("toggle_pause_overlay"):
 			Game.toggle_pause_overlay()
 			get_viewport().set_input_as_handled()
@@ -1403,7 +1420,11 @@ func _process(delta: float) -> void:
 		)
 		_flashlight_shake_timer = maxf(0.0, _flashlight_shake_timer - delta)
 	if camera and not _in_hide and not _hide_transitioning:
-		camera.position = Vector3(_lean_offset, 0, 0)
+		# [20 Nov bug hunt] the feedback shake (torch click, winded after a sprint, breath) and the interact lean-in
+		# were computed and never applied; the shake respects the screen-shake / reduce-motion settings
+		if not A11y.screen_shake_enabled or A11y.reduce_motion:
+			shake_offset = Vector3.ZERO
+		camera.position = Vector3(_lean_offset, 0, 0) + shake_offset + _camera_offset
 
 	# ---- Crosshair pulse tween ----------------------------------------------
 	if _crosshair_pulse_t >= 0.0:
@@ -1668,7 +1689,8 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector3.ZERO
 		# seated, the hands still work: "Take a bite", "Stand up" (the interact check below was never reached, so the
 		# dinner bite prompt did nothing - playtest 16 Nov)
-		if seated and not cine_lock and Input.is_action_just_pressed("interact"):
+		# [20 Nov bug hunt] not while a note / keypad is up: the E that closes it also used the thing under the crosshair
+		if seated and not cine_lock and Input.is_action_just_pressed("interact") and not Game.is_ui_open():
 			_try_interact()
 		return
 	# Hide-spot transition: don't move the body, only animate the camera.
@@ -2292,7 +2314,10 @@ func _spawn_thrown_rigidbody(origin: Vector3, impulse: Vector3, id: String, scen
 				body.add_child(inst)
 	if body == null:
 		body = _make_generic_throwable()
-	get_tree().get_root().add_child(body)
+	# [20 Nov bug hunt] into the level, not the root: on the root it outlived a checkpoint load / quit to title and lay
+	# in the next run (picking it up added the item there)
+	var _lvl: Node = get_tree().current_scene if get_tree().current_scene != null else get_tree().get_root()
+	_lvl.add_child(body)
 	body.global_position = origin
 	body.apply_impulse(impulse)
 	body.set_meta("thrown_id", id)
@@ -2328,7 +2353,10 @@ func _spawn_dropped_pickup(pos: Vector3, id: String) -> void:
 			var visual := packed.instantiate() as Node3D
 			if visual:
 				p.add_child(visual)
-	get_tree().get_root().add_child(p)
+	# [20 Nov bug hunt] into the level, not the root: on the root it outlived a checkpoint load / quit to title and lay
+	# in the next run (picking it up added the item there)
+	var _lvl: Node = get_tree().current_scene if get_tree().current_scene != null else get_tree().get_root()
+	_lvl.add_child(p)
 	p.global_position = pos
 	# Defer _ready setup so the script's @export defaults and _ready hook
 	# run after we've injected item_id via metadata.

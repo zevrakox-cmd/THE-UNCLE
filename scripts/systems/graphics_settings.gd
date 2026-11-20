@@ -147,6 +147,18 @@ static func set_option(key: String, value: Variant, tree: SceneTree) -> void:
 	apply_all(tree)
 
 
+## [20 Nov] frame-rate cap, as big mobile games offer: 0 = 30 (battery / heat), 1 = 60 (default), 2 = the screen's own
+## rate (90 / 120 Hz phones; unlimited with vsync off on PC). Engine.max_fps; the phone governor aims just under it.
+const FPS_CAPS := [30, 60, 0]
+
+static func fps_cap() -> int:
+	load_cfg()
+	var c := int(FPS_CAPS[clampi(int(d.get("fps_cap", 1 if is_mobile() else 2)), 0, 2)])   # PC default: no cap
+	if c == 0 and is_mobile():
+		c = maxi(60, int(round(DisplayServer.screen_get_refresh_rate())))
+	return c
+
+
 static func render_scale() -> float:
 	load_cfg()
 	return float(SCALES[clampi(int(d["scale"]), 0, SCALES.size() - 1)]) / 100.0
@@ -186,6 +198,10 @@ static func apply_all(tree: SceneTree) -> void:
 		return
 	var t := _effective_tier()
 	var vp := tree.root
+	Engine.max_fps = fps_cap()
+	var dr := vp.get_node_or_null("DynamicResolution")
+	if dr != null:
+		dr.call("refresh_target")
 	# phones: hold the frame rate by the 3D resolution alone (scripts/systems/dynamic_resolution.gd), never the preset
 	if is_mobile() and vp.get_node_or_null("DynamicResolution") == null:
 		vp.add_child.call_deferred((load("res://scripts/systems/dynamic_resolution.gd") as GDScript).new())

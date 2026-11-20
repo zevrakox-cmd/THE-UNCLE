@@ -19,6 +19,9 @@ uniform float wind_strength = 0.055;
 
 varying vec3 psx_affine_uv;
 varying float psx_aff_k;
+// [20 Nov] per-tree colour variety: a MultiMesh forest passes a tint in INSTANCE_CUSTOM (alpha 1 = use it), so no two
+// trees of a type are the same green; anything else (custom data 0) is untouched
+varying vec3 inst_tint;
 
 void vertex() {
 	UV = UV * uv_scale.xy + uv_offset.xy;
@@ -37,6 +40,7 @@ void vertex() {
 	POSITION = clip;
 	psx_affine_uv = vec3(UV * clip.w, clip.w);
 	psx_aff_k = psx_affine * smoothstep(1.0, 4.0, clip.w);
+	inst_tint = INSTANCE_CUSTOM.a > 0.5 ? INSTANCE_CUSTOM.rgb : vec3(1.0);
 }
 
 void fragment() {
@@ -49,7 +53,7 @@ void fragment() {
 	if (use_vertex_color) {
 		c *= COLOR;
 	}
-	ALBEDO = c.rgb;
+	ALBEDO = c.rgb * inst_tint;
 	ALPHA = c.a;
 	ALPHA_SCISSOR_THRESHOLD = alpha_cut;
 	ROUGHNESS = roughness_v;

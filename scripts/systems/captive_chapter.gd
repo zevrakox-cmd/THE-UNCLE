@@ -853,6 +853,10 @@ func _process(delta: float) -> void:
 	var across := absf(to_gate.dot(Vector3(-gate_outward.z, 0, gate_outward.x)))
 	if gate_open and along < -0.15:
 		_gate_entered_from_inside = true
+		# [20 Nov bug hunt] back in through the gate: the escape's "outside" state (x1.2 speed, the forced chase 9 s
+		# later, no flash figure) was only ever reset by a catch
+		if along < -1.0 and escape != null and is_instance_valid(escape) and bool(escape.get("outside")) and String(escape.get("_left_via")) == "gate":
+			escape.call("reset_outside")
 	if gate_open and _gate_ready and _gate_entered_from_inside and not _ending_done and not bool(sqd.get("game_ended")) and not bool(sqd.get("_catch_active")) and along > 0.65 and across < 1.5 and absf(to_gate.y) < 1.5:
 		# out through the gate: not the end - the car (and the keys) are. [20 Nov audit] no _ending_done here: it made a
 		# second gate exit (after stepping back in) silently do nothing for the rest of the night; walk back in first

@@ -52,7 +52,7 @@ func interact() -> void:
 	# otherwise strand the player asleep with the prompt cleared.
 	_dream_index = 0
 	_next_emit_at = 2.0
-	get_tree().create_timer(SLEEP_DURATION).timeout.connect(_wake_up)
+	get_tree().create_timer(SLEEP_DURATION, false).timeout.connect(_wake_up)   # [20 Nov bug hunt] stops while paused
 	# Drive the fragment timer off _process. _sleeping==true signals _process.
 	_set_fragments_timer()
 	Game.show_message("You lie down. The pillow smells like someone else.", 2.5)
@@ -65,7 +65,7 @@ func _set_fragments_timer() -> void:
 	# threading intervals through _process.
 	if _dream_index >= DREAM_FRAGMENTS.size():
 		return
-	get_tree().create_timer(_next_emit_at).timeout.connect(_emit_next_fragment)
+	get_tree().create_timer(_next_emit_at, false).timeout.connect(_emit_next_fragment)
 
 ## Shows the next dream fragment as an ambient message and reschedules the following one.
 func _emit_next_fragment() -> void:

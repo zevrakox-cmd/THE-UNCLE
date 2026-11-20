@@ -8,7 +8,9 @@ extends Node
 
 const FRAMES := 2            # frames each batch stays on screen
 const PER_FRAME := 12        # materials added per batch: never hundreds of compiles in one frame (a Mali watchdog risk)
-const CAP := 36              # phones (GL Compatibility): a short batch, the rest compiles as it is met
+const CAP := 110             # phones (GL Compatibility): [20 Nov] was 36 - every other material compiled the first time it
+                             # was seen, a stall on a Mali in the middle of play ("stutters like something loading");
+                             # still 12 per batch (no compile storm in one frame), ~19 frames under the loading / fade
 const CAP_PC := 160          # PC: the whole scene (the captive house + forest is ~120 unique materials); ~27 frames
 
 var _sv: SubViewport = null
