@@ -8663,3 +8663,25 @@ func run_forks() -> void:
 	Input.action_release("ui_up")
 	await shot("dep_end_%s" % tag)
 	get_tree().quit(0)
+
+## [21 Nov] load time: New Game from the real main menu, to the moment the intro hands the screen to the player.
+func run_loadtime() -> void:
+	house.queue_free()
+	await get_tree().process_frame
+	var menu: Node = (load("res://scenes/ui/main_menu.tscn") as PackedScene).instantiate()
+	get_tree().root.add_child(menu)
+	get_tree().current_scene = menu
+	await get_tree().create_timer(4.0).timeout
+	var t0 := Time.get_ticks_msec()
+	_press_menu_button("", "Btn_new_game")
+	await get_tree().create_timer(0.8).timeout
+	_press_menu_button("Normal")
+	await get_tree().create_timer(0.3).timeout
+	_press_menu_button("Enter House")
+	var t_press := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t_press < 240000:
+		await get_tree().process_frame
+		if get_tree().root.get_node_or_null("LoadingScreen") == null and get_tree().root.find_child("IntroSequence", true, false) != null and Time.get_ticks_msec() - t_press > 2000:
+			break
+	say("LOADTIME New Game -> loading screen gone: %d ms" % (Time.get_ticks_msec() - t_press))
+	get_tree().quit(0)

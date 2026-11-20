@@ -7,7 +7,27 @@ extends CanvasLayer
 const UI := preload("res://scripts/ui/chilla_ui.gd")
 const I18N := preload("res://scripts/systems/i18n.gd")
 const LOGO := "res://assets/ui/logo/the_uncle_logo.png"
-const HOLD_AFTER := {"res://scenes/environment/house.tscn": 3.2}   # seconds kept up after the switch (house start-up passes run at 2.5 s)
+const HOLD_AFTER := {"res://scenes/environment/house.tscn": 1.4}   # [21 Nov load time] was 3.2: the house start-up pass now runs at 0.8 s
+## [21 Nov load time] files the scene's own setup load()s in its first frame (the intro, the station, the officer, the
+## forest, the roadside dressing): read on background threads alongside the scene, held in memory, so those load()
+## calls return at once instead of reading from disk inside the one long frame that builds the scene.
+const RS := "res://assets/props/roadside/"
+const WARM := {"res://scenes/environment/house.tscn": [
+	"res://scenes/cinematics/intro_embedded.tscn",
+	"res://assets/environment/gas_station/Models/Gas_station.fbx",
+	"res://assets/characters/police/Character_17_Police.fbx",
+	"res://assets/shaders/foliage_wind.gdshader",
+	"res://assets/props/trees/slr/tree_rt_2.glb", "res://assets/props/trees/slr/tree_rt_2_1.glb",
+	"res://assets/props/trees/slr/tree_rt_3.glb", "res://assets/props/trees/slr/tree_rt_1.glb",
+	"res://assets/props/trees/slr/dead_tree_rt_2.glb", "res://assets/props/trees/slr/small_tree_rt_1.glb",
+	RS + "fern_02/fern_02_1k.gltf", RS + "shrub_03/shrub_03_1k.gltf", RS + "shrub_04/shrub_04_1k.gltf",
+	RS + "tree_stump_01/tree_stump_01_1k.gltf", RS + "dead_tree_trunk/dead_tree_trunk_1k.gltf",
+	RS + "old_tyre/old_tyre_1k.gltf", RS + "can_rusted/can_rusted_1k.gltf", RS + "bleach_bottle/bleach_bottle_1k.gltf",
+	RS + "plastic_bottle_gallon/plastic_bottle_gallon_1k.gltf", RS + "cardboard_box_01/cardboard_box_01_1k.gltf",
+	RS + "modular_electricity_poles/modular_electricity_poles_1k.gltf",
+]}
+static var _kept: Array = []        # the warmed resources stay referenced (else the cache would drop them)
+var _warm: Array = []
 const TIPS := [
 	"Headphones help. He is quieter than you think.",
 	"If something feels wrong, stop and listen.",
@@ -44,6 +64,10 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build()
 	var err := ResourceLoader.load_threaded_request(_path, "PackedScene", false)
+	_kept.clear()
+	for wp in WARM.get(_path, []):
+		if ResourceLoader.exists(wp) and ResourceLoader.load_threaded_request(wp, "", true) == OK:
+			_warm.append(wp)
 	if err != OK:
 		push_warning("LoadingScreen: threaded load failed (%d), loading directly" % err)
 		_switch(load(_path) as PackedScene)
@@ -99,9 +123,20 @@ func _layout_bar(p: float) -> void:
 	_bar.size = Vector2(w * clampf(p, 0.0, 1.0), 3)
 
 
+var _t0 := 0
+var _t_switch := 0
+var _frames_after := 0
+
 func _process(delta: float) -> void:
 	_shown += delta
+	if _t0 == 0:
+		_t0 = Time.get_ticks_msec()
 	if _switched:
+		_frames_after += 1
+		if _frames_after == 1 or _frames_after == 3:
+			# [21 Nov load time] the frame after change_scene carries the whole scene's _ready chain; the next ones its
+			# first draw (shader compiles, texture uploads)
+			print("[LoadTime] +%d ms after the switch (frame %d)" % [Time.get_ticks_msec() - _t_switch, _frames_after])
 		_hold -= delta
 		_layout_bar(1.0)
 		if _hold <= 0.0:
@@ -116,8 +151,20 @@ func _process(delta: float) -> void:
 		return
 	var prog: Array = []
 	var st := ResourceLoader.load_threaded_get_status(_path, prog)
-	_layout_bar(0.9 * (float(prog[0]) if not prog.is_empty() else 0.0))
-	if st == ResourceLoader.THREAD_LOAD_LOADED and _shown > 0.4:
+	# the warm files: collect the finished ones; the switch waits for them (they run in parallel with the scene)
+	var warm_done := 0
+	var wi := _warm.size() - 1
+	while wi >= 0:
+		var ws := ResourceLoader.load_threaded_get_status(_warm[wi])
+		if ws == ResourceLoader.THREAD_LOAD_LOADED:
+			_kept.append(ResourceLoader.load_threaded_get(_warm[wi]))
+			_warm.remove_at(wi)
+		elif ws != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			_warm.remove_at(wi)   # failed / invalid: the scene loads it itself, as before
+		wi -= 1
+	var main_p := float(prog[0]) if not prog.is_empty() else 0.0
+	_layout_bar(0.9 * (main_p * 0.8 + (0.2 if _warm.is_empty() else 0.0)))
+	if st == ResourceLoader.THREAD_LOAD_LOADED and _shown > 0.4 and (_warm.is_empty() or _shown > 25.0):
 		_switch(ResourceLoader.load_threaded_get(_path) as PackedScene)
 	elif st == ResourceLoader.THREAD_LOAD_FAILED or st == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		push_warning("LoadingScreen: background load failed, loading directly")
@@ -136,6 +183,8 @@ func _clear_intro_black(secs: float) -> void:
 
 
 func _switch(packed: PackedScene) -> void:
+	_t_switch = Time.get_ticks_msec()
+	print("[LoadTime] t=%d background load %d ms (%s)" % [_t_switch, _t_switch - _t0, _path.get_file()])
 	_switched = true
 	_hold = float(HOLD_AFTER.get(_path, 0.8))
 	if packed == null:

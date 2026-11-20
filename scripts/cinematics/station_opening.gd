@@ -129,7 +129,8 @@ func _build_station() -> void:
 			mi.visibility_range_end = 110.0
 			mi.visibility_range_end_margin = 12.0
 			mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-	(load("res://scripts/systems/static_geometry_batcher.gd") as GDScript).call("build_sync", root, 24.0, ["management_008"])
+	# [21 Nov load time] sliced over the opening frames: the station is 400 m away behind the fog when this runs
+	(load("res://scripts/systems/static_geometry_batcher.gd") as GDScript).call("build_sliced", root, 24.0, ["management_008"])
 	_bounds(root)
 
 

@@ -272,3 +272,29 @@ static func build_sync(root: Node3D, cell_size: float = 20.0, extra_exclude: Arr
 	root.remove_meta("static_batching")
 	print("[StaticBatchSync] ", result)
 	return result
+
+
+## [21 Nov load time] build_sync's result, built in ~4 ms slices (a coroutine): for a sub-scene that is out of sight
+## when it is created (the petrol station, 400 m down the road behind fog), so its merge leaves the first frame.
+static func build_sliced(root: Node3D, cell_size: float = 20.0, extra_exclude: Array = []) -> Dictionary:
+	if root == null or not is_instance_valid(root) or root.has_node("StaticBatches") or root.has_meta("static_batching"):
+		return {}
+	root.set_meta("static_batching", true)
+	var tree := root.get_tree()
+	await tree.process_frame
+	if not is_instance_valid(root):
+		return {}
+	var collected := _collect_jobs(root, false, cell_size, extra_exclude)
+	var groups: Dictionary = collected["groups"]
+	var slice_t := Time.get_ticks_usec()
+	for j in collected["jobs"]:
+		if Time.get_ticks_usec() - slice_t > 4000:
+			await tree.process_frame
+			if not is_instance_valid(root):
+				return {}
+			slice_t = Time.get_ticks_usec()
+		_append_job(groups, j)
+	var result := _commit_batches(root, collected, false)
+	root.remove_meta("static_batching")
+	print("[StaticBatchSliced] ", result)
+	return result

@@ -9,6 +9,7 @@ extends Node3D
 ## and applies transparent glass to all windows so outdoor colony/trees are visible.
 
 func _ready() -> void:
+	print("[LoadPart] t=%d house model setup _ready" % Time.get_ticks_msec())
 	visible = true
 	_disable_imported_colliders()
 	_fix_tv_green_screens()

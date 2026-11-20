@@ -32,10 +32,13 @@ func _ready() -> void:
 
 
 func _begin() -> void:
+	print("[LoadPart] t=%d intro begin" % Time.get_ticks_msec())
 	var house := get_parent()
 	_player = house.get_node_or_null("Player")
+	var lt0 := Time.get_ticks_msec()
 	var packed := load(INTRO_SCENE) as PackedScene
 	_intro = packed.instantiate()
+	print("[LoadPart] intro scene load+instantiate %d ms" % (Time.get_ticks_msec() - lt0))
 	var sqd := house.get_node_or_null("StoryQuestDirector")
 	var station := ResourceLoader.exists(STATION_PACK) and sqd != null and _player != null
 	if station:
@@ -55,7 +58,9 @@ func _begin() -> void:
 	if _car != null:
 		_car.visible = false
 	_uncle_to_window(sqd)
+	var lt1 := Time.get_ticks_msec()
 	house.add_child(_intro)
+	print("[LoadPart] intro _ready (route, forest road, UI) %d ms" % (Time.get_ticks_msec() - lt1))
 	_intro.connect("finished", _on_finished)
 	# phones: the light / shadow budget from the very first frame (not after the 2.5 s tuner)
 	var GS := load("res://scripts/systems/graphics_settings.gd") as GDScript
@@ -64,9 +69,11 @@ func _begin() -> void:
 	if station:
 		# on foot at the pump with the normal HUD / touch controls; the HUD goes when Arham sits in the car
 		_saved_objective = String(sqd.get("_objective_source"))
+		var lt2 := Time.get_ticks_msec()
 		_station = (load("res://scripts/cinematics/station_opening.gd") as GDScript).new()
 		house.add_child(_station)
 		_station.call("setup", sqd, _intro, _player)
+		print("[LoadPart] petrol station build %d ms" % (Time.get_ticks_msec() - lt2))
 		_station.connect("entered_car", _hide_hud.bind(sqd))
 		_station.connect("on_foot", _show_hud)
 	# [priority 18 Nov, task 2] the first-person arms are drawn for the first time when control comes back at the house.

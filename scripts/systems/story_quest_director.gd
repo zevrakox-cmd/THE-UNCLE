@@ -188,6 +188,7 @@ var _dining_key_light: OmniLight3D = null
 
 
 func _ready() -> void:
+	print("[LoadPart] t=%d story director _ready" % Time.get_ticks_msec())
 	# graphics options (shadow quality, AA, render scale, brightness...) apply to the freshly loaded level too
 	get_tree().create_timer(0.5).timeout.connect(func() -> void:
 		(load("res://scripts/systems/graphics_settings.gd") as GDScript).call("apply_all", get_tree()))
@@ -4797,7 +4798,8 @@ func _setup_audio() -> void:
 		if ad.has_method("setup"):
 			ad.call_deferred("setup", self)
 	# one-time performance pass once the house, the batcher and the cellar have settled (scripts/systems/perf_tuner.gd)
-	get_tree().create_timer(2.5).timeout.connect(func() -> void:
+	# [21 Nov load time] 0.8 s (was 2.5): still behind the loading screen, which now holds 1.4 s instead of 3.2
+	get_tree().create_timer(0.8).timeout.connect(func() -> void:
 		if is_inside_tree() and get_parent() != null:
 			var t0 := Time.get_ticks_msec()
 			print("[Dress] set: ", (load("res://scripts/world/set_dressing.gd") as GDScript).call("apply", get_parent()))
