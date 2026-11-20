@@ -819,6 +819,11 @@ func _setup_flashlight() -> void:
 	# A little specular so wet and glossy things glint in the beam; full specular blew close walls out to a white disc.
 	flashlight.light_specular = 0.35
 	flashlight.spot_attenuation = 1.2        # Inverse-square realistic decay
+	# [20 Nov] phones (GL Compatibility) light in sRGB: the same energy reads far weaker there, the torch looked off on
+	# Android. Same compensation as the intro car's headlights (7.5 -> 18). Once, before anything reads it.
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility" and not has_meta("torch_compat_boost"):
+		set_meta("torch_compat_boost", true)
+		flashlight_energy *= 2.4
 	flashlight.light_energy = flashlight_energy if flashlight_on else 0.0
 	flashlight.light_color = Color(1.0, 0.94, 0.82) # Incandescent 90s bulb tint
 	flashlight.shadow_enabled = true

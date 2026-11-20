@@ -772,6 +772,7 @@ var _drive: Drive = Drive.AUTO
 var _free_drive: bool = false
 var _free_excl: Array[RID] = []
 var _car_box: BoxShape3D = null
+var _stuck_t := 0.0
 var _s: float = 0.0
 var _speed: float = 0.0
 var _pos: Vector3 = Vector3.ZERO
@@ -1250,7 +1251,18 @@ func _free_move(dt: float, fwd_was: Vector3) -> void:
 	var path := path_follow.get_parent() as Node3D
 	var to_world := path.global_transform if path != null else Transform3D.IDENTITY
 	var next := _pos + _fwd * _speed * dt
-	if absf(_speed) > 0.01 and _free_blocked(to_world, next, _fwd):
+	# [20 Nov] Android report: an invisible wall at the colony entrance. A shape the car is already inside (where the
+	# free drive starts, or a collider that streams in under it) blocked every move, so the car could never get out;
+	# that is never a wall. And if gas is held against something for 2.5 s the car is let through (no soft-lock).
+	var blocked := absf(_speed) > 0.01 and _free_blocked(to_world, next, _fwd) and not _free_blocked(to_world, _pos, fwd_was)
+	if blocked and Input.is_action_pressed("ui_up"):
+		_stuck_t += dt
+	elif not blocked and absf(_speed) > 0.8:
+		_stuck_t = 0.0   # only real driving resets it (the bounce passes through 0 speed)
+	if blocked and _stuck_t > 2.5:
+		blocked = false
+		_speed = clampf(_speed, -2.0, 2.0)
+	if blocked:
 		_fwd = fwd_was
 		if absf(_speed) > 3.0 and _audio_sfx != null and _door_click != null:
 			_audio_sfx.stream = _door_click   # a dull knock against the obstacle
@@ -1310,7 +1322,9 @@ func _free_blocked(to_world: Transform3D, p: Vector3, fwd: Vector3) -> bool:
 		var shape_node := body.shape_owner_get_owner(owner_id) as Node if owner_id >= 0 else null
 		var nm := String(shape_node.name) if shape_node != null else ""
 		# the ground slabs and the on-foot south limit (the road comes in across it) are not obstacles for the car
-		if nm.begins_with("Ground") or nm == "OuterLimitSouth":
+		# [20 Nov] none of the on-foot limits (OuterLimit*) or the parked-car stand-in are walls for the car either
+		var bn := String(body.name)
+		if nm.begins_with("Ground") or nm.begins_with("OuterLimit") or bn.begins_with("ParkedCar") or nm.begins_with("ParkedCar"):
 			continue
 		return true
 	return false

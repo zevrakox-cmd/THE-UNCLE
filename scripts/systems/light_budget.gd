@@ -5,12 +5,15 @@ extends Node
 ## keeps only the lights that matter for what the camera sees: the closest relative to their range, the ones in view
 ## first. The rest get cull mask 0, so they light nothing and cost nothing; visibility, energy and flicker stay the
 ## game's own (nothing here fights a script that switches a lamp off or flickers it). The torch and anything else on
-## the player is never touched. Budget by quality preset: Low 3, Medium 5, High 7, Ultra 9 (+ the torch).
+## the player is never touched, nor the car's headlights / dash, nor any light within 3 m of the camera, nor a light in
+## the group "light_budget_keep". Budget by quality preset: Low 4, Medium 5, High 6, Ultra 6 lamps (+ those). The engine
+## gives each object at most 8 lights on phones (project.godot), so lamps + torch + spill / headlights always fit.
 ##   Added by GraphicsSettings.apply_all on phones (named "LightBudget" under the root).
 
-const BUDGETS := [3, 5, 7, 9]
+const BUDGETS := [4, 5, 6, 6]
 const TICK := 0.25
 const KEEP_BIAS := 0.8         # a lit light's score is multiplied by this: no flip-flopping between two equal lamps
+const KEEP_WORDS := ["headlight", "head_light", "beam", "torch", "flashlight", "car", "wagon", "vehicle", "dash", "brake", "tail", "police", "siren"]
 
 var budget := 5
 var _lights: Array[Light3D] = []
@@ -62,8 +65,14 @@ func _process(delta: float) -> void:
 		i -= 1
 		if player != null and is_instance_valid(player) and player.is_ancestor_of(l):
 			continue   # the torch and its spill: always the player's
+		if _always(l):
+			_restore(l)
+			continue
 		if not l.is_visible_in_tree() or l.light_energy < 0.01:
 			continue   # off: costs nothing already, takes no slot
+		if l.global_position.distance_to(cpos) < 3.0:
+			_restore(l)
+			continue   # right by the camera: always
 		var r: float = (l as OmniLight3D).omni_range if l is OmniLight3D else (l as SpotLight3D).spot_range
 		var d := l.global_position.distance_to(cpos)
 		var s := d / maxf(r, 0.5)
@@ -83,3 +92,29 @@ func _process(delta: float) -> void:
 		if keep:
 			now_on[l.get_instance_id()] = true
 	_on = now_on
+
+
+## Vehicles (the intro car's headlights and dash, the police car), cinematic keys put in "light_budget_keep": never
+## budgeted. Checked on the light and its three parents (the headlights sit under Car/Headlights). Cached per light.
+func _always(l: Light3D) -> bool:
+	if l.has_meta("lb_always"):
+		return bool(l.get_meta("lb_always"))
+	var keep := l.is_in_group("light_budget_keep")
+	var n: Node = l
+	for _k in 4:
+		if n == null or keep:
+			break
+		var nm := String(n.name).to_lower()
+		for w in KEEP_WORDS:
+			if w in nm:
+				keep = true
+				break
+		n = n.get_parent()
+	l.set_meta("lb_always", keep)
+	return keep
+
+
+func _restore(l: Light3D) -> void:
+	var want := int(l.get_meta("lb_mask", 0xFFFFF))
+	if l.light_cull_mask != want:
+		l.light_cull_mask = want
