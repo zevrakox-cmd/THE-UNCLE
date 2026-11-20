@@ -25,6 +25,10 @@ PSX Style Cars by GGBot (ggbot.net) — CC0 1.0.
 
 Interface sounds by Kenney (kenney.nl) — CC0 1.0.
 
+Touch-control icons from game-icons.net by Lorc, Delapouite, Guard13007 and John Colburn — CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). Recoloured, backgrounds removed. Some touch icons by Kenney (kenney.nl) — CC0 1.0.
+
+Forest floor texture from ambientCG and roadside plants and props from Poly Haven — CC0 1.0.
+
 Fonts: IM Fell English SC, Inter, Noto Naskh Arabic and Noto Nastaliq Urdu — SIL Open Font Licence.
 
 This build is a local review version. Third-party voice, Urdu dialogue and selected supplied
