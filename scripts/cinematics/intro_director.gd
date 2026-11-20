@@ -177,6 +177,13 @@ func _title_card() -> void:
 	_title_label.offset_top = -150.0
 	_title_label.offset_right = 900.0
 	_title_label.offset_bottom = -60.0
+	if _is_touch():
+		# [21 Nov emulator test] bottom-left is where the touch steering sits: the date / place card covered < >
+		_title_label.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		_title_label.offset_left = 48.0
+		_title_label.offset_top = 36.0
+		_title_label.offset_right = 900.0
+		_title_label.offset_bottom = 126.0
 	_title_label.add_theme_font_size_override("font_size", 22)
 	_title_label.add_theme_color_override("font_color", Color(0.92, 0.9, 0.86))
 	_title_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
@@ -894,7 +901,9 @@ func _touch_disc(r: int, col: Color) -> Texture2D:
 			elif d < r:
 				a = col.a * (r - d)
 			if d > r - 5.0 and d < r:
-				a = maxf(a, 0.85)   # a bright rim
+				# [21 Nov emulator test] the rim took the dark fill colour and vanished on the night road: bone, like the HUD
+				img.set_pixel(x, y, Color(0.93, 0.9, 0.82, 0.75))
+				continue
 			img.set_pixel(x, y, Color(col.r, col.g, col.b, a))
 	return ImageTexture.create_from_image(img)
 

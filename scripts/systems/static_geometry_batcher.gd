@@ -228,8 +228,11 @@ static func build(root: Node3D) -> Dictionary:
 	var groups: Dictionary = collected["groups"]
 	# pass 2 (the heavy part): merge the geometry in ~10 ms slices. The grouping above was decided in ONE frame, so the
 	# result is identical to the old single-frame build (materials swapped later by the PSX look cannot change it).
+	# [21 Nov emulator test] it runs under the intro drive (59 s of slices on the emulator): 10 ms of every frame was a
+	# visible fps drop on a phone's ~25 ms budget. Phones work in 4 ms slices - longer, but never a dent in the frame.
+	var slice_us := 4000 if bool((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("is_mobile")) else 10000
 	for j in collected["jobs"]:
-		if Time.get_ticks_usec() - slice_t > 10000 and tree != null:
+		if Time.get_ticks_usec() - slice_t > slice_us and tree != null:
 			await tree.process_frame
 			# [bug hunt 18 Nov] the main menu's preview house is freed by the New Game scene change while this static
 			# coroutine is between slices; resuming with the freed root crashed _commit_batches (full run v3).

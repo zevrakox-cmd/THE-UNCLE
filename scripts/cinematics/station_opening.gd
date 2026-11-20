@@ -289,7 +289,9 @@ func _flicker_tick(t: Timer) -> void:
 func _omni(p: Vector3, c: Color, e: float, r: float) -> void:
 	var l := OmniLight3D.new()
 	l.light_color = c
-	l.light_energy = e
+	# [21 Nov emulator test] the phone renderer burned the white shop front and the island columns flat white under
+	# these (the PC look is unchanged)
+	l.light_energy = e * (0.62 if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 1.0)
 	l.omni_range = r
 	l.shadow_enabled = false
 	l.name = "StationLight"

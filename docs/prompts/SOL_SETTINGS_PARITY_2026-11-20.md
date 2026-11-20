@@ -34,3 +34,12 @@ On the first launch only, while `A11y.first_run_done` is false, show a screen be
 - **Action:** a "Continue" button.
 - **Settings:** it can also be reopened from Settings > Display.
 - **Reference:** the RE / Outlast calibration screen, but the game's own art.
+
+## 5. From the Android emulator test (21 Nov): first-run and menu polish
+**First run (`scenes/ui/main_menu.gd` and its first-run dialogs):**
+- **One screen instead of three:** a new player sees five screens before the menu. Merge Language, Voices and Subtitles into one "Before you begin" screen, with three rows of choices and defaults pre-selected: English, Off (recommended), English. Keep brightness and the content warning as they are.
+- **Unselected rows too dim:** an unselected row, such as اردو on the language screen, is so dim it reads as disabled. Unselected rows should be BONE at about 75%, not about 35%.
+- **Voices default:** nothing is highlighted as the default. Show "Off (recommended)" selected.
+
+**"Choose your night":**
+- The focus highlight sits on Practice while the ▶ selection arrow marks Normal. Make the highlight follow the selection, or drop one of the two markers.

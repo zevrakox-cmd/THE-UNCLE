@@ -1061,6 +1061,10 @@ func _setup_interact_ray() -> void:
 	interact_probe.name = "interact_probe"
 	var sphere := SphereShape3D.new()
 	sphere.radius = maxf(0.04, interact_probe_radius)
+	# [21 Nov emulator test] on a touch screen the thumb aims the camera: the pump nozzle took three tries at 15 cm.
+	# Phones get a thumb-sized probe (the wall / line-of-sight checks below still apply, the nearest object wins).
+	if bool((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("is_mobile")):
+		sphere.radius = maxf(sphere.radius, 0.32)
 	interact_probe.shape = sphere
 	interact_probe.target_position = Vector3(0, 0, -maxf(2.8, interact_probe_reach))
 	interact_probe.collision_mask = 8
