@@ -8685,3 +8685,23 @@ func run_loadtime() -> void:
 			break
 	say("LOADTIME New Game -> loading screen gone: %d ms" % (Time.get_ticks_msec() - t_press))
 	get_tree().quit(0)
+
+## [21 Nov] the camera walking into Chachu: he must fade inside ~0.4 m (no back-of-head view), and stay solid at 1 m.
+func run_uncleclip() -> void:
+	await get_tree().create_timer(4.0).timeout
+	for tw in get_tree().get_processed_tweens():
+		tw.kill()
+	var u: Node3D = sqd.uncle_actor
+	u.visible = true
+	u.global_position = Vector3(3.2, 0.678, -4.6)
+	u.rotation_degrees = Vector3(0, -90, 0)
+	player.set_physics_process(false)
+	var cam := player.get_node("Head/Camera3D") as Camera3D
+	for d in [1.2, 0.15]:
+		player.global_position = Vector3(u.global_position.x + d, 0.64, u.global_position.z)
+		look_at_point(u.global_position + Vector3(0, 1.45, 0))
+		for i in 8:
+			await get_tree().process_frame
+		say("UNCLECLIP camera %.2f m from his head, fade %.2f" % [cam.global_position.distance_to(u.global_position + Vector3(0, 1.55, 0)), float(sqd.get("_uncle_fade"))])
+		await shot("uncleclip_%d" % int(d * 100))
+	get_tree().quit(0)

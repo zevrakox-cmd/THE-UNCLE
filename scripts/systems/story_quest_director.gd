@@ -4129,6 +4129,7 @@ var _hud_was_blocked: bool = false
 
 func _process(delta: float) -> void:
 	_tick_skip_button()
+	_tick_uncle_near_fade()
 	# [20 Nov] the fade rect is a full-screen blended quad: at alpha 0 it still cost the phone a screen of blending
 	if _fade_rect != null:
 		_fade_rect.visible = _fade_rect.color.a > 0.002
@@ -4379,6 +4380,7 @@ func _spawn_uncle_nadeem() -> void:
 			_uncle_face = (load("res://scripts/characters/face_rig.gd") as GDScript).new()
 			uncle_actor.add_child(_uncle_face)
 			_uncle_face.call("setup", uncle_actor, _uncle_skeleton, "res://assets/characters/Uncle_Nadeem_baked.png")
+
 			_uncle_acting.set("face", _uncle_face)
 			_uncle_acting.set("look_fn", func() -> Vector3:
 				var cam: Node3D = player.get_node_or_null("Head/Camera3D") as Node3D if player != null else null
@@ -6001,3 +6003,30 @@ func _bilal_school_id_material() -> StandardMaterial3D:
 	laminate.cull_mode = BaseMaterial3D.CULL_DISABLED
 	laminate.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	return laminate
+
+
+## [21 Nov] the camera clipped through the back of Chachu's head when the player stood in his path (the foyer walk-in).
+## Inside 0.38 m of his body (a vertical capsule, shin to crown) he fades out; anything further is untouched (the stair
+## startle, the scares and every conversation are further than that). Only writes when the value changes.
+var _uncle_meshes: Array = []
+var _uncle_fade := 0.0
+
+func _tick_uncle_near_fade() -> void:
+	if uncle_actor == null or not is_instance_valid(uncle_actor) or not uncle_actor.is_visible_in_tree() or player == null:
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var base := uncle_actor.global_position
+	var c := cam.global_position
+	var y := clampf(c.y, base.y + 0.3, base.y + 1.75)
+	var d := Vector2(c.x - base.x, c.z - base.z).length() if absf(c.y - y) < 0.001 else Vector3(c.x - base.x, c.y - y, c.z - base.z).length()
+	var want := 1.0 - smoothstep(0.22, 0.38, d)
+	if absf(want - _uncle_fade) < 0.02:
+		return
+	_uncle_fade = want
+	if _uncle_meshes.is_empty():
+		_uncle_meshes = uncle_actor.find_children("*", "GeometryInstance3D", true, false)
+	for gi in _uncle_meshes:
+		if is_instance_valid(gi):
+			(gi as GeometryInstance3D).transparency = want
