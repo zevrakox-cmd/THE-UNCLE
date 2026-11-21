@@ -254,7 +254,7 @@ func run_noteplaces() -> void:
 		sqd.set("current_stage", 26 if id in ["guest-ledger", "box-note", "other-house-note"] else 22)
 		await get_tree().process_frame
 		await get_tree().process_frame
-		var max_floor := 0.5 if sqd.current_stage == 26 else (4.2 if id == "dadi-prayer-card" else (-2.0 if id == "mothers-unsent-letter" else 0.9))
+		var max_floor := 0.5 if sqd.current_stage == 26 else (4.2 if id in ["dadi-prayer-card", "hamzad-page"] else (-2.0 if id == "mothers-unsent-letter" else 0.9))
 		var cell := find_reach_cell(note, 2.4, max_floor)
 		if cell.is_empty():
 			say("FAILED: no unobstructed reachable floor for note " + id)

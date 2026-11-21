@@ -8,6 +8,9 @@ const PLACEMENTS := {
 	"grocery-list-two": [13, Vector3(7.2, 1.68, -10.8), Vector3.ZERO],
 	"mothers-unsent-letter": [22, Vector3(2.55, -1.25, -25.4), Vector3(90, 0, 0)],
 	"chachu-diary": [22, Vector3(4.12, -1.3, -25.86), Vector3.ZERO],   # the real Nadeem's diary, left end of the cellar workbench
+	# [21 Nov] folklore threads (docs/research/HORROR_RESEARCH_2026-11-21.md): dropped from above, they settle on the floor
+	"colony-warning": [8, Vector3(1.75, 1.0, -2.35), Vector3.ZERO],   # pushed under the front door
+	"hamzad-page": [10, Vector3(-0.1, 4.5, -5.0), Vector3.ZERO],      # upstairs, on the floor near Dadi's card
 	"guest-ledger": [26, Vector3(365.63, 1.0, -130.10), Vector3.ZERO],
 	"box-note": [26, Vector3(366.0, 1.0, -130.10), Vector3.ZERO],
 	"other-house-note": [26, Vector3(365.83, 1.0, -130.48), Vector3.ZERO],
