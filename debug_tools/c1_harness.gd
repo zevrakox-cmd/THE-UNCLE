@@ -6346,14 +6346,31 @@ var _ho := false
 ## [21 Nov] the lazy ScareScheduler: after the scene starts it must become the real scheduler (script, methods,
 ## processing, its own children and groups).
 func run_lazycheck() -> void:
-	var n := house.get_node_or_null("ScareScheduler")
-	say("[LAZY] at start: script=%s" % (n.get_script().resource_path if n != null and n.get_script() != null else "none"))
+	var expected := {
+		"ScareScheduler": "res://scripts/systems/scare_scheduler.gd",
+		"StoryDetails": "res://scripts/systems/story_details.gd",
+		"DustMotes": "res://scripts/ambient/dust_motes.gd",
+		"RandomDoorCreak": "res://scripts/ambient/random_door_creak.gd",
+		"WaterDrip": "res://scripts/ambient/water_drip.gd",
+	}
+	var original := {}
+	for name: String in expected:
+		var node := house.get_node(name)
+		original[name] = node.get_instance_id()
+		var path: String = node.get_script().resource_path
+		say("[LAZY] at start %s: %s" % [name, path])
+		if not path.ends_with("/lazy_node.gd"):
+			say("FAILED: eager script on " + name)
 	await get_tree().create_timer(8.0).timeout
-	n = house.get_node_or_null("ScareScheduler")
-	say("[LAZY] after 8 s: script=%s reset_run=%s processing=%s physics=%s children=%d groups=%s" % [
-		n.get_script().resource_path, str(n.has_method("reset_run")), str(n.is_processing()),
-		str(n.is_physics_processing()), n.get_child_count(), str(n.get_groups())])
-	get_tree().quit()
+	for name: String in expected:
+		var node := house.get_node(name)
+		var path: String = node.get_script().resource_path
+		say("[LAZY] after 8 s %s: %s same_node=%s processing=%s" % [
+			name, path, str(original[name] == node.get_instance_id()), str(node.is_processing())])
+		var should_process := name not in ["StoryDetails", "DustMotes"]
+		if path != expected[name] or original[name] != node.get_instance_id() or node.is_processing() != should_process:
+			say("FAILED: lazy swap incomplete for " + name)
+	get_tree().quit(0 if failures.is_empty() else 1)
 
 
 ## [21 Nov] the footsteps behind her in the blackout: walk, check they play behind her and stop when she turns.

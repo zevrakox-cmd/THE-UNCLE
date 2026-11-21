@@ -13,12 +13,8 @@
 [ext_resource type="Script" uid="uid://dqofx4tsecwk0" path="res://scripts/interactables/car_escape.gd" id="20_car"]
 [ext_resource type="Script" uid="uid://q6ubjctki5kd" path="res://scripts/interactables/landline.gd" id="21_landline"]
 [ext_resource type="Script" uid="uid://b8epnlgpk0can" path="res://scripts/interactables/knocking_door.gd" id="23_knock"]
-[ext_resource type="Script" uid="uid://cfijt6w0dwnb4" path="res://scripts/systems/story_details.gd" id="24_story"]
-[ext_resource type="Script" uid="uid://bcqlu6nuvbyen" path="res://scripts/ambient/dust_motes.gd" id="26_dust"]
-[ext_resource type="Script" uid="uid://sad34k3tvqj8" path="res://scripts/ambient/random_door_creak.gd" id="27_doorcreak"]
 [ext_resource type="PackedScene" path="res://scenes/vehicles/wagon_model.tscn" id="27_ltd37"]
 [ext_resource type="Script" uid="uid://dd8x45wuq2bch" path="res://scripts/ambient/light_burnout.gd" id="28_burnout"]
-[ext_resource type="Script" uid="uid://c82x2nxmggrob" path="res://scripts/ambient/water_drip.gd" id="29_drip"]
 [ext_resource type="Script" uid="uid://dsau20evdbfur" path="res://scripts/ambient/window_breath.gd" id="30_window"]
 [ext_resource type="Script" uid="uid://bd4m02cjv64nr" path="res://scripts/ambient/photo_tilt.gd" id="31_tilt"]
 [ext_resource type="Script" uid="uid://x42qqhf4rfqa" path="res://scripts/tools/gameplay_recorder.gd" id="32_recorder"]
@@ -83,19 +79,27 @@ script = ExtResource("1_builder")
 script = ExtResource("2_house")
 
 [node name="StoryDetails" type="Node3D" parent="." unique_id=1777100001]
-script = ExtResource("24_story")
+script = ExtResource("6_scare")
+real_script = "res://scripts/systems/story_details.gd"
+start_after = 3.0
 
 [node name="DustMotes" type="Node3D" parent="." unique_id=1780000001]
-script = ExtResource("26_dust")
+script = ExtResource("6_scare")
+real_script = "res://scripts/ambient/dust_motes.gd"
+start_after = 4.5
 
 [node name="RandomDoorCreak" type="Node" parent="." unique_id=1780000002]
-script = ExtResource("27_doorcreak")
+script = ExtResource("6_scare")
+real_script = "res://scripts/ambient/random_door_creak.gd"
+start_after = 3.5
 
 [node name="LightBurnout" type="Node" parent="." unique_id=1780000003]
 script = ExtResource("28_burnout")
 
 [node name="WaterDrip" type="Node3D" parent="." unique_id=1780000004]
-script = ExtResource("29_drip")
+script = ExtResource("6_scare")
+real_script = "res://scripts/ambient/water_drip.gd"
+start_after = 4.0
 
 [node name="WindowBreath" type="Node3D" parent="." unique_id=1780000005]
 script = ExtResource("30_window")
