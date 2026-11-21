@@ -2771,6 +2771,9 @@ func _set_house_lights_for_blackout() -> void:
 	# [21 Nov] read by the ambience (the blackout bed), the player (scared breathing) and the moon (atmosphere.gd), but
 	# never set: none of them ever reacted to the blackout
 	Engine.set_meta("blackout_active", true)
+	# [21 Nov] the footsteps that walk behind her in the dark (scripts/systems/follower_steps.gd)
+	if get_parent() != null and get_parent().get_node_or_null("FollowerSteps") == null:
+		get_parent().add_child((load("res://scripts/systems/follower_steps.gd") as GDScript).new())
 	_seal_front_door()
 	var root := get_parent()
 	if root == null:

@@ -6261,6 +6261,41 @@ func run_lazycheck() -> void:
 	get_tree().quit()
 
 
+## [21 Nov] the footsteps behind her in the blackout: walk, check they play behind her and stop when she turns.
+func run_follower() -> void:
+	await get_tree().create_timer(1.5).timeout
+	sqd.call("_set_house_lights_for_blackout")
+	await get_tree().create_timer(0.5).timeout
+	var f: Node = house.get_node_or_null("FollowerSteps")
+	if f == null:
+		say("[FOLLOW] FAILED: no FollowerSteps")
+		get_tree().quit(1)
+		return
+	player.global_position = Vector3(6.6, 0.7, -2.6)
+	player.rotation.y = deg_to_rad(0.0)   # across the living room toward the dining table
+	for g in get_tree().get_nodes_in_group("guest"):
+		(g as Node3D).visible = false   # the follower never plays while he is really near
+	f.set("_cool", 0.3)
+	var au: AudioStreamPlayer3D = f.get("_audio")
+	var plays := 0
+	var was := false
+	player.set_physics_process(false)   # walk her along a straight line at 1.4 m/s (the follower reads movement, not input)
+	for i in 240:   # 4 s of walking
+		await get_tree().process_frame
+		player.global_position += -player.global_basis.z * 1.4 * get_process_delta_time()
+		if au.playing and not was:
+			plays += 1
+			var rel := player.to_local(au.global_position)
+			say("[FOLLOW] step %d: active=%s left=%d behind=%.1f m (local %s)" % [plays, str(f.get("_active")), int(f.get("_steps_left")), au.global_position.distance_to(player.global_position), str(rel.snapped(Vector3.ONE * 0.1))])
+		was = au.playing
+	say("[FOLLOW] walked 2 s: %d steps, active=%s pos=%s phys=%s cine=%s seated=%s" % [plays, str(f.get("_active")), str(player.global_position.snapped(Vector3.ONE * 0.01)), str(player.is_physics_processing()), str(player.get("cine_lock")), str(player.get("seated"))])
+	player.rotation.y = deg_to_rad(180.0)   # she turns round
+	for i in 10: await get_tree().process_frame
+	say("[FOLLOW] after turning: active=%s cool=%.0f" % [str(f.get("_active")), float(f.get("_cool"))])
+	hold("ui_up", false)
+	get_tree().quit()
+
+
 ## [21 Nov] heat step-down: feed the phone governor simulated frame rates (run with `as_mobile`).
 func run_thermalcheck() -> void:
 	(load("res://scripts/systems/graphics_settings.gd") as GDScript).call("apply_all", get_tree())
