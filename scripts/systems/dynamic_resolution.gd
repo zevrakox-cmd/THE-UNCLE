@@ -70,6 +70,7 @@ func _process(delta: float) -> void:
 			_good = 0
 	else:
 		_good = 0
+	_thermal(fps)
 	var want := _base_scale() * factor
 	if absf(get_tree().root.scaling_3d_scale - want) > 0.005:
 		get_tree().root.scaling_3d_scale = want
@@ -80,3 +81,48 @@ func _process(delta: float) -> void:
 ## A loading screen / scene change: restart the warm-up so its spikes do not shrink the image.
 func settle() -> void:
 	_warmup = 4.0
+
+
+# ---- [21 Nov] heat step-down ---------------------------------------------------------------------------------------
+# A phone that heats up throttles its CPU / GPU after a few minutes: the frame rate sinks and the resolution above
+# reaches its floor and stays there. Held at the floor and still under target for 20 s, the game steps down early
+# (before the throttling gets worse): 1) one lamp fewer in the light budget, 2) a steady 30 fps cap (smooth 30 reads
+# better than a jittery 35 and runs cooler). 60 s comfortably over target at full resolution steps back up.
+const HOT_AFTER_S := 20.0
+const COOL_AFTER_S := 60.0
+var heat_level := 0               # 0 normal, 1 lamp budget -1, 2 also a 30 fps cap
+var _hot_s := 0.0
+var _cool_s := 0.0
+
+func _thermal(fps: float) -> void:
+	if factor <= MIN_FACTOR + 0.001 and fps < target_fps - 3.0:
+		_hot_s += 1.0
+		_cool_s = 0.0
+	elif factor >= 0.999 and fps > target_fps + 6.0:
+		_cool_s += 1.0
+		_hot_s = 0.0
+	else:
+		_hot_s = maxf(_hot_s - 0.5, 0.0)
+	if _hot_s >= HOT_AFTER_S and heat_level < 2:
+		_set_heat(heat_level + 1)
+		_hot_s = 0.0
+	elif _cool_s >= COOL_AFTER_S and heat_level > 0:
+		_set_heat(heat_level - 1)
+		_cool_s = 0.0
+
+
+func _set_heat(level: int) -> void:
+	heat_level = level
+	var lb := get_tree().root.get_node_or_null("LightBudget")
+	if lb != null:
+		lb.call("refresh_budget")
+		lb.set("budget", maxi(3, int(lb.get("budget")) - (1 if level >= 1 else 0)))
+	var gs := load("res://scripts/systems/graphics_settings.gd") as GDScript
+	var cap := int(gs.call("fps_cap"))
+	if level >= 2:
+		Engine.max_fps = 30 if cap == 0 or cap > 30 else cap
+		target_fps = 28.0
+		factor = minf(1.0, factor + 0.15)   # at 30 the resolution can come back up a little
+	else:
+		refresh_target()
+	print("[DynRes] heat level %d: lamps %s, max_fps %d, target %d" % [level, str(lb.get("budget")) if lb != null else "-", Engine.max_fps, int(target_fps)])

@@ -50,7 +50,7 @@ func _ready() -> void:
 	elif "en" in args:
 		A11y.voice_language = "en"
 		A11y.subtitle_language = "en"
-	if mode in ["full", "creditscheck", "parsecheck", "endingsgallery", "loadprofile"]:
+	if mode in ["full", "creditscheck", "parsecheck", "endingsgallery", "loadprofile", "thermalcheck"]:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		call("run_" + mode)
@@ -6258,6 +6258,28 @@ func run_lazycheck() -> void:
 	say("[LAZY] after 8 s: script=%s reset_run=%s processing=%s physics=%s children=%d groups=%s" % [
 		n.get_script().resource_path, str(n.has_method("reset_run")), str(n.is_processing()),
 		str(n.is_physics_processing()), n.get_child_count(), str(n.get_groups())])
+	get_tree().quit()
+
+
+## [21 Nov] heat step-down: feed the phone governor simulated frame rates (run with `as_mobile`).
+func run_thermalcheck() -> void:
+	(load("res://scripts/systems/graphics_settings.gd") as GDScript).call("apply_all", get_tree())
+	await get_tree().create_timer(1.0).timeout
+	var dr := get_tree().root.get_node_or_null("DynamicResolution")
+	var lb := get_tree().root.get_node_or_null("LightBudget")
+	if dr == null or lb == null:
+		say("[THERM] FAILED: governor=%s budget=%s (run with as_mobile)" % [str(dr), str(lb)])
+		get_tree().quit(1)
+		return
+	say("[THERM] start: level=%d lamps=%d max_fps=%d target=%d" % [int(dr.get("heat_level")), int(lb.get("budget")), Engine.max_fps, int(dr.get("target_fps"))])
+	dr.set_process(false)
+	for phase in [["hot", 0.65, 12.0, 45], ["cool", 1.0, 70.0, 130]]:
+		dr.set("factor", phase[1])
+		for i in int(phase[3]):
+			dr.call("_thermal", float(phase[2]))
+			if phase[0] == "cool":
+				dr.set("factor", 1.0)
+		say("[THERM] after %s x%d: level=%d lamps=%d max_fps=%d target=%d" % [phase[0], int(phase[3]), int(dr.get("heat_level")), int(lb.get("budget")), Engine.max_fps, int(dr.get("target_fps"))])
 	get_tree().quit()
 
 
