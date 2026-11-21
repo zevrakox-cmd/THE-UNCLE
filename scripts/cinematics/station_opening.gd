@@ -209,6 +209,7 @@ func _lights_and_sound() -> void:
 	_loop3d("res://assets/audio/pakistani/shop_radio_chatter_loop.ogg", Vector3(7.5, 1.32, -17.3), -25.0, 2.2) # counter radio UR chatter
 	_loop3d("res://assets/audio/pakistani/ceiling_fan_loop.ogg", Vector3(5.5, 3.85, -19.5), -24.0, 3.2)      # shop ceiling fan
 	_loop3d("res://assets/audio/ambience/crickets_night.ogg", Vector3(-8.0, 1.0, -28.0), -10.0, 8.0)
+	_loop3d("res://assets/audio/ambience/fs_dogs_distant.ogg", Vector3(-12.0, 1.0, -19.0), -25.0, 12.0)
 	_schedule_traffic_passes()
 	# moths round the canopy lights
 	for z2 in []:   # [20 Nov] no moth particles round the canopy lights (floating particles removed)
@@ -580,7 +581,7 @@ func _on_arrived() -> void:
 	var model := intro.get("suv_model") as Node3D
 	var door := intro.get("_ldoor") as Node3D
 	var sign := float(model.get_meta("door_open_sign", 1.0)) if model != null else 1.0
-	var click: AudioStream = load("res://assets/models/vehicles/arrival_sedan/audio/Car_Door_Open.ogg")
+	var click: AudioStream = load("res://assets/audio/real/horror/car_door_open.ogg")
 	_oneshot(click, -6.0)
 	if door != null:
 		create_tween().tween_property(door, "rotation_degrees:y", 62.0 * sign, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
@@ -612,7 +613,8 @@ func _on_arrived() -> void:
 	on_foot.emit()
 	if door != null:
 		create_tween().tween_property(door, "rotation_degrees:y", 0.0, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		get_tree().create_timer(0.3).timeout.connect(func() -> void: _oneshot(click, -3.0))
+		get_tree().create_timer(0.3).timeout.connect(func() -> void:
+			_oneshot(load("res://assets/audio/real/horror/car_door_close.ogg"), -3.0))
 	_begin()
 
 
@@ -841,7 +843,7 @@ func _on_get_in() -> void:
 	var model := intro.get("suv_model") as Node3D
 	var door := intro.get("_ldoor") as Node3D
 	var sign := float(model.get_meta("door_open_sign", 1.0)) if model != null else 1.0
-	var click: AudioStream = load("res://assets/models/vehicles/arrival_sedan/audio/Car_Door_Open.ogg")
+	var click: AudioStream = load("res://assets/audio/real/horror/car_door_open.ogg")
 	_oneshot(click, -6.0)
 	if door != null:
 		create_tween().tween_property(door, "rotation_degrees:y", 62.0 * sign, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
@@ -870,10 +872,9 @@ func _on_get_in() -> void:
 	if door != null:
 		create_tween().tween_property(door, "rotation_degrees:y", 0.0, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await get_tree().create_timer(0.3).timeout
-	_oneshot(click, -3.0)
+	_oneshot(load("res://assets/audio/real/horror/car_door_close.ogg"), -3.0)
 	await get_tree().create_timer(0.7).timeout
-	# key, starter, the engine catches
-	ItemSfx.play(get_tree(), "load")
+	_oneshot(load("res://assets/audio/real/horror/car_start.ogg"), -9.0)
 	await get_tree().create_timer(0.9).timeout
 	if _car_block != null and is_instance_valid(_car_block):
 		_car_block.queue_free()

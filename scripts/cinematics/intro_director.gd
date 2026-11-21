@@ -21,6 +21,7 @@ var _car_street_stream: AudioStream = null
 var _car_engine_outside_stream: AudioStream = null
 var _radio_scratch: AudioStreamWAV = null
 var _door_click: AudioStream = null
+var _door_close: AudioStream = null
 var _wiper_swish: AudioStream = null
 var _audio_wiper: AudioStreamPlayer = null
 var _prev_wiper_phase: float = 0.0
@@ -1834,10 +1835,10 @@ func _seamless_exit() -> void:
 		var dc := create_tween()
 		dc.tween_property(_ldoor, "rotation_degrees:y", 0.0, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		dc.tween_callback(func() -> void:
-			if _door_click:
-				_audio_sfx.stream = _door_click
+			if _door_close:
+				_audio_sfx.stream = _door_close
 				_audio_sfx.volume_db = -6.0
-				_audio_sfx.pitch_scale = 0.8
+				_audio_sfx.pitch_scale = 1.0
 				_audio_sfx.play())
 		await dc.finished
 		if _current_state == State.FINISHED:
@@ -2148,6 +2149,7 @@ func _load_audio_assets() -> void:
 	if ResourceLoader.exists("res://assets/audio/ui/scratch_001.wav"):
 		_radio_scratch = load("res://assets/audio/ui/scratch_001.wav")
 	_door_click = load("res://assets/audio/real/horror/car_door_open.ogg")
+	_door_close = load("res://assets/audio/real/horror/car_door_close.ogg")
 	if ResourceLoader.exists("res://assets/audio/real/horror/wiper_swish.ogg"):
 		var ws: AudioStream = (load("res://assets/audio/real/horror/wiper_swish.ogg") as AudioStream)
 		if ws != null:

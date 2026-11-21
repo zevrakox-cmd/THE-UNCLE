@@ -4454,6 +4454,54 @@ func run_hallfig() -> void:
 	say("after vis=%s state=%d" % [str(sqd.uncle_actor.visible), int(sqd.get("_hall_fig"))])
 	get_tree().quit()
 
+## Check the story-owned TV sources and cellar sound ramp without recording new content.
+func run_storyaudio() -> void:
+	await get_tree().create_timer(2.0).timeout
+	sqd.call("_turn_on_tv_screen")
+	sqd.call("_play_tv_murmur")
+	if is_instance_valid(sqd.get("_bedroom_tv_audio")):
+		say("FAILED: bedroom audio created while living TV was on")
+	sqd.call("_turn_off_living_tv")
+	sqd.call("_bedroom_tv_on")
+	var upstairs: AudioStreamPlayer3D = sqd.get("_bedroom_tv_audio")
+	sqd.call("_play_tv_murmur")
+	if not is_instance_valid(upstairs) or not upstairs.playing or sqd.get("_bedroom_tv_audio") != upstairs:
+		say("FAILED: bedroom TV did not reuse its audio player")
+	sqd.call("_start_voice_line", "res://assets/audio/voice/tv_news_bulletin_n2.wav", "TV Anchor", "", 2.0)
+	var bulletin: AudioStreamPlayer = sqd.get("_audio_dialogue")
+	if not bulletin.playing or (is_instance_valid(upstairs) and upstairs.playing):
+		say("FAILED: TV bulletin failed to take exclusive playback")
+	say("[STORYAUDIO] bulletin=%s bedroom_playing=%s" % [
+		str(bulletin.stream.resource_path) if bulletin.stream != null else "(missing)",
+		str(is_instance_valid(upstairs) and upstairs.playing)])
+	bulletin.stop()
+
+	sqd.current_stage = sqd.StoryStage.CELLAR_EXPLORATION
+	player.set_physics_process(false)
+	player.global_position = Vector3(5.0, -0.3, -20.2)
+	await get_tree().create_timer(0.4).timeout
+	var cellar := sqd.get_node_or_null("CellarTension")
+	if cellar == null:
+		say("FAILED: no stair audio")
+		get_tree().quit(1)
+		return
+	var drone := cellar.get_node("CellarDrone") as AudioStreamPlayer3D
+	var creak := cellar.get_node("CellarCreak") as AudioStreamPlayer3D
+	var initial := drone.volume_db
+	player.global_position = Vector3(5.0, -2.35, -24.8)
+	await get_tree().create_timer(1.0).timeout
+	var in_room := drone.volume_db
+	cellar.call("begin_box")
+	await get_tree().create_timer(0.45).timeout
+	cellar.call("lean_in")
+	await get_tree().create_timer(0.45).timeout
+	say("[STORYAUDIO] drone=%.1f/%.1f/%.1f dB creak=%s" % [
+		initial, in_room, drone.volume_db, creak.stream.resource_path if creak.stream != null else "(missing)"])
+	if not drone.playing or initial >= in_room or in_room >= drone.volume_db or creak.stream == null:
+		say("FAILED: missing cellar build or creak")
+	get_tree().quit(0 if failures.is_empty() else 1)
+
+
 func run_cellarshots() -> void:
 	_shot_prefix = "cellar_"
 	player.set_physics_process(false)

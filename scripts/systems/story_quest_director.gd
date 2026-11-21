@@ -470,7 +470,10 @@ func _start_voice_line(file_path: String, speaker: String, text: String, duratio
 	elif ResourceLoader.exists(file_path):
 		stream = load(file_path) as AudioStream
 	var real_len := duration
+	if speaker == "TV Anchor" and is_instance_valid(_bedroom_tv_audio):
+		_bedroom_tv_audio.stop()
 	if stream:
+		_tv_bulletin_playing = speaker == "TV Anchor"
 		real_len = maxf(duration, stream.get_length())
 		_audio_dialogue.stream = stream
 		_audio_dialogue.volume_db = 0.0   # Voice bus is -1 dB; master compressor/limiter handle peaks
@@ -1892,10 +1895,8 @@ func _turn_off_living_tv() -> void:
 		_tv_fx.call("set_mode", "off")
 
 
-func _play_tv_bulletin() -> void:
-	pass  # superseded by _tv_sequence()
-
-
+var _tv_bulletin_playing := false
+var _bedroom_tv_audio: AudioStreamPlayer3D
 ## Only the SCREEN surfaces of a TV mesh (the ones HouseModelSetup replaced with the dark "TVScreenOff" glass) take a screen material;
 ## the cabinet/frame surfaces keep their own look.
 func _set_tv_screen(mi: MeshInstance3D, mat: Material) -> void:
@@ -1925,6 +1926,10 @@ func _bedroom_tv() -> MeshInstance3D:
 
 
 func _bedroom_tv_on() -> void:
+	if _living_tv_on:
+		_turn_off_living_tv()
+	if _tv_bulletin_playing and _audio_dialogue.playing:
+		_audio_dialogue.stop()
 	var tv := _bedroom_tv()
 	_bedroom_tv_active = true
 	if tv != null:
@@ -1943,27 +1948,30 @@ func _bedroom_tv_on() -> void:
 
 
 func _play_tv_murmur() -> void:
-	# a low, muffled broadcast murmur from the TV's position while it is on (quiet; replaced by static at the wake)
-	var path := "res://assets/audio/ambience/fs_tv_static.ogg"   # recorded (Freesound CC0)
-	if not ResourceLoader.exists(path):
+	if _living_tv_on:
 		return
-	var p := AudioStreamPlayer3D.new()
-	p.name = "BedroomTVSound"
-	p.stream = load(path)
-	p.bus = "SFX"
-	p.volume_db = -26.0
-	p.unit_size = 4.0
-	get_parent().add_child(p)
-	p.global_position = Vector3(7.3, 5.3, -1.54)
-	p.play()
+	if _tv_bulletin_playing and _audio_dialogue.playing:
+		return
+	if not is_instance_valid(_bedroom_tv_audio):
+		_bedroom_tv_audio = AudioStreamPlayer3D.new()
+		_bedroom_tv_audio.name = "BedroomTVSound"
+		_bedroom_tv_audio.stream = RecordedSFX.stream("tv_static_loop")
+		_bedroom_tv_audio.bus = "Ambient"
+		_bedroom_tv_audio.unit_size = 4.0
+		_bedroom_tv_audio.max_distance = 13.0
+		add_child(_bedroom_tv_audio)
+		_bedroom_tv_audio.global_position = Vector3(7.3, 5.3, -1.54)
+	_bedroom_tv_audio.volume_db = -26.0
+	_bedroom_tv_audio.pitch_scale = 1.0
+	if not _bedroom_tv_audio.playing and _bedroom_tv_audio.stream != null:
+		_bedroom_tv_audio.play()
 
 
 func _bedroom_tv_static() -> void:
 	var tv := _bedroom_tv()
-	var snd := get_parent().get_node_or_null("BedroomTVSound") as AudioStreamPlayer3D
-	if snd != null:
-		snd.volume_db = -2.0   # the signal drops: static, loud
-		snd.pitch_scale = 1.15
+	if is_instance_valid(_bedroom_tv_audio) and _bedroom_tv_audio.playing:
+		_bedroom_tv_audio.volume_db = -2.0   # the signal drops: static, loud
+		_bedroom_tv_audio.pitch_scale = 1.15
 	if tv != null:
 		_set_tv_screen(tv, _tv_material("static"))
 		var l := get_parent().get_node_or_null("BedroomTVLight") as OmniLight3D
@@ -1979,15 +1987,16 @@ func _bedroom_tv_dead() -> void:
 		_tv_fx.call("set_mode", "off")
 	if tv != null:
 		_set_tv_screen(tv, _tv_material("off"))
-	var snd := get_parent().get_node_or_null("BedroomTVSound")
-	if snd != null:
-		snd.queue_free()
+	if is_instance_valid(_bedroom_tv_audio):
+		_bedroom_tv_audio.stop()
 	var l := get_parent().get_node_or_null("BedroomTVLight")
 	if l != null:
 		l.queue_free()
 
 
 func _turn_on_tv_screen() -> void:
+	if _bedroom_tv_active:
+		_bedroom_tv_dead()
 	_play_audio_tone(350.0, 0.4, 0.4)
 	var hm := get_parent().get_node_or_null("HouseModel")
 	if hm:
@@ -3706,6 +3715,25 @@ func _enable_cellar_belongings() -> void:
 
 
 var _belongings_out := 0
+var _cellar_audio: Node3D
+
+
+func _get_cellar_audio() -> Node3D:
+	if not is_instance_valid(_cellar_audio):
+		_cellar_audio = (load("res://scripts/audio/cellar_tension.gd") as GDScript).new()
+		_cellar_audio.name = "CellarTension"
+		add_child(_cellar_audio)
+	return _cellar_audio
+
+
+func _tick_cellar_audio(pos: Vector3) -> void:
+	if current_stage < StoryStage.STEALTH_SURVIVAL or current_stage > StoryStage.CELLAR_EXPLORATION:
+		if is_instance_valid(_cellar_audio):
+			_cellar_audio.call("release")
+		return
+	if is_instance_valid(_cellar_audio) or (absf(pos.x - 5.0) < 3.0 and pos.z < -19.0 and pos.z > -26.0):
+		_get_cellar_audio().call("update_position", pos)
+
 
 func _ensure_captive() -> void:
 	if captive != null and is_instance_valid(captive):
@@ -3737,6 +3765,7 @@ func _cellar_trap() -> void:
 	if _cellar_trap_started:
 		return
 	_cellar_trap_started = true
+	_get_cellar_audio().call("begin_box")
 	cellar_belongings_interactable.call("set_enabled", false)
 	set_objective("")
 	if player != null and player.has_method("set_seated"):
@@ -3758,8 +3787,8 @@ func _cellar_trap() -> void:
 	_play_uncle_motif(true)
 	if player != null and player.has_method("cine_release"):
 		player.call("cine_release")
-	# engineered silence, then one creak on the stairs behind
-	_silence_before_reveal(3.2)
+	# The bed rises under the last pause; a wooden creak draws attention back to the stairs.
+	_cellar_audio.call("lean_in")
 	await get_tree().create_timer(2.4).timeout
 	if cellar_world != null:
 		cellar_world.call("bulb_flicker")
@@ -3776,6 +3805,7 @@ func _cellar_trap() -> void:
 	if captive != null:
 		captive.call("cellar_trap")
 	else:
+		_cellar_audio.call("release")
 		# no captive house on this build: the old ending route (colony gate) still works
 		if player != null and player.has_method("set_seated"):
 			player.call("set_seated", false)
@@ -4216,6 +4246,7 @@ func _process(delta: float) -> void:
 		return
 
 	var pos: Vector3 = player.global_position
+	_tick_cellar_audio(pos)
 
 	# Foyer entry check
 	if current_stage == StoryStage.ENTER_HOUSE or (current_stage == StoryStage.PORCH_KNOCK and _door_is_open):
