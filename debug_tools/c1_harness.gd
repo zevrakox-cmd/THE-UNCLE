@@ -55,7 +55,7 @@ func _ready() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		call("run_" + mode)
 		return
-	if mode in ["introshots", "junction", "introend", "station", "looks2", "arrival", "handover", "forks"]:
+	if mode in ["introshots", "junction", "introend", "station", "looks2", "arrival", "handover", "forks", "drivehud"]:
 		Game.set("play_intro", true)
 	# [priority 18 Nov, task 2] station -> house hand-over instrumented: the arrival flow, no screenshots, HO lines
 	if mode == "handover":
@@ -6247,6 +6247,82 @@ func run_peek() -> void:
 ## [priority 18 Nov, task 2] `handover` runs this same flow with no screenshots and logs the frames around the
 ## launcher freeing the station tree (`stn=` flips 1 -> 0), to measure the station -> house hand-over.
 var _ho := false
+
+## [21 Nov] the new touch driving HUD and the drive-in steering: builds the HUD (touch-only in the game), drives with
+## real touch events on the wheel and pedals, logs the car's lane offset / heading / wheel angles, shoots frames.
+func run_drivehud() -> void:
+	_shot_prefix = "drv_"
+	var intro: Node = null
+	for i in 600:
+		await get_tree().process_frame
+		for n in get_tree().root.find_children("*", "Node", true, false):
+			if n.has_method("_seamless_exit"):
+				intro = n
+				break
+		if intro != null and int(intro.get("_current_state")) == 1 and i > 60:
+			break
+	if intro == null:
+		say("FAILED: no intro")
+		get_tree().quit(1)
+		return
+	intro.set("_free_drive", true)
+	intro.call("_build_touch_drive")
+	var hud: Control = intro.get("_drive_hud")
+	say("[DRV] hud=%s state=%d" % [str(hud), int(intro.get("_current_state"))])
+	await get_tree().create_timer(3.0).timeout
+	var vp := get_viewport().get_visible_rect().size
+	var wheel: Vector2 = hud.get("_wheel_c")
+	var gas: Rect2 = hud.get("_gas")
+	var log_state := func(tag: String) -> void:
+		say("[DRV] %s speed=%.1f lat=%.2f head=%.3f steer=%.3f show=%.3f hud_steer=%.2f right=%.2f left=%.2f up=%.2f" % [tag,
+			float(intro.get("_speed")), float(intro.get("_arr_lat")), float(intro.get("_arr_head")), float(intro.get("_steer")),
+			float(intro.get("_steer_show")), float(hud.get("_steer")), Input.get_action_strength("ui_right"),
+			Input.get_action_strength("ui_left"), Input.get_action_strength("ui_up")])
+	# gas: a real touch on the pedal (finger 1)
+	_touch(1, gas.get_center(), true)
+	await get_tree().process_frame
+	say("[DRV] after gas press: pedal_touch=%s gas_on=%s visible=%s pedal_at=%s" % [str(hud.get("_pedal_touch")), str(hud.get("_gas_on")), str(hud.is_visible_in_tree()), str(hud.call("_pedal_at", gas.get_center()))])
+	await get_tree().create_timer(2.5).timeout
+	log_state.call("gas only")
+	await shot("01_gas")
+	# steer right: finger 0 on the wheel, drag 80 px right
+	_touch(0, wheel, true)
+	_drag(0, wheel + Vector2(80, 0))
+	await get_tree().create_timer(1.2).timeout
+	log_state.call("right 80px")
+	await shot("02_right")
+	_drag(0, wheel + Vector2(-140, 0))
+	await get_tree().create_timer(1.5).timeout
+	log_state.call("left 140px")
+	await shot("03_left")
+	_touch(0, wheel + Vector2(-140, 0), false)
+	await get_tree().create_timer(1.0).timeout
+	log_state.call("wheel released")
+	_touch(1, gas.get_center(), false)
+	var brake: Rect2 = hud.get("_brake")
+	_touch(1, brake.get_center(), true)
+	await get_tree().create_timer(1.5).timeout
+	log_state.call("brake")
+	await shot("04_brake")
+	_touch(1, brake.get_center(), false)
+	say("[DRV] viewport=%s wheel=%s gas=%s brake=%s" % [str(vp), str(wheel), str(gas), str(brake)])
+	get_tree().quit()
+
+
+func _touch(idx: int, pos: Vector2, pressed: bool) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = idx
+	e.position = get_viewport().get_final_transform() * pos   # canvas -> window pixels (the stretch), as a phone sends
+	e.pressed = pressed
+	Input.parse_input_event(e)
+
+
+func _drag(idx: int, pos: Vector2) -> void:
+	var e := InputEventScreenDrag.new()
+	e.index = idx
+	e.position = get_viewport().get_final_transform() * pos
+	Input.parse_input_event(e)
+
 
 func run_arrival() -> void:
 	_shot_prefix = "arr_"

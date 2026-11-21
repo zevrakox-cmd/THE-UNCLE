@@ -336,6 +336,8 @@ func _start_engine_audio() -> void:
 
 
 var _arr_lat := 0.0   # free drive in: the car's offset from the lane centre (m, + = left)
+var _arr_head := 0.0  # free drive in: the nose's angle off the road direction (rad, + = left)
+var _steer_show := 0.0 # drive in: the steering wheel's shown angle (the real turn: bends + the player's steering)
 
 func _update_arrival(delta: float) -> void:
 	var dt := minf(delta, 0.05)
@@ -367,30 +369,42 @@ func _update_arrival(delta: float) -> void:
 	_tick_phone_beat(dt)
 	var prev := _pos
 	var prev_fwd := _fwd
-	_arr_s = minf(_arr_s + _arr_speed * dt, float(_arr.size() - 1))
+	# [21 Nov] developer: "the turn controller is trash". The wheel used to slide the car sideways across the lane on a
+	# rail. Now it is a car: the wheel turns the front wheels (less lock at speed), the wheels turn the nose (bicycle
+	# model), the nose carries the car across the lane at road speed. A mild lane assist straightens the nose when the
+	# wheel is let go; the verge is a soft edge (the car rubs along it, scrubbing speed), never an invisible wall.
+	var lat_max := 2.6 if on_road else lerpf(2.6, 0.0, clampf((_arr_s - (_arr_turn_s - 22.0)) / 14.0, 0.0, 1.0))
+	var lock := lerpf(0.5, 0.16, clampf(_arr_speed / 12.0, 0.0, 1.0))
+	_steer = move_toward(_steer, steer_in * lock, 2.4 * dt)          # front wheel angle, + = right
+	_arr_head -= _arr_speed / WHEELBASE * tan(_steer) * dt          # nose angle off the road, + = left
+	if absf(steer_in) < 0.05:
+		_arr_head = move_toward(_arr_head, 0.0, 0.22 * dt)
+	_arr_head = clampf(_arr_head, -0.55, 0.55)
+	_arr_s = minf(_arr_s + _arr_speed * cos(_arr_head) * dt, float(_arr.size() - 1))
+	_arr_lat += sin(_arr_head) * _arr_speed * dt
+	if absf(_arr_lat) > lat_max:
+		_arr_lat = signf(_arr_lat) * lat_max
+		_arr_head = lerpf(_arr_head, 0.0, 1.0 - exp(-5.0 * dt))     # the verge turns the nose back along the road
+		_arr_speed *= 1.0 - 0.8 * dt
+	if not on_road:
+		_arr_lat = move_toward(_arr_lat, 0.0, 1.2 * dt)
+		_arr_head = move_toward(_arr_head, 0.0, 0.8 * dt)
 	_fork_arrival()
 	var i := int(_arr_s)
 	var j := mini(i + 1, _arr.size() - 1)
 	_pos = _arr[i].lerp(_arr[j], _arr_s - float(i))
 	var ahead := _arr[mini(i + 3, _arr.size() - 1)] - _arr[maxi(i - 1, 0)]
 	ahead.y = 0.0
-	# lane offset: steering moves the car across the lane (it turns its nose with it); it fades back to the centre
-	# line through the turn into the forecourt
-	var lat_max := 2.6 if on_road else lerpf(2.6, 0.0, clampf((_arr_s - (_arr_turn_s - 22.0)) / 14.0, 0.0, 1.0))
-	var lat_was := _arr_lat
-	_arr_lat = clampf(_arr_lat - steer_in * clampf(_arr_speed, 0.0, 8.0) * 0.32 * dt, -lat_max, lat_max)
-	if not on_road:
-		_arr_lat = move_toward(_arr_lat, 0.0, 1.2 * dt)
 	if ahead.length() > 0.05:
 		var left := Vector3.UP.cross(ahead.normalized()).normalized()
 		_pos += left * _arr_lat
-		var slip := (_arr_lat - lat_was) / maxf(_arr_speed * dt, 0.02)
-		var head := (ahead.normalized() + left * clampf(slip, -0.35, 0.35)).normalized()
-		_fwd = _fwd.slerp(head, 1.0 - exp(-6.0 * dt)).normalized()
+		var head := ahead.normalized().rotated(Vector3.UP, _arr_head)
+		_fwd = _fwd.slerp(head, 1.0 - exp(-12.0 * dt)).normalized()
 	_speed = _arr_speed
 	var moved := Vector3(_pos.x - prev.x, 0.0, _pos.z - prev.z).length()
 	_yaw_rate = _signed_angle(prev_fwd, _fwd) / maxf(dt, 0.0001)
-	_steer = lerpf(_steer, atan(_yaw_rate * WHEELBASE / maxf(_arr_speed, 1.0)), 1.0 - exp(-6.0 * dt))
+	# the wheel in the car shows the real turn (the bends plus the player's steering)
+	_steer_show = lerpf(_steer_show, atan(_yaw_rate * WHEELBASE / maxf(_arr_speed, 1.0)), 1.0 - exp(-8.0 * dt))
 	_wheel_rot += moved / 0.30
 	for w2 in [_fl_wheel, _fr_wheel, _rl_wheel, _rr_wheel]:
 		if w2:
@@ -693,6 +707,10 @@ func _process(delta: float) -> void:
 	_update_wiper_audio()
 	if _touch_layer != null:
 		_touch_layer.visible = _current_state == State.BEAT0_ARRIVAL or _current_state == State.BEAT1_DRIVE
+		if _drive_hud != null:
+			# the wheel only where it steers: the drive in and the manual stretch (the forest road drives itself and
+			# the pedals set the pace there)
+			_drive_hud.set("steer_enabled", _current_state == State.BEAT0_ARRIVAL or _drive == Drive.MANUAL)
 	if _current_state == State.BEAT0_ARRIVAL:
 		_update_arrival(delta)
 		_update_cabin_camera(delta)
@@ -887,6 +905,7 @@ func _build_route() -> void:
 ## the keyboard (ui_left / ui_right / ui_down / ui_up / interact), so the driving code is shared. Multi-touch works.
 var _touch_layer: CanvasLayer = null
 var _touch_out: TouchScreenButton = null
+var _drive_hud: Control = null
 
 static func _is_touch() -> bool:
 	return OS.get_name() == "Android" or OS.get_name() == "iOS" or DisplayServer.is_touchscreen_available() and OS.has_feature("mobile")
@@ -918,49 +937,18 @@ func _build_touch_drive() -> void:
 	add_child(_touch_layer)
 	var vp := get_viewport().get_visible_rect().size
 	var r := int(clampf(vp.y * 0.085, 52.0, 96.0))
-	var tex := _touch_disc(r, Color(0.08, 0.08, 0.1, 0.45))
-	var m := float(r) * 0.6
-	var specs := [
-		["ui_left", Vector2(m, vp.y - m - r * 2.0), "", 90.0],
-		["ui_right", Vector2(m + r * 2.4, vp.y - m - r * 2.0), "", -90.0],
-		["ui_down", Vector2(vp.x - m - r * 4.4, vp.y - m - r * 2.0), "BRAKE", 0.0],
-		["ui_up", Vector2(vp.x - m - r * 2.0, vp.y - m - r * 2.0 - r * 0.6), "GAS", 180.0],
-	]
-	# [21 Nov] "the buttons look low quality": vector arrows (game-icons.net "Plain arrow", CC BY 3.0, points down in
-	# the file) instead of "<" / ">" characters; the pedals keep a small word under their arrow
-	var arrow_tex: Texture2D = load("res://assets/ui/touch_icons/arrow.svg") if ResourceLoader.exists("res://assets/ui/touch_icons/arrow.svg") else null
-	for sp in specs:
-		var b := TouchScreenButton.new()
-		b.texture_normal = tex
-		b.action = String(sp[0])
-		b.position = sp[1]
-		b.passby_press = true   # sliding a thumb from left to right steering works
-		_touch_layer.add_child(b)
-		var pedal := String(sp[2]) != ""
-		if arrow_tex != null:
-			var ic := TextureRect.new()
-			ic.texture = arrow_tex
-			ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			var isz := r * (0.82 if pedal else 1.0)
-			ic.size = Vector2(isz, isz)
-			ic.position = Vector2(r - isz * 0.5, r - isz * (0.68 if pedal else 0.5))
-			ic.pivot_offset = Vector2(isz, isz) * 0.5
-			ic.rotation_degrees = float(sp[3])
-			ic.modulate = Color(0.93, 0.9, 0.82, 0.95)
-			ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			b.add_child(ic)
-		var l := Label.new()
-		l.text = I18N.t(String(sp[2])) if pedal else ("<" if sp[0] == "ui_left" else ">") if arrow_tex == null else ""
-		l.size = Vector2(r * 2.0, r * 2.0)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM if (pedal and arrow_tex != null) else VERTICAL_ALIGNMENT_CENTER
-		if pedal and arrow_tex != null:
-			l.size = Vector2(r * 2.0, r * 1.62)
-		l.add_theme_font_size_override("font_size", int(r * (0.3 if (pedal and arrow_tex != null) else 0.45)))
-		l.add_theme_color_override("font_color", Color(0.95, 0.93, 0.88))
-		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b.add_child(l)
+	# [21 Nov] developer: "the driving HUD and the turn controller are trash" - four round on/off buttons became a
+	# draggable analog steering wheel and real gas / brake pedals with a speedometer (scripts/ui/touch_drive_hud.gd)
+	_drive_hud = (load("res://scripts/ui/touch_drive_hud.gd") as GDScript).new() as Control
+	_drive_hud.set("speed_source", func() -> float: return _speed)
+	_touch_layer.add_child(_drive_hud)
+	# the subtitle sat over the wheel and the pedal labels (measured in the phone-renderer frame): between them instead
+	if _subtitle_label != null:
+		var wc: Vector2 = _drive_hud.get("_wheel_c")
+		var wr: float = float(_drive_hud.get("_r"))
+		var br: Rect2 = _drive_hud.get("_brake")
+		_subtitle_label.offset_left = wc.x + wr * 1.1
+		_subtitle_label.offset_right = -(vp.x - br.position.x + wr * 0.15)
 	_touch_out = TouchScreenButton.new()
 	_touch_out.texture_normal = _touch_disc(r, Color(0.45, 0.06, 0.05, 0.6))
 	_touch_out.action = "interact"
@@ -1022,7 +1010,9 @@ func _apply_pose() -> void:
 	path_follow.transform = Transform3D(Basis(x, Vector3.UP, z), _pos)
 	_body_sway()
 	if _steering_wheel:
-		_steering_wheel.rotation.z = -_steer * 1.7
+		# [21 Nov] a real steering ratio (~15:1, clamped to 1.5 turns' worth of reach): at 1.7x the wheel barely moved
+		var sv := _steer_show if _current_state == State.BEAT0_ARRIVAL else _steer
+		_steering_wheel.rotation.z = clampf(-sv * 6.0, -2.6, 2.6)
 
 
 # ---- the car's body on its springs: it leans out of curves, dips when braking, squats when accelerating, and the road
