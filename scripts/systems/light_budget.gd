@@ -19,6 +19,7 @@ var budget := 5
 var _lights: Array[Light3D] = []
 var _on := {}                  # instance id -> true while it lights
 var _t := 0.0
+var _space: PhysicsDirectSpaceState3D = null
 
 
 func _ready() -> void:
@@ -54,6 +55,7 @@ func _process(delta: float) -> void:
 		return
 	var player: Node = Game.player if Game != null else null
 	var cpos := cam.global_position
+	_space = cam.get_world_3d().direct_space_state if cam.get_world_3d() != null else null   # per tick: new scene, new world
 	var scored: Array = []
 	var i := _lights.size() - 1
 	while i >= 0:
@@ -70,14 +72,25 @@ func _process(delta: float) -> void:
 			continue
 		if not l.is_visible_in_tree() or l.light_energy < 0.01:
 			continue   # off: costs nothing already, takes no slot
-		if l.global_position.distance_to(cpos) < 3.0:
-			_restore(l)
-			continue   # right by the camera: always
 		var r: float = (l as OmniLight3D).omni_range if l is OmniLight3D else (l as SpotLight3D).spot_range
 		var d := l.global_position.distance_to(cpos)
 		var s := d / maxf(r, 0.5)
+		if d < 3.0:
+			# right by the camera: first in line, but inside the budget (as an exemption the living room's fill lamps
+			# let 11 lights through a budget of 5)
+			scored.append([s * 0.01, l])
+			continue
 		if not cam.is_position_in_frustum(l.global_position):
 			s *= 1.6   # behind the camera it can still light what is in view, but less of it
+		# [21 Nov] a lamp in the next room (a wall between it and the camera) lit nothing you could see but took a slot
+		# from one you could: unless you stand inside half its reach, it ranks lower. One ray per candidate, 4 Hz.
+		if s < 2.5 and d > r * 0.5 and _space != null:
+			var q := PhysicsRayQueryParameters3D.create(cpos, l.global_position, 1)
+			if player is CollisionObject3D:
+				q.exclude = [(player as CollisionObject3D).get_rid()]
+			var hit := _space.intersect_ray(q)
+			if not hit.is_empty() and cpos.distance_to(hit.position) < d - 0.4:
+				s *= 2.2
 		if _on.has(l.get_instance_id()):
 			s *= KEEP_BIAS
 		scored.append([s, l])
