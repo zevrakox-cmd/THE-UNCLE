@@ -50,7 +50,7 @@ func _ready() -> void:
 	elif "en" in args:
 		A11y.voice_language = "en"
 		A11y.subtitle_language = "en"
-	if mode in ["full", "creditscheck", "parsecheck", "endingsgallery"]:
+	if mode in ["full", "creditscheck", "parsecheck", "endingsgallery", "loadprofile"]:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		call("run_" + mode)
@@ -6247,6 +6247,41 @@ func run_peek() -> void:
 ## [priority 18 Nov, task 2] `handover` runs this same flow with no screenshots and logs the frames around the
 ## launcher freeing the station tree (`stn=` flips 1 -> 0), to measure the station -> house hand-over.
 var _ho := false
+
+## [21 Nov] the lazy ScareScheduler: after the scene starts it must become the real scheduler (script, methods,
+## processing, its own children and groups).
+func run_lazycheck() -> void:
+	var n := house.get_node_or_null("ScareScheduler")
+	say("[LAZY] at start: script=%s" % (n.get_script().resource_path if n != null and n.get_script() != null else "none"))
+	await get_tree().create_timer(8.0).timeout
+	n = house.get_node_or_null("ScareScheduler")
+	say("[LAZY] after 8 s: script=%s reset_run=%s processing=%s physics=%s children=%d groups=%s" % [
+		n.get_script().resource_path, str(n.has_method("reset_run")), str(n.is_processing()),
+		str(n.is_physics_processing()), n.get_child_count(), str(n.get_groups())])
+	get_tree().quit()
+
+
+## [21 Nov] load-time profile: every direct dependency of house.tscn loaded on its own (cold), slowest first. Run in a
+## fresh process with no other mode, so nothing is cached yet.
+func run_loadprofile() -> void:
+	var deps := ResourceLoader.get_dependencies("res://scenes/environment/house.tscn")
+	var rows: Array = []
+	var total := 0
+	for d in deps:
+		var path := String(d).get_slice("::", 2) if String(d).contains("::") else String(d)
+		if path == "" or not ResourceLoader.exists(path):
+			continue
+		var t0 := Time.get_ticks_usec()
+		var r := ResourceLoader.load(path)
+		var ms := (Time.get_ticks_usec() - t0) / 1000
+		total += ms
+		rows.append([ms, path, r.get_class() if r != null else "null"])
+	rows.sort_custom(func(a, b): return a[0] > b[0])
+	for row in rows.slice(0, 25):
+		say("[LOADPROF] %5d ms  %s (%s)" % [row[0], row[1], row[2]])
+	say("[LOADPROF] %d deps, %d ms total" % [rows.size(), total])
+	get_tree().quit()
+
 
 ## [21 Nov] the new touch driving HUD and the drive-in steering: builds the HUD (touch-only in the game), drives with
 ## real touch events on the wheel and pedals, logs the car's lane offset / heading / wheel angles, shoots frames.
