@@ -150,6 +150,7 @@ func _start_arrival() -> void:
 	_current_state = State.BEAT0_ARRIVAL
 	_state_time = 0.0
 	_cabin = true
+	Engine.set_meta("storm_in_car", true)   # [21 Nov, seen via the Godot MCP] the near rain ring drew fat streaks inside the car on the drive in (only the drive out set this)
 	_black_overlay.color = Color(0, 0, 0, 1.0)
 	_arr_s = 0.0
 	_arr_speed = 7.5
@@ -407,6 +408,7 @@ func _end_arrival() -> void:
 	if _current_state != State.BEAT0_ARRIVAL:
 		return
 	_current_state = State.BEAT0_STATION
+	Engine.set_meta("storm_in_car", false)   # out of the car at the pump: the rain is round her again
 	_speed = 0.0
 	_steer = 0.0
 	# the departure route starts exactly where the car stopped
