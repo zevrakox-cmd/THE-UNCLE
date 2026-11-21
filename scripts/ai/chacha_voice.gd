@@ -117,6 +117,8 @@ func _process(delta: float) -> void:
 		_patrol_t = randf_range(24.0, 48.0)
 
 
+var _said_at := {}   # stem -> ticks msec when last said
+
 func _say(groups: Array, force := false) -> void:
 	if not force and (_cool > 0.0 or _voice.playing):
 		return
@@ -127,7 +129,19 @@ func _say(groups: Array, force := false) -> void:
 	pool = pool.filter(func(s: String) -> bool: return s != _last_stem and (ResourceLoader.exists(_path(lang, s)) or ResourceLoader.exists(_path("en", s))))
 	if pool.is_empty():
 		return
-	var stem: String = pool[randi() % pool.size()]
+	# [21 Nov] the tester: his chase lines repeat too often. Nothing said in the last 60 s comes back; if the whole group
+	# was used that recently, the one said longest ago does
+	var now := Time.get_ticks_msec()
+	var fresh := pool.filter(func(s: String) -> bool: return now - int(_said_at.get(s, -1000000)) > 60000)
+	var stem: String
+	if not fresh.is_empty():
+		stem = fresh[randi() % fresh.size()]
+	else:
+		stem = pool[0]
+		for s2 in pool:
+			if int(_said_at.get(s2, 0)) < int(_said_at.get(stem, 0)):
+				stem = s2
+	_said_at[stem] = now
 	var path := _path(lang, stem)
 	if not ResourceLoader.exists(path):
 		path = _path("en", stem)

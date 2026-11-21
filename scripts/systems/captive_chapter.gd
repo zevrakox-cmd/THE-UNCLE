@@ -148,7 +148,12 @@ func _blow_from_behind(player: CharacterBody3D) -> void:
 	if anim != null:
 		anim.play()
 	await get_tree().create_timer(2.2).timeout
-	await sqd._say("res://assets/audio/voice/uncle_abduct.wav", "Uncle Nadeem", "Shh... sleep now, beta. Family stays.", 3.5)
+	# [21 Nov] once per run: the cellar blow and the cutters-door route both said it (the tester heard it twice)
+	if not bool(sqd.get_meta("abduct_line_said", false)):
+		sqd.set_meta("abduct_line_said", true)
+		await sqd._say("res://assets/audio/voice/uncle_abduct.wav", "Uncle Nadeem", "Shh... sleep now, beta. Family stays.", 3.5)
+	else:
+		await get_tree().create_timer(1.2).timeout
 	sqd.has_bolt_cutters = false
 	sqd.set("has_shotgun", false)
 	var gs: Node = sqd.get("gun_system")
@@ -278,7 +283,12 @@ func _open_door() -> void:
 		fade.color = Color(0, 0, 0, 0.0)
 		create_tween().tween_property(fade, "color:a", 1.0, 0.18)
 	await get_tree().create_timer(0.4).timeout
-	await sqd._say("res://assets/audio/voice/uncle_abduct.wav", "Uncle Nadeem", "Shh... sleep now, beta. Family stays.", 3.5)
+	# [21 Nov] once per run: the cellar blow and the cutters-door route both said it (the tester heard it twice)
+	if not bool(sqd.get_meta("abduct_line_said", false)):
+		sqd.set_meta("abduct_line_said", true)
+		await sqd._say("res://assets/audio/voice/uncle_abduct.wav", "Uncle Nadeem", "Shh... sleep now, beta. Family stays.", 3.5)
+	else:
+		await get_tree().create_timer(1.2).timeout
 	sqd.has_bolt_cutters = false
 	sqd.set("has_shotgun", false)
 	var gs: Node = sqd.get("gun_system")

@@ -6021,7 +6021,7 @@ func _tick_uncle_near_fade() -> void:
 	var c := cam.global_position
 	var y := clampf(c.y, base.y + 0.3, base.y + 1.75)
 	var d := Vector2(c.x - base.x, c.z - base.z).length() if absf(c.y - y) < 0.001 else Vector3(c.x - base.x, c.y - y, c.z - base.z).length()
-	var want := 1.0 - smoothstep(0.22, 0.38, d)
+	var want := 1.0 - smoothstep(0.32, 0.52, d)   # 0.52: the foyer walk-past filled the screen with his ear and neck seam
 	if absf(want - _uncle_fade) < 0.02:
 		return
 	_uncle_fade = want
