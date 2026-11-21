@@ -321,8 +321,9 @@ func _build_lights() -> void:
 		_mesh_in(self, _box(Vector3(0.08, 0.1, 0.08)), Vector3(5.0, CEIL_Y - 0.1, BULB_Z), null)
 	bulb_light = OmniLight3D.new()
 	bulb_light.name = "CellarBulb"
-	bulb_light.light_color = Color(1.0, 0.76, 0.48)
-	bulb_light.light_energy = 1.5
+	# [21 Nov] the cellar read as a warm, tidy storeroom: a weaker, sicklier old bulb (the blood stays readable under it)
+	bulb_light.light_color = Color(1.0, 0.84, 0.6)
+	bulb_light.light_energy = 1.0
 	bulb_light.omni_range = 6.5
 	bulb_light.omni_attenuation = 1.6
 	bulb_light.shadow_enabled = true

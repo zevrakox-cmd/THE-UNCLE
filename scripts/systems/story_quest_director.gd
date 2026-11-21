@@ -3392,6 +3392,16 @@ func _place_story_gore() -> void:
 	GoreFX.wall_splat(root, Vector3(5.6, -1.25, -25.95), Vector3(0, 0, 1), 0.55, 22)
 	GoreFX.wall_streak(root, Vector3(5.6, -1.2, -25.95), Vector3(0, 0, 1), 0.1, 1.2, 22)
 	GoreFX.handprint(root, Vector3(4.3, -1.25, -23.32), Vector3(0, 0, -1))
+	# [21 Nov] developer: "more gore variety". Aftermath, never the act (docs/research/HORROR_RESEARCH_2026-11-21.md):
+	# where the real Nadeem lay - a wide dark pool that dried at the edges, an older stain beside it (days, not one
+	# night), the smear where he was pulled to the stairs, and a hand that slid down the wall beside the bench.
+	GoreFX.floor_splat(root, Vector3(5.9, -2.3, -24.75), 1.25, 3, false)
+	GoreFX.floor_splat(root, Vector3(6.35, -2.3, -24.05), 0.85, 17, false)
+	GoreFX.drag_trail(root, Vector3(5.75, -2.3, -24.55), Vector3(4.6, -2.3, -23.25), 0.0, 0.28)
+	# (on the open wall above the left end of the bench: at x 6.6 the shelving hid it and the bench hid the lower print)
+	# (a splat caps the streak: the handprint texture read as a red flower up close, the streak's top edge as a cut)
+	GoreFX.wall_streak(root, Vector3(4.55, -0.6, -25.95), Vector3(0, 0, 1), 0.1, 0.62, 41)
+	GoreFX.wall_splat(root, Vector3(4.55, -0.56, -25.95), Vector3(0, 0, 1), 0.26, 23)
 	get_tree().create_timer(2.5).timeout.connect(func() -> void:
 		_play_voice_line("res://assets/audio/voice/aarav_blood_trail.wav", "Noor", "That's blood. Someone was dragged right through here... out to the garden.", 5.0))
 
