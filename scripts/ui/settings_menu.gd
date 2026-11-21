@@ -188,6 +188,12 @@ func _tab_display(a: Node) -> void:
 	_option("Frame-rate cap", ["30 (battery saver)", "60", "Max"], clampi(int(g.get("fps_cap", 1 if G.is_mobile() else 2)), 0, 2), func(i):
 		G.set_option("fps_cap", i, get_tree()),
 		"Lower saves battery and heat. Max uses everything the device can give.")
+	_option("View distance", G.VIEW_DISTANCES, G.view_distance_index(), func(i):
+		G.set_option("view", i, get_tree()),
+		"How far you can see before the fog. Nearer is faster on phones. Applies at the next load.")
+	_option("Tree distance", G.TREE_DISTANCES, G.tree_distance_index(), func(i):
+		G.set_option("trees", i, get_tree()),
+		"How far the forest is drawn inside the view distance. Applies at the next load.")
 	_option("Quality preset", G.PRESETS, int(g["preset"]), func(i):
 		G.set_option("preset", i, get_tree())
 		_fill())

@@ -182,8 +182,28 @@ static func _effective_tier() -> int:
 
 ## How far the world reaches per tier (fog end and every distance cull scale with it, so nothing pops in
 ## inside the fog): Low 1.0 .. Ultra 1.5.
+## [21 Nov] developer: "there is no draw distance setting". View distance (Settings > Graphics) scales the fog end and
+## everything culled against it (props, buildings, the forest); the fog always ends before the cull, so nothing pops.
+## Tree distance draws the forest to a share of that (the trees are the biggest per-pixel cost on a phone).
+## Both read when a scene is built: a change applies at the next load.
+const VIEW_DISTANCES := ["Near", "Normal", "Far", "Very far"]
+const VIEW_MULT := [0.75, 1.0, 1.3, 1.6]
+const TREE_DISTANCES := ["Short", "Medium", "Full"]
+const TREE_MULT := [0.6, 0.8, 1.0]
+
+static func view_distance_index() -> int:
+	load_cfg()
+	return clampi(int(d.get("view", 1)), 0, VIEW_MULT.size() - 1)
+
+static func tree_distance_index() -> int:
+	load_cfg()
+	return clampi(int(d.get("trees", 1 if is_mobile() else 2)), 0, TREE_MULT.size() - 1)
+
 static func view_scale() -> float:
-	return [1.0, 1.15, 1.35, 1.5][clampi(current_tier(), 0, 3)]
+	return float([1.0, 1.15, 1.35, 1.5][clampi(current_tier(), 0, 3)]) * float(VIEW_MULT[view_distance_index()])
+
+static func tree_scale() -> float:
+	return view_scale() * float(TREE_MULT[tree_distance_index()])
 
 
 static func current_tier() -> int:

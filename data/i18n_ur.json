@@ -2615,6 +2615,16 @@
   "Field of view": "زاویۂ نظر",
   "Default": "ڈیفالٹ",
   "Lower saves battery and heat. Max uses everything the device can give.": "کم حد سے بیٹری اور گرمی بچتی ہے۔ زیادہ سے زیادہ میں آلہ اپنی پوری رفتار پر چلتا ہے۔",
-  "Wider shows more of the room; Default is how the game was made.": "زیادہ زاویہ کمرے کا زیادہ حصہ دکھاتا ہے؛ ڈیفالٹ وہی ہے جیسا کھیل بنایا گیا۔"
+  "Wider shows more of the room; Default is how the game was made.": "زیادہ زاویہ کمرے کا زیادہ حصہ دکھاتا ہے؛ ڈیفالٹ وہی ہے جیسا کھیل بنایا گیا۔",
+  "View distance": "دیکھنے کا فاصلہ",
+  "Near": "قریب",
+  "Normal": "عام",
+  "Far": "دور",
+  "Very far": "بہت دور",
+  "Tree distance": "درختوں کا فاصلہ",
+  "Short": "کم",
+  "Full": "پورا",
+  "How far you can see before the fog. Nearer is faster on phones. Applies at the next load.": "دھند سے پہلے آپ کتنی دور تک دیکھ سکتے ہیں۔ کم فاصلہ فون پر تیز چلتا ہے۔ اگلی لوڈنگ پر لاگو ہوگا۔",
+  "How far the forest is drawn inside the view distance. Applies at the next load.": "دیکھنے کے فاصلے کے اندر جنگل کتنی دور تک بنتا ہے۔ اگلی لوڈنگ پر لاگو ہوگا۔"
  }
 }

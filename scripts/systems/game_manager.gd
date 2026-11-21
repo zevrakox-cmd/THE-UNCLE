@@ -7518,7 +7518,9 @@ func cached_group(group_id: StringName) -> Array[Node]:
 		_group_cache[group_id] = get_tree().get_nodes_in_group(group_id)
 		_group_cache_at[group_id] = now_ms
 	var members: Array[Node] = []
-	for member: Node in _group_cache[group_id]:
+	# [21 Nov] untyped: a member freed inside the 500 ms window errored on assignment to a typed loop variable
+	# ("Trying to assign invalid previously freed instance") before the validity check could skip it
+	for member in _group_cache[group_id]:
 		if is_instance_valid(member):
-			members.append(member)
+			members.append(member as Node)
 	return members

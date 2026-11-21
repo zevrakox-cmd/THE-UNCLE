@@ -384,7 +384,7 @@ func _emit_chunk(ti: int, list: Array, chunk_i: int) -> void:
 	inst.multimesh = mm
 	inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# road fog (atmosphere.gd) ends at 95 m x view_scale: chunks stay drawn beyond it and dither out, never pop
-	inst.visibility_range_end = VIS_END * float((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("view_scale"))
+	inst.visibility_range_end = VIS_END * float((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("tree_scale"))
 	inst.visibility_range_end_margin = 25.0
 	inst.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	add_child(inst)

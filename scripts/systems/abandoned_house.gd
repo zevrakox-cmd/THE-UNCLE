@@ -126,7 +126,7 @@ func build() -> bool:
 					mi.set_surface_override_material(surf, wind_mat)
 			# trees were cut at 38 m inside an 82 m fog: they visibly appeared out of nothing. Trees now outlast the fog
 			# (captive fog end 82 m x view_scale); low plants fade at a distance where they are a few pixels tall.
-			var vs := float((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("view_scale"))
+			var vs := float((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("tree_scale"))
 			mi.visibility_range_end = (90.0 * vs) if nm.begins_with("arbol") else (40.0 * vs if nm.begins_with("planta") else 30.0 * vs)
 			mi.visibility_range_end_margin = 10.0
 			mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
