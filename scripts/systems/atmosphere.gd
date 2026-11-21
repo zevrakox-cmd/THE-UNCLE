@@ -217,8 +217,11 @@ func _sync_moonlight(indoor_now: bool) -> void:
 	# wall through the roof: measured at the dinner table it was the biggest light on the walls (0.55 luminance, brighter
 	# than Chachu's face) and flattened the house into a sitcom set. Indoors it is a faint cool spill (0.2), eased with
 	# the indoor blend so walking through the door does not pop.
+	# In the blackout the moon through the windows is the house's light: at 0.2 the PC blackout read pure black (kitchen
+	# 0.000 mean luminance, measured), and the route must stay readable without the torch.
 	var outdoor_k := 1.8 if not fplus else 1.0
-	_sun_light.light_energy = mb * lerpf(outdoor_k, 0.2, clampf(_indoor, 0.0, 1.0))
+	var indoor_k := 0.55 if bool(Engine.get_meta("blackout_active", false)) else 0.2
+	_sun_light.light_energy = mb * lerpf(outdoor_k, indoor_k, clampf(_indoor, 0.0, 1.0))
 	_sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	_sun_light.directional_shadow_max_distance = 90.0 if tier >= 3 else 65.0
 	_sun_light.shadow_blur = 2.4 if tier >= 3 else 1.8

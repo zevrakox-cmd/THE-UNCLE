@@ -356,6 +356,7 @@ func _setup_scene_lighting() -> void:
 		_dining_light.omni_range = 6.5
 		_dining_light.shadow_enabled = true
 		add_child(_dining_light)
+	Engine.set_meta("blackout_active", false)   # an Engine meta outlives the scene: a new game starts with the power on
 	_set_ambient(true)
 	_add_room_fill_lights()
 	get_tree().create_timer(1.2).timeout.connect(_setup_bedroom_tube)
@@ -2767,6 +2768,9 @@ func _seal_front_door() -> void:
 		front_door.set("enabled", false)
 
 func _set_house_lights_for_blackout() -> void:
+	# [21 Nov] read by the ambience (the blackout bed), the player (scared breathing) and the moon (atmosphere.gd), but
+	# never set: none of them ever reacted to the blackout
+	Engine.set_meta("blackout_active", true)
 	_seal_front_door()
 	var root := get_parent()
 	if root == null:

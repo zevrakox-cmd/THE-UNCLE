@@ -818,6 +818,28 @@ static func _torch_cookie() -> Texture2D:
 	return _cookie
 
 
+var _torch_near := 1.0
+var _torch_near_want := 1.0
+var _torch_ray_t := 0.0
+
+## Close-surface dimming for the torch on phones (GL Compatibility, no tonemapping of the beam: energy 0.05 already lit
+## a white wall at 1.8 m to 0.83): one ray along the view 20 times a second; 0.32 at half a metre, full past 5 m.
+func _torch_near_k(delta: float) -> float:
+	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+		return 1.0   # Forward+ tonemaps the beam: a white wall at 1.8 m read 0.48-0.60, never clipped (measured)
+	_torch_ray_t -= delta
+	if _torch_ray_t <= 0.0 and camera != null and is_inside_tree():
+		_torch_ray_t = 0.05
+		var from := camera.global_position
+		var q := PhysicsRayQueryParameters3D.create(from, from - camera.global_basis.z * 5.0)
+		q.exclude = [get_rid()]
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		var d := 5.0 if hit.is_empty() else from.distance_to(hit.position)
+		_torch_near_want = lerpf(0.32, 1.0, smoothstep(0.5, 5.0, d))
+	_torch_near = lerpf(_torch_near, _torch_near_want, clampf(8.0 * delta, 0.0, 1.0))
+	return _torch_near
+
+
 func _setup_flashlight() -> void:
 	flashlight = SpotLight3D.new()
 	flashlight.name = "FlashlightSpot"
@@ -825,7 +847,9 @@ func _setup_flashlight() -> void:
 	# A real torch beam: a hot centre that fades smoothly (this light) inside a dim, very soft spill (FlashlightSpill).
 	# One evenly lit 32 degree disc with a crisp rim read as "a white circle, then the real light".
 	flashlight.spot_angle = 22.0
-	flashlight.spot_angle_attenuation = 2.4
+	# [21 Nov] Godot's cone falloff is 1 - rim^this: 2.4 held the beam flat to just inside the edge, then cut it (a hard
+	# white disc on a wall). Below 1 the light falls from the centre outwards: the hot centre, fading, the comment meant.
+	flashlight.spot_angle_attenuation = 0.85
 	# A little specular so wet and glossy things glint in the beam; full specular blew close walls out to a white disc.
 	flashlight.light_specular = 0.35
 	flashlight.spot_attenuation = 1.2        # Inverse-square realistic decay
@@ -833,7 +857,9 @@ func _setup_flashlight() -> void:
 	# Android. Same compensation as the intro car's headlights (7.5 -> 18). Once, before anything reads it.
 	if RenderingServer.get_current_rendering_method() == "gl_compatibility" and not has_meta("torch_compat_boost"):
 		set_meta("torch_compat_boost", true)
-		flashlight_energy *= 1.7   # [20 Nov playthrough review] 2.4 burned close surfaces white (crates, walls at 1 m)
+		# [20 Nov playthrough review] 2.4 burned close surfaces white (crates, walls at 1 m). 1.7 is the device-checked value;
+		# [21 Nov] close walls are handled by _torch_near_k instead (the PC phone-sim clips at any energy, unlike the device)
+		flashlight_energy *= 1.7
 	flashlight.light_energy = flashlight_energy if flashlight_on else 0.0
 	flashlight.light_color = Color(1.0, 0.94, 0.82) # Incandescent 90s bulb tint
 	flashlight.shadow_enabled = true
@@ -1495,6 +1521,9 @@ func _process(delta: float) -> void:
 				# Closer = more chaotic flicker.
 				var chaos: float = clamp(1.0 - (dist / 6.0), 0.0, 1.0)
 				flicker_target = _flashlight_base_energy * randf_range(0.7, 1.0) - chaos * randf_range(0.0, 0.4)
+		# [21 Nov] a wall a metre away burned to a flat white disc with a hard rim (phone renderer: no beam pattern there):
+		# the torch eases down as the surface it hits comes close, the way a camera's exposure would
+		flicker_target *= _torch_near_k(delta)
 		# Smooth toward target so it doesn't strobe purely per-frame jitter; story cuts (torch_scale < 1) are hard, not eased.
 		if torch_scale < 0.999:
 			flashlight.light_energy = flicker_target * torch_scale

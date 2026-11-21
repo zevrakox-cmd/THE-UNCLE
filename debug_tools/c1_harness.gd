@@ -3848,6 +3848,38 @@ func run_unclebed() -> void:
 
 
 ## Torch check in the dark: wall close, corridor far, held model.
+## [21 Nov] the moon no longer lights the rooms indoors: are the night rooms and the blackout still playable? Five rooms,
+## lamps lit / blackout without the torch / blackout with it; prints each frame's mean luminance.
+func run_moodcheck() -> void:
+	await get_tree().create_timer(2.0).timeout
+	var spots := [["foyer", Vector3(2.0, 0.7, -3.0), 180.0], ["living", Vector3(6.6, 0.7, -2.6), 0.0],
+		["kitchen", Vector3(6.4, 0.7, -9.6), 0.0], ["uphall", Vector3(4.5, 3.97, -7.2), 90.0], ["upfront", Vector3(5.0, 3.97, -3.0), 0.0]]
+	for phase in ["lit", "blackout", "torch"]:
+		if phase == "blackout":
+			sqd.call("_set_house_lights_for_blackout")
+			await get_tree().create_timer(2.5).timeout
+		if phase == "torch":
+			player.call("equip_flashlight", true)
+		for s in spots:
+			player.global_position = s[1]
+			player.rotation.y = deg_to_rad(float(s[2]))
+			player.velocity = Vector3.ZERO
+			for k in 25: await get_tree().process_frame
+			var img := get_viewport().get_texture().get_image()
+			var sum := 0.0
+			var n := 0
+			for y in range(40, img.get_height() - 40, 60):
+				for x in range(40, img.get_width() - 40, 80):
+					sum += img.get_pixel(x, y).get_luminance()
+					n += 1
+			var fl: SpotLight3D = player.get("flashlight")
+			say("[MOOD] %s %s mean=%.3f torch=%.2f near=%.2f centre=%.2f" % [phase, s[0], sum / maxf(n, 1),
+				fl.light_energy if fl != null else -1.0, float(player.get("_torch_near")),
+				img.get_pixel(img.get_width() / 2 - 60, img.get_height() / 2).get_luminance()])
+			await shot("mood_%s_%s" % [phase, s[0]])
+	get_tree().quit()
+
+
 func run_torch() -> void:
 	await get_tree().create_timer(1.5).timeout
 	sqd.call("_set_house_lights_for_blackout")
