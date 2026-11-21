@@ -3405,8 +3405,16 @@ func _place_story_gore() -> void:
 	# are hints. Nothing on the lawn (the grass mesh sits below the ground collider) and nothing on the stone steps.
 	# upstairs: dragged from Chacha's room to the top of the stairs
 	GoreFX.drag_trail(root, Vector3(6.4, 4.0, -11.2), Vector3(5.2, 4.0, -7.6))
+	GoreFX.footprints(root, Vector3(6.75, 4.0, -10.85), Vector3(6.0, 4.0, -9.25), 4)
+	var above_headboard := Vector3(7.25, 5.38, -11.85)
+	var wall := GoreFX._ray(get_world_3d().direct_space_state, above_headboard, above_headboard + Vector3.RIGHT * 2.6)
+	if not wall.is_empty():
+		var stain := GoreFX.wall_splat(root, wall["position"], wall["normal"], 0.72, 31)
+		if stain != null:
+			stain.set_meta("story_gore", "bedroom_wall")
 	# kitchen: out through the back door
 	GoreFX.drag_trail(root, Vector3(7.2, 0.7, -12.0), Vector3(5.8, 0.7, -13.4))
+	GoreFX.footprints(root, Vector3(7.25, 0.7, -11.55), Vector3(6.55, 0.7, -12.72), 4)
 	# cellar: the landing in front of the door, under the chair, the wall behind the bench, a hand on the door frame
 	# (developer, 16 Nov: the blood must be there and readable as you come down - fresh, not the dark dried tint)
 	GoreFX.floor_splat(root, Vector3(5.0, -2.3, -23.55), 0.55, 5, true)

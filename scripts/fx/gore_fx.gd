@@ -19,6 +19,8 @@ extends RefCounted
 
 const STAIN_DIR := "res://assets/fx/blood/stains/"
 const HAND_TEX := "res://assets/fx/blood/handprint.png"
+const LEFT_FOOT := "res://assets/fx/blood/footprint_left.png"
+const RIGHT_FOOT := "res://assets/fx/blood/footprint_right.png"
 const OVERLAY_TEX := "res://assets/fx/blood/screen_overlay.png"
 const SPRITE := "res://assets/fx/blood/blood_red.png"   # old 4 x 32 px sheet (CC0, AntumDeluge), fallback only
 const STREAK_DIR := "res://assets/fx/blood/streaks/"
@@ -286,9 +288,35 @@ static func handprint(parent: Node, pos: Vector3, normal: Vector3) -> void:
 		var hit := _find_surface(space, pos, -normal.normalized(), 0.35)
 		if hit.is_empty() or not _fits(space, hit["position"], hit["normal"], 0.12):
 			return
-		_place(parent, hit, 0.24, load(HAND_TEX), true, 0.25)
+		var print_decal := _place(parent, hit, 0.27, load(HAND_TEX), true, 0.25)
+		print_decal.set_meta("story_gore", "handprint")
 	else:
 		wall_splat(parent, pos, normal, 0.26, 41, true)
+
+
+## A few alternating bare prints left on the floor from an earlier crossing.
+static func footprints(parent: Node, start: Vector3, end: Vector3, count: int) -> void:
+	if _blocked() or count < 2 or not ResourceLoader.exists(LEFT_FOOT) or not ResourceLoader.exists(RIGHT_FOOT):
+		return
+	var space := _space(parent)
+	if space == null:
+		return
+	var left := load(LEFT_FOOT) as Texture2D
+	var right := load(RIGHT_FOOT) as Texture2D
+	var direction := end - start
+	direction.y = 0.0
+	var side := direction.normalized().cross(Vector3.UP) * 0.09
+	var yaw := atan2(-direction.x, -direction.z)
+	for step in count:
+		var is_left := step % 2 == 0
+		var pos := start.lerp(end, float(step) / float(count - 1)) + (-side if is_left else side)
+		var hit := _ray(space, pos + Vector3.UP * 0.32, pos - Vector3.UP * 0.48)
+		if hit.is_empty() or (hit["normal"] as Vector3).y < 0.9:
+			continue
+		if not _fits(space, hit["position"], hit["normal"], 0.14):
+			continue
+		var track := _place(parent, hit, 0.30, left if is_left else right, step < 2, yaw + (0.13 if is_left else -0.13))
+		track.set_meta("story_gore", "bare_footprint")
 
 
 ## One-shot droplet spray (catch / hit).

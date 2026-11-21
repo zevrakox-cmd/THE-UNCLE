@@ -4502,6 +4502,53 @@ func run_storyaudio() -> void:
 	get_tree().quit(0 if failures.is_empty() else 1)
 
 
+func run_upstairs_aftermath() -> void:
+	_shot_prefix = "aftermath_phone_" if RenderingServer.get_current_rendering_method() == "gl_compatibility" else "aftermath_pc_"
+	player.set_physics_process(false)
+	get_window().size = Vector2i(1640, 720)
+	await get_tree().create_timer(5.0).timeout
+	var original_reduce := A11y.reduce_gore
+	A11y.reduce_gore = true
+	sqd.call("_place_story_gore")
+	if not house.find_children("*", "Decal", false, false).is_empty():
+		say("FAILED: story gore bypassed reduce gore")
+	sqd.set("_gore_placed", false)
+	A11y.reduce_gore = false
+	sqd.call("_set_house_lights_for_blackout")
+	sqd.call("_place_story_gore")
+	sqd.uncle_actor.hide()
+	player.call("equip_flashlight", true, true)
+	var counts := {"bare_footprint": 0, "handprint": 0, "bedroom_wall": 0}
+	for decal: Decal in house.find_children("*", "Decal", false, false):
+		if decal.has_meta("story_gore"):
+			var kind := String(decal.get_meta("story_gore"))
+			counts[kind] += 1
+			say("[AFTERMATH] %s at %s" % [kind, str(decal.global_position)])
+	if counts["bare_footprint"] < 4 or counts["handprint"] == 0 or counts["bedroom_wall"] == 0:
+		say("FAILED: missing aftermath placements %s" % str(counts))
+	await _place_and_shot(Vector3(6.65, 3.97, -10.70), Vector3(7.8, 5.22, -11.8), "bedroom_wall")
+	# Floor-level evidence camera keeps the furniture and closed doors out of the ray.
+	var closeup := Camera3D.new()
+	closeup.fov = 75.0
+	add_child(closeup)
+	var lamp := SpotLight3D.new()
+	lamp.light_energy = 1.25
+	lamp.spot_range = 3.0
+	lamp.spot_angle = 50.0
+	closeup.add_child(lamp)
+	closeup.make_current()
+	var upstairs := Vector3(6.36, 3.97, -9.92)
+	closeup.global_position = upstairs + Vector3(0.17, 0.85, 0.35)
+	closeup.look_at(upstairs, Vector3.UP)
+	await shot("upstairs_bare_prints")
+	var kitchen := Vector3(6.84, 0.65, -12.19)
+	closeup.global_position = kitchen + Vector3(-0.25, 0.95, -0.1)
+	closeup.look_at(kitchen, Vector3.UP)
+	await shot("kitchen_back_door")
+	A11y.reduce_gore = original_reduce
+	get_tree().quit(0 if failures.is_empty() else 1)
+
+
 func run_cellarshots() -> void:
 	_shot_prefix = "cellar_"
 	player.set_physics_process(false)
@@ -4518,10 +4565,10 @@ func run_cellarshots() -> void:
 	torch.light_color = Color(1.0, 0.93, 0.8)
 	(player.get_node("Head/Camera3D") as Node3D).add_child(torch)
 	var nblood := 0
-	for n in get_tree().root.find_children("*Blood*", "MeshInstance3D", true, false):
+	for n: Decal in house.find_children("*", "Decal", false, false):
 		nblood += 1
-		say("  blood at %s size=%s" % [str((n as Node3D).global_position), str(((n as MeshInstance3D).mesh as QuadMesh).size)])
-	say("blood quads placed: %d" % nblood)
+		say("  blood at %s size=%s" % [str(n.global_position), str(n.size)])
+	say("blood decals placed: %d" % nblood)
 	await _place_and_shot(Vector3(5.05, -2.4, -23.45), Vector3(5.05, -2.4, -24.7), "blood_cellar_topdown")
 	await _place_and_shot(Vector3(5.6, 3.97, -7.4), Vector3(6.1, 3.97, -9.9), "blood_upstairs_trail")
 	await _place_and_shot(Vector3(6.3, 0.65, -10.9), Vector3(6.6, 0.65, -12.9), "blood_kitchen_trail")
