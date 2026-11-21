@@ -6296,6 +6296,120 @@ func run_follower() -> void:
 	get_tree().quit()
 
 
+## Exercise the production blackout nodes with a fixed camera and controllable story state.
+func run_blackoutbeats() -> void:
+	_shot_prefix = "blackout_phone_" if RenderingServer.get_current_rendering_method() == "gl_compatibility" else "blackout_pc_"
+	await get_tree().create_timer(2.0).timeout
+	player.set_physics_process(false)
+	player.set("cine_lock", false)
+	player.call("set_seated", false)
+	A11y.reduce_jump_scares = false
+	sqd.current_stage = sqd.StoryStage.STEALTH_SURVIVAL
+	sqd.call("_set_house_lights_for_blackout")
+	sqd.uncle_actor.hide()
+	for guest in get_tree().get_nodes_in_group("guest"):
+		guest.hide()
+	var hum := sqd.get_node("WardrobeHum")
+	var dinner := sqd.get_node("WarmDinner")
+	var photos := sqd.get_node("TorchPhotos")
+	var night_call := sqd.get_node("NightCall")
+	var climax := sqd.get_node("LongHideScare")
+	var closet: Node3D = sqd.get("closet_hide_spot")
+	var fake_guest := Node3D.new()
+	house.add_child(fake_guest)
+	fake_guest.add_to_group("guest")
+	fake_guest.global_position = player.global_position
+	await get_tree().create_timer(0.35).timeout
+	if dinner.get("fired"):
+		say("FAILED: dinner fired while Chachu was close")
+	fake_guest.hide()
+
+	# The same entry point used by E at the wardrobe.
+	player.global_position = closet.global_position
+	sqd.call("toggle_hide_spot", closet, null)
+	hum.set("_wait", 0.1)
+	await get_tree().create_timer(0.45).timeout
+	var hum_audio: AudioStreamPlayer3D = hum.get("_audio")
+	say("[BEATS] wardrobe fired=%s playing=%s pitch=%.4f origin=%s" % [
+		str(hum.get("fired")), str(hum_audio.playing), hum_audio.pitch_scale, str(hum_audio.global_position)])
+	if not hum.get("fired") or not hum_audio.playing:
+		say("FAILED: wardrobe hum did not start")
+	await get_tree().create_timer(0.2).timeout
+	sqd.call("toggle_hide_spot", closet, null)
+	await get_tree().create_timer(0.55).timeout
+	if hum_audio.playing:
+		say("FAILED: wardrobe audio continued after leaving")
+	var emitters := dinner.get_child_count()
+	say("[BEATS] dinner fired=%s emitters=%d" % [str(dinner.get("fired")), emitters])
+	if not dinner.get("fired") or emitters != 4:
+		say("FAILED: dinner did not reveal both plates and both cups")
+	get_window().size = Vector2i(1640, 720)
+	sqd.call("set_objective", "")
+	var caption := sqd.get("_subtitle_container") as Control
+	caption.hide()
+	player.set("_head_base_y", 1.63)
+	player.call("equip_flashlight", true, true)
+	await _place_and_shot(Vector3(8.6, 0.62, -5.8), Vector3(7.55, 1.68, -6.88), "warm_dinner")
+
+	var photo_targets := get_tree().get_nodes_in_group("blackout_photos")
+	var camera := player.get_node("Head/Camera3D") as Camera3D
+	var eye_y := camera.global_position.y - player.global_position.y
+	for photo: MeshInstance3D in photo_targets:
+		var before := photo.material_override
+		var pos := photo.global_position + photo.global_basis.z.normalized() * 1.15 - Vector3.UP * eye_y
+		player.global_position = pos
+		look_at_point(photo.global_position)
+		# Capture the lit original without allowing the swap until the next frame.
+		A11y.reduce_jump_scares = true
+		await _place_and_shot(pos, photo.global_position, "%s_before" % photo.get_parent().name)
+		A11y.reduce_jump_scares = false
+		await get_tree().create_timer(0.4).timeout
+		if photo.material_override == before:
+			say("FAILED: photo did not swap at %s" % photo.global_position)
+		await shot("%s_after" % photo.get_parent().name)
+	say("[BEATS] photos registered=%d changed=%d" % [photo_targets.size(), int(photos.get("changed"))])
+	if photo_targets.size() != 2 or int(photos.get("changed")) != 2:
+		say("FAILED: expected both framed photos to change")
+
+	# The supplied audio is intentionally absent. Start inside the trigger radius.
+	player.global_position = Vector3(5.0, 0.62, -17.5)
+	await get_tree().create_timer(0.3).timeout
+	say("[BEATS] missing night call plays=%d children=%d" % [int(night_call.get("calls")), night_call.get_child_count()])
+	if night_call.get("calls") != 0 or night_call.get_child_count() != 0:
+		say("FAILED: missing night call produced a source")
+
+	sqd.current_stage = sqd.StoryStage.CAPTIVE_ESCAPE
+	player.global_position = closet.global_position
+	# Simulate the timed portion after the real entry registers in the physics tick.
+	sqd.call("toggle_hide_spot", closet, null)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	if not closet.call("is_player_inside"):
+		say("FAILED: climax setup never entered the hiding spot")
+	climax.set("_hidden_for", 18.0)
+	await get_tree().create_timer(0.6).timeout
+	if climax.get("fired"):
+		say("FAILED: climax fired while hidden")
+	sqd.call("toggle_hide_spot", closet, null)
+	fake_guest.global_position = player.global_position
+	fake_guest.show()
+	await get_tree().create_timer(0.9).timeout
+	if climax.get("fired"):
+		say("FAILED: climax fired with Chachu in range")
+	fake_guest.hide()
+	for i in 30:
+		await get_tree().physics_frame
+		if climax.get("fired"):
+			await shot("long_hide_climax")
+			break
+	if not climax.get("fired"):
+		say("FAILED: climax did not fire after a safe long hide")
+		say("[BEATS] climax stage=%s inside=%s hidden_for=%s after_exit=%s seated=%s cine=%s ui=%s" % [
+			str(sqd.current_stage), str(closet.call("is_player_inside")), str(climax.get("_hidden_for")),
+			str(climax.get("_after_exit")), str(player.get("seated")), str(player.get("cine_lock")), str(Game.is_ui_open())])
+	get_tree().quit(0 if failures.is_empty() else 1)
+
+
 ## [21 Nov] heat step-down: feed the phone governor simulated frame rates (run with `as_mobile`).
 func run_thermalcheck() -> void:
 	(load("res://scripts/systems/graphics_settings.gd") as GDScript).call("apply_all", get_tree())

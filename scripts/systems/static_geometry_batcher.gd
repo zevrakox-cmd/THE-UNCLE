@@ -6,7 +6,7 @@ const CELL := 8.0
 const CELL_OUTER := 40.0
 const HOUSE_AABB := AABB(Vector3(-8.0, -3.0, -19.0), Vector3(23.0, 17.0, 25.0))
 const COLONY_NEAR_AABB := AABB(Vector3(-90.0, -20.0, -90.0), Vector3(180.0, 80.0, 180.0))
-const MOVING := ["door", "drawer", "window", "glass", "light", "lamp", "chandelier", "flower", "cereal", "refrigerator", "oven", "stove", "clock", "picture", "photo", "tv", "screen", "control", "microwave", "plate_food"]   # microwave / plate_food: swapped for the CC0 microwave at runtime
+const MOVING := ["door", "drawer", "window", "glass", "light", "lamp", "chandelier", "flower", "cereal", "refrigerator", "oven", "stove", "clock", "picture", "photo", "tv", "screen", "control", "microwave", "plate_food", "dish_00"]   # microwave / plate_food: swapped for the CC0 microwave at runtime
 
 ## Names that contain a MOVING word but never move (door/window frames, wall switches, street lamps).
 const STATIC_OK := ["frame", "switch", "lamppost"]

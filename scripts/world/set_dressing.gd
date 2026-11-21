@@ -44,6 +44,11 @@ static func apply(root: Node) -> Dictionary:
 	# two cups side by side on the tray, apart (they used to sit inside each other), handles turned outwards
 	var cup1 := _place_on(dress, space, P + "cup.glb", counter + Vector3(-0.11, 0.05, 0.0), 270.0, 0.8, st, "cup 1", 0.4)
 	var cup2 := _place_on(dress, space, P + "cup2.glb", counter + Vector3(0.11, 0.05, 0.0), 90.0, 0.8, st, "cup 2", 0.4)
+	for piece in [tray, cup1, cup2]:
+		if piece != null:
+			piece.add_to_group("blackout_tea")
+			if piece != tray:
+				piece.add_to_group("blackout_tea_cups")
 	# collision tops are not the painted counter top: drop the tray onto the visible surface, the cups onto the tray
 	var DS := load("res://scripts/props/dinner_serving.gd")
 	if house != null and tray != null:
@@ -79,12 +84,19 @@ static func apply(root: Node) -> Dictionary:
 	var hall := _place_on_wall(dress, space, P + "painting2.glb", Vector3(5.0, 5.4, -8.0), Vector3(-1, 0, 0), st, "hall painting")
 	if hall != null:
 		_set_picture(hall, _d1("family_dadi.png"))
+		_tag_blackout_photo(hall)
 	# --- D1: Ayat-ul-Kursi high on the foyer wall by the front door, young Chacha below and further in, the Urdu calendar on the
 	# kitchen's west wall (the east wall is behind the fridge). (The dining room has no free wall; the foyer end "wall" is the louvred closet; nothing above the door.) ---
 	_framed(dress, space, "ayat_ul_kursi.png", Vector3(2.04, 2.25, -2.6), Vector3(-1, 0, 0), 0.6, st, "ayat-ul-kursi")
-	_framed(dress, space, "family_chacha_young.png", Vector3(2.04, 1.8, -3.3), Vector3(-1, 0, 0), 0.55, st, "foyer photo")
+	var foyer := _framed(dress, space, "family_chacha_young.png", Vector3(2.04, 1.8, -3.3), Vector3(-1, 0, 0), 0.55, st, "foyer photo")
+	_tag_blackout_photo(foyer)
 	_paper_on_wall(dress, space, "calendar_urdu.png", Vector3(7.5, 1.9, -10.0), Vector3(-1, 0, 0), Vector2(0.3, 0.42), st, "kitchen calendar")
 	return st
+
+
+static func _tag_blackout_photo(frame: Node3D) -> void:
+	if frame != null and frame.has_node("Picture"):
+		frame.get_node("Picture").add_to_group("blackout_photos")
 
 
 static func _d1(file: String) -> String:

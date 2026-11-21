@@ -388,7 +388,7 @@ func _play_scene(s: Scene) -> void:
 		"fake_sound":
 			Game.show_message(fake_sounds[randi() % fake_sounds.size()], 3.0)
 		"distant_footsteps":
-			Game.show_message("Footsteps above you. Slow. Then none.", 3.0)
+			_footstep_above()
 		"settle_house":
 			# A subtle house-settle pop sound (handled by audio_manager if registered)
 			Game.show_message("The house settles. A pipe knocks twice.", 2.5)
@@ -1189,7 +1189,6 @@ func _footstep_echo_phantom() -> void:
 			Audio.play_sfx_3d(s, phantom_pos, -10.0, 0.85)
 		elif Audio.has_method("play_sfx"):
 			Audio.play_sfx(s, -12.0))
-	Game.show_message("Footsteps. Not yours. From somewhere else.", 3.0)
 
 # Procedural footstep thud: a 0.18s 80Hz body + brief noise transient.
 # Cached at res://assets/audio/footstep_thud.tres on first use.
@@ -1448,7 +1447,6 @@ func _footstep_above() -> void:
 		var delay: float = _FOOTSTEP_ABOVE_STEP_S * float(i)
 		var t := get_tree().create_timer(delay)
 		t.timeout.connect(_emit_one_above_footstep.bind(above_pos))
-	Game.show_message("Footsteps above you. Slow. Then none.", 3.0)
 
 func _emit_one_above_footstep(pos: Vector3) -> void:
 	if Audio == null:

@@ -56,9 +56,6 @@ const FALLBACK_STINGER_SECONDS := 0.18
 # of the autoload so we never churn CanvasLayer instances.
 var _layer: CanvasLayer = null
 
-# Active overlays so we can free them on a new trigger (interrupt-safe).
-var _active: Array[Control] = []
-
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
@@ -66,6 +63,8 @@ func _ready() -> void:
 
 ## Unified dispatcher. Returns true if `variant_id` matched a known beat.
 func play(variant_id: String) -> bool:
+	if A11y.reduce_jump_scares:
+		return false
 	match variant_id:
 		"face":    face()
 		"glitch":  glitch()
@@ -92,7 +91,7 @@ func list_variants() -> Array[String]:
 # ----------------------------------------------------------------------------
 func face() -> void:
 	var duration: float = 0.2
-	var rect := _spawn_fullscreen()
+	var rect := _spawn_texture()
 	# Pale face: large oval, dark eye sockets, dark mouth. Centered.
 	rect.texture = _build_face_texture()
 	# Reduce-motion safety: when accessibility forces no image, still tint.
@@ -118,8 +117,9 @@ func glitch() -> void:
 		strip.position.x = (i - 1) * 18.0 + randf_range(-6.0, 6.0)
 		strip.position.y = randf_range(40.0, 160.0)
 		# Each strip also gets a fine static overlay for crunch.
-		var noise := _spawn_strip()
-		noise.color = Color(1, 1, 1, 0.25)
+		var noise := _spawn_texture()
+		noise.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		noise.modulate = Color(1, 1, 1, 0.25)
 		noise.size = Vector2(640, 6)
 		noise.position = Vector2(strip.position.x, strip.position.y + randf_range(-3.0, 3.0))
 		noise.texture = _build_static_texture()
@@ -127,15 +127,13 @@ func glitch() -> void:
 		_free_after(noise, duration)
 	# High-pitched noise — pick a stinger that tends bright; randomized pick.
 	_play_stinger()
-	_free_after(_spawn_fullscreen(), duration)
 
 # ----------------------------------------------------------------------------
 # 3. THE RED — whole screen goes red for 0.1s
 # ----------------------------------------------------------------------------
 func red() -> void:
 	var duration: float = 0.1
-	var rect := _spawn_fullscreen()
-	rect.color = Color(0.85, 0.05, 0.05, 1.0)
+	var rect := _spawn_texture()
 	# Add a faint vignette so it doesn't look like a debug tint.
 	rect.texture = _build_vignette_texture(Color(0.85, 0.05, 0.05, 1.0))
 	_play_stinger()
@@ -146,13 +144,8 @@ func red() -> void:
 # ----------------------------------------------------------------------------
 func shadow() -> void:
 	var duration: float = 0.25
-	var rect := ColorRect.new()
-	rect.color = Color(0, 0, 0, 0.0)  # background tinted via texture
+	var rect := _spawn_texture()
 	rect.texture = _build_shadow_texture()
-	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_layer.add_child(rect)
-	_active.append(rect)
 	_play_stinger()
 	_free_after(rect, duration)
 
@@ -161,7 +154,7 @@ func shadow() -> void:
 # ----------------------------------------------------------------------------
 func hand() -> void:
 	var duration: float = 0.2
-	var rect := _spawn_fullscreen()
+	var rect := _spawn_texture()
 	rect.texture = _build_hand_texture()
 	# Darken everything around the hand by tinting the base color near-black.
 	rect.modulate = Color(1, 1, 1, 1.0)
@@ -173,7 +166,7 @@ func hand() -> void:
 # ----------------------------------------------------------------------------
 func eye() -> void:
 	var duration: float = 0.25
-	var rect := _spawn_fullscreen()
+	var rect := _spawn_texture()
 	rect.texture = _build_eye_texture()
 	_play_stinger()
 	_free_after(rect, duration)
@@ -186,7 +179,7 @@ func mirror() -> void:
 	# A "mirror" frame: a centered rounded rectangle with the Guest silhouette
 	# inside, instead of the player's reflection. A subtle outer border reads
 	# as a mirror edge.
-	var rect := _spawn_fullscreen()
+	var rect := _spawn_texture()
 	rect.texture = _build_mirror_texture()
 	_play_stinger()
 	_free_after(rect, duration)
@@ -196,7 +189,7 @@ func mirror() -> void:
 # ----------------------------------------------------------------------------
 func crawler() -> void:
 	var duration: float = 0.3
-	var rect := _spawn_fullscreen()
+	var rect := _spawn_texture()
 	rect.texture = _build_crawler_texture()
 	# Animate X position across the screen for the duration.
 	var tween := create_tween()
@@ -209,7 +202,7 @@ func crawler() -> void:
 # ----------------------------------------------------------------------------
 func whisper() -> void:
 	var duration: float = 0.2
-	var rect := _spawn_fullscreen()
+	var rect := _spawn_texture()
 	rect.texture = _build_whisper_face_texture()
 	_play_stinger()
 	_free_after(rect, duration)
@@ -218,11 +211,14 @@ func whisper() -> void:
 # 10. THE DOOR — a door opens to darkness with the Guest visible
 # ----------------------------------------------------------------------------
 func door() -> void:
-	var duration: float = 0.3
-	var rect := _spawn_fullscreen()
+	if A11y.reduce_jump_scares:
+		return
+	var rect := _spawn_texture()
 	rect.texture = _build_door_texture()
+	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	rect.modulate.a = 0.95
 	_play_stinger()
-	_free_after(rect, duration)
+	_free_after(rect, 0.24)
 
 # --- Overlay helpers --------------------------------------------------------
 
@@ -231,33 +227,21 @@ func _ensure_layer() -> CanvasLayer:
 		return _layer
 	_layer = CanvasLayer.new()
 	_layer.layer = OVERLAY_LAYER
-	# Parent to Game autoload so we follow its lifetime; fall back to the
-	# current scene if the autoload is missing.
-	var parent: Node = null
-	if Engine.has_singleton("Game") and Engine.get_singleton("Game") is Node:
-		parent = Engine.get_singleton("Game")
-	if parent == null:
-		var tree := get_tree()
-		if tree and tree.current_scene:
-			parent = tree.current_scene
-	if parent == null:
-		parent = get_tree().root
-	parent.add_child.call_deferred(_layer)
+	add_child.call_deferred(_layer)
 	return _layer
 
-func _spawn_fullscreen() -> ColorRect:
-	_ensure_layer()
-	var rect := ColorRect.new()
-	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+func _spawn_texture() -> TextureRect:
+	var layer := _ensure_layer()
+	var rect := TextureRect.new()
+	rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rect.color = Color(1, 1, 1, 1.0)  # default white — texture overrides
-	# Wait a frame so the layer exists, then add.
-	if _layer and _layer.is_inside_tree():
-		_layer.add_child(rect)
+	if layer.is_inside_tree():
+		layer.add_child(rect)
 	else:
-		_layer.add_child.call_deferred(rect)
-	_active.append(rect)
+		layer.add_child.call_deferred(rect)
 	return rect
+
 
 func _spawn_strip() -> ColorRect:
 	_ensure_layer()
@@ -270,7 +254,6 @@ func _spawn_strip() -> ColorRect:
 		_layer.add_child(rect)
 	else:
 		_layer.add_child.call_deferred(rect)
-	_active.append(rect)
 	return rect
 
 func _free_after(rect: Control, duration: float) -> void:
@@ -462,25 +445,23 @@ func _build_whisper_face_texture() -> ImageTexture:
 	_draw_ellipse(whisper_img, cx, cy + face_h * 0.39, 16.0, 5.0, Color(0.45, 0.1, 0.1, 1.0))
 	return ImageTexture.create_from_image(whisper_img)
 
-## Build a door opened into darkness with a Guest silhouette deep inside.
+## Chachu rushes close enough to catch the light. Reuse his original monster
+## artwork and feather out the edges so the room stays visible around him.
 func _build_door_texture() -> ImageTexture:
+	var source := load("res://assets/characters/Uncle_Nadeem_monster_v2.png") as Texture2D
+	var atlas := source.get_image()
+	if atlas.is_compressed() and atlas.decompress() != OK:
+		return _build_shadow_texture()
+	var face := atlas.get_region(Rect2i(739, 443, 138, 214))
+	face.resize(161, 250, Image.INTERPOLATE_CUBIC)
 	var img := Image.create(TEX_SIZE, TEX_SIZE, false, Image.FORMAT_RGBA8)
-	# Wall background
-	img.fill(Color(0.12, 0.1, 0.08, 1.0))
-	# Door frame
-	_draw_rect(img, 40.0, 20.0, TEX_SIZE - 80.0, TEX_SIZE - 40.0, Color(0.05, 0.04, 0.03, 1.0))
-	# Darkness inside the door
-	_draw_rect(img, 56.0, 36.0, TEX_SIZE - 112.0, TEX_SIZE - 72.0, Color(0, 0, 0, 1.0))
-	# Guest silhouette deep in the door
-	var cx := TEX_SIZE * 0.5
-	var cy := TEX_SIZE * 0.62
-	_draw_circle(img, cx, cy - 22.0, 10.0, Color(0.7, 0.65, 0.6, 0.6))
-	_draw_rect(img, cx - 14.0, cy - 12.0, 28.0, 60.0, Color(0.7, 0.65, 0.6, 0.5))
-	# Two red eyes on the silhouette
-	_draw_circle(img, cx - 4.0, cy - 24.0, 1.5, Color(1, 0.1, 0.05, 1.0))
-	_draw_circle(img, cx + 4.0, cy - 24.0, 1.5, Color(1, 0.1, 0.05, 1.0))
-	# Door hinge sliver on the left
-	_draw_rect(img, 40.0, 20.0, 6.0, TEX_SIZE - 40.0, Color(0.04, 0.03, 0.02, 1.0))
+	for y in face.get_height():
+		for x in face.get_width():
+			var pixel := face.get_pixel(x, y)
+			var edge := ((Vector2(x, y) - Vector2(81, 125)) / Vector2(91, 140)).length()
+			var opacity := pixel.a * (1.0 - smoothstep(0.72, 1.0, edge))
+			var light := lerpf(0.42, 1.06, smoothstep(0.0, 140.0, float(x)))
+			img.set_pixel(x + 48, y + 3, Color(pixel.r * light, pixel.g * light, pixel.b * light, opacity))
 	return ImageTexture.create_from_image(img)
 
 # --- Low-level drawing helpers ---------------------------------------------

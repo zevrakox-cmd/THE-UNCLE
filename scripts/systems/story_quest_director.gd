@@ -2034,6 +2034,7 @@ func _advance_to_bedtime() -> void:
 	# cut: TV off, he has gone up to bed (no stair walk); a door shuts somewhere upstairs
 	await _cut(func() -> void:
 		_turn_off_living_tv()
+		_clear_dinner_table()
 		_uncle_place_in_bed(), 1.2)
 	_play_door_shut_sfx()
 	await get_tree().create_timer(1.5).timeout
@@ -2774,6 +2775,7 @@ func _set_house_lights_for_blackout() -> void:
 	# [21 Nov] the footsteps that walk behind her in the dark (scripts/systems/follower_steps.gd)
 	if get_parent() != null and get_parent().get_node_or_null("FollowerSteps") == null:
 		get_parent().add_child((load("res://scripts/systems/follower_steps.gd") as GDScript).new())
+	_add_blackout_set_pieces()
 	_seal_front_door()
 	var root := get_parent()
 	if root == null:
@@ -2817,6 +2819,22 @@ func _set_house_lights_for_blackout() -> void:
 		glow.omni_range = 4.5
 		glow.shadow_enabled = false
 		root.add_child(glow)
+
+
+func _add_blackout_set_pieces() -> void:
+	for beat in [
+		["WardrobeHum", "wardrobe_hum"],
+		["WarmDinner", "warm_dinner"],
+		["TorchPhotos", "torch_photos"],
+		["NightCall", "night_call"],
+		["LongHideScare", "long_hide_scare"],
+	]:
+		if has_node(beat[0]):
+			continue
+		var script := load("res://scripts/systems/%s.gd" % beat[1]) as GDScript
+		var node: Node = script.new()
+		node.name = beat[0]
+		add_child(node)
 
 
 var _rain: Node3D = null
@@ -3431,10 +3449,8 @@ func toggle_hide_spot(spot: Node3D, ia: StaticBody3D) -> void:
 		show_subtitle("Noor", "Under the bed. Don't breathe..." if float(spot.get("eye_height")) < 0.5 else "Holding breath inside the closet...", 2.5)
 		if ia:
 			ia.set_meta("prompt", "Exit Closet")
-	else:
-		show_subtitle("Noor", "Stepping out...", 2.0)
-		if ia:
-			ia.set_meta("prompt", "Hide in Closet")
+	elif ia:
+		ia.set_meta("prompt", "Hide in Closet")
 
 
 var _catch_active: bool = false
@@ -3643,11 +3659,6 @@ func _show_result_card(title: String, line: String, hold: float) -> void:
 # MILESTONE 4: EXPLORATION AND ESCAPE
 # =============================================================================
 func _on_pickup_cellar_key() -> void:
-	# jump scare: a few seconds after taking the key from his desk, he is standing right behind you
-	get_tree().create_timer(2.4).timeout.connect(func() -> void: _silence_before_reveal(3.0))
-	get_tree().create_timer(5.5).timeout.connect(func() -> void:
-		if player != null and current_stage < StoryStage.STEALTH_SURVIVAL and not is_hiding:
-			JumpScareFX.full(self, player))
 	has_cellar_key = true
 	_play_latch_click_sfx()
 
@@ -4604,6 +4615,18 @@ func _dress_dining_table() -> void:
 	table_dressing.name = "TableDressing"
 	add_child(table_dressing)
 	preload("res://scripts/props/dinner_serving.gd").apply(get_parent(), table_dressing)
+
+func _clear_dinner_table() -> void:
+	if is_instance_valid(table_dressing):
+		table_dressing.hide()
+	var model := get_parent().get_node_or_null("HouseModel")
+	if model == null:
+		return
+	for i in range(1, 4):
+		var dish := model.find_child("Dish_%03d" % i, true, false) as Node3D
+		if dish != null:
+			dish.hide()
+
 
 func _create_plate_mesh() -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
