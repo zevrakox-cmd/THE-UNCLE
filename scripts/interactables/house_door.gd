@@ -330,6 +330,9 @@ func _fill_copy(m: Material) -> Material:
 		b.emission_enabled = true
 		b.emission = b.albedo_color
 		b.emission_texture = b.albedo_texture
+		# [21 Nov] MULTIPLY: the default ADD emits colour + texture (white + wood), so the open front door glowed as a pure
+		# white slab (measured: 0.25 fill took it from 0.19 to 0.93 brightness). Multiply = a fill from the texture itself.
+		b.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 		b.emission_energy_multiplier = 0.0
 		_fill_mats.append(b)
 		return b

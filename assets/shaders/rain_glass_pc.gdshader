@@ -19,13 +19,15 @@ void fragment() {
 	vec3 behind = textureLod(screen_tex, SCREEN_UV + off, lod).rgb;
 	vec3 vdir = normalize(VERTEX);
 	vec3 nv = normalize(NORMAL - bend * 0.08);
-	float fres = pow(1.0 - abs(dot(-vdir, nv)), 5.0);
+	// [21 Nov] capped and much weaker: on the raked windscreen (and the drops' bent normals) the sheen reached ~1 and
+	// every drop rendered as a white dot (it read as snow, measured in the running game: behind-only drops looked right)
+	float fres = min(pow(1.0 - abs(dot(-vdir, nv)), 5.0), 0.5);
 	vec3 col = mix(behind, tint.rgb, tint.a * 0.55);   // the glass itself: slightly dark and tinted
 	col *= 1.0 - r.w * 0.12;                           // drops darken a touch (less light passes their rim)
-	col += fres * (0.08 + r.w * 0.25);                 // sheen on the glass, brighter on the wet bits
+	col += fres * (0.02 + r.w * 0.06);                 // a faint sheen, a little brighter on the wet bits
 	// the screen copy is taken before the transparent pass, so the rain falling outside is not in it: the dry glass
 	// blends (the drops behind it stay visible) and only the water lenses replace the view with the refracted copy
 	float lens = smoothstep(0.03, 0.35, r.w);
-	ALBEDO = mix(tint.rgb + fres * 0.08, col, lens);
-	ALPHA = mix(tint.a * 0.7 + fres * 0.2, 1.0, lens);
+	ALBEDO = mix(tint.rgb + fres * 0.03, col, lens);
+	ALPHA = mix(tint.a * 0.7 + fres * 0.06, 1.0, lens);
 }

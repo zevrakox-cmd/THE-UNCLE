@@ -674,7 +674,8 @@ func _interactables() -> void:
 	_pump_label.modulate = Color(0.45, 1.0, 0.55)
 	_pump_label.outline_size = 0
 	add_child(_pump_label)
-	_pump_label.global_position = w(PUMP + Vector3(-0.42, 2.05, 0.0))
+	# [21 Nov] on the pump's display (measured in the running game: at +0 / 2.05 m it floated in the air beside the pump)
+	_pump_label.global_position = w(PUMP + Vector3(-0.42, 1.78, 0.38))
 	_pump_label.global_basis = frame.basis * Basis(Vector3.UP, -PI * 0.5)
 
 

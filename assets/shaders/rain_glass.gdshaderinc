@@ -3,7 +3,9 @@
 // windscreen cleared by the two wiper blades (wagon_model.gd moves the real blades with the same phase).
 // All in the glass mesh's own space, so the water stays on the glass while the car moves. Original code (the refraction
 // idea is the common "screen-space rain on glass" technique; no third-party code).
-uniform vec4 tint : source_color = vec4(0.10, 0.12, 0.14, 0.32);
+// [21 Nov] alpha 0.32 -> 0.16: the glass draws both faces (cull_disabled) and the panes are two shells, so the view
+// through the windscreen passed 3-4 tints (~21% of the light): the night road was black behind clean glass
+uniform vec4 tint : source_color = vec4(0.10, 0.12, 0.14, 0.16);
 uniform float wetness : hint_range(0.0, 1.0) = 1.0;
 uniform float speed : hint_range(0.0, 1.0) = 0.0;
 uniform float drops_per_m = 19.0;

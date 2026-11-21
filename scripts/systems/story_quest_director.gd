@@ -776,8 +776,10 @@ func _uncle_come_downstairs() -> void:
 
 func _uncle_step_aside() -> void:
 	if uncle_actor:
-		# Step out of the doorway to the east, then turn back toward the door to welcome Arham.
-		_uncle_walk_path([Vector3(3.1, 0.0, -2.9)], _yaw_for_dir(Vector3(-1.0, 0.0, 1.0)), func() -> void:
+		# Step back along the hall's east wall, then turn back toward the door to welcome Noor. [21 Nov] past the door's
+		# swing: at (3.1, -2.9) he stood behind the opened door and "I always cook for two" came from a man you could not
+		# see (measured from the porch in the running game: (2.6, -3.6) is in view, Noor passes him at arm's length)
+		_uncle_walk_path([Vector3(2.6, 0.0, -3.6)], _yaw_for_dir(Vector3(-0.4, 0.0, 1.0)), func() -> void:
 			_play_uncle_anim("guest_idle", 0.3)
 		)
 
