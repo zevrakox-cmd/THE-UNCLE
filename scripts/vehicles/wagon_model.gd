@@ -192,7 +192,9 @@ func _cabin() -> void:
 	add_child(holder)
 	# +Z is the car's forward and the driver sits on -X: the stand goes just past the middle on the passenger side, and
 	# the flag's printed face (+Z) is turned back toward the driver's eyes - he sees the front, the pole on his left
-	holder.position = Vector3(0.2, sw.position.y + 0.075, sw.position.z + 0.36)
+	# [21 Nov] measured against the real glass (game_eval): at +0.36 with a 0.27 stand the flag stood 17 cm OUT through
+	# the windscreen (glass y 1.38 there, flag top 1.55). Further back and shorter, its top is ~4 cm under the glass.
+	holder.position = Vector3(0.2, sw.position.y + 0.075, sw.position.z + 0.16)   # the flag's far corner leans forward: +0.22 still left it 2.5 cm through the glass
 	var to_eye := Vector3(sw.position.x, 0.0, sw.position.z - 0.45) - Vector3(holder.position.x, 0.0, holder.position.z)
 	holder.rotation.y = atan2(to_eye.x, to_eye.z)
 	var base := MeshInstance3D.new()
@@ -210,7 +212,7 @@ func _cabin() -> void:
 	var cyl := CylinderMesh.new()
 	cyl.top_radius = 0.0035
 	cyl.bottom_radius = 0.0045
-	cyl.height = 0.27
+	cyl.height = 0.18
 	stand.mesh = cyl
 	var sm := StandardMaterial3D.new()
 	sm.albedo_color = Color(0.78, 0.77, 0.74)
@@ -218,7 +220,7 @@ func _cabin() -> void:
 	sm.roughness = 0.25
 	stand.material_override = sm
 	holder.add_child(stand)
-	stand.position = Vector3(0, 0.135 + 0.011, 0)
+	stand.position = Vector3(0, 0.09 + 0.011, 0)
 	var tip := MeshInstance3D.new()
 	var sph := SphereMesh.new()
 	sph.radius = 0.008
@@ -230,11 +232,11 @@ func _cabin() -> void:
 	tm.roughness = 0.3
 	tip.material_override = tm
 	holder.add_child(tip)
-	tip.position = Vector3(0, 0.286, 0)
+	tip.position = Vector3(0, 0.196, 0)
 	var flag := MadeInPakistan.waving_flag(0.19, 0.127)
 	flag.name = "DashFlag"
 	holder.add_child(flag)
-	flag.position = Vector3(0.095 + 0.004, 0.278 - 0.0635, 0.0)
+	flag.position = Vector3(0.095 + 0.004, 0.188 - 0.0635, 0.0)
 	var fm := flag.material_override as ShaderMaterial
 	if fm != null:
 		fm.set_shader_parameter("wind", 0.35)   # the engine's tremble and the vents, not a gale
