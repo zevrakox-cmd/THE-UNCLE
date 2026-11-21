@@ -42,6 +42,10 @@ static func apply(root: Node) -> Dictionary:
 			st.dimmed += 1
 		elif nm in FOCAL:
 			l.light_energy *= FOCAL_GAIN
+			if nm == "UncleDiningKeyLight":
+				# [21 Nov] with the moon no longer leaking indoors (atmosphere.gd) his face fell from 0.35 to 0.19: he is the
+				# focal point of the dinner, the walls behind him are not (measured at the table in the running game)
+				l.light_energy *= 1.6
 			l.light_color = l.light_color.lerp(FOCAL_WARM, 0.35)
 			if l is OmniLight3D:
 				(l as OmniLight3D).omni_range = minf((l as OmniLight3D).omni_range, 9.0)

@@ -196,7 +196,9 @@ func apply_tier() -> void:
 		RenderingServer.environment_set_volumetric_fog_filter_active(tier >= 3)
 	if _fx != null:
 		_apply_fx_tier()
-	_sync_moonlight(_is_indoors())
+	var ind := _is_indoors()
+	_indoor = 1.0 if ind else _indoor   # a load inside the house starts indoors (no moonlit walls for the first second)
+	_sync_moonlight(ind)
 
 
 func _sync_moonlight(indoor_now: bool) -> void:
@@ -211,7 +213,12 @@ func _sync_moonlight(indoor_now: bool) -> void:
 	if not _sun_light.has_meta("moon_base"):
 		_sun_light.set_meta("moon_base", _sun_light.light_energy)
 	var mb := float(_sun_light.get_meta("moon_base"))
-	_sun_light.light_energy = mb * (1.8 if (not fplus and not indoor_now) else 1.0)
+	# [21 Nov] indoors the moon casts no shadow (off for cost, and never on phones), so at full strength it lit every
+	# wall through the roof: measured at the dinner table it was the biggest light on the walls (0.55 luminance, brighter
+	# than Chachu's face) and flattened the house into a sitcom set. Indoors it is a faint cool spill (0.2), eased with
+	# the indoor blend so walking through the door does not pop.
+	var outdoor_k := 1.8 if not fplus else 1.0
+	_sun_light.light_energy = mb * lerpf(outdoor_k, 0.2, clampf(_indoor, 0.0, 1.0))
 	_sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	_sun_light.directional_shadow_max_distance = 90.0 if tier >= 3 else 65.0
 	_sun_light.shadow_blur = 2.4 if tier >= 3 else 1.8
