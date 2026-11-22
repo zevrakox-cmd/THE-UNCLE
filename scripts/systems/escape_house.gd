@@ -61,6 +61,7 @@ var placed: Dictionary = {}       # item id -> {"spot": int, "taken": bool, "nod
 var containers: Dictionary = {}   # spot index -> {"ia": Node, "item": String, "searched": bool}
 var last_taken := ""
 var gate_used: Dictionary = {"chain": false, "padlock": false, "winch": false, "power": false}
+var _gate_inspected := false
 var door_state: Dictionary = {"boards": false, "lock": false, "open": false}
 var chest_state: Dictionary = {"open": false, "spot": -1}
 var inventory: Node = null
@@ -160,6 +161,7 @@ func setup(captive: Node, cells: Array[Vector3], seed_in: int) -> void:
 		if secret == null or not secret.call("contains", c):
 			fuse_cells.append(c)
 	_build_fuse_box(fuse_cells)
+	inventory.connect("changed", _car_prompt)
 	_tag_hand_reach()
 	print("[Escape] seed=%d spots=%d items=%d containers=%d" % [seed_value, spots.size(), placed.size(), containers.size()])
 	if OS.is_debug_build():
@@ -953,32 +955,68 @@ func _found(id: String) -> void:
 		_say(String(CHAIN_LINES[id]))
 	elif I18N.sub_lang() != "off":
 		sqd._show_subtitle_raw(I18N.speaker("Noor"), I18N.sub_str("Found: %s") % I18N.sub_str(EscapeItems.item_name(id)), 2.6)
-	_update_objective()
+	refresh_guidance()
 	if id != "phone":
 		ItemInspect.present(sqd, id, sqd)
 
 
-## The objective follows the chain (Granny-style): it says what the last find points to, never where it is.
-func _update_objective() -> void:
-	if sqd == null or not sqd.has_method("set_objective"):
+## Give one actionable next step from the current escape state.
+func refresh_guidance() -> void:
+	_car_prompt()
+	_refresh_gate_prompt()
+	if not is_instance_valid(sqd) or _done or car_state.gone or bool(sqd.get("game_ended")) or police_state >= 3:
 		return
-	if door_state.open or (gate_used.chain and gate_used.padlock and gate_used.winch):
-		return
-	var t := "Find a way out. Search everything. Stay quiet. (Tab / BAG: items)"
+	var has_car_key := bool(inventory.call("has", "key_car")) or bool(car_state.key)
+	var t := "Find the patio gate and see what is keeping it shut."
 	var has_hammer := bool(inventory.call("has", "hammer"))
-	if bool(inventory.call("has", "key_car")):
-		t = "Your car keys. Get to the car outside."
+	if outside:
+		if not is_instance_valid(_car_ia):
+			t = "Follow the road away from the house."
+		elif has_car_key:
+			t = "Your car. Get to it. Now."
+		else:
+			t = "Find your car keys inside, or run for the road."
+	elif bool(cap.get("gate_open")) or door_state.open:
+		if is_instance_valid(_car_ia) and not has_car_key:
+			t = "The way out is open. Find your car keys, or run for the road."
+			if inventory.call("has", "key_desk"):
+				t = "A drawer key. Find the locked drawer."
+		elif bool(cap.get("gate_open")):
+			t = "Get out through the open patio gate."
+		else:
+			t = "Get out through the open side door."
+	elif _gate_inspected:
+		t = _gate_objective()
+	elif has_car_key:
+		t = "You have your car keys. Find a way out of the house."
 	elif bool(inventory.call("has", "key_desk")):
 		t = "A drawer key. Find the locked drawer."
 	elif has_hammer and (bool(inventory.call("has", "key_iron")) or bool(inventory.call("has", "screwdriver"))):
 		t = "The side door: pull the boards, then the lock."
 	elif bool(inventory.call("has", "key_basement")):
 		t = "The cellar key. The grille over the cellar stairs."
+	elif barrier_state.grille:
+		t = "The cellar grille is open. Search downstairs."
 	elif has_hammer:
 		t = "The hammer pulls the boards on the side door. Its lock needs a key: search the cellar."
 	elif bool(inventory.call("has", "key_toolbox")):
 		t = "A toolbox key. Find the padlocked toolbox. Upstairs, maybe."
-	sqd.set_objective(t)
+	if String(sqd.get("_objective_source")) != t:
+		sqd.set_objective(t)
+
+
+func _gate_objective() -> String:
+	if not bool(gate_used.get("power", false)):
+		if fuse_state == 1:
+			return "Throw the main breaker to power the gate."
+		return "The gate needs power. Find the fuse box."
+	if not gate_used.chain:
+		return "A chain... cutters. Search the rooms."
+	if not gate_used.padlock:
+		return "The gate's padlock needs a key."
+	if not gate_used.winch:
+		return "The winch is seized. Find a wrench."
+	return "The gate has power. Go back and open it."
 
 
 ## Caught: he takes back the last thing you found and hides it again, somewhere new.
@@ -986,6 +1024,7 @@ func on_caught() -> void:
 	reset_outside()
 	wake_nadeem_key()
 	if last_taken == "" or not inventory.call("has", last_taken) or last_taken == "shotgun":
+		refresh_guidance()
 		return
 	var id := last_taken
 	last_taken = ""
@@ -1004,6 +1043,7 @@ func on_caught() -> void:
 	placed[id].taken = false
 	_materialise(id)
 	_tag_hand_reach()
+	refresh_guidance()
 	get_tree().create_timer(4.6).timeout.connect(func() -> void:
 		if is_instance_valid(sqd):
 			sqd.show_subtitle("Noor", "The %s... he took it back." % EscapeItems.item_name(id).to_lower(), 3.2))
@@ -1012,6 +1052,7 @@ func on_caught() -> void:
 # ---- the patio gate ---------------------------------------------------------------------------------------------------
 ## Called by CaptiveChapter when the player uses the gate. Applies whatever the inventory can do; true when it opens.
 func try_gate() -> bool:
+	_gate_inspected = true
 	var did := false
 	if not gate_used.chain and inventory.call("has", "cutters"):
 		gate_used.chain = true
@@ -1043,17 +1084,22 @@ func try_gate() -> bool:
 		ItemSfx.play(get_tree(), "locked")
 	_noise((sqd.player as Node3D).global_position, 0.5)
 	_say(("Still locked: %s." if did else "The gate won't move: %s.") % ", ".join(left))
-	if not bool(gate_used.get("power", false)):
-		sqd.set_objective("The gate needs power. Find the fuse box.")
-	elif not gate_used.chain:
-		sqd.set_objective("A chain... cutters. Search the rooms.")
-	elif not gate_used.padlock:
-		sqd.set_objective("The gate's padlock needs a key.")
-	else:
-		sqd.set_objective("The winch is seized. Find a wrench.")
-	if cap.get("gate_ia") != null:
-		(cap.get("gate_ia") as Node).set_meta("prompt", I18N.tf("Use the gate (%d more needed)", [left.size()]))
+	refresh_guidance()
 	return false
+
+
+func _refresh_gate_prompt() -> void:
+	var proxy := cap.get("gate_ia") as Node
+	if not is_instance_valid(proxy) or bool(cap.get("gate_open")):
+		return
+	if not _gate_inspected:
+		proxy.set_meta("prompt", I18N.t("The gate is chained and padlocked"))
+		return
+	var remaining := 0
+	for requirement in ["chain", "padlock", "winch", "power"]:
+		if not bool(gate_used.get(requirement, false)):
+			remaining += 1
+	proxy.set_meta("prompt", I18N.t("Open the gate") if remaining == 0 else I18N.tf("Use the gate (%d more needed)", [remaining]))
 
 
 # ---- the third way out: Arham's own car in the yard, facing a boarded wooden gate -------------------------------------
@@ -1167,43 +1213,62 @@ func _build_car(root: Node3D, floor_y: float) -> void:
 	_garage_block = sqd._static_box(sqd.get_parent(), Vector3(4.2, 3.0, 4.2), Vector3(wall_pt.x, floor_y + 1.5, wall_pt.z) + _car_dir * 1.9, "GarageGateBlock")
 
 
+const CAR_ACTIONS := [
+	["wheel", "tire_iron", "Tighten the wheel nuts", "Wheel needs a tyre iron"],
+	["battery", "wrench", "Reconnect the battery", "Battery needs a wrench"],
+	["key", "key_car", "Insert the car keys", "Car keys needed"],
+]
+
+
 func _use_car() -> void:
 	if car_state.gone:
 		return
-	var did := false
-	var p := (sqd.player as Node3D).global_position
-	if not car_state.wheel and inventory.call("has", "tire_iron"):
-		car_state.wheel = true
-		did = true
-		ItemSfx.play(get_tree(), "load")
-		_noise(p, 0.45)
-		_say("Wheel nuts were loose... tight now.")
-	elif not car_state.battery and inventory.call("has", "wrench"):
-		car_state.battery = true
-		did = true
-		ItemSfx.play(get_tree(), "unlock")
-		_say("Battery terminal was off. Back on.")
-	elif not car_state.key and inventory.call("has", "key_car"):
-		car_state.key = true
-		did = true
-		inventory.call("remove", "key_car")
-		ItemSfx.play(get_tree(), "pickup_keys")   # the keys, into the ignition
-	if did:
-		_car_prompt()
-		return
-	if car_state.wheel and car_state.battery and car_state.key:
-		_start_car()
-		return
-	ItemSfx.play(get_tree(), "locked")
-	_noise(p, 0.5)
-	_say("Locked. My car keys... he took them. Has to be inside the house.")
+	match _car_action():
+		"wheel":
+			car_state.wheel = true
+			ItemSfx.play(get_tree(), "load")
+			_noise((sqd.player as Node3D).global_position, 0.45)
+			_say("Wheel nuts were loose... tight now.")
+		"battery":
+			car_state.battery = true
+			ItemSfx.play(get_tree(), "unlock")
+			_say("Battery terminal was off. Back on.")
+		"key":
+			car_state.key = true
+			inventory.call("remove", "key_car")
+			ItemSfx.play(get_tree(), "pickup_keys")
+		"start":
+			_start_car()
+			return
+		_:
+			ItemSfx.play(get_tree(), "locked")
+			_noise((sqd.player as Node3D).global_position, 0.5)
+	_car_prompt()
+
+
+func _car_action() -> String:
+	var missing := false
+	for requirement in CAR_ACTIONS:
+		if not bool(car_state[requirement[0]]):
+			missing = true
+			if inventory.call("has", requirement[1]):
+				return requirement[0]
+	return "" if missing else "start"
 
 
 func _car_prompt() -> void:
-	if _car_ia == null:
+	if not is_instance_valid(_car_ia) or car_state.gone:
 		return
-	var ready: bool = car_state.wheel and car_state.battery and car_state.key
-	_car_ia.set_meta("prompt", I18N.t("Start the car") if ready else I18N.t("Noor's car"))
+	var action := _car_action()
+	var prompt := "Start the car"
+	for requirement in CAR_ACTIONS:
+		if action == requirement[0]:
+			prompt = requirement[2]
+			break
+		if action == "" and not bool(car_state[requirement[0]]):
+			prompt = requirement[3]
+			break
+	_car_ia.set_meta("prompt", I18N.t(prompt))
 
 
 ## The car escape, after the petrol station's get-in (developer, 16 Nov: "the player passed up through the roof while it
@@ -1641,6 +1706,7 @@ func _use_grille() -> void:
 		return
 	inventory.call("remove", "key_basement")
 	_open_grille()
+	refresh_guidance()
 	ItemSfx.play(get_tree(), "unlock")
 
 
@@ -2324,6 +2390,7 @@ func _use_door() -> void:
 		_door_block.queue_free()
 	if _door_leaf != null:
 		create_tween().tween_property(_door_leaf, "rotation_degrees:y", _door_leaf.rotation_degrees.y + 95.0, 1.2)
+	refresh_guidance()
 	sqd._say("res://assets/audio/voice/noor_gate_escape.ogg", "Noor", "It's open... the trees. Go. Now.", 3.0)
 	var g = sqd.guest_stalker
 	if g != null and is_instance_valid(g):
@@ -2378,8 +2445,9 @@ func player_left(via: String) -> void:
 	_left_via = via
 	_pounced = false
 	Engine.set_meta("storm_intensity", minf(float(Engine.get_meta("storm_intensity", 0.75)), 0.45))   # easing toward dawn: less rain in the open
-	sqd.set_objective("Your car. Get to it. Now.")
-	_say("I'm out... Wait, my car! He parked it right here.")
+	refresh_guidance()
+	if is_instance_valid(_car_ia):
+		_say("I'm out... Wait, my car! He parked it right here.")
 	var g = sqd.guest_stalker
 	if g != null and is_instance_valid(g):
 		# he knows these trees: faster than you, but a flat-out run can still make the road (the gate / door endings)
@@ -2422,11 +2490,14 @@ func _tick_outside(delta: float) -> void:
 
 ## Caught outside: back in the house, the next night - not out any more.
 func reset_outside() -> void:
+	var was_outside := outside
 	outside = false
 	_pounced = false
 	var g = sqd.guest_stalker
 	if g != null and is_instance_valid(g):
 		g.call("set_speed_multiplier", 1.0)
+	if was_outside:
+		refresh_guidance()
 
 
 # ---- helpers ----------------------------------------------------------------------------------------------------------
@@ -2724,6 +2795,7 @@ func _use_fuse_box() -> void:
 				ItemSfx.play(get_tree(), "locked")
 				_say("Cover's screwed shut. Four screws.")
 				return
+			_gate_inspected = true
 			fuse_state = 1
 			ItemSfx.play(get_tree(), "unlock")
 			if _fuse_door != null:
@@ -2740,6 +2812,7 @@ func _use_fuse_box() -> void:
 		_:
 			_say("Breaker's up. Power's on.")
 	_fuse_prompt()
+	refresh_guidance()
 
 
 func _flicker_house() -> void:
@@ -2878,7 +2951,7 @@ func capture() -> Dictionary:
 			searched.append(int(i))
 		if containers[i].has("lock_node") and String(containers[i].get("lock", "")) == "":
 			unlocked.append(int(i))
-	return {"seed": seed_value, "taken": taken, "where": where, "searched": searched, "unlocked": unlocked, "gate": gate_used.duplicate(),
+	return {"seed": seed_value, "taken": taken, "where": where, "searched": searched, "unlocked": unlocked, "gate": gate_used.duplicate(), "gate_inspected": _gate_inspected,
 		"door": door_state.duplicate(), "fuse": fuse_state, "police": police_state, "police_t": _police_t, "secret": secret != null and bool(secret.get("opened")), "chest": bool(chest_state.open), "barriers": barrier_state.duplicate(), "car": car_state.duplicate(), "inv": inventory.call("capture"), "last": last_taken, "traps": traps.call("capture") if is_instance_valid(traps) else []}
 
 
@@ -2902,9 +2975,10 @@ func restore(st: Dictionary) -> void:
 			containers[int(i)].item = ""
 			(containers[int(i)].ia as Node).call("set_enabled", false)
 	gate_used = (st.get("gate", gate_used) as Dictionary).duplicate()
-	if not gate_used.has("power"):
-		gate_used["power"] = false
 	fuse_state = int(st.get("fuse", 0))
+	if not gate_used.has("power"):
+		gate_used["power"] = fuse_state >= 2 or not is_instance_valid(_fuse_ia)
+	_gate_inspected = bool(st.get("gate_inspected", fuse_state > 0 or gate_used.chain or gate_used.padlock or gate_used.winch))
 	police_state = int(st.get("police", 0))
 	_police_t = float(st.get("police_t", POLICE_DELAY))
 	if police_state == 2:
@@ -2927,8 +3001,7 @@ func restore(st: Dictionary) -> void:
 			(_chest_ia as Node).call("set_enabled", false)
 	var cs: Dictionary = st.get("car", {})
 	for k in ["wheel", "battery", "key"]:
-		car_state[k] = bool(cs.get(k, false))
-	_car_prompt()
+		car_state[k] = bool(cs.get(k, car_state[k]))
 	var bs: Dictionary = st.get("barriers", {})
 	if bool(bs.get("grille", false)):
 		_open_grille()

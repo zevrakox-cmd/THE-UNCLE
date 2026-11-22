@@ -351,6 +351,184 @@ func run_endingsgallery() -> void:
 	await get_tree().process_frame
 	_finish()
 
+## Continue from the captured stage 26 checkpoint. Reposition only between
+## stations so the test can exercise actual interaction rays and game callbacks
+## while the separate POCO playthrough checks traversal between rooms.
+## Uses the captive save written by `full checkpoint-capture`. Position between interactions to isolate escape logic.
+func run_escape_guidance() -> void:
+	A11y.ui_language = "en"
+	_shot_prefix = "escape_guidance_"
+	await get_tree().create_timer(2.0).timeout
+	var checkpoint := OUT + "checkpoint_stage_26.json"
+	var saved: Variant = JSON.parse_string(FileAccess.get_file_as_string(checkpoint))
+	if not saved is Dictionary or not saved.has("story") or not await preload("res://scripts/systems/story_checkpoint.gd").restore(sqd, saved.story):
+		say("FAILED: could not restore checkpoint_stage_26.json (capture with full checkpoint-capture)")
+		_finish()
+		return
+	var chapter: Node = sqd.get("captive")
+	var escape: Node = chapter.get("escape")
+	var guest: Node3D = sqd.get("guest_stalker")
+	var inventory: Node = sqd.get("inventory")
+	guest.set_physics_process(false)
+	player.call("equip_flashlight", true, true)
+	say("[GUIDANCE] restored stage=%s seed=%s" % [stage_name(), str(escape.get("seed_value"))])
+	_guidance_expect(sqd.get("_objective_source"), "Find the patio gate and see what is keeping it shut.", "checkpoint objective")
+	_guidance_expect(String(chapter.get("gate_ia").get_meta("prompt")), "The gate is chained and padlocked", "restored gate prompt")
+	_guidance_expect(String(escape.get("_car_ia").get_meta("prompt")), "Car keys needed", "car interaction without a key")
+
+	if not await _guide_take(escape, "key_toolbox") or not await _guide_take(escape, "hammer"):
+		_finish()
+		return
+	if not await _guide_take(escape, "key_basement"):
+		_finish()
+		return
+	if not await _guide_press(escape.get("_grille_ia"), "cellar grille"):
+		_finish()
+		return
+	var barriers: Dictionary = escape.get("barrier_state")
+	_guidance_expect(bool(barriers.grille), true, "cellar grille opened")
+	_guidance_expect(bool(barriers.planks), true, "upstairs stairs start open")
+	_guidance_expect(sqd.get("_objective_source"), "The cellar grille is open. Search downstairs.", "grille objective")
+	for id in ["key_desk", "key_car", "cutters", "wrench", "screwdriver", "key_padlock"]:
+		if not await _guide_take(escape, id):
+			_finish()
+			return
+		if id == "key_car":
+			_guidance_expect(sqd.get("_objective_source"), "You have your car keys. Find a way out of the house.", "keys inside")
+			_guidance_expect(String(escape.get("_car_ia").get_meta("prompt")), "Insert the car keys", "car interaction with a key")
+
+	var catches_before := int(sqd.get("_captive_catches"))
+	guest.global_position = player.global_position + Vector3(0.6, 0, 0)
+	guest.set("_stagger_t", 0.0)
+	guest.call("_catch_player")
+	await get_tree().create_timer(1.2).timeout
+	var waited := 0.0
+	while (bool(sqd.get("_catch_active")) or bool(guest.get("_catch_recovery_pending"))) and waited < 20.0:
+		await get_tree().create_timer(0.2).timeout
+		waited += 0.2
+	_guidance_expect(int(sqd.get("_captive_catches")), catches_before + 1, "catch counted once")
+	_guidance_expect(bool(sqd.get("_catch_active")) or bool(player.get("cine_lock")) or bool(player.get("seated")), false, "catch released controls")
+	_guidance_expect(bool(inventory.call("has", "key_padlock")), false, "catch took the last pickup")
+	if not await _guide_take(escape, "key_padlock"):
+		_finish()
+		return
+
+	var gate: Node3D = chapter.get("gate_ia")
+	if not await _guide_press(gate, "gate with tools and no power"):
+		_finish()
+		return
+	var state: Dictionary = escape.get("gate_used")
+	_guidance_expect(bool(state.chain) and bool(state.padlock) and bool(state.winch), true, "gate tools applied")
+	_guidance_expect(bool(state.power) or bool(chapter.get("gate_open")), false, "gate stayed locked without power")
+	_guidance_expect(sqd.get("_objective_source"), "The gate needs power. Find the fuse box.", "power-only gate objective")
+	await shot("gate_without_power")
+
+	var fuse: Node3D = escape.get("_fuse_ia")
+	if not await _guide_press(fuse, "unscrew the fuse cover"):
+		_finish()
+		return
+	_guidance_expect(sqd.get("_objective_source"), "Throw the main breaker to power the gate.", "exposed breaker objective")
+	if not await _guide_press(fuse, "throw the breaker"):
+		_finish()
+		return
+	_guidance_expect(bool(state.power), true, "real fuse interaction restored power")
+	_guidance_expect(sqd.get("_objective_source"), "The gate has power. Go back and open it.", "powered gate objective")
+	_guidance_expect(String(gate.get_meta("prompt")), "Open the gate", "powered gate prompt")
+	if not await _guide_press(gate, "open the powered gate"):
+		_finish()
+		return
+	_guidance_expect(chapter.get("gate_open"), true, "real gate opened")
+
+	var gate_pos: Vector3 = chapter.get("gate_pos")
+	var outward: Vector3 = chapter.get("gate_outward")
+	var inside := gate_pos - outward * 0.8
+	var stand_floor := _floor_at(inside.x, inside.z, inside.y)
+	if is_nan(stand_floor):
+		say("FAILED: no floor at the inside gate approach")
+		_finish()
+		return
+	player.global_position = Vector3(inside.x, stand_floor + 0.04, inside.z)
+	player.velocity = Vector3.ZERO
+	await get_tree().create_timer(2.0).timeout
+	_guidance_expect(await walk_to(chapter.get("gate_exit_point"), 0.35, 5.0), true, "reached the other side of the gate")
+	_guidance_expect(escape.get("outside"), true, "walked through the gate")
+
+	var car: Node3D = escape.get("_car_ia")
+	if not await _guide_press(car, "insert the car keys"):
+		_finish()
+		return
+	_guidance_expect(String(car.get_meta("prompt")), "Start the car", "key installed")
+	await shot("car_with_key")
+	if not await _guide_press(car, "start the car"):
+		_finish()
+		return
+	_guidance_expect(bool(escape.get("car_state").gone), true, "car escape committed")
+	var elapsed := 0.0
+	while not bool(sqd.get("game_ended")) and elapsed < 25.0:
+		await get_tree().create_timer(0.25).timeout
+		elapsed += 0.25
+	_guidance_expect(bool(sqd.get("game_ended")), true, "car escape reached the ending")
+	_saw_ending = bool(sqd.get("game_ended"))
+	_finish()
+
+
+func _guidance_expect(actual: Variant, expected: Variant, label: String) -> void:
+	if actual != expected:
+		say("FAILED: [GUIDANCE] %s expected=%s actual=%s" % [label, str(expected), str(actual)])
+	else:
+		say("[GUIDANCE] %s=%s" % [label, str(actual)])
+
+
+func _guide_take(escape: Node, id: String) -> bool:
+	var item: Dictionary = escape.get("placed").get(id, {})
+	if item.is_empty():
+		say("FAILED: checkpoint layout missing " + id)
+		return false
+	var containers: Dictionary = escape.get("containers")
+	var proxy := item.ia as Node3D
+	if not is_instance_valid(proxy):
+		proxy = containers[int(item.spot)].ia as Node3D
+	if not await _guide_press(proxy, id):
+		return false
+	if not escape.get("inventory").call("has", id):
+		say("FAILED: normal pickup did not grant " + id)
+		return false
+	say("[GUIDANCE] acquired " + id)
+	# ItemInspect pauses gameplay and dismisses itself in harness runs.
+	var elapsed := 0.0
+	while get_tree().paused and elapsed < 5.0:
+		await get_tree().create_timer(0.1, true, false, true).timeout
+		elapsed += 0.1
+	if get_tree().paused:
+		say("FAILED: inspect screen did not dismiss for " + id)
+		return false
+	return true
+
+
+func _guide_press(proxy: Node3D, label: String) -> bool:
+	if not is_instance_valid(proxy) or not bool(proxy.get_meta("enabled", false)):
+		say("FAILED: missing or disabled interaction for " + label)
+		return false
+	var stand := find_reach_cell(proxy, 2.4, 1e9, 0.3, true)
+	if stand.is_empty():
+		say("FAILED: no physical interaction position for " + label)
+		return false
+	say("[GUIDANCE] positioned at stand for " + label)
+	player.global_position = stand.pos
+	player.velocity = Vector3.ZERO
+	await get_tree().create_timer(0.35).timeout
+	var shape := proxy.get_child(0) as CollisionShape3D
+	var box := shape.shape as BoxShape3D
+	for offset in [0.0, box.size.y * 0.45, -box.size.y * 0.45]:
+		look_at_point(proxy.global_position + Vector3.UP * float(offset))
+		await get_tree().create_timer(0.15).timeout
+		if player.call("_interact_target") == proxy:
+			await press_interact()
+			return true
+	say("FAILED: player could not target " + label)
+	return false
+
+
 func run_endingb() -> void:
 	A11y.ui_language = "en"
 	var cc := preload("res://scripts/systems/captive_chapter.gd").new()

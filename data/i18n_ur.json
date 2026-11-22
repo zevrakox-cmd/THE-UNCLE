@@ -2624,6 +2624,23 @@
   "Short": "کم",
   "Full": "پورا",
   "How far you can see before the fog. Nearer is faster on phones. Applies at the next load.": "دھند سے پہلے آپ کتنی دور تک دیکھ سکتے ہیں۔ کم فاصلہ فون پر تیز چلتا ہے۔ اگلی لوڈنگ پر لاگو ہوگا۔",
-  "How far the forest is drawn inside the view distance. Applies at the next load.": "دیکھنے کے فاصلے کے اندر جنگل کتنی دور تک بنتا ہے۔ اگلی لوڈنگ پر لاگو ہوگا۔"
+  "How far the forest is drawn inside the view distance. Applies at the next load.": "دیکھنے کے فاصلے کے اندر جنگل کتنی دور تک بنتا ہے۔ اگلی لوڈنگ پر لاگو ہوگا۔",
+  "Find the patio gate and see what is keeping it shut.": "صحن کا گیٹ ڈھونڈو اور دیکھو کس چیز سے بند ہے۔",
+  "Follow the road away from the house.": "سڑک کے ساتھ ساتھ گھر سے دور نکل جاؤ۔",
+  "Find your car keys inside, or run for the road.": "گاڑی کی چابیاں اندر ڈھونڈو، یا بھاگ کر سڑک تک پہنچو۔",
+  "The way out is open. Find your car keys, or run for the road.": "باہر جانے کا راستہ کھلا ہے۔ گاڑی کی چابیاں ڈھونڈو، یا بھاگ کر سڑک تک پہنچو۔",
+  "The cellar grille is open. Search downstairs.": "تہہ خانے کا جنگلا کھل گیا۔ نیچے جا کر دیکھو۔",
+  "Get out through the open patio gate.": "صحن کے کھلے گیٹ سے باہر نکلو۔",
+  "Get out through the open side door.": "سائیڈ والے کھلے دروازے سے باہر نکلو۔",
+  "You have your car keys. Find a way out of the house.": "گاڑی کی چابیاں مل گئیں۔ اب گھر سے نکلنے کا راستہ ڈھونڈو۔",
+  "Throw the main breaker to power the gate.": "مین بریکر آن کرو تاکہ گیٹ کو بجلی ملے۔",
+  "The gate has power. Go back and open it.": "گیٹ میں بجلی آ گئی ہے۔ واپس جا کر اسے کھولو۔",
+  "Open the gate": "گیٹ کھولو",
+  "Tighten the wheel nuts": "پہیے کے نٹ کس دو",
+  "Wheel needs a tyre iron": "پہیے کے لیے وہیل پانا چاہیے",
+  "Reconnect the battery": "بیٹری کا تار واپس لگاؤ",
+  "Battery needs a wrench": "بیٹری کے لیے پانا چاہیے",
+  "Insert the car keys": "گاڑی کی چابی لگاؤ",
+  "Car keys needed": "گاڑی کی چابی چاہیے"
  }
 }

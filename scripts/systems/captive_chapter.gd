@@ -491,7 +491,7 @@ func _start_captive() -> void:
 	await get_tree().create_timer(5.0).timeout
 	if is_instance_valid(player):
 		player.call("set_seated", false)
-	sqd.set_objective("Find a way out. Search everything. Stay quiet. (Tab / BAG: items)")
+	escape.call("refresh_guidance")
 	set_process(true)
 
 func capture_state() -> Dictionary:
