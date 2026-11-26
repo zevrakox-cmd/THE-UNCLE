@@ -8,7 +8,6 @@ var _armed := false
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_to_group("mobile_drive_pause_target")
 	get_viewport().size_changed.connect(_layout)
 	visibility_changed.connect(_clear_press)
 	_layout()
@@ -31,10 +30,14 @@ func _layout() -> void:
 		dpi = 160.0
 	var zoom := tx.get_scale().abs()
 	var unit := maxf(1.0, (dpi / 160.0) / maxf(0.001, minf(zoom.x, zoom.y)))
+	_target = _target_rect(safe, unit)
+	queue_redraw()
+
+
+static func _target_rect(safe: Rect2, unit: float) -> Rect2:
 	var edge := minf(14.0 * unit, minf(safe.size.x, safe.size.y) * 0.08)
 	var side := minf(48.0 * unit, minf(safe.size.x, safe.size.y) - edge * 2.0)
-	_target = Rect2(Vector2(safe.end.x - edge - side, safe.position.y + edge), Vector2.ONE * side)
-	queue_redraw()
+	return Rect2(Vector2(safe.end.x - edge - side, safe.position.y + edge), Vector2.ONE * side)
 
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or get_tree().paused or event.device == InputEvent.DEVICE_ID_EMULATION:

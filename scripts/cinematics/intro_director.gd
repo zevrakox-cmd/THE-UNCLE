@@ -99,6 +99,7 @@ var _wheel_rot: float = 0.0
 
 
 func _ready() -> void:
+	add_to_group("drive_pause_owner")
 	# [20 Nov] the player's frame-rate cap (Settings: 30 / 60 / max) is respected here too; it used to force 60
 	Engine.max_fps = int((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("fps_cap"))
 	# the house scene already runs the PSX look: a second PSXEffects here meant two full-screen post passes
@@ -194,20 +195,20 @@ func _title_card() -> void:
 	ui_root.add_child(_title_label)
 	var lines := [I18N.t("13 November.  8:14 PM"), I18N.t("The forest road to Gulgasht Colony.")]
 	var shown := ""
-	await get_tree().create_timer(1.2).timeout
+	await get_tree().create_timer(1.2, false).timeout
 	for li in lines.size():
 		var full: String = lines[li]
 		for c in full.length():
 			if not is_instance_valid(_title_label):
 				return
 			_title_label.text = shown + full.substr(0, c + 1)
-			await get_tree().create_timer(0.045).timeout
+			await get_tree().create_timer(0.045, false).timeout
 		shown += full + "\n"
 		if li == 0:
-			await get_tree().create_timer(0.9).timeout
+			await get_tree().create_timer(0.9, false).timeout
 			var f := create_tween()
 			f.tween_property(_black_overlay, "color:a", 0.0, 3.0).set_trans(Tween.TRANS_SINE)
-	await get_tree().create_timer(3.5).timeout
+	await get_tree().create_timer(3.5, false).timeout
 	if is_instance_valid(_title_label):
 		var t := create_tween()
 		t.tween_property(_title_label, "modulate:a", 0.0, 1.5)
@@ -219,7 +220,7 @@ func _title_card() -> void:
 		[5.5, "aarav_drive_start", "Fuel light's been blinking for ten kilometres. Please let that pump before the forest be open."],   # Hydrogen 16 Nov (replaces aarav_arrive_3)
 	]
 	for th in thoughts:
-		await get_tree().create_timer(float(th[0])).timeout
+		await get_tree().create_timer(float(th[0]), false).timeout
 		if _current_state != State.BEAT0_ARRIVAL:
 			return
 		var vp := I18N.voice_path("res://assets/audio/voice/%s.wav" % String(th[1]))
@@ -233,7 +234,7 @@ func _title_card() -> void:
 				secs = vs.get_length() + 0.6
 		_set_subtitle(I18N.speaker("Noor") + ": \"" + I18N.t(String(th[2])) + "\"", secs)
 		_thought_t = secs
-	await get_tree().create_timer(_thought_t).timeout
+	await get_tree().create_timer(_thought_t, false).timeout
 	_thoughts_done = true
 
 
@@ -271,7 +272,7 @@ func _tick_phone_beat(dt: float) -> void:
 				_audio_sfx.volume_db = -4.0
 				_audio_sfx.pitch_scale = 1.0
 				_audio_sfx.play()
-			get_tree().create_timer(0.9).timeout.connect(func() -> void:
+			get_tree().create_timer(0.9, false).timeout.connect(func() -> void:
 				if _phone_beat == 1:
 					_noor_line("aarav_phone_buzz_drive", "That's Ammi. Better not check it while driving... unless I pull over.", 3.6))
 		return
@@ -698,6 +699,10 @@ func _find_suv_rig_nodes() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") and can_pause_drive():
+		Game.toggle_pause_overlay()
+		get_viewport().set_input_as_handled()
+		return
 	if (_current_state == State.BEAT1_DRIVE or _current_state == State.BEAT2_PARK or _current_state == State.BEAT0_ARRIVAL) and not _skipped:
 		# Godot dispatches touch-to-mouse before the raw touch reaches the wheel/pedals.
 		if event is InputEventMouseMotion and _cabin and event.device != InputEvent.DEVICE_ID_EMULATION:
@@ -735,6 +740,8 @@ func _process(delta: float) -> void:
 		_touch_layer.visible = _current_state == State.BEAT0_ARRIVAL or _current_state == State.BEAT1_DRIVE
 		if _drive_hud != null:
 			_drive_hud.set("steer_enabled", _current_state == State.BEAT0_ARRIVAL or _drive == Drive.MANUAL or _drive == Drive.FORECOURT)
+		if is_instance_valid(_drive_pause):
+			_drive_pause.visible = can_pause_drive()
 	if _current_state == State.BEAT0_ARRIVAL:
 		_update_arrival(delta)
 		_update_cabin_camera(delta)
@@ -958,6 +965,9 @@ func _build_route() -> void:
 var _touch_layer: CanvasLayer = null
 var _touch_out: TouchScreenButton = null
 var _drive_hud: Control = null
+var _drive_pause: Control
+const DRIVE_ACTIONS := [&"ui_left", &"ui_right", &"ui_up", &"ui_down"]
+var _held_on_resume: Array[StringName] = []
 
 static func _is_touch() -> bool:
 	return OS.get_name() == "Android" or OS.get_name() == "iOS" or DisplayServer.is_touchscreen_available() and OS.has_feature("mobile")
@@ -994,9 +1004,10 @@ func _build_touch_drive() -> void:
 	_drive_hud = (load("res://scripts/ui/touch_drive_hud.gd") as GDScript).new() as Control
 	_drive_hud.set("speed_source", func() -> float: return _speed)
 	_touch_layer.add_child(_drive_hud)
-	var pause_target := (load("res://scripts/ui/drive_pause_touch.gd") as GDScript).new() as Control
-	pause_target.set("drive_hud", _drive_hud)
-	_touch_layer.add_child(pause_target)
+	_drive_pause = (load("res://scripts/ui/drive_pause_touch.gd") as GDScript).new() as Control
+	_drive_pause.set("drive_hud", _drive_hud)
+	_drive_pause.visible = can_pause_drive()
+	_touch_layer.add_child(_drive_pause)
 	# the subtitle sat over the wheel and the pedal labels (measured in the phone-renderer frame): between them instead
 	if _subtitle_label != null:
 		var wc: Vector2 = _drive_hud.get("_wheel_c")
@@ -1023,11 +1034,14 @@ func _build_touch_drive() -> void:
 # Keep desktop/gamepad strengths unchanged. Native touch replaces only an owned axis.
 func _drive_vector() -> Vector2:
 	var physical := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+	if not _held_on_resume.is_empty():
+		physical = Vector2(_drive_strength(&"ui_right") - _drive_strength(&"ui_left"),
+			_drive_strength(&"ui_down") - _drive_strength(&"ui_up")).limit_length()
 	return _drive_hud.call("read_drive_axes", physical) if is_instance_valid(_drive_hud) else physical
 
 
 func _drive_pace() -> float:
-	var physical := Input.get_axis("ui_down", "ui_up")
+	var physical := _drive_strength(&"ui_up") - _drive_strength(&"ui_down")
 	if is_instance_valid(_drive_hud):
 		var axes: Vector2 = _drive_hud.call("read_drive_axes", Vector2(0.0, -physical))
 		return -axes.y
@@ -1035,8 +1049,53 @@ func _drive_pace() -> float:
 
 
 func _drive_gas_pressed() -> bool:
-	var physical := Input.is_action_pressed("ui_up")
+	var physical := _drive_strength(&"ui_up") > 0.0
 	return bool(_drive_hud.call("read_gas_pressed", physical)) if is_instance_valid(_drive_hud) else physical
+
+
+func can_pause_drive() -> bool:
+	if not _free_drive or _skipped:
+		return false
+	if _current_state == State.BEAT0_ARRIVAL:
+		return _state_time > 2.5
+	return _current_state == State.BEAT1_DRIVE and _drive in [Drive.AUTO, Drive.MANUAL, Drive.FORECOURT]
+
+
+## Android system Back/focus are not cinematic skip actions. The station on-foot
+## phase deliberately keeps the normal phone/modal/on-foot path.
+func blocks_native_back_during_authored_intro() -> bool:
+	match _current_state:
+		State.BEAT0_ARRIVAL, State.BEAT1_DRIVE:
+			return not can_pause_drive()
+		State.BEAT2_PARK, State.BEAT3_EXIT, State.BEAT4_CARD:
+			return true
+	return false
+
+
+func clear_drive_contacts() -> void:
+	if is_instance_valid(_drive_pause):
+		_drive_pause.call("clear_drive_contacts")
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED and can_pause_drive() and is_instance_valid(_touch_layer):
+		_touch_layer.hide()   # The controls would overlap the right-hand Urdu menu.
+	if what == NOTIFICATION_UNPAUSED and can_pause_drive():
+		# Keep held keyboard/controller actions neutral until a fresh press.
+		_held_on_resume.clear()
+		for action: StringName in DRIVE_ACTIONS:
+			if Input.is_action_pressed(action):
+				_held_on_resume.append(action)
+
+
+func _input(_event: InputEvent) -> void:
+	for i in range(_held_on_resume.size() - 1, -1, -1):
+		if not Input.is_action_pressed(_held_on_resume[i]):
+			_held_on_resume.remove_at(i)
+
+
+func _drive_strength(action: StringName) -> float:
+	return 0.0 if _held_on_resume.has(action) else Input.get_action_strength(action)
 
 
 func _route_at(s: float) -> Vector3:
@@ -1202,7 +1261,7 @@ func _tick_bilal_beat() -> void:
 	if not _bilal_said and _s > _bilal_s - 6.0:
 		_bilal_said = true
 		_set_subtitle(I18N.speaker("Noor") + ": \"" + I18N.t("A phone... ringing in the grass? Out here?") + "\"", 3.2)
-		get_tree().create_timer(3.6).timeout.connect(func() -> void:
+		get_tree().create_timer(3.6, false).timeout.connect(func() -> void:
 			if _current_state == State.BEAT1_DRIVE:
 				_set_subtitle(I18N.speaker("Noor") + ": \"" + I18N.t("Don't stop in the forest, Ammi said. Don't stop.") + "\"", 3.0))
 
@@ -1299,7 +1358,7 @@ func _update_station_departure(dt: float) -> void:
 		_speed = 0.0
 		return
 	# Read the wheel/x-axis independently so holding W+D cannot shrink steering lock.
-	var steer_in := Input.get_axis("ui_left", "ui_right")
+	var steer_in := _drive_strength(&"ui_right") - _drive_strength(&"ui_left")
 	if is_instance_valid(_drive_hud):
 		var axes: Vector2 = _drive_hud.call("read_drive_axes", Vector2(steer_in, 0.0))
 		steer_in = axes.x
@@ -1634,13 +1693,14 @@ func _start_beat_1(keep_cabin_entry_view := false) -> void:
 	# the engine itself (a recorded loop), pitched with the speed - heard properly in the cabin
 	_start_engine_audio()
 
-	_show_skip_hint()
+	if not _free_drive:
+		_show_skip_hint()
 	if not _cabin or not keep_cabin_entry_view:
 		car_camera.rotation.x = -0.15   # stock chase/standalone start, not the joined cabin view
 		car_camera.fov = 72.0 if _cabin else 68.0
 
 	# Radio bulletin cues
-	get_tree().create_timer(1.2).timeout.connect(func() -> void:
+	get_tree().create_timer(1.2, false).timeout.connect(func() -> void:
 		if _current_state == State.BEAT1_DRIVE:
 			_play_radio_bulletin()
 	)
@@ -1663,11 +1723,11 @@ func _play_radio_bulletin() -> void:
 	I18N.style_text(_voicemail_label, I18N.ui_lang(), 18)
 	_voicemail_label.text = I18N.t("RADIO: KHABARNAMA — 8:42 PM")
 
-	get_tree().create_timer(13.5).timeout.connect(func() -> void:
+	get_tree().create_timer(13.5, false).timeout.connect(func() -> void:
 		if _current_state == State.BEAT1_DRIVE:
 			create_tween().tween_property(_voicemail_panel, "modulate:a", 0.0, 0.8)
 	)
-	get_tree().create_timer(0.4).timeout.connect(func() -> void:
+	get_tree().create_timer(0.4, false).timeout.connect(func() -> void:
 		var radio_voice: AudioStream = null
 		var rv_path := I18N.voice_path("res://assets/audio/voice/radio_bulletin.mp3")
 		if ResourceLoader.exists(rv_path):
@@ -1681,7 +1741,7 @@ func _play_radio_bulletin() -> void:
 		_set_subtitle(I18N.sub_str("Newsreader: \"City FM. The Meteorological Department has warned of heavy rain overnight in Multan. Water may collect on low-lying roads. Police are still searching for two residents reported missing near Gulgasht Colony. Drivers are advised to avoid poorly lit roads tonight.\""), 17.2)
 		# The first wrong thing (plan item 1, 19 Nov): the bulletin dies in static, and out of the static one word, in a
 		# voice that is not the newsreader's. Noor's "That's comforting" lands right after it.
-		get_tree().create_timer(11.8).timeout.connect(func() -> void:   # right after "missing near Gulgasht Colony"
+		get_tree().create_timer(11.8, false).timeout.connect(func() -> void:   # right after "missing near Gulgasht Colony"
 			if _current_state != State.BEAT1_DRIVE:
 				return
 			_audio_voice.stop()
@@ -1692,7 +1752,7 @@ func _play_radio_bulletin() -> void:
 				_audio_sfx.play()
 			_set_subtitle(I18N.sub_str("Radio: \"...beta.\""), 1.4))
 
-		get_tree().create_timer(17.4).timeout.connect(func() -> void:
+		get_tree().create_timer(17.4, false).timeout.connect(func() -> void:
 			if _current_state == State.BEAT1_DRIVE or _current_state == State.BEAT2_PARK:
 				var aarav_voice: AudioStream = null
 				var av_path := I18N.voice_path("res://assets/audio/voice/aarav_comforting.mp3")

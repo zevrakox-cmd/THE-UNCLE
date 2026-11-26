@@ -656,10 +656,10 @@ func _wire_a11y_signals() -> void:
 func _toggle_pause() -> void:
 	if _note_open or _keypad_open or _ending_card_open or not is_instance_valid(_pause_panel):
 		return
-	var drive := _mobile_drive_pause_target()
+	var drive := _drive_pause_owner()
 	if drive != null and get_tree().root.get_node_or_null("LoadingScreen") != null:
 		return
-	var host: Node = _native_drive_pause_layer if drive != null else _ui
+	var host: Node = _drive_pause_layer if drive != null else _ui
 	if drive != null:
 		drive.call("clear_drive_contacts")
 	if is_instance_valid(host) and _pause_panel.get_parent() != host:
@@ -701,8 +701,8 @@ func _refresh_pause_status() -> void:
 	_pause_status_label.text = "%s\n%s\n%s" % [line1, line2, line3]
 	I18N.style_text(_pause_status_label, I18N.ui_lang(), 16)
 
-const MOBILE_DRIVE_PAUSE_LAYER := 119
-var _native_drive_pause_layer: CanvasLayer = null
+const DRIVE_PAUSE_LAYER := 119
+var _drive_pause_layer: CanvasLayer = null
 
 
 func _build_pause_menu() -> void:
@@ -712,12 +712,11 @@ func _build_pause_menu() -> void:
 	_pause_panel = (load("res://scripts/ui/pause_menu.gd") as GDScript).new()
 	_pause_panel.visible = false
 	_ui.add_child(_pause_panel)
-	if OS.get_name() == "Android" or OS.get_name() == "iOS":
-		# Visible above the hidden drive HUD, but below LoadingScreen (120).
-		_native_drive_pause_layer = CanvasLayer.new()
-		_native_drive_pause_layer.name = "DrivePauseOverlay"
-		_native_drive_pause_layer.layer = MOBILE_DRIVE_PAUSE_LAYER
-		add_child(_native_drive_pause_layer)
+	# Visible above the hidden drive HUD, but below LoadingScreen (120).
+	_drive_pause_layer = CanvasLayer.new()
+	_drive_pause_layer.name = "DrivePauseOverlay"
+	_drive_pause_layer.layer = DRIVE_PAUSE_LAYER
+	add_child(_drive_pause_layer)
 
 func _on_pause_btn_hover(b: Button, hovering: bool) -> void:
 	if not is_instance_valid(b):
@@ -957,8 +956,8 @@ var _settings_panel: Control = null
 
 func _open_settings() -> void:
 	var host: Node = _ui if is_instance_valid(_ui) else self
-	if _is_paused and is_instance_valid(_native_drive_pause_layer) and is_instance_valid(_pause_panel) and _pause_panel.get_parent() == _native_drive_pause_layer:
-		host = _native_drive_pause_layer
+	if _is_paused and is_instance_valid(_drive_pause_layer) and is_instance_valid(_pause_panel) and _pause_panel.get_parent() == _drive_pause_layer:
+		host = _drive_pause_layer
 	if is_instance_valid(_settings_panel):
 		if _settings_panel.get_parent() != host:
 			_settings_panel.reparent(host, false)
@@ -7097,10 +7096,9 @@ func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if _cancel_top_overlay():
 			return
-		var drive := _mobile_drive_pause_target()
-		if drive != null and get_tree().root.get_node_or_null("LoadingScreen") != null:
-			return # no mobile Back-to-skip while the loader owns focus
-		if _in_house_play() or drive != null:
+		if _native_back_blocked():
+			return
+		if _in_house_play() or _drive_pause_owner() != null:
 			toggle_pause_overlay()
 		else:
 			var cancel_event: InputEventAction = InputEventAction.new()
@@ -7112,19 +7110,29 @@ func _notification(what: int) -> void:
 			var director: Node = get_tree().get_first_node_in_group("story_director")
 			if is_instance_valid(director) and preload("res://scripts/systems/story_checkpoint.gd").can_save(director):
 				preload("res://scripts/systems/save_manager.gd").auto_save()
-		if OS.get_name() == "Android" or OS.get_name() == "iOS":
-			var driving := _mobile_drive_pause_target() != null and get_tree().root.get_node_or_null("LoadingScreen") == null
-			if (_in_house_play() or driving) and not _is_paused and not get_tree().paused:
+		if (OS.get_name() == "Android" or OS.get_name() == "iOS") and not _native_back_blocked():
+			if (_in_house_play() or _drive_pause_owner() != null) and not _is_paused and not get_tree().paused:
 				toggle_pause_overlay()
 
-func _mobile_drive_pause_target() -> Control:
-	if not is_inside_tree() or not is_instance_valid(_native_drive_pause_layer):
+func _active_drive_intro() -> Node:
+	if not is_inside_tree():
 		return null
-	for n in get_tree().get_nodes_in_group("mobile_drive_pause_target"):
-		var control := n as Control
-		if control != null and control.is_visible_in_tree():
-			return control
-	return null
+	return get_tree().get_first_node_in_group("drive_pause_owner")
+
+func _native_back_blocked() -> bool:
+	if not is_inside_tree():
+		return false
+	# The loader owns native Back through background load, settle and its fade.
+	if get_tree().root.get_node_or_null("LoadingScreen") != null:
+		return true
+	var intro := _active_drive_intro()
+	return is_instance_valid(intro) and bool(intro.call("blocks_native_back_during_authored_intro"))
+
+func _drive_pause_owner() -> Node:
+	if not is_instance_valid(_drive_pause_layer):
+		return null
+	var drive := _active_drive_intro()
+	return drive if is_instance_valid(drive) and drive.call("can_pause_drive") else null
 
 
 func _cancel_top_overlay() -> bool:
