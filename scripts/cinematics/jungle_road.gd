@@ -14,6 +14,10 @@ const TREE_PATHS := [
 	"res://assets/props/trees/slr/dead_tree_rt_2.glb",
 ]
 const BUSH_PATH := "res://assets/props/trees/slr/small_tree_rt_1.glb"
+const ROADSIDE_SHADER := preload("res://assets/shaders/roadside_ground.gdshader")
+const SOIL_ALBEDO := preload("res://assets/ground/mud/Ground054_1K-JPG_Color.jpg")
+const SOIL_NORMAL := preload("res://assets/ground/mud/Ground054_1K-JPG_NormalGL.jpg")
+const GRASS_ALBEDO := preload("res://assets/ground/grass/Grass001_1K-JPG_Color.jpg")
 const ROAD_HALF := 4.4
 const SHOULDER := 8.0
 const CHUNK_M := 50.0
@@ -26,6 +30,9 @@ const JOIN_M := 45.0
 
 var _route: PackedVector3Array
 var _end_s: float = 0.0
+var _road_material: StandardMaterial3D
+var _verge_material: ShaderMaterial
+var _floor_material: ShaderMaterial
 var _tree_parts: Array = []   # [{mesh, xform, height}] per tree type
 var _rng := RandomNumberGenerator.new()
 ## [Vector3 centre (path-local), radius] areas kept free of trees (the petrol station at the start of the road)
@@ -54,6 +61,7 @@ func build(route: PackedVector3Array, end_s: float) -> void:
 	set_meta("psx_disable", true)
 	_rng.seed = 7731
 	_build_road_grid()
+	_build_surface_materials()
 	_build_ribbons()
 	for bi in branches.size():
 		_build_branch_ribbon(branches[bi], bi)
@@ -101,18 +109,18 @@ func _build_ribbons() -> void:
 		_quad(road, c0 + l0 * h0, c0 - l0 * h0, c1 - l1 * h1, c1 + l1 * h1, ROAD_Y, Vector2(0, v0), Vector2(1, v0), Vector2(1, v1), Vector2(0, v1))
 		# shoulders on both sides (dirt, slightly lower); they stop before the colony's own kerbs and lawns
 		if float(i1) < _end_s - 10.0:
-			_quad(shoulder, c0 + l0 * s0, c0 + l0 * h0, c1 + l1 * h1, c1 + l1 * s1, ROAD_Y - 0.05, Vector2(0, v0), Vector2(1, v0), Vector2(1, v1), Vector2(0, v1))
+			_quad(shoulder, c0 + l0 * s0, c0 + l0 * h0, c1 + l1 * h1, c1 + l1 * s1, ROAD_Y - 0.05, Vector2(1, v0), Vector2(0, v0), Vector2(0, v1), Vector2(1, v1))
 			_quad(shoulder, c0 - l0 * h0, c0 - l0 * s0, c1 - l1 * s1, c1 - l1 * h1, ROAD_Y - 0.05, Vector2(0, v0), Vector2(1, v0), Vector2(1, v1), Vector2(0, v1))
 	var rm := MeshInstance3D.new()
 	rm.name = "JungleRoadAsphalt"
 	rm.mesh = road.commit()
-	rm.material_override = _asphalt_material()
+	rm.material_override = _road_material
 	rm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(rm)
 	var sm := MeshInstance3D.new()
 	sm.name = "JungleRoadShoulder"
 	sm.mesh = shoulder.commit()
-	sm.material_override = _dirt_material()
+	sm.material_override = _verge_material
 	sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(sm)
 
@@ -141,7 +149,7 @@ func _asphalt_material() -> StandardMaterial3D:
 	r.seed = 11
 	for y in h:
 		for x in w:
-			var g := 0.15 + r.randf() * 0.07
+			var g := 0.165 + r.randf() * 0.04
 			var col := Color(g, g * 1.02, g * 1.1)
 			# edge lines (solid) and a dashed centre line
 			if (x >= 5 and x <= 7) or (x >= w - 8 and x <= w - 6):
@@ -151,41 +159,42 @@ func _asphalt_material() -> StandardMaterial3D:
 			img.set_pixel(x, y, col)
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = ImageTexture.create_from_image(img)
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
 	m.roughness = 0.9
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return m
 
 
-func _dirt_material() -> StandardMaterial3D:
-	return _noise_material(Color(0.15, 0.12, 0.08), 0.04, 5, 32)
+func _build_surface_materials() -> void:
+	_road_material = _asphalt_material()
+	var noise := FastNoiseLite.new()
+	noise.seed = 7731
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.frequency = 0.034
+	noise.fractal_octaves = 3
+	var patches := NoiseTexture2D.new()
+	patches.width = 128
+	patches.height = 128
+	patches.seamless = true
+	patches.noise = noise
 
-
-func _noise_material(base: Color, spread: float, seed_v: int, size: int) -> StandardMaterial3D:
-	var img := Image.create(size, size, false, Image.FORMAT_RGB8)
-	var r := RandomNumberGenerator.new()
-	r.seed = seed_v
-	for y in size:
-		for x in size:
-			var k := 1.0 + (r.randf() - 0.5) * spread * 10.0
-			img.set_pixel(x, y, Color(base.r * k, base.g * k, base.b * k))
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = ImageTexture.create_from_image(img)
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
-	m.roughness = 1.0
-	m.uv1_scale = Vector3(60, 60, 1)
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	return m
+	_floor_material = ShaderMaterial.new()
+	_floor_material.shader = ROADSIDE_SHADER
+	_floor_material.set_shader_parameter("soil_albedo", SOIL_ALBEDO)
+	_floor_material.set_shader_parameter("soil_normal", SOIL_NORMAL)
+	_floor_material.set_shader_parameter("grass_albedo", GRASS_ALBEDO)
+	_floor_material.set_shader_parameter("patch_map", patches)
+	_verge_material = _floor_material.duplicate() as ShaderMaterial
+	_verge_material.set_shader_parameter("is_verge", true)
 
 
 func _build_ground() -> void:
 	var pm := PlaneMesh.new()
-	pm.add_uv2 = true   # the macro anti-tiling layer of the forest floor reads UV2
 	pm.size = Vector2(900.0, 760.0)
 	var mi := MeshInstance3D.new()
 	mi.name = "JungleGround"
 	mi.mesh = pm
-	mi.material_override = _noise_material(Color(0.08, 0.12, 0.065), 0.05, 3, 32)
+	mi.material_override = _floor_material
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# south of the colony, centred on the route
 	var minv := Vector3(1e9, 0, 1e9)
@@ -200,64 +209,18 @@ func _build_ground() -> void:
 	var z_north := maxv.z + 200.0
 	pm.size = Vector2(900.0, z_north - z_south)
 	mi.position = Vector3((minv.x + maxv.x) * 0.5, GROUND_Y, (z_south + z_north) * 0.5)
-	var real := _ground_material(pm.size, 3.5)
-	if real != null:
-		mi.material_override = real
 	add_child(mi)
 	# and a lower sheet of the same ground under the colony edge, so any gap between its lawns, kerbs and the forest is ground,
 	# not black sky (0.5 m down: never fights with the colony surfaces above it)
 	var under := MeshInstance3D.new()
 	under.name = "JungleGroundUnder"
 	var um := PlaneMesh.new()
-	um.add_uv2 = true   # the macro anti-tiling layer of the forest floor reads UV2
 	um.size = Vector2(900.0, 120.0)
 	under.mesh = um
 	under.material_override = mi.material_override
 	under.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	under.position = Vector3(mi.position.x, GROUND_Y - 0.5, minv.z - 50.0)
 	add_child(under)
-
-
-## The forest floor: ambientCG Ground054 (CC0) mud and leaf litter, tiled every `tile` metres. It was a flat
-## near-black noise colour, which read as a void next to the station forecourt and the road (playtest 16 Nov).
-func _ground_material(size: Vector2, tile: float) -> StandardMaterial3D:
-	const DIR := "res://assets/ground/mud/Ground054_1K-JPG_"
-	if not ResourceLoader.exists(DIR + "Color.jpg"):
-		return null
-	var m := StandardMaterial3D.new()
-	m.resource_name = "ForestFloor"
-	m.albedo_texture = load(DIR + "Color.jpg") as Texture2D
-	m.albedo_color = Color(0.78, 0.8, 0.72)
-	m.normal_enabled = true
-	m.normal_texture = load(DIR + "NormalGL.jpg") as Texture2D
-	m.normal_scale = 0.8
-	m.roughness_texture = load(DIR + "Roughness.jpg") as Texture2D
-	m.roughness = 1.0
-	m.uv1_scale = Vector3(size.x / tile, size.y / tile, 1.0)
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	# [20 Nov] anti-tiling: the 3.5 m mud tile repeated across 900 m read as wallpaper. A large, soft noise (one patch
-	# every ~45 m, darker wet mud to lighter leaf litter) is multiplied over it on UV2 (the planes carry add_uv2), so
-	# the repeat never lines up. One extra texture read.
-	var nz := FastNoiseLite.new()
-	nz.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	nz.frequency = 0.012
-	nz.fractal_octaves = 3
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(0.58, 0.52, 0.44))
-	ramp.set_color(1, Color(1.0, 1.0, 0.94))
-	var nt := NoiseTexture2D.new()
-	nt.width = 256
-	nt.height = 256
-	nt.seamless = true
-	nt.noise = nz
-	nt.color_ramp = ramp
-	m.detail_enabled = true
-	m.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
-	m.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
-	m.detail_albedo = nt
-	m.uv2_scale = Vector3(size.x / 45.0, size.y / 45.0, 1.0)
-	m.albedo_color = Color(0.92, 0.94, 0.85)   # the macro pass darkens on average: lift the base so the mean stays put
-	return m
 
 
 func _load_tree_parts() -> void:
@@ -728,18 +691,18 @@ func _build_branch_ribbon(pts: PackedVector3Array, bi: int) -> void:
 		var v1 := float(i1) / 6.0
 		var s := half + (SHOULDER - ROAD_HALF)
 		_quad(road, c0 + l0 * half, c0 - l0 * half, c1 - l1 * half, c1 + l1 * half, ROAD_Y - 0.012, Vector2(0, v0), Vector2(1, v0), Vector2(1, v1), Vector2(0, v1))
-		_quad(shoulder, c0 + l0 * s, c0 + l0 * half, c1 + l1 * half, c1 + l1 * s, ROAD_Y - 0.065, Vector2(0, v0), Vector2(1, v0), Vector2(1, v1), Vector2(0, v1))
+		_quad(shoulder, c0 + l0 * s, c0 + l0 * half, c1 + l1 * half, c1 + l1 * s, ROAD_Y - 0.065, Vector2(1, v0), Vector2(0, v0), Vector2(0, v1), Vector2(1, v1))
 		_quad(shoulder, c0 - l0 * half, c0 - l0 * s, c1 - l1 * s, c1 - l1 * half, ROAD_Y - 0.065, Vector2(0, v0), Vector2(1, v0), Vector2(1, v1), Vector2(0, v1))
 	var rm := MeshInstance3D.new()
 	rm.name = "SideRoadAsphalt_%d" % bi
 	rm.mesh = road.commit()
-	rm.material_override = _asphalt_material()
+	rm.material_override = _road_material
 	rm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(rm)
 	var sm := MeshInstance3D.new()
 	sm.name = "SideRoadShoulder_%d" % bi
 	sm.mesh = shoulder.commit()
-	sm.material_override = _dirt_material()
+	sm.material_override = _verge_material
 	sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(sm)
 	_build_branch_posts(pts, half, bi)
