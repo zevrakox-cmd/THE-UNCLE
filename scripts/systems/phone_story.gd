@@ -9,6 +9,9 @@ extends Node
 ## continued save skips the petrol station) it is created here and the earlier messages are filled in quietly.
 
 const PhoneScript := "res://scripts/ui/phone_ui.gd"
+const LEDGER_FOYER_NOTE_ID := "ledger_foyer_papers_v1"
+const LEDGER_FOYER_NOTE_TITLE := "Abu's papers"
+const LEDGER_FOYER_NOTE_BODY := "Ask Chachu about Abu's papers after dinner. If I put it off tonight, I'll keep putting it off. Call Ammi before bed."
 var sqd: Node = null
 var phone: Node = null
 var _fired: Dictionary = {}
@@ -68,6 +71,10 @@ func _process(delta: float) -> void:
 	if st != _last_stage:
 		_last_stage = st
 		_on_stage(st)
+	# Foyer entry has happened by stage 3; Continue can rebuild this optional note
+	# without inventing a read/reply flag or writing to a player's checkpoint.
+	if st >= 3 and st < 14 and not _fired.has(LEDGER_FOYER_NOTE_ID):
+		_offer_ledger_foyer_note()
 	_tick_ring(delta, st)
 	if _blackout_t >= 0.0:
 		_blackout_t += delta
@@ -80,12 +87,22 @@ func _process(delta: float) -> void:
 			_blackout_t = -1.0
 
 
+func _offer_ledger_foyer_note() -> void:
+	if not phone.has_method("add_note") or not phone.has_method("is_open"):
+		return
+	# Adding a note while Notes is visible rebuilds the list and grabs focus.
+	if not bool(phone.get("available")) or bool(phone.call("is_open")):
+		return
+	_fired[LEDGER_FOYER_NOTE_ID] = true
+	phone.call("add_note", LEDGER_FOYER_NOTE_TITLE, LEDGER_FOYER_NOTE_BODY)
+
+
 func _on_stage(st: int) -> void:
 	# stage numbers: scripts/systems/story_quest_director.gd StoryStage
 	if st >= 2 and st < 14 and not _fired.has("arrived"):
 		_fired["arrived"] = true
 		phone.set("clock_text", "8:47 PM")
-		var r: Array[String] = ["Reached Chachu's house, Ammi.", "Reached. Chachu is fine."]
+		var r: Array[String] = ["Reached Chachu's house, Ammi.", "I'm here, Ammi. I'll ask him about Abu's papers."]
 		if phone.has_method("offer_replies"):
 			phone.call("offer_replies", "ammi", r)
 	if st == 7:
