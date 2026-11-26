@@ -881,12 +881,11 @@ func _on_get_in() -> void:
 	get_parent().add_child(cam)
 	cam.global_transform = pcam.global_transform if pcam != null else player.global_transform
 	cam.make_current()
-	var eye := model.get_node_or_null("DriverEye") as Node3D if model != null else null
-	var car_root := intro.get("car_root") as Node3D
-	var fwd := -car_root.global_basis.z
-	fwd.y = 0.0
-	var to := Transform3D(Basis.looking_at(fwd.normalized(), Vector3.UP), eye.global_position if eye != null else car_root.global_position + Vector3(0, 1.2, 0))
+	var target: Dictionary = intro.call("get_station_entry_camera_target")
+	var to: Transform3D = target["pose"]
+	var fov_to: float = target["fov"]
 	var from := cam.global_transform
+	var fov_from := cam.fov
 	var outside := from.origin + (to.origin - from.origin) * 0.5 + Vector3(0, 0.15, 0)
 	var q0 := from.basis.get_rotation_quaternion()
 	var q1 := to.basis.get_rotation_quaternion()
@@ -894,8 +893,11 @@ func _on_get_in() -> void:
 	gl.tween_method(func(k: float) -> void:
 		var a1 := from.origin.lerp(outside, k)
 		var b1 := outside.lerp(to.origin, k)
-		cam.global_transform = Transform3D(Basis(q0.slerp(q1, k)), a1.lerp(b1, k)), 0.0, 1.0, 1.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		cam.global_transform = Transform3D(Basis(q0.slerp(q1, k)), a1.lerp(b1, k))
+		cam.fov = lerpf(fov_from, fov_to, k), 0.0, 1.0, 1.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await gl.finished
+	cam.global_transform = to
+	cam.fov = fov_to
 	if door != null:
 		create_tween().tween_property(door, "rotation_degrees:y", 0.0, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	await get_tree().create_timer(0.3).timeout
@@ -905,7 +907,7 @@ func _on_get_in() -> void:
 	await get_tree().create_timer(0.9).timeout
 	if _car_block != null and is_instance_valid(_car_block):
 		_car_block.queue_free()
-	intro.call("begin_drive")
+	intro.call("begin_drive", cam)
 	cam.queue_free()
 	# Arham's body waits at the house: the intro's exit puts him beside the car in the driveway
 	player.visible = false

@@ -445,13 +445,37 @@ func _end_arrival() -> void:
 	arrived.emit()
 
 
+const CABIN_FORWARD_PITCH := -0.06
+const CABIN_DRIVE_FOV := 72.0
+
+
+## Give the on-foot entry tween the same neutral driver view as the road camera.
+func get_station_entry_camera_target() -> Dictionary:
+	var eye := suv_model.get_node_or_null("DriverEye") as Node3D if suv_model != null else null
+	var fwd := -car_root.global_basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized() if fwd.length() > 0.01 else Vector3.FORWARD
+	var eye_pos := eye.global_position if eye != null else car_root.global_position + Vector3(0, 1.2, 0)
+	var level := Basis.looking_at(fwd, Vector3.UP) * Basis(Vector3.RIGHT, CABIN_FORWARD_PITCH)
+	return {"pose": Transform3D(level, eye_pos), "fov": CABIN_DRIVE_FOV}
+
+
 ## Arham is in the seat (StationOpening already glided the view in and shut the door): the car camera takes over at the
 ## driver's eyes on the same frame, the engine is running, the car pulls out.
-func begin_drive() -> void:
+func begin_drive(entry_camera: Camera3D = null) -> void:
 	if _current_state != State.BEAT0_STATION:
 		return
 	_cabin = true
-	_update_cabin_camera(0.0)
+	if is_instance_valid(entry_camera):
+		# Copy the exact last visible frame. Arrival free-look must not carry over the station stop.
+		_cab_yaw = 0.0
+		_cab_pitch = 0.0
+		_cab_look_t = 0.0
+		_cab_lean = 0.0
+		car_camera.global_transform = entry_camera.global_transform
+		car_camera.fov = entry_camera.fov
+	else:
+		_update_cabin_camera(0.0)
 	car_camera.make_current()
 	Engine.set_meta("storm_in_car", true)   # rain drumming on the roof, the wipers' world
 	_start_beat_1()
@@ -757,7 +781,7 @@ func _update_cabin_camera(delta: float) -> void:
 	var buzz := 0.0 if calm else 1.0
 	var bump := Vector3(sin(_state_time * 31.0) * 0.0012, sin(_state_time * 23.0) * 0.0018 + sin(_state_time * 3.1) * 0.004 * v, 0.0) * buzz * (0.3 + v)
 	var b := Basis.looking_at(fwd, Vector3.UP)
-	b = b * Basis(Vector3.UP, -_cab_yaw - into_turn) * Basis(Vector3.RIGHT, -0.06 + _cab_pitch) * Basis(Vector3.BACK, _cab_lean * (0.0 if calm else 1.0))
+	b = b * Basis(Vector3.UP, -_cab_yaw - into_turn) * Basis(Vector3.RIGHT, CABIN_FORWARD_PITCH + _cab_pitch) * Basis(Vector3.BACK, _cab_lean * (0.0 if calm else 1.0))
 	if _dash_look > 0.001:   # glance at the dashboard clock
 		var ck := suv_model.get_node_or_null("DashClock") as Node3D
 		if ck != null:
@@ -944,6 +968,9 @@ func _build_touch_drive() -> void:
 	_drive_hud = (load("res://scripts/ui/touch_drive_hud.gd") as GDScript).new() as Control
 	_drive_hud.set("speed_source", func() -> float: return _speed)
 	_touch_layer.add_child(_drive_hud)
+	var pause_target := (load("res://scripts/ui/drive_pause_touch.gd") as GDScript).new() as Control
+	pause_target.set("drive_hud", _drive_hud)
+	_touch_layer.add_child(pause_target)
 	# the subtitle sat over the wheel and the pedal labels (measured in the phone-renderer frame): between them instead
 	if _subtitle_label != null:
 		var wc: Vector2 = _drive_hud.get("_wheel_c")

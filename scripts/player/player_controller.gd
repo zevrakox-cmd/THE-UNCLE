@@ -654,6 +654,10 @@ func _add_sleeves(sk: Skeleton3D) -> void:
 			var length := sk.get_bone_global_rest(b).origin.distance_to(sk.get_bone_global_rest(c).origin) * float(part[4])
 			var att := BoneAttachment3D.new()
 			att.bone_name = String(part[0])
+			# The organizational Sleeves node is not a Skeleton3D.
+			# Set the relative skeleton path before entering the active scene tree.
+			att.external_skeleton = NodePath("../..")
+			att.use_external_skeleton = true
 			holder.add_child(att)
 			var tube := MeshInstance3D.new()
 			var cm := CylinderMesh.new()
