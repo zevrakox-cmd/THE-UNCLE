@@ -352,7 +352,7 @@ func _update_arrival(delta: float) -> void:
 	if _free_drive and _state_time > 2.5:
 		# developer, 16 Nov: the player drives from the very start (no hint text). On the road: their throttle, brake
 		# and steering within the lane; into the forecourt the car eases itself to the pump (the stop must be exact).
-		var inp := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+		var inp := _drive_vector()
 		steer_in = inp.x
 		if on_road:
 			var road_cap := 12.0
@@ -675,7 +675,8 @@ func _find_suv_rig_nodes() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if (_current_state == State.BEAT1_DRIVE or _current_state == State.BEAT2_PARK or _current_state == State.BEAT0_ARRIVAL) and not _skipped:
-		if event is InputEventMouseMotion and _cabin:
+		# Godot dispatches touch-to-mouse before the raw touch reaches the wheel/pedals.
+		if event is InputEventMouseMotion and _cabin and event.device != InputEvent.DEVICE_ID_EMULATION:
 			var mm := event as InputEventMouseMotion
 			_cab_yaw = clampf(_cab_yaw + mm.relative.x * 0.003, -1.3, 1.3)
 			_cab_pitch = clampf(_cab_pitch - mm.relative.y * 0.003, -0.45, 0.35)
@@ -966,6 +967,25 @@ func _build_touch_drive() -> void:
 	_touch_layer.add_child(_touch_out)
 
 
+# Keep desktop/gamepad strengths unchanged. Native touch replaces only an owned axis.
+func _drive_vector() -> Vector2:
+	var physical := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+	return _drive_hud.call("read_drive_axes", physical) if is_instance_valid(_drive_hud) else physical
+
+
+func _drive_pace() -> float:
+	var physical := Input.get_axis("ui_down", "ui_up")
+	if is_instance_valid(_drive_hud):
+		var axes: Vector2 = _drive_hud.call("read_drive_axes", Vector2(0.0, -physical))
+		return -axes.y
+	return physical
+
+
+func _drive_gas_pressed() -> bool:
+	var physical := Input.is_action_pressed("ui_up")
+	return bool(_drive_hud.call("read_gas_pressed", physical)) if is_instance_valid(_drive_hud) else physical
+
+
 func _route_at(s: float) -> Vector3:
 	var n := _route.size()
 	var f := clampf(s, 0.0, float(n - 1))
@@ -1148,7 +1168,7 @@ func _update_drive(delta: float) -> void:
 			if station_mode:
 				var cap := AUTO_SPEED
 				# the player sets the pace on the open road: forward = faster, back = slower (phones cruise a bit quicker)
-				var pace := Input.get_axis("ui_down", "ui_up")
+				var pace := _drive_pace()
 				if OS.get_name() == "Android" or OS.get_name() == "iOS":
 					cap = 16.0
 				if pace > 0.1:
@@ -1216,7 +1236,7 @@ func _update_drive(delta: float) -> void:
 
 
 func _update_manual(dt: float) -> void:
-	var inp := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")   # x right+, y back+
+	var inp := _drive_vector()   # x right+, y back+
 	var throttle := -inp.y
 	var steer_in := inp.x
 	if inp.length() > 0.05:
@@ -1296,7 +1316,7 @@ func _free_move(dt: float, fwd_was: Vector3) -> void:
 	# free drive starts, or a collider that streams in under it) blocked every move, so the car could never get out;
 	# that is never a wall. And if gas is held against something for 2.5 s the car is let through (no soft-lock).
 	var blocked := absf(_speed) > 0.01 and _free_blocked(to_world, next, _fwd) and not _free_blocked(to_world, _pos, fwd_was)
-	if blocked and Input.is_action_pressed("ui_up"):
+	if blocked and _drive_gas_pressed():
 		_stuck_t += dt
 	elif not blocked and absf(_speed) > 0.8:
 		_stuck_t = 0.0   # only real driving resets it (the bounce passes through 0 speed)

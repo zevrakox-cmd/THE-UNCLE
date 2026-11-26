@@ -5,8 +5,8 @@ extends Control
 ##                with a red top marker so you can see how far it is turned. The car's own wheel turns with it.
 ##   Right thumb: GAS (tall) and BRAKE (wide) pedals that sink when pressed; slide between them without lifting.
 ##   Above them:  a small speedometer.
-## It presses the same input actions as the keyboard (ui_left / ui_right / ui_up / ui_down) with analog strength, so
-## every drive mode reads it through Input.get_vector. Drawn in code (no textures): sharp at any phone DPI.
+## Native touch owns independent steer and pedal axes. The intro reads them without the keyboard vector's circular clamp;
+## capture never mutates keyboard actions. Drawn in code (no textures): sharp at any phone DPI.
 ##   hud.speed_source = func() -> float: return speed_mps
 ##   hud.steer_enabled = false   # the self-driving forest stretch: the wheel dims and does nothing
 
@@ -16,6 +16,8 @@ const BLOOD_HI := Color(0.86, 0.10, 0.09, 1.0)
 const FILL := Color(0.05, 0.05, 0.06, 0.42)
 const MAX_TURN := 2.1           # the drawn wheel turns up to ~120 degrees each way
 const RETURN_SPEED := 7.0       # spring back to the centre (per second, exponential)
+const STEER_DRAG_MIN := 0.02    # same signal floor as action dispatch; no steering lock change
+enum SteerDrag { UNDECIDED, SLIDE, RIM }
 
 var speed_source: Callable = Callable()
 var steer_enabled := true:
@@ -35,13 +37,15 @@ var _brake := Rect2()
 var _steer := 0.0               # -1 left .. +1 right
 var _steer_touch := -1
 var _steer_x0 := 0.0
-var _steer_a0 := 0.0
+var _steer_drag := SteerDrag.UNDECIDED
+var _steer_last_angle := 0.0
+var _steer_arc := 0.0
+var _steer_on_rim := false
 var _steer_v0 := 0.0
 var _pedal_touch := {}          # captured touch index -> "gas", "brake", or "" off both
 var _gas_on := false
 var _brake_on := false
 var _kmh := 0
-var _pushed := {}               # action -> true while this HUD holds it
 
 
 func _ready() -> void:
@@ -88,7 +92,7 @@ func _layout() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree():
+	if not is_visible_in_tree() or event.device == InputEvent.DEVICE_ID_EMULATION:
 		return
 	if event is InputEventScreenTouch:
 		var t := event as InputEventScreenTouch
@@ -96,10 +100,17 @@ func _input(event: InputEvent) -> void:
 			if _end_touch(t.index):
 				get_viewport().set_input_as_handled()
 		else:
+			if t.index == _steer_touch or _pedal_touch.has(t.index):
+				get_viewport().set_input_as_handled()
+				return
 			if steer_enabled and _steer_touch < 0 and t.position.distance_to(_wheel_c) < _r * 1.25:
 				_steer_touch = t.index
 				_steer_x0 = t.position.x
-				_steer_a0 = (t.position - _wheel_c).angle()
+				var wheel_offset := t.position - _wheel_c
+				_steer_drag = SteerDrag.UNDECIDED
+				_steer_last_angle = wheel_offset.angle()
+				_steer_arc = 0.0
+				_steer_on_rim = wheel_offset.length() > _r * 0.45
 				_steer_v0 = _steer
 				get_viewport().set_input_as_handled()
 				return
@@ -110,19 +121,37 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag:
 		var d := event as InputEventScreenDrag
 		if d.index == _steer_touch:
-			# sideways drag is the main control (a thumb slides, it does not orbit); turning round the rim adds to it
-			var by_x := (d.position.x - _steer_x0) / (_r * 1.05)
-			var by_a := 0.0
-			if d.position.distance_to(_wheel_c) > _r * 0.45:
-				by_a = wrapf((d.position - _wheel_c).angle() - _steer_a0, -PI, PI) / MAX_TURN
-			var v := by_x if absf(by_x) >= absf(by_a) else by_a
-			_steer = clampf(_steer_v0 + v, -1.0, 1.0)
+			_update_steer_drag(d.position)
 			get_viewport().set_input_as_handled()
 		elif _pedal_touch.has(d.index):
 			# Keep ownership across the gap so sliding to the other pedal works, but
 			# stop applying the old pedal while this finger is outside both hit areas.
 			_pedal_touch[d.index] = _pedal_at(d.position)
 			get_viewport().set_input_as_handled()
+
+
+
+## Establish one intent per contact; never compete between axes on each frame.
+## Incremental wrapped differences preserve the sign as a thumb crosses ±PI.
+func _update_steer_drag(pos: Vector2) -> void:
+	var slide := (pos.x - _steer_x0) / (_r * 1.05)
+	var offset := pos - _wheel_c
+	var on_rim := offset.length() > _r * 0.45
+	if on_rim:
+		var now := offset.angle()
+		if _steer_on_rim:
+			var turn := wrapf(now - _steer_last_angle, -PI, PI)
+			# Clamp the accumulator at lock so reversing responds immediately.
+			_steer_arc = clampf(_steer_arc + turn, (-1.0 - _steer_v0) * MAX_TURN, (1.0 - _steer_v0) * MAX_TURN)
+		_steer_last_angle = now
+	_steer_on_rim = on_rim  # rebases after a hub crossing, where angle is undefined
+	var rim := _steer_arc / MAX_TURN
+	if _steer_drag == SteerDrag.UNDECIDED:
+		if maxf(absf(slide), absf(rim)) <= STEER_DRAG_MIN:
+			return
+		_steer_drag = SteerDrag.SLIDE if absf(slide) >= absf(rim) else SteerDrag.RIM
+	var movement := slide if _steer_drag == SteerDrag.SLIDE else rim
+	_steer = clampf(_steer_v0 + movement, -1.0, 1.0)
 
 
 func _end_touch(index: int) -> bool:
@@ -140,6 +169,36 @@ func _pedal_at(pos: Vector2) -> String:
 	return ""
 
 
+# x = steer right+, y = brake+ / gas-. Read per contact, not through Input.get_vector.
+func read_drive_axes(physical: Vector2) -> Vector2:
+	if not is_visible_in_tree():
+		return physical
+	var axes := physical
+	if steer_enabled and (_steer_touch >= 0 or (is_zero_approx(axes.x) and absf(_steer) > 0.01)):
+		axes.x = _steer
+	if not _pedal_touch.is_empty():
+		var pedals := _pedal_flags()
+		axes.y = float(pedals.y - pedals.x)
+	return axes
+
+
+func read_gas_pressed(physical_gas: bool) -> bool:
+	if not is_visible_in_tree() or _pedal_touch.is_empty():
+		return physical_gas
+	return _pedal_flags().x != 0
+
+
+func _pedal_flags() -> Vector2i:
+	var result := Vector2i.ZERO
+	for i in _pedal_touch:
+		var pedal: String = _pedal_touch[i]
+		if pedal == "gas":
+			result.x = 1
+		elif pedal == "brake":
+			result.y = 1
+	return result
+
+
 func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		_release_all()
@@ -148,15 +207,9 @@ func _process(delta: float) -> void:
 		_steer = lerpf(_steer, 0.0, 1.0 - exp(-RETURN_SPEED * delta))
 		if absf(_steer) < 0.01:
 			_steer = 0.0
-	var gas := false
-	var brake := false
-	for i in _pedal_touch:
-		gas = gas or _pedal_touch[i] == "gas"
-		brake = brake or _pedal_touch[i] == "brake"
-	_push("ui_right", maxf(_steer, 0.0) if steer_enabled else 0.0)
-	_push("ui_left", maxf(-_steer, 0.0) if steer_enabled else 0.0)
-	_push("ui_up", 1.0 if gas else 0.0)
-	_push("ui_down", 1.0 if brake else 0.0)
+	var pedals := _pedal_flags()
+	var gas := pedals.x != 0
+	var brake := pedals.y != 0
 	var kmh := int(round(absf(float(speed_source.call())) * 3.6)) if speed_source.is_valid() else 0
 	if gas != _gas_on or brake != _brake_on or kmh != _kmh or _steer_touch >= 0 or absf(_steer) > 0.0:
 		_gas_on = gas
@@ -165,19 +218,7 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 
-func _push(action: String, strength: float) -> void:
-	if strength > 0.02:
-		Input.action_press(action, strength)
-		_pushed[action] = true
-	elif _pushed.has(action):
-		Input.action_release(action)
-		_pushed.erase(action)
-
-
 func _release_all() -> void:
-	for a in _pushed.keys():
-		Input.action_release(a)
-	_pushed.clear()
 	_pedal_touch.clear()
 	_steer_touch = -1
 	var redraw := _steer != 0.0 or _gas_on or _brake_on
