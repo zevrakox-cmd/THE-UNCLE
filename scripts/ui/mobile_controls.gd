@@ -51,6 +51,16 @@ const SLOTS := {
 	"inventory": [Vector2(64, 362), 62.0, 78.0],
 }
 const PAUSE_SLOT := [Vector2(40, 34), 44.0, 56.0]   # from the top-left corner in both layouts (system corner)
+# Column from the active edge, row from the safe bottom. Only mutually exclusive
+# contextual actions share cells; preserve the authored thumb order.
+const COMPACT_CELLS := {
+	"interact": Vector2(0, 1), "sprint": Vector2(0, 0), "crouch": Vector2(1, 0),
+	"flashlight": Vector2(0, 2), "weapon_fire": Vector2(1, 1), "hold_breath": Vector2(1, 1),
+	"weapon_toggle": Vector2(1, 2), "jump": Vector2(2, 0), "drop": Vector2(2, 1),
+	"throw": Vector2(2, 2), "quick_turn": Vector2(2, 1), "inventory": Vector2(0, 3),
+}
+const TOUCH_MIN_DP := 48.0
+const TOUCH_GAP_DP := 6.0
 const LABELS := {
 	"interact": "USE", "flashlight": "TORCH", "weapon_fire": "FIRE", "weapon_toggle": "GUN", "crouch": "CROUCH",
 	"hold_breath": "HOLD BREATH", "quick_turn": "TURN",
@@ -329,32 +339,83 @@ func _place_circle(c: Control, centre: Vector2, diameter: float) -> void:
 	c.pivot_offset = c.size * 0.5
 
 
+## Pure viewport geometry, shared by live layout and synthetic phone tests.
+## Entries are [center, painted diameter, hit radius] in viewport units.
+static func build_touch_layout(view: Vector2, m: Vector4, dp: float, large: bool, left: bool) -> Dictionary:
+	var safe := Rect2(Vector2(m.x, m.y), Vector2(maxf(1.0, view.x - m.x - m.z), maxf(1.0, view.y - m.y - m.w)))
+	var factor := 1.25 if large else 1.0
+	var gap := TOUCH_GAP_DP * dp
+	var edge := safe.position.x if left else safe.end.x
+	var direction := 1.0 if left else -1.0
+	var inner := minf(safe.end.x, view.x * (1.0 - CENTRE_KEEP_OUT)) if left else maxf(safe.position.x, view.x * CENTRE_KEEP_OUT)
+	var lane := maxf(0.0, (inner - edge) * direction)
+	var cap := minf(view.y * 0.24, minf(safe.size.x, safe.size.y))
+	var pause_radius := minf(float(PAUSE_SLOT[2]) * dp * factor, cap) * 0.5
+	var pause_offset: Vector2 = PAUSE_SLOT[0] * dp
+	var pause_center := safe.position + Vector2(clampf(pause_offset.x, pause_radius, safe.size.x - pause_radius),
+		clampf(pause_offset.y, pause_radius, safe.size.y - pause_radius))
+	var result := {"pause": [pause_center, minf(float(PAUSE_SLOT[1]) * dp * factor, 2.0 * pause_radius), pause_radius]}
+	# Pause occupies the top left; the Phone icon is up to 56dp plus its inset on the top right.
+	var top := maxf(pause_center.y + pause_radius, safe.position.y + 70.0 * maxf(1.0, dp)) + gap
+	var preferred_fits := top < safe.end.y
+	for action: String in SLOTS:
+		var slot: Array = SLOTS[action]
+		var offset: Vector2 = slot[0] * dp   # Large affects diameter, not anchor.
+		var center := Vector2(edge + direction * offset.x, safe.end.y - offset.y)
+		var hit := minf(float(slot[2]) * dp * factor, cap) * 0.5
+		result[action] = [center, minf(float(slot[1]) * dp * factor, hit * 2.0), hit]
+		var travel: float = (center.x - edge) * direction
+		if travel < hit or travel + hit > lane or center.y - hit < top or center.y + hit > safe.end.y:
+			preferred_fits = false
+	if preferred_fits:
+		var actions: Array = SLOTS.keys()
+		for i in range(actions.size()):
+			for j in range(i + 1, actions.size()):
+				if COMPACT_CELLS[actions[i]] == COMPACT_CELLS[actions[j]]:
+					continue
+				var a: Array = result[actions[i]]
+				var b: Array = result[actions[j]]
+				if (a[0] as Vector2).distance_to(b[0]) < float(a[2]) + float(b[2]) + gap:
+					preferred_fits = false
+					break
+			if not preferred_fits:
+				break
+	if preferred_fits:
+		return result
+	# Pack together, not just BAG: independent clamping merged JUMP/CROUCH and
+	# DROP/FIRE on compact screens. Gaps separate context-appropriate inputs.
+	var height := maxf(0.0, safe.end.y - top)
+	var pad := minf(gap, minf(lane / 8.0, height / 10.0))
+	var fit := maxf(0.0, minf((lane - 4.0 * pad) / 3.0, (height - 5.0 * pad) / 4.0))
+	var cell := minf(fit, minf(cap, 108.0 * dp * factor))
+	if not large:
+		cell = minf(cell, maxf(TOUCH_MIN_DP * dp, fit * 0.92))
+	var stride := cell + pad
+	var minimum := minf(TOUCH_MIN_DP * dp, cell)
+	var edge_inset := pad + clampf((lane - 3.0 * cell - 4.0 * pad) * 0.5, 0.0, 40.0 * dp)
+	for action: String in SLOTS:
+		var slot: Array = SLOTS[action]
+		var at: Vector2 = COMPACT_CELLS[action]
+		var center := Vector2(edge + direction * (edge_inset + cell * 0.5 + at.x * stride),
+			safe.end.y - pad - cell * 0.5 - at.y * stride)
+		var diameter := clampf(cell * float(slot[2]) / 108.0, minimum, cell)
+		result[action] = [center, diameter * float(slot[1]) / float(slot[2]), diameter * 0.5]
+	return result
+
+
 func _layout_touch_controls() -> void:
 	if _stick_bg == null:
 		return
 	_reset_touch_input()
 	var view := get_viewport().get_visible_rect().size
-	_dp = _dp_scale(view) * (1.25 if _large_buttons else 1.0)
+	var base_dp := _dp_scale(view)
+	_dp = base_dp * (1.25 if _large_buttons else 1.0)
 	var m := _safe_margins(view)
-	var cap := view.y * 0.24   # tablets / large buttons: one button never eats the screen
+	var spots := build_touch_layout(view, m, base_dp, _large_buttons, _left_handed)
 	for action: String in _buttons:
-		var slot: Array = PAUSE_SLOT if action == "pause" else SLOTS[action]
-		var off: Vector2 = slot[0] * _dp
-		var centre: Vector2
-		if action == "pause":
-			centre = Vector2(m.x, m.y) + off
-		elif _left_handed:
-			centre = Vector2(m.x + off.x, view.y - m.w - off.y)
-		else:
-			centre = Vector2(view.x - m.z - off.x, view.y - m.w - off.y)
-		var hit := minf(float(slot[2]) * _dp, cap) * 0.5
-		if action != "pause":
-			if _left_handed:
-				centre.x = minf(centre.x, view.x * (1.0 - CENTRE_KEEP_OUT) - hit)
-			else:
-				centre.x = maxf(centre.x, view.x * CENTRE_KEEP_OUT + hit)
-		_hit_radius[action] = hit
-		_place_circle(_buttons[action], centre, minf(float(slot[1]) * _dp, cap))
+		var slot: Array = spots[action]
+		_hit_radius[action] = slot[2]
+		_place_circle(_buttons[action], slot[0], slot[1])
 	# Look zone: the whole action-button side; buttons are hit-tested before it.
 	_right_zone.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_right_zone.anchor_left = 0.0 if _left_handed else LOOK_ZONE_X
@@ -367,6 +428,7 @@ func _layout_touch_controls() -> void:
 	_place_circle(_stick_knob, _stick_rest, STICK_KNOB_DP * _dp)
 	_park_stick()
 	_refresh_labels()
+	get_tree().call_group.call_deferred("story_director", "_layout_hud")
 
 
 # ---------------------------------------------------------------------------------------------------------------

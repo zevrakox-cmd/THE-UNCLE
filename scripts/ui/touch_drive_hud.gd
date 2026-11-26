@@ -37,7 +37,7 @@ var _steer_touch := -1
 var _steer_x0 := 0.0
 var _steer_a0 := 0.0
 var _steer_v0 := 0.0
-var _pedal_touch := {}          # touch index -> "gas" / "brake"
+var _pedal_touch := {}          # captured touch index -> "gas", "brake", or "" off both
 var _gas_on := false
 var _brake_on := false
 var _kmh := 0
@@ -74,7 +74,10 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventScreenTouch:
 		var t := event as InputEventScreenTouch
-		if t.pressed:
+		if t.canceled or not t.pressed:
+			if _end_touch(t.index):
+				get_viewport().set_input_as_handled()
+		else:
 			if steer_enabled and _steer_touch < 0 and t.position.distance_to(_wheel_c) < _r * 1.25:
 				_steer_touch = t.index
 				_steer_x0 = t.position.x
@@ -86,10 +89,6 @@ func _input(event: InputEvent) -> void:
 			if p != "":
 				_pedal_touch[t.index] = p
 				get_viewport().set_input_as_handled()
-		else:
-			if t.index == _steer_touch:
-				_steer_touch = -1
-			_pedal_touch.erase(t.index)
 	elif event is InputEventScreenDrag:
 		var d := event as InputEventScreenDrag
 		if d.index == _steer_touch:
@@ -102,9 +101,17 @@ func _input(event: InputEvent) -> void:
 			_steer = clampf(_steer_v0 + v, -1.0, 1.0)
 			get_viewport().set_input_as_handled()
 		elif _pedal_touch.has(d.index):
-			var p := _pedal_at(d.position)
-			if p != "":
-				_pedal_touch[d.index] = p   # slide from gas to brake without lifting
+			# Keep ownership across the gap so sliding to the other pedal works, but
+			# stop applying the old pedal while this finger is outside both hit areas.
+			_pedal_touch[d.index] = _pedal_at(d.position)
+			get_viewport().set_input_as_handled()
+
+
+func _end_touch(index: int) -> bool:
+	if index == _steer_touch:
+		_steer_touch = -1
+		return true
+	return _pedal_touch.erase(index)
 
 
 func _pedal_at(pos: Vector2) -> String:
@@ -155,7 +162,17 @@ func _release_all() -> void:
 	_pushed.clear()
 	_pedal_touch.clear()
 	_steer_touch = -1
+	var redraw := _steer != 0.0 or _gas_on or _brake_on
 	_steer = 0.0
+	_gas_on = false
+	_brake_on = false
+	if redraw and is_inside_tree():
+		queue_redraw()
+
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
+		_release_all()
 
 
 func _exit_tree() -> void:

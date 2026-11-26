@@ -37,7 +37,9 @@ static var d: Dictionary = {}
 
 
 static func _defaults() -> Dictionary:
-	return {"window_mode": 0, "resolution": 0, "vsync": true, "preset": 2, "shadows": 2, "aa": 1, "aa_schema": 2, "tex": 1, "scale": 5, "psx": 2, "auto_tuned": false, "auto_tuned_v2": false}
+	var mobile := is_mobile()
+	return {"window_mode": 0, "resolution": 0, "vsync": true, "preset": 2, "shadows": 2, "aa": 1, "aa_schema": 2, "tex": 1, "scale": 5, "psx": 2, "auto_tuned": false, "auto_tuned_v2": false,
+		"fps_cap": 1 if mobile else 2, "view": 1, "trees": 1 if mobile else 2}
 
 
 static func load_cfg() -> Dictionary:
@@ -53,6 +55,10 @@ static func load_cfg() -> Dictionary:
 		d["preset"] = tier
 		for k in PRESET_VALUES[tier].keys():
 			d[k] = PRESET_VALUES[tier][k]
+		# The preset migration must not overwrite unrelated, already saved user choices.
+		if loaded:
+			for k in ["fps_cap", "view", "trees"]:
+				d[k] = cf.get_value("video", k, d[k])
 		d["auto_tuned"] = true
 		d["auto_tuned_v2"] = true
 		print("[Graphics] auto-tuned for %s: %s" % [device_summary(), PRESETS[tier]])
@@ -171,6 +177,7 @@ static func reset_to_defaults(tree: SceneTree) -> void:
 		for k in PRESET_VALUES[tier].keys():
 			d[k] = PRESET_VALUES[tier][k]
 		d["auto_tuned"] = true
+		d["auto_tuned_v2"] = true
 	save_cfg()
 	apply_all(tree)
 

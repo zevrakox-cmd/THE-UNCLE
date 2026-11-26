@@ -37,7 +37,14 @@ func _begin() -> void:
 	_player = house.get_node_or_null("Player")
 	var lt0 := Time.get_ticks_msec()
 	var packed := load(INTRO_SCENE) as PackedScene
-	_intro = packed.instantiate()
+	var candidate: Node = packed.instantiate() if packed != null and packed.can_instantiate() else null
+	if candidate == null or not candidate.has_signal("finished"):
+		if candidate != null:
+			candidate.free()
+		push_warning("[Intro] Embedded scene unavailable; continuing at the house: %s" % INTRO_SCENE)
+		queue_free()
+		return
+	_intro = candidate
 	print("[LoadPart] intro scene load+instantiate %d ms" % (Time.get_ticks_msec() - lt0))
 	var sqd := house.get_node_or_null("StoryQuestDirector")
 	var station := ResourceLoader.exists(STATION_PACK) and sqd != null and _player != null

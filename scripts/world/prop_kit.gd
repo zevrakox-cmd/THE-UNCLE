@@ -19,6 +19,8 @@ static func piece(path: String, names: Array, size: float, by_width := false) ->
 		if mi.mesh == null or not (String(mi.name) in names):
 			continue
 		var copy := MeshInstance3D.new()
+		# EscapeHouse finds the removable fuse cover by its authored mesh name.
+		copy.name = mi.name
 		copy.mesh = mi.mesh
 		copy.transform = _rel_xf(mi, src)
 		for s in mi.mesh.get_surface_count():
