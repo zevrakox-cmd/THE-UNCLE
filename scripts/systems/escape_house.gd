@@ -2406,6 +2406,7 @@ func _progress_key() -> String:
 	var progress: Dictionary = capture()
 	progress.erase("police_t")
 	progress.erase("traps")
+	(progress["outside_run"] as Dictionary).erase("elapsed")
 	return JSON.stringify(progress)
 
 func _process(delta: float) -> void:
@@ -2432,10 +2433,13 @@ func _process(delta: float) -> void:
 # ---- outside the walls ------------------------------------------------------------------------------------------------
 # Out through the gate or the side door: the night air, the forest - and Noor's own car on the track. On foot he is
 # no match for Chachu, who comes out after him fast; only the car (with the keys) gets him away. Caught = next night.
+const OUTSIDE_CHASE_AFTER := 9.0
 var outside := false
 var _left_via := "gate"
 var _pounced := false
 var _outside_t := 0.0
+var _outside_chase_pending := false
+var _outside_token := 0
 
 func player_left(via: String) -> void:
 	if outside or _done or car_state.gone:
@@ -2444,22 +2448,64 @@ func player_left(via: String) -> void:
 	_outside_t = 0.0
 	_left_via = via
 	_pounced = false
-	Engine.set_meta("storm_intensity", minf(float(Engine.get_meta("storm_intensity", 0.75)), 0.45))   # easing toward dawn: less rain in the open
+	var g := _apply_outside_pressure()
 	refresh_guidance()
 	if is_instance_valid(_car_ia):
 		_say("I'm out... Wait, my car! He parked it right here.")
-	var g = sqd.guest_stalker
-	if g != null and is_instance_valid(g):
-		# he knows these trees: faster than you, but a flat-out run can still make the road (the gate / door endings)
+	if is_instance_valid(g):
+		_arm_outside_chase(g, OUTSIDE_CHASE_AFTER)
+
+
+func _apply_outside_pressure() -> Node3D:
+	Engine.set_meta("storm_intensity", minf(float(Engine.get_meta("storm_intensity", 0.75)), 0.45))
+	var g := sqd.guest_stalker as Node3D
+	if is_instance_valid(g):
 		g.call("set_speed_multiplier", 1.2)
-		get_tree().create_timer(9.0).timeout.connect(func() -> void:
-			if is_instance_valid(g) and outside and not car_state.gone and not bool(sqd.get("_catch_active")):
-				var pp := (sqd.player as Node3D).global_position
-				if (g as Node3D).global_position.distance_to(pp) > 22.0:
-					var back := (cap.get("gate_pos") as Vector3) if via == "gate" else _door_pos
-					(g as Node3D).global_position = _clear_spot(back + Vector3(0, 0.05, 0))   # he comes out the same way
-				g.set("state", 2)
-				sqd.show_subtitle("Chachu Nadeem", "NOOR!", 1.6))
+	return g
+
+
+func _arm_outside_chase(g: Node3D, remaining: float) -> void:
+	_outside_token += 1
+	var token := _outside_token
+	_outside_chase_pending = true
+	# Share pause behavior with _outside_t, and ignore any timer from a previous excursion.
+	get_tree().create_timer(maxf(0.01, remaining), false).timeout.connect(func() -> void:
+		if token != _outside_token:
+			return
+		_outside_chase_pending = false
+		if is_instance_valid(g) and outside and not car_state.gone and not bool(sqd.get("_catch_active")):
+			var pp := (sqd.player as Node3D).global_position
+			if g.global_position.distance_to(pp) > 22.0:
+				var back := (cap.get("gate_pos") as Vector3) if _left_via == "gate" else _door_pos
+				g.global_position = _clear_spot(back + Vector3(0, 0.05, 0))
+			g.set("state", 2)
+			sqd.show_subtitle("Chachu Nadeem", "NOOR!", 1.6))
+
+
+func _capture_outside_run() -> Dictionary:
+	# After the delayed chase/pounce thresholds, additional elapsed time has no gameplay effect.
+	return {"via": _left_via if outside else "", "elapsed": clampf(_outside_t, 0.0, OUTSIDE_CHASE_AFTER + 1.0),
+		"pounced": _pounced, "chase_pending": _outside_chase_pending}
+
+
+func restore_outside_run(raw: Variant) -> void:
+	# Old checkpoints did not identify a route; leave them at the existing behavior rather than guess.
+	if not (raw is Dictionary):
+		return
+	var state := raw as Dictionary
+	var via: Variant = state.get("via", "")
+	if not (via is String) or via not in ["gate", "door"]:
+		return
+	if (via == "gate" and not bool(cap.get("gate_open"))) or (via == "door" and not door_state.open):
+		return
+	outside = true
+	_left_via = via
+	var elapsed: Variant = state.get("elapsed", 0.0)
+	_outside_t = clampf(float(elapsed), 0.0, OUTSIDE_CHASE_AFTER + 1.0) if (elapsed is float or elapsed is int) and is_finite(float(elapsed)) else 0.0
+	_pounced = state.get("pounced", false) == true
+	var g := _apply_outside_pressure()
+	if is_instance_valid(g) and state.get("chase_pending", false) == true:
+		_arm_outside_chase(g, OUTSIDE_CHASE_AFTER - _outside_t)
 
 
 func _tick_outside(delta: float) -> void:
@@ -2473,7 +2519,7 @@ func _tick_outside(delta: float) -> void:
 		return
 	var g = sqd.guest_stalker
 	# running off into the forest instead of the car: once, he cuts through the trees and comes out behind you
-	if not _pounced and _car_spot != Vector3.INF and p.distance_to(_car_spot) > 30.0 and _outside_t > 9.0:
+	if not _pounced and _car_spot != Vector3.INF and p.distance_to(_car_spot) > 30.0 and _outside_t > OUTSIDE_CHASE_AFTER:
 		if g != null and is_instance_valid(g) and (g as Node3D).global_position.distance_to(p) > 12.0:
 			_pounced = true
 			(g as Node3D).global_position = _clear_spot(p - (-(sqd.player as Node3D).global_basis.z) * 10.0 + Vector3(0, 0.05, 0))
@@ -2493,6 +2539,9 @@ func reset_outside() -> void:
 	var was_outside := outside
 	outside = false
 	_pounced = false
+	_outside_t = 0.0
+	_outside_chase_pending = false
+	_outside_token += 1
 	var g = sqd.guest_stalker
 	if g != null and is_instance_valid(g):
 		g.call("set_speed_multiplier", 1.0)
@@ -2695,6 +2744,7 @@ func _flash_lights(delta: float) -> void:
 		if (sqd.player as Node3D).global_position.distance_to(gate_pos) < 3.2:
 			_done = true
 			sqd.select_escape_ending("police")
+			sqd.set("_escape_committed", true)  # prevent a catch during Farhan's pickup sequence
 			_police_pickup()
 
 
@@ -2952,7 +3002,7 @@ func capture() -> Dictionary:
 		if containers[i].has("lock_node") and String(containers[i].get("lock", "")) == "":
 			unlocked.append(int(i))
 	return {"seed": seed_value, "taken": taken, "where": where, "searched": searched, "unlocked": unlocked, "gate": gate_used.duplicate(), "gate_inspected": _gate_inspected,
-		"door": door_state.duplicate(), "fuse": fuse_state, "police": police_state, "police_t": _police_t, "secret": secret != null and bool(secret.get("opened")), "chest": bool(chest_state.open), "barriers": barrier_state.duplicate(), "car": car_state.duplicate(), "inv": inventory.call("capture"), "last": last_taken, "traps": traps.call("capture") if is_instance_valid(traps) else []}
+		"door": door_state.duplicate(), "fuse": fuse_state, "police": police_state, "police_t": _police_t, "secret": secret != null and bool(secret.get("opened")), "chest": bool(chest_state.open), "barriers": barrier_state.duplicate(), "car": car_state.duplicate(), "inv": inventory.call("capture"), "last": last_taken, "traps": traps.call("capture") if is_instance_valid(traps) else [], "outside_run": _capture_outside_run()}
 
 
 ## After setup() rebuilt the same layout from the saved seed: re-apply what had happened.

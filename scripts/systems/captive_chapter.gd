@@ -558,6 +558,10 @@ func _apply_restored_layout() -> void:
 		guest.global_position = _vec(_restore_data.get("guest_position", _restore_data.guest_start))
 		guest.set("state", 0)
 		guest.set("_state_timer", 3.0)
+	# The rebuilt guest and saved gate must be in place before re-arming an outside run.
+	if is_instance_valid(escape):
+		var saved_escape: Dictionary = _restore_data.get("escape", {})
+		escape.call("restore_outside_run", saved_escape.get("outside_run", {}))
 	sqd.player.call("set_seated", false)
 
 

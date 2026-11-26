@@ -54,8 +54,7 @@ func _ready() -> void:
 	add_child(bg)
 	# Live 3D background: the real house at night (scripts/ui/menu_house_diorama.gd); the flat key art below is only the fallback.
 	if OS.get_name() == "Android" or OS.get_name() == "iOS":
-		# Phones: a still of the same view (assets/ui/menu/menu_bg_mobile.png, rendered from the diorama) with a slow drift and
-		# the chandelier's flicker. Loading the whole house in 3D just for the menu froze low-end phones for seconds and kept a
+		# Phones: an aspect-cover still of the same room. Loading the live house for this screen froze low-end phones and kept a
 		# second copy of the house in memory while the game loaded.
 		_diorama = _phone_backdrop()
 	else:
@@ -716,16 +715,7 @@ func _phone_backdrop() -> Control:
 	tr.set_anchors_preset(Control.PRESET_FULL_RECT)
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(tr)
-	# slow push-in and back (like the 3D camera's drift), and a rare dip of the light
-	tr.pivot_offset = get_viewport().get_visible_rect().size * Vector2(0.55, 0.45)
-	var drift := create_tween().set_loops()
-	drift.tween_property(tr, "scale", Vector2(1.06, 1.06), 24.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	drift.tween_property(tr, "scale", Vector2(1.0, 1.0), 24.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	var flick := create_tween().set_loops()
-	flick.tween_interval(9.0)
-	flick.tween_property(tr, "modulate", Color(0.55, 0.52, 0.5), 0.06)
-	flick.tween_property(tr, "modulate", Color(1, 1, 1), 0.08)
-	flick.tween_property(tr, "modulate", Color(0.7, 0.68, 0.66), 0.05)
-	flick.tween_property(tr, "modulate", Color(1, 1, 1), 0.2)
-	flick.tween_interval(14.0)
+	# A fixed photographic plate stays level and legible at every phone aspect.
+	# Never flash or darken the entire picture to imitate a single practical lamp.
+	# The menu storm owns weather motion, thunder and its separate flash-safety toggle.
 	return holder

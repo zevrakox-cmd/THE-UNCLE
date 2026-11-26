@@ -575,6 +575,9 @@ func _tint_latch(b: Panel, on: bool) -> void:
 func _input(event: InputEvent) -> void:
 	if _stick_bg == null or not visible:
 		return
+	if event is InputEventScreenTouch and event.canceled:
+		_cancel_finger(event.index)
+		return
 	var ui_open: bool = (typeof(Game) != TYPE_NIL and Game != null and Game.is_ui_open())
 	if ui_open:
 		if event is InputEventScreenTouch and not event.pressed:
@@ -586,6 +589,26 @@ func _input(event: InputEvent) -> void:
 		_handle_touch(event)
 	elif event is InputEventScreenDrag:
 		_handle_drag(event)
+
+
+# OS cancellation is not a completed tap. Drop only this finger's capture;
+# another held button or a stick/look gesture must keep working independently.
+func _cancel_finger(index: int) -> void:
+	if _touch_actions.has(index):
+		var action := String(_touch_actions[index])
+		_touch_actions.erase(index)
+		if not action in _touch_actions.values():
+			if action == "pause":
+				(_buttons[action] as Panel).scale = Vector2.ONE
+			elif action == "sprint":
+				_apply_sprint()
+			else:
+				_release_button(action)
+	if _stick_id == index:
+		_release_stick()
+	if _look_id == index:
+		_look_id = -1
+		_is_potential_tap = false
 
 
 func _button_at(pos: Vector2) -> String:

@@ -13,6 +13,7 @@ const GUN_TEX := "res://assets/models/weapons/DBShotgunText.png"
 const RANGE := 20.0
 const STAGGER_SECONDS := 15.0   # a hit puts him down long enough to run (Granny-style), never kills
 const COOLDOWN := 0.55
+const EMPTY_FEEDBACK_COOLDOWN := 0.24
 const REST_POSITION := Vector3(.18,-.26,-.50)
 
 var player: CharacterBody3D
@@ -166,8 +167,16 @@ func _set_raised(v: bool) -> void:
 	_update_hud()
 
 
+func _can_use_weapon() -> bool:
+	# Touch action events and hardware input must obey the same story controls.
+	return is_instance_valid(player) and not (
+		bool(player.get("cine_lock")) or bool(player.get("hidden_in_spot"))
+		or bool(player.get("seated")) or Game.is_ui_open()
+	)
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if player == null or bool(player.get("cine_lock")) or Game.is_ui_open(): return
+	if not _can_use_weapon(): return
 	if OS.has_feature("mobile") and event is InputEventMouseButton and event.device < 0: return
 	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not event is InputEventAction:
 		return
@@ -199,16 +208,17 @@ func _process(delta: float) -> void:
 
 
 func _fire() -> void:
-	if _cooldown_t > 0.0 or camera == null or not raised or _equip_amount < .8:
+	if not _can_use_weapon() or _cooldown_t > 0.0 or not is_instance_valid(camera) or not raised or _equip_amount < .8:
 		return
 	if ammo <= 0:
+		_cooldown_t = EMPTY_FEEDBACK_COOLDOWN
 		_play(_dry_stream)
 		return
 	ammo -= 1
 	_cooldown_t = COOLDOWN
 	_kick = 1.0
 	_flash.light_energy = 0.0 if A11y.reduce_flashing else 6.0
-	_play(_shot_stream)
+	_play(_shot_stream, true)
 	if player.has_method("set_look_kick"):
 		player.call("set_look_kick", 0.08)
 	else:
@@ -274,10 +284,13 @@ func _floor_y(p: Vector3) -> float:
 	return float(h["position"].y) if not h.is_empty() else p.y
 
 
-func _play(stream: AudioStream) -> void:
-	_audio.stream = stream
-	_audio.volume_db = -2.0
-	_audio.play()
+func _play(stream: AudioStream, alert_house: bool = false) -> void:
+	if is_instance_valid(_audio) and stream != null:
+		_audio.stream = stream
+		_audio.volume_db = -2.0
+		_audio.play()
+	if not alert_house:
+		return
 	var g := get_node_or_null("/root/Game")
 	if g != null and g.has_method("emit_noise"):
 		g.call("emit_noise", player.global_position, 1.0)   # a shotgun is loud: the whole house hears it

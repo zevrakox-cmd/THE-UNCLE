@@ -55,17 +55,35 @@ func _ready() -> void:
 	_layout()
 
 
+# Keep the steering capture disc and the pedal hitboxes inside the usable screen.
+static func _drive_layout_for(safe: Rect2) -> Array:
+	var r := minf(clampf(safe.size.y * 0.17, 84.0, 170.0), minf(safe.size.x / 5.1, safe.size.y / 2.8))
+	var m := r * 0.32
+	var wheel := Vector2(safe.position.x + m + r * 1.08, safe.end.y - m - r * 1.02)
+	var gas := Rect2(safe.end.x - m - r * 0.66, safe.end.y - m - r * 1.32, r * 0.66, r * 1.32)
+	var brake := Rect2(gas.position.x - r * 0.24 - r * 0.95, safe.end.y - m - r * 0.78, r * 0.95, r * 0.78)
+	return [r, wheel, gas, brake]
+
+
 func _layout() -> void:
-	var vp := get_viewport_rect().size
-	_r = clampf(vp.y * 0.17, 84.0, 170.0)
-	var m := _r * 0.32
-	_wheel_c = Vector2(m + _r * 1.08, vp.y - m - _r * 1.02)
-	var gw := _r * 0.66
-	var gh := _r * 1.32
-	_gas = Rect2(vp.x - m - gw, vp.y - m - gh, gw, gh)
-	var bw := _r * 0.95
-	var bh := _r * 0.78
-	_brake = Rect2(_gas.position.x - _r * 0.24 - bw, vp.y - m - bh, bw, bh)
+	var safe := get_viewport_rect()
+	if OS.has_feature("mobile"):
+		var display_safe := DisplayServer.get_display_safe_area()
+		if display_safe.has_area():
+			var mapped := get_viewport().get_screen_transform().affine_inverse() * Rect2(display_safe)
+			var overlap := safe.intersection(mapped)
+			if overlap.has_area():
+				safe = overlap
+	if not safe.has_area():
+		_release_all()
+		return
+	var next := _drive_layout_for(safe)
+	if _wheel_c != next[1] or _gas != next[2] or _brake != next[3]:
+		_release_all() # Rotation/resize invalidates contacts captured in the old geometry.
+	_r = next[0]
+	_wheel_c = next[1]
+	_gas = next[2]
+	_brake = next[3]
 	queue_redraw()
 
 

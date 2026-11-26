@@ -38,6 +38,10 @@ func _ready() -> void:
 
 ## Animation speed factor for the step under way: the bad leg's swing drags, the good one hurries to take the weight.
 func step_scale() -> float:
+	# State dispatch may switch clips before this modifier gets its next tick.
+	# Never let the previous leg phase retime a door search, attack or grab.
+	if not _walking():
+		return 1.0
 	return 1.0 + _limp_w * (0.15 * maxf(_s, 0.0) - 0.22 * maxf(-_s, 0.0))
 
 
@@ -51,11 +55,15 @@ func _turn(sk: Skeleton3D, n: String, r: Basis) -> void:
 
 
 func _walking() -> bool:
-	if anim == null or not is_instance_valid(anim):
+	if anim == null or not is_instance_valid(anim) or not anim.is_playing():
+		return false
+	var clip := String(anim.current_animation).to_lower().get_slice("/", String(anim.current_animation).count("/"))
+	# Exact tokens allow e.g. `uncle_chase` but not `attack/draw` or `walk_to_grab`.
+	var normalized := clip.replace("-", "_").replace(" ", "_")
+	if normalized in GAIT_CLIPS:
 		return true
-	var clip := String(anim.current_animation).to_lower()
-	for k in GAIT_CLIPS:
-		if clip.contains(k):
+	for prefix in ["uncle_", "guest_"]:
+		if normalized.begins_with(prefix) and normalized.trim_prefix(prefix) in GAIT_CLIPS:
 			return true
 	return false
 
@@ -76,8 +84,14 @@ func _process_modification_with_delta(delta: float) -> void:
 	_last = p
 	var up := (_pos(sk, "Neck") - _pos(sk, "Hips")).normalized()
 	var upright := (sk.global_basis * up).normalized().dot(Vector3.UP) > 0.8
-	var aim := limp * smoothstep(0.15, 0.6, _speed) if upright and _walking() else 0.0
-	_limp_w = move_toward(_limp_w, aim, dt * 4.0)
+	if _walking() and upright:
+		var aim := clampf(limp, 0.0, 1.0) * smoothstep(0.15, 0.6, _speed)
+		_limp_w = move_toward(_limp_w, aim, dt * 4.0)
+	else:
+		# Authored non-locomotion poses own pelvis/knee straight away. The
+		# AnimationPlayer already blends clips, so do not stack the old limp.
+		_limp_w = 0.0
+		_s = 0.0
 	_tilt_w = move_toward(_tilt_w, 1.0 if tilt else 0.0, dt / (TILT_IN_SEC if tilt else TILT_OUT_SEC))
 	if _limp_w <= 0.001 and _tilt_w <= 0.001:
 		_s = 0.0

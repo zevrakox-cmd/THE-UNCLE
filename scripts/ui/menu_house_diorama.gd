@@ -1,6 +1,6 @@
 extends SubViewportContainer
 ## Main-menu background: the ACTUAL house (House.fbx, same model/materials as the game) rendered live in its own 3D world.
-## A slow handheld-style camera drifts through the dining room at night; the chandelier flickers rarely (never when "reduce flashing" is on) and
+## A planted camera watches the dining room at night; the chandelier flickers rarely (never when "reduce flashing" is on) and
 ## once in a while Uncle Nadeem stands motionless in the dark hallway for a few seconds, then is gone. No story, AI, physics or save code runs here.
 ## `ok` is false if the house could not be loaded, so the caller can fall back to the flat art.
 
@@ -20,9 +20,8 @@ var _uncle_t: float = 22.0
 var _uncle_left: float = 0.0
 var _base_energy: float = 1.15
 
-# camera path (ping-pong): positions and look targets inside the dining room / living room
+# Tripod shot, with only a small optical change of aim: never interpolate through the house walls.
 const CAM_A := Vector3(5.3, 1.45, -3.7)
-const CAM_B := Vector3(4.5, 1.5, -3.3)
 const LOOK_A := Vector3(7.3, 1.25, -7.4)
 const LOOK_B := Vector3(7.0, 1.3, -7.6)
 const UNCLE_POS := Vector3(3.0, 0.68, -9.4)
@@ -39,12 +38,13 @@ func _ready() -> void:
 	_vp.msaa_3d = Viewport.MSAA_DISABLED
 	_vp.handle_input_locally = false
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	# same PS1 look as the game: low-res 3D, nearest upscale (the window's own scaling does not reach a SubViewport)
-	_vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_NEAREST
-	_vp.scaling_3d_scale = 0.5
+	# Desktop diorama only; mobile retains the separately authored lightweight still.
+	# Leave the viewport at native resolution; no nearest-neighbour pixelation on room edges.
+	_vp.scaling_3d_scale = 1.0
 	add_child(_vp)
 	var house := (load(HOUSE) as PackedScene).instantiate() as Node3D
 	house.name = "HouseModel"
+	house.set_meta("title_diorama_only", true)
 	if ResourceLoader.exists(SETUP):
 		house.set_script(load(SETUP))   # same materials / glass / TV-screen fixes and static batching as the game
 	_vp.add_child(house)
@@ -117,11 +117,8 @@ func _process(delta: float) -> void:
 	if not ok or _cam == null:
 		return
 	_t += delta
-	# slow drift between two framings (ping-pong, eased) plus a faint handheld sway
-	var k := 0.5 - 0.5 * cos(_t * 0.07)
-	var pos := CAM_A.lerp(CAM_B, k)
-	pos += Vector3(sin(_t * 0.31) * 0.012, sin(_t * 0.23 + 1.0) * 0.01, sin(_t * 0.17) * 0.012)
-	_cam.position = pos
+	# Locked tripod: this cannot cross geometry as a cycle advances. Very small pan only.
+	var k := (0.5 - 0.5 * cos(_t * 0.07)) * 0.35
 	_cam.look_at(LOOK_A.lerp(LOOK_B, k))
 	var calm := _reduce_flashing()
 	# rare chandelier flicker

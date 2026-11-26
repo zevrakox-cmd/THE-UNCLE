@@ -29,15 +29,19 @@ func _ready() -> void:
 		for n in find_children("Background*", "MeshInstance3D", true, false):
 			(n as MeshInstance3D).visible = false
 			n.queue_free()
-		_horizon_fog()
+		# The menu owns a dedicated camera, indoor key/fill lights and its own rain mix.
+		# Do not start gameplay weather, zone lighting or street lights in its private world.
+		var title_diorama := has_meta("title_diorama_only") and bool(get_meta("title_diorama_only"))
+		if not title_diorama:
+			_horizon_fog()
 		# sky, fog by area, bloom, grade, SSAO, volumetric fog, fireflies / dust / mist - by quality tier (atmosphere.gd)
-		if get_parent() != null and get_parent().get_node_or_null("Atmosphere") == null:
+		if not title_diorama and get_parent() != null and get_parent().get_node_or_null("Atmosphere") == null:
 			get_parent().add_child.call_deferred((load("res://scripts/systems/atmosphere.gd") as GDScript).new())
 		# the monsoon storm over the whole night: rain, ripples, puddles, lightning, thunder (storm.gd)
-		if get_parent() != null and get_parent().get_node_or_null("Storm") == null:
+		if not title_diorama and get_parent() != null and get_parent().get_node_or_null("Storm") == null:
 			get_parent().add_child.call_deferred((load("res://scripts/world/storm.gd") as GDScript).new())
 		# Gulgasht Colony's lamp posts light up (one dying, buzzing) + the house's reflection probes (street_lights.gd)
-		if get_parent() != null and get_parent().get_node_or_null("StreetLights") == null:
+		if not title_diorama and get_parent() != null and get_parent().get_node_or_null("StreetLights") == null:
 			var sl := (load("res://scripts/world/street_lights.gd") as GDScript).new() as Node3D
 			get_parent().add_child.call_deferred(sl)
 			(func() -> void: sl.call("setup", self)).call_deferred()

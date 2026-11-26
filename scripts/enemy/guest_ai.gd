@@ -1395,27 +1395,28 @@ func _do_chase(delta: float) -> void:
 		_chase_lost_t = CHASE_LOST_GRACE
 	if seen:
 		_chase_lost_t = 0.0
+		_last_known_player_pos = player.global_position
 	else:
 		_chase_lost_t += delta
-		if _chase_lost_t < CHASE_LOST_GRACE:
-			seen = true
-		else:
-			_chase_lost_t = 0.0
-	if seen:
-		_target_point = player.global_position
-		_last_known_player_pos = player.global_position
+	# Grace keeps the chase state briefly; it does not grant sight through walls.
+	if seen or _chase_lost_t < CHASE_LOST_GRACE:
+		_target_point = _last_known_player_pos if _last_known_player_pos != Vector3.INF else global_position
 		_stalking = false
 		_patience_for_player = false
 		_behavior.end_patience()
 		_behavior.stop_stalk()
-		# Re-plan toward the player (navigation is path-relative to player motion).
+		# Re-plan toward the visible or last known position.
 		# Story.md Â§5: never enter Arham's bedroom â€” clamp the chase target so
 		# the Guest politely waits at the door.
-		var chase_target: Vector3 = _clamp_outside_bedroom(player.global_position)
+		var chase_target: Vector3 = _clamp_outside_bedroom(_target_point)
 		if _nav.is_navigation_ready():
 			_nav.navigate_to(chase_target)
 			_nav.maybe_repath(chase_target)
 	else:
+		_chase_lost_t = 0.0
+		# Forced chase with no sight or sound memory must still search somewhere valid.
+		if _last_known_player_pos == Vector3.INF:
+			_last_known_player_pos = global_position
 		# Lost sight. Switch to SEARCH around the last known position.
 		_lunging = false
 		if not _stalking and not _patience_for_player:
@@ -1444,7 +1445,8 @@ func _do_chase(delta: float) -> void:
 	# Move via navigation agent at chase speed. Aggression contributes a
 	# small speed bonus so the Guest gets visibly faster as he gets angrier.
 	# C.3: lunge (attack clip) when close enough to strike, one-shot, before the catch resolves.
-	if seen and not _lunging and global_position.distance_to(player.global_position) <= catch_distance * 1.9:
+	var pursuit_distance: float = global_position.distance_to(_target_point)
+	if seen and not _lunging and pursuit_distance <= catch_distance * 1.9:
 		_lunging = true
 		_play_clip_direct(&"attack", false)
 		# H9 anticipation: he plants his weight - the floor groans, he checks for a beat - then he springs. The beat is
@@ -1453,7 +1455,7 @@ func _do_chase(delta: float) -> void:
 		var creak: AudioStreamPlayer3D = preload("res://scripts/audio/recorded_sfx.gd").play_at(self, "wood_creak_a", -6.0)
 		if creak != null:
 			creak.pitch_scale = 0.72
-	elif _lunging and global_position.distance_to(player.global_position) > catch_distance * 2.6:
+	elif _lunging and pursuit_distance > catch_distance * 2.6:
 		_lunging = false   # player broke away: abandon the lunge and resume the run cycle
 		if _anim_current == &"attack" and _anim_player != null:
 			_anim_player.stop()
@@ -1469,7 +1471,7 @@ func _do_chase(delta: float) -> void:
 	# 100x plan, item 2: every few seconds while you are well ahead, a 0.4 s burst with no limp at all
 	if _gait != null:
 		_burst_cd -= delta
-		if _burst_left <= 0.0 and _burst_cd <= 0.0 and not _lunging and _windup_left <= 0.0 and global_position.distance_to(player.global_position) > BURST_MIN_DIST:
+		if _burst_left <= 0.0 and _burst_cd <= 0.0 and not _lunging and _windup_left <= 0.0 and pursuit_distance > BURST_MIN_DIST:
 			_burst_left = BURST_SEC
 			_burst_cd = randf_range(3.0, 6.0)
 		if _burst_left > 0.0:

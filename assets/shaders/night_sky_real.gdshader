@@ -91,7 +91,7 @@ vec3 star_layer(vec3 d, float res, float density, float size) {
 	vec3 c = cell + 0.25 + r * 0.5;
 	float dist = length(g - c);
 	float mag = pow(hash13(cell + 7.3), 14.0) * 5.0 + 0.12;       // most stars faint, a few bright
-	float core = smoothstep(size * (0.6 + mag * 0.3), 0.0, dist);
+	float core = 1.0 - smoothstep(0.0, size * (0.6 + mag * 0.3), dist);
 	float tw = 0.82 + 0.18 * sin(TIME * (1.3 + r.y * 3.7) + r.z * 40.0);
 	vec3 tint = mix(vec3(0.66, 0.78, 1.0), vec3(1.0, 0.84, 0.62), r.z);  // hot blue .. cool orange
 	return tint * core * mag * tw;
