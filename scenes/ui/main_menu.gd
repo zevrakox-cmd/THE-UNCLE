@@ -398,6 +398,16 @@ func _menu_button(id: String, text: String, cb: Callable) -> Button:
 	var b := UI.button(text, 26)
 	b.name = "Btn_" + id
 	_style_title_action(b, id == "new_game")
+	if id != "new_game":
+		# Leave the room visible between secondary actions. Keep their hit boxes,
+		# focus outline, active/pressed states and typography exactly as before.
+		for state in [&"normal", &"disabled"]:
+			var quiet := b.get_theme_stylebox(state).duplicate() as StyleBoxFlat
+			if quiet == null:
+				continue
+			quiet.bg_color = Color(quiet.bg_color, 0.24 if state == &"normal" else 0.16)
+			quiet.set_border_width_all(0)
+			b.add_theme_stylebox_override(state, quiet)
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN   # hover/focus bar is bounded to the button, not the whole screen width
 	b.custom_minimum_size = Vector2(380, 0)
 	b.pressed.connect(cb)
