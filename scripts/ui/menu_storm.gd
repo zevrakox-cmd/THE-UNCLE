@@ -7,6 +7,7 @@ const S := "res://assets/audio/storm/"
 const THUNDER := ["thunder_far_a", "thunder_far_b", "thunder_roll_c", "thunder_close_b"]
 const DROPS := 170
 
+var _interior_backdrop := false
 var _drops: Array[Vector3] = []   # x, y, speed
 var _flash: ColorRect
 var _bed: AudioStreamPlayer
@@ -17,6 +18,7 @@ var _thunder_cache: Dictionary = {}
 
 
 func _ready() -> void:
+	_interior_backdrop = has_meta("interior_backdrop") and bool(get_meta("interior_backdrop"))
 	for nm in THUNDER:
 		var tp: String = S + String(nm) + ".ogg"
 		if ResourceLoader.exists(tp):
@@ -28,7 +30,8 @@ func _ready() -> void:
 	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_flash.color = Color(0.75, 0.82, 1.0, 0.0)
 	add_child(_flash)
-	var bed_path := S + "rain_ext_night.ogg"
+	var indoor_bed := S + "rain_window_a.ogg"
+	var bed_path := indoor_bed if _interior_backdrop and ResourceLoader.exists(indoor_bed) else S + "rain_ext_night.ogg"
 	if ResourceLoader.exists(bed_path):
 		var st := load(bed_path) as AudioStream
 		if st is AudioStreamOggVorbis:
@@ -43,8 +46,9 @@ func _ready() -> void:
 	_thunder = AudioStreamPlayer.new()
 	_thunder.bus = "Ambient" if AudioServer.get_bus_index("Ambient") >= 0 else "Master"
 	add_child(_thunder)
-	resized.connect(_seed)
-	_seed()
+	if not _interior_backdrop:
+		resized.connect(_seed)
+		_seed()
 
 
 func _seed() -> void:
@@ -63,7 +67,8 @@ func _process(delta: float) -> void:
 		if d.y > size.y or d.x < -20.0:
 			d = Vector3(randf() * (size.x + 200.0), -randf() * 60.0, randf_range(900.0, 1500.0))
 		_drops[i] = d
-	queue_redraw()
+	if not _interior_backdrop:
+		queue_redraw()
 	_next -= delta
 	if _next <= 0.0:
 		_next = randf_range(11.0, 26.0)
@@ -80,7 +85,7 @@ func _draw() -> void:
 func _strike() -> void:
 	var a11y := get_node_or_null("/root/A11y")
 	var calm := a11y != null and bool(a11y.get("reduce_flashing"))
-	if not calm:
+	if not calm and not _interior_backdrop:
 		var tw := create_tween()
 		tw.tween_property(_flash, "color:a", 0.22, 0.04)
 		tw.tween_property(_flash, "color:a", 0.03, 0.06)

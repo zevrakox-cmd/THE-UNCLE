@@ -33,23 +33,23 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -1.8)
 
 [node name="LeftLight" type="SpotLight3D" parent="RoadPath/PathFollow3D/Car/Headlights" unique_id=286775873]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0, 0)
-light_color = Color(1, 0.95, 0.85, 1)
+light_color = Color(1, 0.96, 0.91, 1)
 light_energy = 5.0
 shadow_enabled = true
 spot_range = 48.0
 spot_attenuation = 1.3
 spot_angle = 40.0
-spot_angle_attenuation = 2.6
+spot_angle_attenuation = 2.1
 
 [node name="RightLight" type="SpotLight3D" parent="RoadPath/PathFollow3D/Car/Headlights" unique_id=1292594775]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0, 0)
-light_color = Color(1, 0.95, 0.85, 1)
+light_color = Color(1, 0.96, 0.91, 1)
 light_energy = 5.0
 shadow_enabled = true
 spot_range = 48.0
 spot_attenuation = 1.3
 spot_angle = 40.0
-spot_angle_attenuation = 2.6
+spot_angle_attenuation = 2.1
 
 [node name="CarCamera" type="Camera3D" parent="RoadPath/PathFollow3D/Car" unique_id=771034251]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 6.6)

@@ -24,6 +24,12 @@ var _shown := 0.0
 var _switched := false
 var _hold := 0.0
 var _root: Control
+var _presentation: Panel
+var _rule: ColorRect
+var _mark: Control
+var _status: Label
+var _tip: Label
+var _display_progress := 0.0
 
 
 static func go(tree: SceneTree, path: String) -> void:
@@ -56,49 +62,112 @@ func _build() -> void:
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_STOP   # nothing underneath reacts while loading
 	add_child(_root)
-	var bg := ColorRect.new()
-	bg.color = Color.BLACK
+
+	var bg := _loading_color(Color("#110e11"))
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(bg)
-	var col := VBoxContainer.new()
-	col.set_anchors_preset(Control.PRESET_FULL_RECT)
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 18)
-	_root.add_child(col)
+
+	_presentation = Panel.new()
+	_presentation.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var surface := StyleBoxFlat.new()
+	surface.bg_color = Color("#191419")
+	surface.border_color = Color("#47352d")
+	surface.set_border_width_all(1)
+	surface.set_corner_radius_all(12)
+	_presentation.add_theme_stylebox_override("panel", surface)
+	_root.add_child(_presentation)
+
+	_rule = _loading_color(Color("#daa377"))
+	_presentation.add_child(_rule)
 	if ResourceLoader.exists(LOGO):
 		var tr := TextureRect.new()
 		tr.texture = load(LOGO) as Texture2D
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		tr.custom_minimum_size = Vector2(0, 260)
 		tr.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		col.add_child(tr)
+		_mark = tr
 	else:
 		var title := UI.label("THE UNCLE", 64, UI.BONE, true)
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		col.add_child(title)
-	var tip := UI.label(I18N.sub_str(TIPS[randi() % TIPS.size()]), 18, UI.DIM)
-	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	col.add_child(tip)
-	# thin progress line along the bottom
-	_bar_back = ColorRect.new()
-	_bar_back.color = Color(0.12, 0.10, 0.10)
-	_root.add_child(_bar_back)
-	_bar = ColorRect.new()
-	_bar.color = UI.BLOOD_HI
-	_root.add_child(_bar)
-	_layout_bar(0.0)
+		title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_mark = title
+	_mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_presentation.add_child(_mark)
+
+	_tip = UI.label(I18N.sub_str(TIPS[randi() % TIPS.size()]), 28, Color("#cabeaf"))
+	_tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_tip.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tip.max_lines_visible = 2
+	_tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_presentation.add_child(_tip)
+
+	_status = Label.new()
+	_status.text = "لوڈ ہو رہا ہے" if I18N.is_ur_ui() else "LOADING"
+	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_status.add_theme_font_override("font", _tip.get_theme_font("font"))
+	_status.add_theme_color_override("font_color", Color("#efe3ce"))
+	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_presentation.add_child(_status)
+
+	_bar_back = _loading_color(Color("#483732"))
+	_presentation.add_child(_bar_back)
+	_bar = _loading_color(Color("#daa377"))
+	_presentation.add_child(_bar)
+
+	_refresh_presentation()
+	get_viewport().size_changed.connect(_refresh_presentation)
+
+
+func _loading_color(color: Color) -> ColorRect:
+	var rect := ColorRect.new()
+	rect.color = color
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return rect
+
+
+func _refresh_presentation() -> void:
+	var safe := get_viewport().get_visible_rect()
+	if OS.has_feature("mobile"):
+		var display_safe := DisplayServer.get_display_safe_area()
+		if display_safe.has_area():
+			var mapped := get_viewport().get_screen_transform().affine_inverse() * Rect2(display_safe)
+			var overlap := safe.intersection(mapped)
+			if overlap.has_area():
+				safe = overlap
+	if not safe.has_area():
+		return
+
+	var ui_scale := clampf(safe.size.y / 720.0, 0.55, 1.25)
+	var extent := Vector2(minf(safe.size.x * 0.86, 850.0 * ui_scale), minf(safe.size.y * 0.84, 456.0 * ui_scale))
+	_presentation.position = safe.get_center() - extent * 0.5
+	_presentation.size = extent
+
+	var inset_x := extent.x * 0.10
+	var copy_w := extent.x - 2.0 * inset_x
+	_rule.size = Vector2(44.0 * ui_scale, maxf(2.0, 3.0 * ui_scale))
+	_rule.position = Vector2((extent.x - _rule.size.x) * 0.5, extent.y * 0.075)
+	_mark.position = Vector2(inset_x, extent.y * 0.12)
+	_mark.size = Vector2(copy_w, extent.y * 0.37)
+	if _mark is Label:
+		_mark.add_theme_font_size_override("font_size", roundi(60.0 * ui_scale))
+	_status.position = Vector2(inset_x, extent.y * 0.50)
+	_status.size = Vector2(copy_w, extent.y * 0.13)
+	_status.add_theme_font_size_override("font_size", roundi(30.0 * ui_scale))
+	_tip.position = Vector2(inset_x, extent.y * 0.73)
+	_tip.size = Vector2(copy_w, extent.y * 0.23)
+	_tip.add_theme_font_size_override("font_size", roundi(28.0 * ui_scale))
+
+	_bar_back.position = Vector2(inset_x, extent.y * 0.66)
+	_bar_back.size = Vector2(copy_w, maxf(4.0, 8.0 * ui_scale))
+	_layout_bar(_display_progress)
 
 
 func _layout_bar(p: float) -> void:
-	var vs := get_viewport().get_visible_rect().size
-	var w := vs.x * 0.5
-	var y := vs.y * 0.86
-	_bar_back.position = Vector2((vs.x - w) * 0.5, y)
-	_bar_back.size = Vector2(w, 3)
+	_display_progress = clampf(p, 0.0, 1.0)
 	_bar.position = _bar_back.position
-	_bar.size = Vector2(w * clampf(p, 0.0, 1.0), 3)
+	_bar.size = Vector2(_bar_back.size.x * _display_progress, _bar_back.size.y)
 
 
 var _t0 := 0

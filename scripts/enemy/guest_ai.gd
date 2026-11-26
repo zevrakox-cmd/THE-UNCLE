@@ -3212,6 +3212,10 @@ func _play_clip_direct(clip_name: StringName, loop: bool = false, blend: float =
 			var anim := _anim_player.get_animation(cn)
 			if anim != null:
 				anim.loop_mode = Animation.LOOP_LINEAR if loop else Animation.LOOP_NONE
+			if not loop:
+				# A one-shot can start between animation ticks. Never inherit walk/chase cadence.
+				_anim_scale_base = 1.0
+				_anim_player.speed_scale = 1.0
 			_anim_player.play(cn, blend)
 			_anim_current = StringName(cn)
 			return
@@ -3287,10 +3291,15 @@ func _sync_animation_state(delta: float) -> void:
 		# clips: walk 1.27 m/s, chase 2.94 m/s). Everything else plays at its own speed.
 		var cur := String(_anim_current).to_lower()
 		var ref := 1.27 if (cur.contains("walk") or cur.contains("patrol")) else (2.94 if (cur.contains("chase") or cur.contains("run")) else 0.0)
-		var want_scale := clampf(moving_speed / ref, 0.55, 1.75) if ref > 0.0 and moving_speed > 0.12 else 1.0
-		_anim_scale_base = lerpf(_anim_scale_base, want_scale, clampf(6.0 * delta, 0.0, 1.0))
-		# the limp: the bad leg's swing drags, the good one hurries (uncle_gait.step_scale)
-		_anim_player.speed_scale = _anim_scale_base * (float(_gait.call("step_scale")) if _gait != null and is_instance_valid(_gait) else 1.0)
+		if ref <= 0.0:
+			# Idle and authored gestures use their own clock, not a gait speed settling toward 1x.
+			_anim_scale_base = 1.0
+			_anim_player.speed_scale = 1.0
+		else:
+			var want_scale := clampf(moving_speed / ref, 0.55, 1.75) if moving_speed > 0.12 else 1.0
+			_anim_scale_base = lerpf(_anim_scale_base, want_scale, clampf(6.0 * delta, 0.0, 1.0))
+			# The limp still modifies step timing, but only inside locomotion.
+			_anim_player.speed_scale = _anim_scale_base * (float(_gait.call("step_scale")) if _gait != null and is_instance_valid(_gait) else 1.0)
 
 	if not has_clips:
 		var target_walk_amt: float = clampf(moving_speed / 2.2, 0.0, 1.35) if moving_speed > 0.08 else 0.0

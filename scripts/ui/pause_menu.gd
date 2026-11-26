@@ -267,8 +267,8 @@ func _on_settings_closed() -> void:
 
 ## Same as the main menu's CONTINUE: reload the house from the story checkpoint (slot 0).
 func _load_checkpoint() -> void:
-	var saves := get_node_or_null("/root/Saves")
-	if saves == null or not (saves.call("read_slot", 0) is Dictionary):
+	var saves := preload("res://scripts/systems/save_manager.gd")
+	if not (saves.read_slot(0) is Dictionary):
 		return
 	var g := _game()
 	get_tree().paused = false

@@ -204,6 +204,7 @@ func _lights_and_sound() -> void:
 		_tube(Vector3(4.0, 5.93, z), z == 4.0)
 	_omni(Vector3(5.0, 3.6, -17.4), Color(1.0, 0.93, 0.8), 1.6, 9.0)
 	_omni(Vector3(5.0, 3.6, -23.0), Color(1.0, 0.93, 0.8), 0.8, 7.0)
+	_add_pump_bounce()
 	_loop3d("res://assets/audio/ambience/station/station_canopy_hum_loop.ogg", Vector3(4.0, 6.0, 4.0), -18.0, 4.5)      # the canopy hum
 	_loop3d("res://assets/audio/amb_fridge_drone.tres", Vector3(6.3, 0.8, -24.0), -16.0, 2.5)    # the shop fridge
 	_loop3d("res://assets/audio/pakistani/shop_radio_chatter_loop.ogg", Vector3(7.5, 1.32, -17.3), -25.0, 2.2) # counter radio UR chatter
@@ -235,6 +236,23 @@ func _lights_and_sound() -> void:
 		m.mesh = q
 		add_child(m)
 		m.global_position = w(Vector3(4.0, 5.7, z2))
+
+
+
+## A single low-energy bounce just on pump 1's player-facing side. Keep the road, roof,
+## the sky, the shop and the overall black levels on their authored lighting.
+func _add_pump_bounce() -> void:
+	var fill := OmniLight3D.new()
+	fill.name = "PumpCanopyBounce"
+	fill.light_color = Color(0.83, 0.89, 1.0)
+	fill.light_energy = 0.30 if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 0.46
+	fill.light_specular = 0.16
+	fill.omni_range = 2.6
+	fill.omni_attenuation = 1.8
+	fill.shadow_enabled = false
+	fill.set_meta("atm_tamed", true)
+	add_child(fill)
+	fill.global_position = w(PUMP + Vector3(-0.95, 2.10, 0.12))
 
 
 ## A fluorescent tube under the canopy: a glowing strip you see from the road. One of them is dying - it stutters and
@@ -724,11 +742,22 @@ func _on_pump() -> void:
 
 
 # ---- 2. the phone ---------------------------------------------------------------------------------------------------
+func _owns_fuel_objective() -> bool:
+	# Compare the director's raw source key, before it is localized for display.
+	return _filled and not _busy and not _paid and is_inside_tree() and is_instance_valid(sqd) and String(sqd.get("_objective_source")) == "Fill the tank"
+
+
 func _messages() -> void:
-	if phone == null:
-		sqd.call("set_objective", "Pay inside the shop")
+	if not is_instance_valid(sqd) or not is_inside_tree():
+		return
+	if not is_instance_valid(phone):
+		if _owns_fuel_objective():
+			sqd.call("set_objective", "Pay inside the shop")
 		return
 	phone.call("push_message", "chacha", "Chachu Nadeem", "Beta, your room is ready. Just like when you were small.", true)
+	# An already open thread can emit thread_read during push_message.
+	if not _read_chacha and _owns_fuel_objective():
+		sqd.call("set_objective", "Check your phone")
 	await get_tree().create_timer(0.6).timeout
 	phone.call("push_message", "chacha", "Chachu Nadeem", "Fill up at the station before the forest. It is paid. Then come straight. Don't stop on the forest road.", false)
 	phone.call("push_message", "chacha", "Chachu Nadeem", "I will wait at the window.", false)
@@ -742,8 +771,6 @@ func _messages() -> void:
 		phone.call("offer_replies", "ammi", ra)
 		var rc: Array[String] = ["Just leaving the pump, Chachu. Be there soon.", "Thanks, Chachu. See you in a bit."]
 		phone.call("offer_replies", "chacha", rc)
-	if not _read_chacha:
-		sqd.call("set_objective", "Check your phone")
 
 
 func _on_thread_read(thread_id: String) -> void:

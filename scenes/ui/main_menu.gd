@@ -1,15 +1,23 @@
 extends Control
 ## THE UNCLE — main menu (Chilla-style rebuild; replaces the 3D diorama menu).
-## Flat key-art (moon, bare trees, the lit window of 12 Briar Lane), a left column of text buttons, and overlays for
+## Real house backdrop or a quiet fallback plate, a left action column, and overlays for
 ## difficulty, credits and quit. Public behaviour kept from the old menu: Btn_new_game / Btn_continue / Btn_settings /
 ## Btn_credits / Btn_quit node names, New Game -> difficulty -> intro cinematic, Continue -> house scene.
 
 const UI := preload("res://scripts/ui/chilla_ui.gd")
 const Saves := preload("res://scripts/systems/save_manager.gd")
+const ModalFocus := preload("res://scripts/ui/modal_focus_navigation.gd")
 const Story := preload("res://scripts/systems/story_quest_director.gd")
 const HOUSE_SCENE := "res://scenes/environment/house.tscn"
 const SETTINGS_SCRIPT := "res://scripts/ui/settings_menu.gd"
 const MUSIC := "res://assets/audio/music/menu_theme.tres"
+const TITLE_LIGHT := Color("#eddfc6")
+const TITLE_SECONDARY := Color("#c5bdac")
+const TITLE_ALERT := Color("#e8a498")
+const TITLE_MUTED := Color("#9d9282")
+const TITLE_SURFACE := Color("#191614")
+const TITLE_PRIMARY := Color("#57251f")
+const TITLE_FOCUS := Color("#eca496")
 const DIFFICULTIES := [
 	["practice", "Practice", "Uncle Nadeem is away. Explore freely."],
 	["normal", "Normal", "Standard hearing and patrol patterns."],
@@ -23,6 +31,11 @@ var _diorama: Control
 var _column: VBoxContainer
 var _window_light: ColorRect
 var _overlay_setup: Control
+var _setup_center: CenterContainer
+var _setup_rows: Array = []
+var _setup_focus_modes: Dictionary = {}
+var _setup_opener := "Btn_new_game"
+var _voice_labels: Dictionary = {}
 var _overlay_credits: Control
 var _overlay_endings: Control
 var _endings_panel: PanelContainer
@@ -39,6 +52,7 @@ var _menu_language := ""
 var _menu_layout: MarginContainer
 var _window_flicker: Tween
 var _menu_title: Label
+var _menu_footer: Array[Control] = []
 var _menu_gap: Control
 
 
@@ -62,6 +76,7 @@ func _ready() -> void:
 	add_child(_diorama)
 	# the storm over the house: rain, lightning, thunder (scripts/ui/menu_storm.gd)
 	_storm = (load("res://scripts/ui/menu_storm.gd") as GDScript).new() as Control
+	_storm.set_meta("interior_backdrop", _diorama.has_meta("phone_backdrop") or bool(_diorama.get("ok")))
 	add_child(_storm)
 	_art = Control.new()
 	_art.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -69,7 +84,6 @@ func _ready() -> void:
 	add_child(_art)
 	_build_column()
 	_build_overlays()
-	add_child(UI.scanlines(0.22))
 	_fade = ColorRect.new()
 	_fade.color = Color(0, 0, 0, 1)
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -268,10 +282,11 @@ func _build_column() -> void:
 	col.add_theme_constant_override("separation", 4)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.add_child(col)
-	var title := UI.label("THE UNCLE", 84, UI.BONE, true)
+	_menu_footer.clear()
+	var title := UI.label("THE UNCLE", 84, TITLE_LIGHT, true)
 	_menu_title = title
 	col.add_child(title)
-	col.add_child(UI.label("12 BRIAR LANE  ·  CHAPTER 1", 16, UI.BLOOD_HI))
+	col.add_child(UI.label("12 BRIAR LANE  ·  CHAPTER 1", 17, TITLE_ALERT))
 	var gap := Control.new()
 	_menu_gap = gap
 	gap.custom_minimum_size = Vector2(0, 56)
@@ -293,41 +308,96 @@ func _build_column() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(spacer)
-	col.add_child(UI.label("Headphones recommended. Play in the dark.", 14, UI.DIM))
-	var by := UI.label("A game by ABDUL MUEED LASHARY   ·   v" + str(ProjectSettings.get_setting("application/config/version", "1.0")), 12, UI.DIM)
-	by.modulate.a = 0.6
+	var hint := UI.label("Headphones recommended. Play in the dark.", 16, TITLE_SECONDARY)
+	col.add_child(hint)
+	var by := UI.label("A game by ABDUL MUEED LASHARY   ·   v" + str(ProjectSettings.get_setting("application/config/version", "1.0")), 14, TITLE_MUTED)
 	col.add_child(by)
-	col.add_child(MadeInPakistan.badge(16.0))
+	var origin := MadeInPakistan.badge(16.0)
+	col.add_child(origin)
+	_menu_footer.assign([hint, by, origin])
 	_fit_menu()
+
+func _title_mobile() -> bool:
+	return OS.get_name() == "Android" or OS.get_name() == "iOS"
+
+
+func _title_safe_view() -> Rect2:
+	var full := get_viewport_rect()
+	if not _title_mobile():
+		return full
+	var display_safe := DisplayServer.get_display_safe_area()
+	if not display_safe.has_area():
+		return full
+	var viewport_safe := get_viewport().get_screen_transform().affine_inverse() * Rect2(display_safe)
+	var usable := full.intersection(viewport_safe)
+	return usable if usable.has_area() else full
+
 
 func _fit_menu() -> void:
 	if _menu_layout == null or _menu_title == null or _column == null:
 		return
-	var compact := size.y < 680
-	var pad := 24 if compact else 64
-	_menu_layout.add_theme_constant_override("margin_top", pad)
-	_menu_layout.add_theme_constant_override("margin_bottom", 24 if compact else 48)
-	var side := int(clampf(size.x * .056, 24, 72))
-	_menu_layout.add_theme_constant_override("margin_left", side)
-	_menu_layout.add_theme_constant_override("margin_right", side)
-	_menu_gap.custom_minimum_size.y = 18 if compact else 56
+	var full := get_viewport_rect()
+	var safe := _title_safe_view()
+	var mobile := _title_mobile()
+	var compact := safe.size.y < 680.0
+	var hide_footer := mobile and safe.size.y < 610.0
+	var pad := 24 if compact else 54
+	var bottom := 24 if compact else 42
+	var side := int(clampf(safe.size.x * 0.056, 24.0, 72.0))
+	_menu_layout.add_theme_constant_override("margin_top", pad + ceili(maxf(0.0, safe.position.y - full.position.y)))
+	_menu_layout.add_theme_constant_override("margin_bottom", bottom + ceili(maxf(0.0, full.end.y - safe.end.y)))
+	_menu_layout.add_theme_constant_override("margin_left", side + ceili(maxf(0.0, safe.position.x - full.position.x)))
+	_menu_layout.add_theme_constant_override("margin_right", side + ceili(maxf(0.0, full.end.x - safe.end.x)))
+	_menu_gap.custom_minimum_size.y = 14.0 if compact else 35.0
 	var title_size := 58 if compact else 84
 	if UI.I18N.is_ur_ui():
-		UI.I18N.style_text(_menu_title, "ur", int(title_size * .62), true)
+		UI.I18N.style_text(_menu_title, "ur", int(title_size * 0.62), true)
 	else:
 		_menu_title.add_theme_font_size_override("font_size", title_size)
+	for item in _menu_footer:
+		item.visible = not hide_footer
+	var row_gap := 5 if compact else 7
+	_column.add_theme_constant_override("separation", row_gap)
+	_fit_choose_night()
+	var width := minf(380.0, maxf(100.0, safe.size.x - 2.0 * side))
+	var reserve := 155.0 if hide_footer else (220.0 if compact else 265.0)
+	var action_count := maxi(1, _column.get_child_count())
+	var row_height := clampf(floorf((safe.size.y - reserve - row_gap * (action_count - 1)) / action_count), 44.0, 72.0) if mobile else (46.0 if compact else 52.0)
+	_column.custom_minimum_size.x = width
 	for child in _column.get_children():
 		if child is Button:
-			var font_size := 20 if compact else 26
+			var font_size := 20 if compact else 25
+			child.custom_minimum_size = Vector2(width, row_height)
 			if UI.I18N.is_ur_ui():
-				UI.I18N.style_text(child, "ur", int(font_size * .84))
+				UI.I18N.style_text(child, "ur", int(font_size * 0.84))
 			else:
 				child.add_theme_font_size_override("font_size", font_size)
+
+
+func _style_title_action(b: Button, primary: bool) -> void:
+	b.add_theme_color_override("font_color", TITLE_LIGHT if primary else TITLE_SECONDARY)
+	b.add_theme_color_override("font_hover_color", TITLE_LIGHT)
+	b.add_theme_color_override("font_focus_color", TITLE_LIGHT)
+	b.add_theme_color_override("font_pressed_color", TITLE_LIGHT)
+	b.add_theme_color_override("font_disabled_color", TITLE_MUTED)
+	var padding := Vector2(16.0, 8.0)
+	var normal := UI.flat(TITLE_PRIMARY if primary else Color(TITLE_SURFACE, 0.82), Color("#8f5346") if primary else Color("#514338"), 1, padding)
+	normal.border_width_left = 3 if primary else 1
+	var active := UI.flat(Color("#65312a"), Color("#b76c5c"), 1, padding)
+	active.border_width_left = 4
+	var focus := UI.flat(Color.TRANSPARENT, TITLE_FOCUS, 2, padding)
+	focus.draw_center = false
+	b.add_theme_stylebox_override("normal", normal)
+	b.add_theme_stylebox_override("hover", active)
+	b.add_theme_stylebox_override("pressed", active)
+	b.add_theme_stylebox_override("focus", focus)
+	b.add_theme_stylebox_override("disabled", UI.flat(Color(TITLE_SURFACE, 0.62), Color("#413a33"), 1, padding))
 
 
 func _menu_button(id: String, text: String, cb: Callable) -> Button:
 	var b := UI.button(text, 26)
 	b.name = "Btn_" + id
+	_style_title_action(b, id == "new_game")
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN   # hover/focus bar is bounded to the button, not the whole screen width
 	b.custom_minimum_size = Vector2(380, 0)
 	b.pressed.connect(cb)
@@ -350,14 +420,14 @@ func _overlay(title: String) -> Array:
 	o.add_child(center)
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(640, 0)
-	panel.add_theme_stylebox_override("panel", UI.flat(UI.PANEL, UI.LINE, 2, Vector2(34, 26)))
+	panel.add_theme_stylebox_override("panel", UI.flat(Color("#171310"), Color("#5e473a"), 1, Vector2(34, 26)))
 	center.add_child(panel)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	panel.add_child(v)
 	v.add_child(UI.label(title, 40, UI.BONE, true))
 	v.add_child(UI.divider())
-	return [o, v]
+	return [o, v, center]
 
 
 func _build_overlays() -> void:
@@ -365,26 +435,35 @@ func _build_overlays() -> void:
 	var s := _overlay("CHOOSE YOUR NIGHT")
 	_overlay_setup = s[0]
 	var sv: VBoxContainer = s[1]
+	_setup_center = s[2]
+	_setup_rows.clear()
 	for d in DIFFICULTIES:
 		var b := UI.button("%s  —  %s" % [d[1], d[2]], 19)
+		_style_title_action(b, false)
 		b.pressed.connect(_pick_difficulty.bind(d[0]))
 		sv.add_child(b)
 		_diff_buttons[d[0]] = b
+		_setup_rows.append([b])
 	sv.add_child(UI.divider())
 	_build_voice_choice(sv)
 	sv.add_child(UI.divider())
 	var row := HBoxContainer.new()
 	sv.add_child(row)
 	var back := UI.button("BACK", 20)
-	back.pressed.connect(func() -> void: _overlay_setup.visible = false)
+	_style_title_action(back, false)
+	back.custom_minimum_size.y = 52.0
+	back.pressed.connect(_hide_choose_night)
 	row.add_child(back)
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(sp)
 	var go := UI.button("Enter House", 24, false)
-	go.add_theme_color_override("font_color", UI.BLOOD_HI)
+	_style_title_action(go, true)
+	go.custom_minimum_size.y = 52.0
 	go.pressed.connect(_start_new_game)
 	row.add_child(go)
+	_setup_rows.append([back, go])
+	_fit_choose_night()
 	_pick_difficulty(_difficulty)
 	# credits
 	var c := _overlay("CREDITS")
@@ -515,18 +594,25 @@ func _fit_endings() -> void:
 var _voice_buttons := {}
 
 func _build_voice_choice(parent: VBoxContainer) -> void:
-	parent.add_child(UI.label("HOW THEY SPEAK", 15, UI.BLOOD_HI))
+	parent.add_child(UI.label("HOW THEY SPEAK", 16, TITLE_ALERT))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	parent.add_child(row)
 	_voice_buttons.clear()
+	_voice_labels.clear()
+	var voices: Array = []
 	for o in [["off", "Text only"], ["en", "English voices"], ["ur", "اردو آوازیں"]]:
 		var b := UI.button(String(o[1]), 17, false)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size.y = 44.0
+		_style_title_action(b, false)
 		b.pressed.connect(_pick_voices.bind(String(o[0])))
 		row.add_child(b)
 		_voice_buttons[o[0]] = b
-	var hint := UI.label("Text only is the intended way: silent characters, words that type out, only the house makes a sound.", 13, UI.DIM)
+		_voice_labels[o[0]] = b.text
+		voices.append(b)
+	_setup_rows.append(voices)
+	var hint := UI.label("Text only is the intended way: silent characters, words that type out, only the house makes a sound.", 15, TITLE_SECONDARY)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.custom_minimum_size.x = 560
 	parent.add_child(hint)
@@ -552,8 +638,9 @@ func _mark_voices() -> void:
 	for k in _voice_buttons:
 		var b: Button = _voice_buttons[k]
 		var on: bool = k == cur
-		b.add_theme_color_override("font_color", UI.BONE if on else Color(UI.BONE, 0.75))   # unselected stays readable
-		b.add_theme_stylebox_override("normal", UI.flat(Color(UI.BLOOD, 0.28) if on else Color(0, 0, 0, 0), UI.BLOOD_HI if on else UI.LINE, 1, Vector2(10, 6)))
+		b.text = ("%s%s" % ["✓  " if on else "", String(_voice_labels.get(k, ""))])
+		b.add_theme_color_override("font_color", TITLE_LIGHT if on else TITLE_SECONDARY)
+		b.add_theme_stylebox_override("normal", UI.flat(TITLE_PRIMARY if on else TITLE_SURFACE, TITLE_FOCUS if on else Color("#514338"), 1, Vector2(10, 6)))
 
 
 func _pick_difficulty(id: String) -> void:
@@ -568,14 +655,64 @@ func _pick_difficulty(id: String) -> void:
 
 
 # ---- actions ----------------------------------------------------------------------------------------------------
+func _fit_choose_night() -> void:
+	if not is_instance_valid(_setup_center):
+		return
+	var full := get_viewport_rect()
+	var safe := _title_safe_view()
+	_setup_center.offset_left = maxf(0.0, safe.position.x - full.position.x)
+	_setup_center.offset_top = maxf(0.0, safe.position.y - full.position.y)
+	_setup_center.offset_right = -maxf(0.0, full.end.x - safe.end.x)
+	_setup_center.offset_bottom = -maxf(0.0, full.end.y - safe.end.y)
+	if is_instance_valid(_overlay_setup) and _overlay_setup.visible:
+		_wire_choose_night.call_deferred()
+
+
+func _wire_choose_night() -> void:
+	if not is_instance_valid(_overlay_setup) or not _overlay_setup.visible:
+		return
+	var count := ModalFocus.wire(_setup_rows, UI.I18N.is_ur_ui())
+	if count != 9:
+		push_warning("[ChooseNight] Expected nine visible modal actions; linked %d" % count)
+
+
+func _hide_choose_night(restore_focus: bool = true) -> void:
+	if is_instance_valid(_overlay_setup):
+		_overlay_setup.visible = false
+	for item in _setup_focus_modes:
+		if is_instance_valid(item) and item is BaseButton:
+			item.focus_mode = _setup_focus_modes[item]
+	_setup_focus_modes.clear()
+	if not restore_focus or _transitioning or not is_instance_valid(_column):
+		return
+	var opener := _column.get_node_or_null(_setup_opener) as Button
+	if opener == null or opener.disabled or not opener.is_visible_in_tree():
+		opener = _column.get_node_or_null("Btn_new_game") as Button
+	if opener != null and not opener.disabled and opener.is_visible_in_tree():
+		opener.grab_focus()
+
+
 func _show_overlay(o: Control) -> void:
 	if _transitioning:
 		return
-	o.visible = true
-	# "Choose your night": the red focus bar starts on the chosen night (the arrow and the bar must agree), not on Practice
-	if o == _overlay_setup and _diff_buttons.has(_difficulty):
-		(_diff_buttons[_difficulty] as Button).grab_focus()
+	if o == _overlay_setup:
+		if o.visible:
+			return
+		_setup_opener = "Btn_new_game"
+		var previous := get_viewport().gui_get_focus_owner() as Button
+		if is_instance_valid(previous) and _column.is_ancestor_of(previous):
+			_setup_opener = String(previous.name)
+		_setup_focus_modes.clear()
+		for item in _column.get_children():
+			if item is BaseButton:
+				_setup_focus_modes[item] = item.focus_mode
+				item.focus_mode = Control.FOCUS_NONE
+		o.visible = true
+		_fit_choose_night()
+		if _diff_buttons.has(_difficulty):
+			(_diff_buttons[_difficulty] as Button).grab_focus()
 		return
+	o.visible = true
 	for b in o.find_children("*", "Button", true, false):
 		(b as Button).grab_focus()
 		break
@@ -612,6 +749,8 @@ func _refresh_menu_language() -> void:
 	if _menu_language == UI.I18N.ui_lang():
 		return
 	_menu_language = UI.I18N.ui_lang()
+	if is_instance_valid(_overlay_setup) and _overlay_setup.visible:
+		_hide_choose_night(false)
 	for control in [_menu_layout, _overlay_setup, _overlay_credits, _overlay_endings, _overlay_quit]:
 		if is_instance_valid(control):
 			remove_child(control)
@@ -644,7 +783,7 @@ func _fade_and_go(scene_path: String, before: Callable = Callable()) -> void:
 func _start_new_game() -> void:
 	if _transitioning:
 		return
-	_overlay_setup.visible = false
+	_hide_choose_night(false)
 	# [20 Nov bug hunt] a new game after an ending in the same session inherited the last run's world flags: no rain
 	# (storm_intensity 0 after a dawn ending), a morning sky (dawn 1), and the "were you upstairs?" dinner exchange
 	# (saw_window_figure) even when Noor never looked up. Cleared before the house loads; the storm seeds itself again.
@@ -693,7 +832,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and not event.is_echo():
 		for o in [_overlay_setup, _overlay_credits, _overlay_endings, _overlay_quit]:
 			if o != null and o.visible:
-				o.visible = false
+				if o == _overlay_setup:
+					_hide_choose_night()
+				else:
+					o.visible = false
 				get_viewport().set_input_as_handled()
 				return
 
