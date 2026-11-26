@@ -478,7 +478,7 @@ func begin_drive(entry_camera: Camera3D = null) -> void:
 		_update_cabin_camera(0.0)
 	car_camera.make_current()
 	Engine.set_meta("storm_in_car", true)   # rain drumming on the roof, the wipers' world
-	_start_beat_1()
+	_start_beat_1(is_instance_valid(entry_camera))
 	drive_started.emit()
 	if _hint_label != null and not (OS.get_name() == "Android" or OS.get_name() == "iOS"):
 		_hint_label.text = I18N.t("W / Up: faster      S / Down: slower")
@@ -734,14 +734,15 @@ func _process(delta: float) -> void:
 	if _touch_layer != null:
 		_touch_layer.visible = _current_state == State.BEAT0_ARRIVAL or _current_state == State.BEAT1_DRIVE
 		if _drive_hud != null:
-			# the wheel only where it steers: the drive in and the manual stretch (the forest road drives itself and
-			# the pedals set the pace there)
-			_drive_hud.set("steer_enabled", _current_state == State.BEAT0_ARRIVAL or _drive == Drive.MANUAL)
+			_drive_hud.set("steer_enabled", _current_state == State.BEAT0_ARRIVAL or _drive == Drive.MANUAL or _drive == Drive.FORECOURT)
 	if _current_state == State.BEAT0_ARRIVAL:
 		_update_arrival(delta)
 		_update_cabin_camera(delta)
-	if _current_state == State.BEAT1_DRIVE and not _route.is_empty():
-		_update_drive(delta)
+	if _current_state == State.BEAT1_DRIVE and not _route.is_empty() and _drive != Drive.FORECOURT:
+		if _station_handoff_pending:
+			_station_handoff_pending = false   # present the joined physics pose once
+		else:
+			_update_drive(delta)
 	if _current_state == State.BEAT3_EXIT and not _gliding:
 		car_camera.look_at(car_root.global_position + Vector3(0, 1.0, 0))
 	if (_current_state == State.BEAT1_DRIVE or _current_state == State.BEAT2_PARK) and _cabin:
@@ -753,6 +754,12 @@ func _process(delta: float) -> void:
 		car_camera.position.y = 2.4 + sin(_state_time * 18.0) * 0.001 * shake * vib
 		car_camera.position.x = 0.0 + cos(_state_time * 12.0) * 0.0008 * shake * vib
 		car_camera.rotation.z = lerpf(car_camera.rotation.z, clampf(-_yaw_rate * 0.025, -0.05, 0.05) * shake, 1.0 - exp(-4.0 * delta))
+
+
+func _physics_process(delta: float) -> void:
+	# Queries against the moving bumper, not rendering or Android touch events.
+	if _current_state == State.BEAT1_DRIVE and _drive == Drive.FORECOURT and not _route.is_empty():
+		_update_drive(delta)
 
 
 func _cabin_engine_db() -> float:
@@ -803,7 +810,7 @@ func _is_curve_valid() -> bool:
 # =============================================================================
 # BEAT 1: THE DRIVE (forest road -> colony road, radio missing-persons bulletin, player at the wheel)
 # =============================================================================
-enum Drive { AUTO, MANUAL, PARKING, DONE }
+enum Drive { AUTO, MANUAL, PARKING, DONE, FORECOURT }
 const JungleRoadScript := preload("res://scripts/cinematics/jungle_road.gd")
 const RoadForksScript := preload("res://scripts/cinematics/road_forks.gd")
 const AUTO_SPEED := 14.0            # m/s (~50 km/h) cruising the forest road - what people drive on roads like this
@@ -818,6 +825,21 @@ const HANDOVER_BEFORE_M := 26.0     # the wheel is handed over this far before t
 const PARK_BEFORE_END_M := 18.0     # from here the car brakes itself into the parking pose
 const IDLE_AUTOPILOT_S := 4.5       # no input for this long -> autopilot until the player touches the controls
 const LATERAL_LIMIT_M := 5.2
+const STATION_VEHICLE_GATE_BIT := 1 << 23   # must match station_opening.gd
+const STATION_HULL := Vector3(1.85, 1.0, 4.5)   # parked vehicle width/length with clearance below the bumper
+const STATION_HULL_CENTER := Vector3(0.0, 0.95, 0.0)
+const STATION_TOP_SPEED := 3.5   # ~13 km/h; full low-speed steering lock in the lot
+const STATION_REVERSE_SPEED := 1.8
+const STATION_STEER_LOCK := 0.55
+const STATION_EXIT_CENTER_NEAR_M := 2.8
+const STATION_EXIT_HEADING_MAX := 0.40
+const STATION_EXIT_PROGRESS_M := 6.0
+var _station_handoff_pending := false
+var _station_forward_seen := false
+var _station_pedals_ready := false
+var _station_stop_needs_release := false
+var _station_box: BoxShape3D = null
+var _station_query: PhysicsShapeQueryParameters3D = null
 
 var _route: PackedVector3Array = PackedVector3Array()
 var _route_len: float = 0.0
@@ -921,6 +943,10 @@ func _build_route() -> void:
 	_drive = Drive.AUTO
 	# phones drive too now (touch pedals and steering, _build_touch_drive): no autopilot anywhere in normal play
 	_free_drive = station_mode and OS.get_cmdline_user_args().is_empty()
+	if _free_drive:
+		_drive = Drive.FORECOURT
+		_station_pedals_ready = false
+		_station_stop_needs_release = false
 	_apply_pose()
 	if _free_drive and _is_touch():
 		_build_touch_drive()
@@ -1217,6 +1243,8 @@ func _update_drive(delta: float) -> void:
 				_idle_t = 0.0
 				if not _free_drive:
 					_show_drive_hint()
+		Drive.FORECOURT:
+			_update_station_departure(dt)
 		Drive.MANUAL:
 			if _free_drive:
 				_tick_bilal_beat()
@@ -1260,6 +1288,143 @@ func _update_drive(delta: float) -> void:
 	_apply_pose()
 	if _forks != null:
 		_forks.call("tick", _pos, dt)
+
+
+# Full manual departure: no route translation, no auto steer, no auto brake release.
+func _update_station_departure(dt: float) -> void:
+	var pace := _drive_pace()
+	if not _station_pedals_ready:
+		# Also refuse simultaneous gas+brake, whose combined axis is zero.
+		_station_pedals_ready = absf(pace) <= 0.05 and not _drive_gas_pressed() and not Input.is_action_pressed("ui_up") and not Input.is_action_pressed("ui_down")
+		_speed = 0.0
+		return
+	# Read the wheel/x-axis independently so holding W+D cannot shrink steering lock.
+	var steer_in := Input.get_axis("ui_left", "ui_right")
+	if is_instance_valid(_drive_hud):
+		var axes: Vector2 = _drive_hud.call("read_drive_axes", Vector2(steer_in, 0.0))
+		steer_in = axes.x
+	_steer = move_toward(_steer, steer_in * STATION_STEER_LOCK, 2.6 * dt)
+	if pace > 0.05:
+		_station_forward_seen = true
+		_station_stop_needs_release = false
+		_speed = move_toward(_speed, STATION_TOP_SPEED, (8.0 if _speed < 0.0 else 3.2) * pace * dt)
+	elif pace < -0.05:
+		if _speed > 0.0:
+			_station_stop_needs_release = true
+			_speed = move_toward(_speed, 0.0, 8.0 * -pace * dt)
+		elif _station_forward_seen and not _station_stop_needs_release:
+			_speed = move_toward(_speed, -STATION_REVERSE_SPEED, 2.5 * -pace * dt)
+	else:
+		_station_stop_needs_release = false
+		_speed = move_toward(_speed, 0.0, 2.8 * dt)
+	if absf(_speed) <= 0.001:
+		_speed = 0.0
+		return
+	var path := path_follow.get_parent() as Node3D
+	if path == null:
+		_speed = 0.0
+		return
+	var to_world := path.global_transform
+	var yaw := atan2(_fwd.z, _fwd.x)
+	var whole_dist := _speed * dt
+	var whole_turn := whole_dist / WHEELBASE * tan(_steer)
+	# Near an obstacle, offer a shorter safe step (including a straight reverse recovery).
+	# A timeout never bypasses an obstacle that really intersects the bumper.
+	for attempt in range(3):
+		var fraction := 1.0 / float(1 << attempt)
+		var turn := whole_turn * fraction
+		var heading := Vector3(cos(yaw + turn), 0.0, sin(yaw + turn))
+		var travel := Vector3(cos(yaw + turn * 0.5), 0.0, sin(yaw + turn * 0.5)) * whole_dist * fraction
+		if _station_step_clear(to_world, travel, heading, turn):
+			_pos += travel
+			_fwd = heading
+			if fraction < 1.0:
+				_speed *= fraction
+			_station_try_road_handoff(to_world)
+			return
+	if _speed > 0.0 and pace < -0.05:
+		_station_stop_needs_release = true
+	_speed = 0.0
+
+
+func _station_init_query() -> void:
+	_station_box = BoxShape3D.new()
+	_station_box.size = STATION_HULL
+	_station_query = PhysicsShapeQueryParameters3D.new()
+	_station_query.shape = _station_box
+	_station_query.collision_mask = 1 | STATION_VEHICLE_GATE_BIT
+	var ignored: Array[RID] = []
+	for node in car_root.find_children("*", "CollisionObject3D", true, false):
+		ignored.append((node as CollisionObject3D).get_rid())
+	for node in get_tree().get_nodes_in_group("station_road_side_pedestrian_bound"):
+		var wall := node as StaticBody3D
+		if wall == null or wall.get_parent() == null:
+			continue
+		var station := wall.get_parent() as Node3D
+		if station == null or station.global_position.distance_to(station_frame.origin) > 0.01:
+			continue
+		var west := station.get_node_or_null("StationVehicleGateWest") as StaticBody3D
+		var east := station.get_node_or_null("StationVehicleGateEast") as StaticBody3D
+		if west != null and east != null and west.collision_layer == STATION_VEHICLE_GATE_BIT and east.collision_layer == STATION_VEHICLE_GATE_BIT:
+			ignored.append(wall.get_rid())
+	_station_query.exclude = ignored
+
+
+func _station_hull_xf(to_world: Transform3D, p: Vector3, heading: Vector3) -> Transform3D:
+	var z := -heading
+	return to_world * Transform3D(Basis(Vector3.UP.cross(z).normalized(), Vector3.UP, z), p) * car_root.transform.translated_local(STATION_HULL_CENTER)
+
+
+func _station_step_clear(to_world: Transform3D, travel: Vector3, heading: Vector3, turn: float) -> bool:
+	if _station_query == null:
+		_station_init_query()
+	var space := get_world_3d().direct_space_state
+	var at := _station_hull_xf(to_world, _pos, _fwd)
+	var next := _station_hull_xf(to_world, _pos + travel, heading)
+	var station_next := station_frame.affine_inverse() * next.origin
+	# Keep the unjoined car within the existing rendered shoulder/lead near the station,
+	# never force it into a lane. Wrong-way drivers can stop and recover/turn back.
+	if station_next.z > 19.6 and (station_next.x < -18.0 or station_next.x > 62.0 or station_next.z > 32.0):
+		return false
+	# Sweep the start-orientation box along the bumper centre's chord, enlarged so it
+	# contains every intermediate rotated bumper corner (plus the centre arc sagitta).
+	var rad := Vector2(STATION_HULL.x, STATION_HULL.z).length() * 0.5
+	var shift_radius := Vector2(car_root.position.x, car_root.position.z).length()
+	var pad := 2.0 * rad * sin(absf(turn) * 0.5) + shift_radius * (1.0 - cos(absf(turn) * 0.5))
+	_station_box.size = STATION_HULL + Vector3(pad * 2.0, 0.0, pad * 2.0)
+	_station_query.transform = at
+	_station_query.motion = Vector3.ZERO
+	# cast_motion ignores initial overlap; reject it explicitly (retry with less padding).
+	if not space.intersect_shape(_station_query, 1).is_empty():
+		return false
+	_station_query.motion = next.origin - at.origin
+	var cast := space.cast_motion(_station_query)
+	if cast.size() < 2 or cast[0] < 0.99999:
+		return false
+	_station_box.size = STATION_HULL
+	_station_query.transform = next
+	_station_query.motion = Vector3.ZERO
+	return space.intersect_shape(_station_query, 1).is_empty()
+
+
+func _station_try_road_handoff(to_world: Transform3D) -> void:
+	var local := station_frame.affine_inverse() * (to_world * _pos)
+	if _speed <= 0.0 or local.z < 23.0:
+		return
+	var at := _nearest_s(_pos, _prefix_m + STATION_EXIT_PROGRESS_M)
+	if at < _prefix_m + STATION_EXIT_PROGRESS_M:
+		return
+	var center := _route_at(at)
+	var dir := _route_dir(at)
+	var lat := Vector3(_pos.x - center.x, 0.0, _pos.z - center.z)
+	if lat.length() > STATION_EXIT_CENTER_NEAR_M or absf(_signed_angle(dir, _fwd)) > STATION_EXIT_HEADING_MAX or absf(_pos.y - center.y) > 0.02:
+		return
+	# Join with the actual player-authored position, heading and speed. The stock
+	# road update cannot clamp or correct an already in-lane and aligned pose here.
+	_s = at
+	_idle_t = 0.0
+	_station_handoff_pending = true
+	_drive = Drive.MANUAL
 
 
 func _update_manual(dt: float) -> void:
@@ -1447,7 +1612,7 @@ func _hide_drive_hint() -> void:
 		_hint_label.modulate.a = 0.0
 
 
-func _start_beat_1() -> void:
+func _start_beat_1(keep_cabin_entry_view := false) -> void:
 	_current_state = State.BEAT1_DRIVE
 	_state_time = 0.0
 
@@ -1470,8 +1635,9 @@ func _start_beat_1() -> void:
 	_start_engine_audio()
 
 	_show_skip_hint()
-	car_camera.rotation.x = -0.15   # chase camera: behind and above the car, looking down the road
-	car_camera.fov = 72.0 if _cabin else 68.0
+	if not _cabin or not keep_cabin_entry_view:
+		car_camera.rotation.x = -0.15   # stock chase/standalone start, not the joined cabin view
+		car_camera.fov = 72.0 if _cabin else 68.0
 
 	# Radio bulletin cues
 	get_tree().create_timer(1.2).timeout.connect(func() -> void:

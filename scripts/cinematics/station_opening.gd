@@ -18,6 +18,9 @@ const I18N := preload("res://scripts/systems/i18n.gd")
 const GS := "res://assets/environment/gas_station/Models/"
 const KEEP_RECT := Rect2(-10.0, -31.0, 38.0, 50.6)       # pack x / z: forecourt, canopy, shop and the toilet block (x 23); ends 0.4 m short of the road (z 19.6)
 const DROP_WORDS := ["tree", "bush", "grass", "plant", "road", "sign_road"]
+# Only the car queries this bit; the complete pedestrian perimeter stays untouched.
+const STATION_VEHICLE_GATE_BIT := 1 << 23
+const STATION_VEHICLE_GATE := Vector2(3.4, 14.0)
 const SPAWN := Vector3(-2.45, 0.25, 3.0)                  # pack: between the driver's door and pump island 1
 const PUMP := Vector3(-1.2, 0.0, 1.2)                     # pack: Fuel_pump_03 (the car's pump)
 const COUNTER := Vector3(8.0, 0.0, -17.3)                 # pack: the till, beside the display rack (not behind it)
@@ -185,7 +188,8 @@ func _bounds(root: Node3D) -> void:
 		[Vector3(r.position.x, 2.0, r.position.y + r.size.y * 0.5), Vector3(0.4, 4.0, r.size.y)],
 		[Vector3(r.end.x, 2.0, r.position.y + r.size.y * 0.5), Vector3(0.4, 4.0, r.size.y)],
 	]
-	for wl in walls:
+	for i in range(walls.size()):
+		var wl: Array = walls[i]
 		var b := StaticBody3D.new()
 		var cs := CollisionShape3D.new()
 		var bs := BoxShape3D.new()
@@ -195,6 +199,26 @@ func _bounds(root: Node3D) -> void:
 		root.add_child(b)
 		b.position = wl[0]
 		b.add_to_group("station_bounds")   # invisible: sight lines ignore them
+		if i == 1:
+			b.add_to_group("station_road_side_pedestrian_bound")
+	# Two car-only segments replace only the road-facing wall in the car query.
+	# Both children must exist before the full pedestrian wall can be excluded.
+	_vehicle_road_bound(root, r.position.x, STATION_VEHICLE_GATE.x, "StationVehicleGateWest")
+	_vehicle_road_bound(root, STATION_VEHICLE_GATE.y, r.end.x, "StationVehicleGateEast")
+
+
+func _vehicle_road_bound(root: Node3D, low_x: float, high_x: float, body_name: String) -> void:
+	var body := StaticBody3D.new()
+	body.name = body_name
+	body.collision_layer = STATION_VEHICLE_GATE_BIT
+	body.collision_mask = 0
+	var collider := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(high_x - low_x, 4.0, 0.4)
+	collider.shape = box
+	body.add_child(collider)
+	root.add_child(body)
+	body.position = Vector3((low_x + high_x) * 0.5, 2.0, KEEP_RECT.end.y)
 
 
 func _lights_and_sound() -> void:
