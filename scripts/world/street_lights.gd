@@ -8,9 +8,11 @@ extends Node3D
 const HOUSE_FRONT := Vector3(5.0, 0.6, 20.0)   # the street in front of the house
 const MAX_LAMPS_PC := 5
 const MAX_LAMPS_PHONE := 2
-const SODIUM := Color(1.0, 0.62, 0.28)
+const SODIUM := Color(1.0, 0.71, 0.45)
+const PorchWayfindingLook := preload("res://scripts/world/porch_wayfinding_look.gd")
 
-var _flicker: OmniLight3D = null
+var _flicker: SpotLight3D = null
+var _pulse: Tween = null
 var _base := 2.2
 var _t := 0.0
 var _next := 3.0
@@ -36,17 +38,21 @@ func setup(model_root: Node3D) -> void:
 	_base = 3.2 if RenderingServer.get_current_rendering_method() == "forward_plus" else 4.5
 	for i in count:
 		var bb: AABB = posts[i][0]
-		var l := OmniLight3D.new()
+		var l := SpotLight3D.new()
 		l.light_color = SODIUM
 		l.light_energy = _base
-		l.omni_range = 19.0
-		l.omni_attenuation = 1.1
+		# Aim each existing post down at wet asphalt instead of broadly washing houses and trees.
+		l.spot_range = clampf(bb.size.y + 4.2, 7.5, 13.0)
+		l.spot_angle = 47.0
+		l.spot_angle_attenuation = 1.5
+		l.spot_attenuation = 1.0
 		l.shadow_enabled = false
-		l.light_volumetric_fog_energy = 1.4
+		l.light_volumetric_fog_energy = 0.65
 		l.set_meta("atm_tamed", true)   # already balanced per renderer (atmosphere.gd would scale it again)
 		l.set_meta("exterior_light", true)
 		add_child(l)
 		l.global_position = Vector3(bb.get_center().x, bb.end.y - 0.35, bb.get_center().z)
+		l.global_basis = Basis(Vector3.RIGHT, -PI * 0.5)
 		if i == 1 or (count == 1 and i == 0):
 			_flicker = l
 	if _flicker != null and ResourceLoader.exists("res://assets/audio/amb_electric_hum.tres"):
@@ -61,12 +67,15 @@ func setup(model_root: Node3D) -> void:
 		_buzz.play()
 	var where: Array = []
 	for c in get_children():
-		if c is OmniLight3D:
+		if c is SpotLight3D:
 			where.append((c as Node3D).global_position.snapped(Vector3.ONE * 0.1))
 	print("[StreetLights] %d sodium lamps (%d posts found) at %s" % [count, posts.size(), str(where)])
 	await get_tree().create_timer(2.5).timeout   # the house collision must exist for the probe floor scan
-	if is_instance_valid(model_root):
+	if is_instance_valid(model_root) and model_root.is_inside_tree():
 		_house_probes(model_root)
+		var mark := PorchWayfindingLook.new()
+		mark.name = "PorchWayfindingLook"
+		add_child(mark)
 
 
 ## Box-projected reflection probes for the rooms of Chachu's house (High / Ultra only - reflection_probes.gd decides).
@@ -92,6 +101,16 @@ func _house_probes(model_root: Node3D) -> void:
 func _process(delta: float) -> void:
 	if _flicker == null:
 		return
+	var a11y := get_node_or_null("/root/A11y")
+	if a11y != null and bool(a11y.get("reduce_flashing")):
+		if _pulse != null and _pulse.is_valid():
+			_pulse.kill()
+		_t = 0.0
+		_out_t = 0.0
+		_flicker.light_energy = _base
+		if _buzz != null:
+			_buzz.volume_db = -14.0
+		return
 	_t += delta
 	if _out_t > 0.0:   # dead for a few seconds, then it struggles back
 		_out_t -= delta
@@ -106,10 +125,10 @@ func _process(delta: float) -> void:
 			_out_t = randf_range(1.5, 4.0)
 			return
 		# a stutter: a few fast drops
-		var tw := create_tween()
+		_pulse = create_tween()
 		for k in randi_range(3, 7):
-			tw.tween_property(_flicker, "light_energy", _base * randf_range(0.05, 0.4), randf_range(0.03, 0.08))
-			tw.tween_property(_flicker, "light_energy", _base * randf_range(0.7, 1.05), randf_range(0.04, 0.12))
-		tw.tween_property(_flicker, "light_energy", _base, 0.1)
+			_pulse.tween_property(_flicker, "light_energy", _base * randf_range(0.05, 0.4), randf_range(0.03, 0.08))
+			_pulse.tween_property(_flicker, "light_energy", _base * randf_range(0.7, 1.05), randf_range(0.04, 0.12))
+		_pulse.tween_property(_flicker, "light_energy", _base, 0.1)
 	if _buzz != null:
 		_buzz.volume_db = lerpf(_buzz.volume_db, -14.0 + (_flicker.light_energy / _base - 1.0) * 10.0, 0.2)
