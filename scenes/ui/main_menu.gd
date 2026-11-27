@@ -247,10 +247,29 @@ func _draw_left_shade() -> void:
 	tr.anchor_right = 0.62
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_art.add_child(tr)
-	var vig := ColorRect.new()
-	vig.color = Color(0, 0, 0, 0.0)
+	var vg := Gradient.new()
+	vg.colors = PackedColorArray([Color(0, 0, 0, 0.0), Color(0, 0, 0, 0.35), Color(0, 0, 0, 0.93)])
+	vg.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	var vt := GradientTexture2D.new()
+	vt.gradient = vg
+	vt.fill = GradientTexture2D.FILL_RADIAL
+	vt.fill_from = Vector2(0.62, 0.45)
+	vt.fill_to = Vector2(1.25, 1.05)
+	var vig := TextureRect.new()
+	vig.texture = vt
+	vig.stretch_mode = TextureRect.STRETCH_SCALE
+	vig.set_anchors_preset(Control.PRESET_FULL_RECT)
 	vig.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_art.add_child(vig)
+	var dim := ColorRect.new()
+	dim.color = Color(0.0, 0.0, 0.01, 0.22)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_art.add_child(dim)
+	if not A11y.reduce_flashing:
+		var tw := dim.create_tween().set_loops()
+		tw.tween_property(dim, "color:a", 0.34, 3.6).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(dim, "color:a", 0.18, 4.4).set_trans(Tween.TRANS_SINE)
 
 
 func _flicker_window() -> void:
@@ -286,7 +305,7 @@ func _build_column() -> void:
 	var title := UI.label("THE UNCLE", 84, TITLE_LIGHT, true)
 	_menu_title = title
 	col.add_child(title)
-	col.add_child(UI.label("12 BRIAR LANE  ·  CHAPTER 1", 17, TITLE_ALERT))
+	col.add_child(UI.label("12 BRIAR LANE  ·  CHAPTER 1", 20, Color("#a8473a"), true))
 	var gap := Control.new()
 	_menu_gap = gap
 	gap.custom_minimum_size = Vector2(0, 56)
@@ -315,6 +334,8 @@ func _build_column() -> void:
 	var origin := MadeInPakistan.badge(16.0)
 	col.add_child(origin)
 	_menu_footer.assign([hint, by, origin])
+	for item in _menu_footer:
+		item.modulate.a = 0.55
 	_fit_menu()
 
 func _title_mobile() -> bool:
@@ -371,7 +392,8 @@ func _fit_menu() -> void:
 			if UI.I18N.is_ur_ui():
 				UI.I18N.style_text(child, "ur", int(font_size * 0.84))
 			else:
-				child.add_theme_font_size_override("font_size", font_size)
+				child.add_theme_font_override("font", UI.font(UI.FONT_TITLE))
+				child.add_theme_font_size_override("font_size", font_size + 3)
 
 
 func _style_title_action(b: Button, primary: bool) -> void:
@@ -380,34 +402,33 @@ func _style_title_action(b: Button, primary: bool) -> void:
 	b.add_theme_color_override("font_focus_color", TITLE_LIGHT)
 	b.add_theme_color_override("font_pressed_color", TITLE_LIGHT)
 	b.add_theme_color_override("font_disabled_color", TITLE_MUTED)
-	var padding := Vector2(16.0, 8.0)
-	var normal := UI.flat(TITLE_PRIMARY if primary else Color(TITLE_SURFACE, 0.82), Color("#8f5346") if primary else Color("#514338"), 1, padding)
-	normal.border_width_left = 3 if primary else 1
-	var active := UI.flat(Color("#65312a"), Color("#b76c5c"), 1, padding)
-	active.border_width_left = 4
-	var focus := UI.flat(Color.TRANSPARENT, TITLE_FOCUS, 2, padding)
+	# horror pass: words in the dark, not app buttons. The chosen line brightens, steps in and gets a thin red rule.
+	b.add_theme_color_override("font_color", Color(TITLE_LIGHT, 0.86) if primary else Color(TITLE_SECONDARY, 0.78))
+	b.add_theme_color_override("font_disabled_color", Color(TITLE_MUTED, 0.5))
+	b.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	b.add_theme_constant_override("outline_size", 6)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	var padding := Vector2(16.0, 6.0)
+	var normal := UI.flat(Color.TRANSPARENT, Color.TRANSPARENT, 0, padding)
+	normal.draw_center = false
+	var active := UI.flat(Color(0.35, 0.03, 0.02, 0.22), Color("#9b2d22"), 0, padding)
+	active.border_width_left = 2
+	active.content_margin_left = 30.0
+	var focus := UI.flat(Color.TRANSPARENT, Color("#9b2d22"), 0, padding)
 	focus.draw_center = false
+	focus.border_width_left = 2
 	b.add_theme_stylebox_override("normal", normal)
 	b.add_theme_stylebox_override("hover", active)
 	b.add_theme_stylebox_override("pressed", active)
 	b.add_theme_stylebox_override("focus", focus)
-	b.add_theme_stylebox_override("disabled", UI.flat(Color(TITLE_SURFACE, 0.62), Color("#413a33"), 1, padding))
+	b.add_theme_stylebox_override("disabled", normal)
 
 
 func _menu_button(id: String, text: String, cb: Callable) -> Button:
 	var b := UI.button(text, 26)
 	b.name = "Btn_" + id
 	_style_title_action(b, id == "new_game")
-	if id != "new_game":
-		# Leave the room visible between secondary actions. Keep their hit boxes,
-		# focus outline, active/pressed states and typography exactly as before.
-		for state in [&"normal", &"disabled"]:
-			var quiet := b.get_theme_stylebox(state).duplicate() as StyleBoxFlat
-			if quiet == null:
-				continue
-			quiet.bg_color = Color(quiet.bg_color, 0.24 if state == &"normal" else 0.16)
-			quiet.set_border_width_all(0)
-			b.add_theme_stylebox_override(state, quiet)
+	b.add_theme_font_override("font", UI.font(UI.FONT_TITLE))
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN   # hover/focus bar is bounded to the button, not the whole screen width
 	b.custom_minimum_size = Vector2(380, 0)
 	b.pressed.connect(cb)

@@ -15,10 +15,10 @@ var _cam: Camera3D
 var _chandelier: OmniLight3D
 var _uncle: Node3D
 var _t: float = 0.0
-var _flicker_t: float = 14.0
+var _flicker_t: float = 6.0
 var _uncle_t: float = 22.0
 var _uncle_left: float = 0.0
-var _base_energy: float = 1.15
+var _base_energy: float = 0.82
 
 # Tripod shot, with only a small optical change of aim: never interpolate through the house walls.
 const CAM_A := Vector3(5.3, 1.45, -3.7)
@@ -53,18 +53,18 @@ func _ready() -> void:
 	env.background_color = Color(0.012, 0.014, 0.022)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.2, 0.19, 0.22)
-	env.ambient_light_energy = 0.32
+	env.ambient_light_energy = 0.16
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.02, 0.025, 0.04)
-	env.fog_density = 0.035
+	env.fog_density = 0.055
 	var we := WorldEnvironment.new()
 	we.environment = env
 	_vp.add_child(we)
 	# warm chandelier over the dining table + a pale moon wash through the windows
 	_chandelier = OmniLight3D.new()
 	_chandelier.position = Vector3(7.57, 2.45, -6.81)
-	_chandelier.light_color = Color(1.0, 0.82, 0.58)
+	_chandelier.light_color = Color(1.0, 0.76, 0.5)
 	_chandelier.light_energy = _base_energy
 	_chandelier.omni_range = 7.5
 	_chandelier.shadow_enabled = true
@@ -119,12 +119,14 @@ func _process(delta: float) -> void:
 	_t += delta
 	# Locked tripod: this cannot cross geometry as a cycle advances. Very small pan only.
 	var k := (0.5 - 0.5 * cos(_t * 0.07)) * 0.35
-	_cam.look_at(LOOK_A.lerp(LOOK_B, k))
+	# a held breath: a few centimetres of slow, uneven sway at the look target (the tripod itself does not move)
+	var sway := Vector3(sin(_t * 0.31) + 0.5 * sin(_t * 0.73), 0.6 * sin(_t * 0.23 + 1.3), 0.0) * 0.025
+	_cam.look_at(LOOK_A.lerp(LOOK_B, k) + (Vector3.ZERO if _reduce_flashing() else sway))
 	var calm := _reduce_flashing()
 	# rare chandelier flicker
 	_flicker_t -= delta
 	if _flicker_t <= 0.0 and not calm:
-		_flicker_t = randf_range(18.0, 40.0)
+		_flicker_t = randf_range(7.0, 18.0)
 		var tw := create_tween()
 		for v in [0.35, 1.0, 0.55, 1.0, 0.2, 1.0]:
 			tw.tween_property(_chandelier, "light_energy", _base_energy * v, 0.05)
