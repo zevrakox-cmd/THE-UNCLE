@@ -28,6 +28,7 @@ func _ready() -> void:
 	if not ResourceLoader.exists(INTRO_SCENE):
 		queue_free()
 		return
+	add_to_group("load_pending")   # the loading screen stays up until the opening is built (_begin, over several frames)
 	call_deferred("_begin")
 
 
@@ -65,6 +66,8 @@ func _begin() -> void:
 	if _car != null:
 		_car.visible = false
 	_uncle_to_window(sqd)
+	# [Enter House freeze] one heavy step per frame under the loading screen instead of all in one frame
+	await get_tree().process_frame
 	var lt1 := Time.get_ticks_msec()
 	house.add_child(_intro)
 	print("[LoadPart] intro _ready (route, forest road, UI) %d ms" % (Time.get_ticks_msec() - lt1))
@@ -73,6 +76,10 @@ func _begin() -> void:
 	var GS := load("res://scripts/systems/graphics_settings.gd") as GDScript
 	if bool(GS.call("is_mobile")):
 		print("[Intro] phone light budget: %d shadows off" % int(GS.call("mobile_light_budget", house)))
+	await get_tree().process_frame
+	# the station hooks into the house props, which the story director builds over these same frames
+	while sqd != null and is_instance_valid(sqd) and not sqd.has_meta("setup_done"):
+		await get_tree().process_frame
 	if station:
 		# on foot at the pump with the normal HUD / touch controls; the HUD goes when Arham sits in the car
 		_saved_objective = String(sqd.get("_objective_source"))
@@ -86,7 +93,9 @@ func _begin() -> void:
 	# [priority 18 Nov, task 2] the first-person arms are drawn for the first time when control comes back at the house.
 	# Warm the scene's (and the arms') materials now, behind the loading screen / the opening drive, instead of compiling
 	# them in front of the player at the station -> house hand-over (the warm-up viewport is off-screen).
+	await get_tree().process_frame
 	(load("res://scripts/fx/shader_warmup.gd") as GDScript).call("run", house)
+	remove_from_group("load_pending")
 
 
 func _show_hud() -> void:

@@ -184,9 +184,8 @@ func _process(delta: float) -> void:
 			# [21 Nov load time] the frame after change_scene carries the whole scene's _ready chain; the next ones its
 			# first draw (shader compiles, texture uploads)
 			print("[LoadTime] +%d ms after the switch (frame %d)" % [Time.get_ticks_msec() - _t_switch, _frames_after])
-		# the house builds its props over the next frames (story director "setup_done"); stay up until it has
-		var sd := get_tree().get_first_node_in_group("story_director")
-		if sd != null and not sd.has_meta("setup_done") and _shown < 60.0:
+		# the house builds its props and the opening over the next frames (group "load_pending"); stay up until done
+		if not get_tree().get_nodes_in_group("load_pending").is_empty() and _shown < 60.0:
 			_layout_bar(1.0)
 			return
 		_hold -= delta

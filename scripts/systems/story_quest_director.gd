@@ -203,6 +203,7 @@ func _ready() -> void:
 	# [Enter House freeze] the house props used to be built in this one _ready, all inside the single frame after the
 	# scene switch (the loading screen froze for seconds). They are built one step per frame now, under the loading
 	# screen, which waits for "setup_done" before it lifts; the order is unchanged and the story starts after them.
+	add_to_group("load_pending")
 	_staged_setup.call_deferred()
 
 
@@ -215,6 +216,7 @@ func _staged_setup() -> void:
 			return
 		step.call()
 	set_meta("setup_done", true)
+	remove_from_group("load_pending")
 	# the staged props may arrive after the 0.5 s graphics pass in _ready: give them the player's settings too
 	(load("res://scripts/systems/graphics_settings.gd") as GDScript).call("apply_all", get_tree())
 	# Start Scene 2: Porch Approach
