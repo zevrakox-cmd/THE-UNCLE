@@ -67,7 +67,7 @@ func _ready() -> void:
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
 	# Live 3D background: the real house at night (scripts/ui/menu_house_diorama.gd); the flat key art below is only the fallback.
-	if OS.get_name() == "Android" or OS.get_name() == "iOS":
+	if _title_mobile():
 		# Phones: an aspect-cover still of the same room. Loading the live house for this screen froze low-end phones and kept a
 		# second copy of the house in memory while the game loaded.
 		_diorama = _phone_backdrop()
@@ -339,7 +339,8 @@ func _build_column() -> void:
 	_fit_menu()
 
 func _title_mobile() -> bool:
-	return OS.get_name() == "Android" or OS.get_name() == "iOS"
+	# phones; debug PC runs with `as_mobile` get the same path (graphics_settings.is_mobile)
+	return bool((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("is_mobile"))
 
 
 func _title_safe_view() -> Rect2:
@@ -387,6 +388,7 @@ func _fit_menu() -> void:
 	_column.custom_minimum_size.x = width
 	for child in _column.get_children():
 		if child is Button:
+			_style_title_action(child, child.name == "Btn_new_game")   # the focus rule follows a language switch
 			var font_size := 20 if compact else 25
 			child.custom_minimum_size = Vector2(width, row_height)
 			if UI.I18N.is_ur_ui():
@@ -412,11 +414,13 @@ func _style_title_action(b: Button, primary: bool) -> void:
 	var normal := UI.flat(Color.TRANSPARENT, Color.TRANSPARENT, 0, padding)
 	normal.draw_center = false
 	var active := UI.flat(Color(0.35, 0.03, 0.02, 0.22), Color("#9b2d22"), 0, padding)
-	active.border_width_left = 2
-	active.content_margin_left = 30.0
 	var focus := UI.flat(Color.TRANSPARENT, Color("#9b2d22"), 0, padding)
 	focus.draw_center = false
-	focus.border_width_left = 2
+	# the rule sits on the side the words start from: left in English, right in Urdu (right-to-left)
+	var rtl: bool = UI.I18N.is_ur_ui()
+	for sb: StyleBoxFlat in [active, focus]:
+		sb.set_border_width(SIDE_RIGHT if rtl else SIDE_LEFT, 2)
+	active.set_content_margin(SIDE_RIGHT if rtl else SIDE_LEFT, 30.0)
 	b.add_theme_stylebox_override("normal", normal)
 	b.add_theme_stylebox_override("hover", active)
 	b.add_theme_stylebox_override("pressed", active)
