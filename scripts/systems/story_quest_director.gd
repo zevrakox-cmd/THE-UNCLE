@@ -200,16 +200,31 @@ func _ready() -> void:
 	_build_narrative_hud()
 	_setup_scene_lighting()
 	_spawn_uncle_nadeem()
-	_dress_dining_table()
-	_build_interactive_triggers()
-	_build_milestones_2_to_4_interactables()
-	_setup_milestones_2_to_4_props()
+	# [Enter House freeze] the house props used to be built in this one _ready, all inside the single frame after the
+	# scene switch (the loading screen froze for seconds). They are built one step per frame now, under the loading
+	# screen, which waits for "setup_done" before it lifts; the order is unchanged and the story starts after them.
+	_staged_setup.call_deferred()
+
+
+func _staged_setup() -> void:
+	var steps: Array[Callable] = [_dress_dining_table, _build_interactive_triggers,
+		_build_milestones_2_to_4_interactables, _setup_milestones_2_to_4_props, _add_story_notes]
+	for step in steps:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+		step.call()
+	set_meta("setup_done", true)
+	# the staged props may arrive after the 0.5 s graphics pass in _ready: give them the player's settings too
+	(load("res://scripts/systems/graphics_settings.gd") as GDScript).call("apply_all", get_tree())
+	# Start Scene 2: Porch Approach
+	_restore_or_start()
+
+
+func _add_story_notes() -> void:
 	var notes := preload("res://scripts/lore/authored_notes.gd").new()
 	notes.name = "StoryNotes"
 	add_child(notes)
-
-	# Start Scene 2: Porch Approach
-	call_deferred("_restore_or_start")
 
 func _restore_or_start() -> void:
 	var saves := preload("res://scripts/systems/save_manager.gd")
