@@ -49,7 +49,7 @@ signal built
 
 func _ready() -> void:
 	# [Enter House stutter] the trimesh build took ~270 ms in the frame after the scene switch. It is time-sliced over the
-	# next frames now, under the loading screen (group "load_pending"); the body enters the tree whole when done, and the
+	# next frames now, under the loading screen (group "load_pending"); the shapes arrive over those frames, and the
 	# start-up steps that need it (story set-up, the batcher, the uncle at the window) wait for until_built().
 	add_to_group("load_pending")
 	call_deferred("_build")
@@ -83,12 +83,15 @@ func _build_inner() -> void:
 		push_warning("[HouseCollision] No house node found at " + str(house_path))
 		return
 
-	# built outside the tree and added whole at the end (as before, the colliders appear together)
+	# [Enter House stutter] in the tree from the start, filled over several frames: Jolt builds each new trimesh as it
+	# arrives (adding all ~500 shapes at once cost ~75 ms in one frame). Everything that needs it waits for until_built().
 	var body := StaticBody3D.new()
 	body.name = "HouseCollision"
 	body.collision_layer = 1  # World
 	body.collision_mask = 0
 
+	add_child(body)
+	collision_body = body
 	_add_ground_and_boundary(body)
 
 	# (the kitchen island assembly is placed by HouseModelSetup before this runs)
@@ -101,7 +104,6 @@ func _build_inner() -> void:
 		if Slice.due():
 			await get_tree().process_frame
 			if not is_inside_tree() or not is_instance_valid(house_root):
-				body.free()
 				return
 		if not is_instance_valid(mi) or mi.mesh == null:
 			continue
@@ -186,8 +188,6 @@ func _build_inner() -> void:
 			solid_count += 1
 	
 	_add_stair_ramps(body)
-	add_child(body)
-	collision_body = body
 	print("[HouseCollision] %d trimesh structures + %d furniture boxes + boundary" % [struct_count, solid_count])
 	
 	# Ensure all real doors inside HouseModel have interactive hinge swing rigs

@@ -10,6 +10,7 @@ const MOVING := ["door", "drawer", "window", "glass", "light", "lamp", "chandeli
 
 ## Names that contain a MOVING word but never move (door/window frames, wall switches, street lamps).
 const STATIC_OK := ["frame", "switch", "lamppost"]
+const Slice := preload("res://scripts/systems/load_slice.gd")
 
 static func material_key(material: Material) -> String:
 	if material == null:
@@ -114,66 +115,89 @@ static func _small_prop(mi: MeshInstance3D) -> bool:
 	return side > 0.0 and side < 0.6
 
 static func _collect_jobs(root: Node3D, use_colony_zones: bool, cell_size: float, extra_exclude: Array) -> Dictionary:
-	var groups := {}
-	var material_keys := {}
-	var sources: Array[MeshInstance3D] = []
-	var jobs: Array = []   # [group key, mesh, surface, transform]
-	var small_off := 0
+	var state := _collect_state()
 	for node in root.find_children("*", "MeshInstance3D", true, false):
-		if not is_instance_valid(node):
-			continue   # freed while the batcher was waiting a frame
-		var mi := node as MeshInstance3D
-		if _should_skip(mi, root, extra_exclude):
-			continue
-		var xf := root.global_transform.affine_inverse() * mi.global_transform
-		var center := xf * mi.mesh.get_aabb().get_center()
-		var is_outer := false
-		var cell_tag := ""
-		if use_colony_zones:
-			if HOUSE_AABB.has_point(center):
-				var c := Vector3i(floori(center.x / CELL), floori(center.y / CELL), floori(center.z / CELL))
-				cell_tag = "H_%s" % c
-			else:
-				is_outer = true
-				var c := Vector3i(floori(center.x / CELL_OUTER), floori(center.y / CELL_OUTER), floori(center.z / CELL_OUTER))
-				cell_tag = "O_%s" % c
+		_collect_one(node, root, use_colony_zones, cell_size, extra_exclude, state)
+	return state
+
+
+## [Enter House stutter] _collect_jobs over several frames (load_slice.gd budget) for build(): the house's ~800 meshes
+## and their material keys took ~100 ms in one frame under the loading screen.
+static func _collect_jobs_sliced(root: Node3D, use_colony_zones: bool, cell_size: float, extra_exclude: Array, tree: SceneTree, slice_us: int = Slice.BUDGET_US) -> Dictionary:
+	var state := _collect_state()
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		if tree != null and Slice.due(slice_us):
+			await tree.process_frame
+			if root == null or not is_instance_valid(root):
+				return {}
+		_collect_one(node, root, use_colony_zones, cell_size, extra_exclude, state)
+	return state
+
+
+static func _collect_state() -> Dictionary:
+	var sources: Array[MeshInstance3D] = []
+	# jobs: [group key, mesh, surface, transform]
+	return {"groups": {}, "material_keys": {}, "sources": sources, "jobs": [], "small_off": 0}
+
+
+static func _collect_one(node: Node, root: Node3D, use_colony_zones: bool, cell_size: float, extra_exclude: Array, state: Dictionary) -> void:
+	var groups: Dictionary = state["groups"]
+	var material_keys: Dictionary = state["material_keys"]
+	var sources: Array[MeshInstance3D] = state["sources"]
+	var jobs: Array = state["jobs"]
+	if not is_instance_valid(node):
+		return   # freed while the batcher was waiting a frame
+	var mi := node as MeshInstance3D
+	if _should_skip(mi, root, extra_exclude):
+		return
+	var xf := root.global_transform.affine_inverse() * mi.global_transform
+	var center := xf * mi.mesh.get_aabb().get_center()
+	var is_outer := false
+	var cell_tag := ""
+	if use_colony_zones:
+		if HOUSE_AABB.has_point(center):
+			var c := Vector3i(floori(center.x / CELL), floori(center.y / CELL), floori(center.z / CELL))
+			cell_tag = "H_%s" % c
 		else:
-			var cs := maxf(cell_size, 1.0)
-			var c := Vector3i(floori(center.x / cs), floori(center.y / cs), floori(center.z / cs))
-			cell_tag = str(c)
-		# [priority 18 Nov, task 3] bake small house props into the no-shadow batch: the normal path merges them by
-		# cast_shadow with the big house surfaces, so their shadow-pass cost rode along in the big batches.
-		var cast := mi.cast_shadow
-		if use_colony_zones and HOUSE_AABB.has_point(center) and _small_prop(mi):
-			if cast != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
-				small_off += 1
-			cast = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		for surf in mi.mesh.get_surface_count():
-			var mat := mi.get_active_material(surf)
-			var material_id: int = mat.get_instance_id() if mat != null else 0
-			if not material_keys.has(material_id):
-				material_keys[material_id] = material_key(mat)
-			var flat := mi.has_meta("psx_disable")   # flat ground (house_model_setup) batches apart and never fades out
-			var key := "%s/%s/%s/%s/%s" % [cell_tag, material_keys[material_id], mi.layers, cast, flat]
-			if not groups.has(key):
-				var tool := SurfaceTool.new()
-				tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-				tool.set_material(mat)
-				groups[key] = {
-					"tool": tool,
-					"layers": mi.layers,
-					"shadow": cast,
-					"flat": flat,
-					"is_outer": is_outer,
-					"center_sum": Vector3.ZERO,
-					"count": 0,
-				}
-			var grp: Dictionary = groups[key]
-			grp["center_sum"] = (grp["center_sum"] as Vector3) + center
-			grp["count"] = int(grp["count"]) + 1
-			jobs.append([key, mi.mesh, surf, xf])
-		sources.append(mi)
-	return {"groups": groups, "sources": sources, "jobs": jobs, "small_off": small_off}
+			is_outer = true
+			var c := Vector3i(floori(center.x / CELL_OUTER), floori(center.y / CELL_OUTER), floori(center.z / CELL_OUTER))
+			cell_tag = "O_%s" % c
+	else:
+		var cs := maxf(cell_size, 1.0)
+		var c := Vector3i(floori(center.x / cs), floori(center.y / cs), floori(center.z / cs))
+		cell_tag = str(c)
+	# [priority 18 Nov, task 3] bake small house props into the no-shadow batch: the normal path merges them by
+	# cast_shadow with the big house surfaces, so their shadow-pass cost rode along in the big batches.
+	var cast := mi.cast_shadow
+	if use_colony_zones and HOUSE_AABB.has_point(center) and _small_prop(mi):
+		if cast != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			state["small_off"] = int(state["small_off"]) + 1
+		cast = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for surf in mi.mesh.get_surface_count():
+		var mat := mi.get_active_material(surf)
+		var material_id: int = mat.get_instance_id() if mat != null else 0
+		if not material_keys.has(material_id):
+			material_keys[material_id] = material_key(mat)
+		var flat := mi.has_meta("psx_disable")   # flat ground (house_model_setup) batches apart and never fades out
+		var key := "%s/%s/%s/%s/%s" % [cell_tag, material_keys[material_id], mi.layers, cast, flat]
+		if not groups.has(key):
+			var tool := SurfaceTool.new()
+			tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+			tool.set_material(mat)
+			groups[key] = {
+				"tool": tool,
+				"layers": mi.layers,
+				"shadow": cast,
+				"flat": flat,
+				"is_outer": is_outer,
+				"center_sum": Vector3.ZERO,
+				"count": 0,
+			}
+		var grp: Dictionary = groups[key]
+		grp["center_sum"] = (grp["center_sum"] as Vector3) + center
+		grp["count"] = int(grp["count"]) + 1
+		jobs.append([key, mi.mesh, surf, xf])
+	sources.append(mi)
 
 static func _append_job(groups: Dictionary, j: Array) -> void:
 	var st := groups[j[0]]["tool"] as SurfaceTool
@@ -223,31 +247,49 @@ static func build(root: Node3D) -> Dictionary:
 		return {}
 	root.set_meta("static_batching", true)
 	var tree := root.get_tree()
-	var slice_t := Time.get_ticks_usec()
-	var collected := _collect_jobs(root, true, CELL_OUTER, [])
-	var groups: Dictionary = collected["groups"]
-	# pass 2 (the heavy part): merge the geometry in ~10 ms slices. The grouping above was decided in ONE frame, so the
-	# result is identical to the old single-frame build (materials swapped later cannot change it).
 	# [21 Nov emulator test] it runs under the intro drive (59 s of slices on the emulator): 10 ms of every frame was a
 	# visible fps drop on a phone's ~25 ms budget. Phones work in 4 ms slices - longer, but never a dent in the frame.
-	var slice_us := 4000 if bool((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("is_mobile")) else 10000
+	# [Enter House stutter] every pass is sliced now (the grouping and the commit each took ~60-100 ms in one frame), on
+	# the shared start-up budget (load_slice.gd) on PC.
+	var slice_us := 4000 if bool((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("is_mobile")) else Slice.BUDGET_US
+	# pass 1: group the meshes by cell / material / layers / shadow
+	var collected: Dictionary = await _collect_jobs_sliced(root, true, CELL_OUTER, [], tree, slice_us)
+	if collected.is_empty() or root == null or not is_instance_valid(root):
+		return {}
+	# the grouping is fixed from here (story_quest_director._late_passes waits for this: it ran after it before)
+	root.set_meta("static_batch_grouped", true)
+	var groups: Dictionary = collected["groups"]
+	# pass 2 (the heavy part): merge the geometry in slices
 	for j in collected["jobs"]:
-		if Time.get_ticks_usec() - slice_t > slice_us and tree != null:
+		if tree != null and Slice.due(slice_us):
 			await tree.process_frame
 			# [bug hunt 18 Nov] the main menu's preview house is freed by the New Game scene change while this static
 			# coroutine is between slices; resuming with the freed root crashed _commit_batches (full run v3).
 			# Drop the rest of the work as soon as the root is gone - it is no longer on screen anyway.
 			if root == null or not is_instance_valid(root):
 				return {}
-			slice_t = Time.get_ticks_usec()
 		_append_job(groups, j)
 	if root == null or not is_instance_valid(root):
 		return {}
-	var result := _commit_batches(root, collected, true)
+	# start-up passes that must still see the source meshes (not the batches) hold the commit with meta
+	# "static_batch_hold" (house_model_setup.gd / story_quest_director._late_passes); never longer than ~15 s
+	var held := 0
+	while tree != null and root.has_meta("static_batch_hold") and held < 900:
+		await tree.process_frame
+		held += 1
+		if root == null or not is_instance_valid(root):
+			return {}
+	var result: Dictionary = await _commit_batches_sliced(root, collected, true, tree, slice_us)
+	if result.is_empty() or root == null or not is_instance_valid(root):
+		return {}
 	result["small_off"] = int(collected.get("small_off", 0))
 	var container := root.get_node_or_null("StaticBatches")
 	# precomputed light for the merged house (see baked_light.gd)
 	if container != null:
+		if tree != null:
+			await tree.process_frame   # a frame of its own
+			if root == null or not is_instance_valid(root) or not is_instance_valid(container):
+				return {}
 		var bl := {}
 		var bl_script := load("res://scripts/systems/baked_light.gd") as GDScript
 		for b in container.get_children():
@@ -258,6 +300,63 @@ static func build(root: Node3D) -> Dictionary:
 	root.remove_meta("static_batching")
 	print("[StaticBatch] ", result)
 	return result
+
+
+## [Enter House stutter] awaitable: returns once build(root) has grouped the meshes (at once when root has no batch
+## pending, meta "static_batch_pending"); never waits longer than ~15 s. The start-up passes that change materials or
+## shadow flags ran after the grouping when it took one frame; they wait for it now that it is time-sliced.
+static func until_grouped(root: Node) -> void:
+	var n := 0
+	while root != null and is_instance_valid(root) and root.is_inside_tree() and root.has_meta("static_batch_pending") \
+			and not root.has_meta("static_batch_grouped") and n < 900:
+		await root.get_tree().process_frame
+		n += 1
+
+
+## [Enter House stutter] _commit_batches over several frames: each SurfaceTool is committed and its MeshInstance3D made
+## in slices, outside the tree; then, in one frame, the batches go in and the sources are hidden (never both or neither
+## drawn).
+static func _commit_batches_sliced(root: Node3D, collected: Dictionary, apply_outer_fade: bool, tree: SceneTree, slice_us: int) -> Dictionary:
+	var groups: Dictionary = collected["groups"]
+	var sources: Array = collected["sources"]
+	var container := Node3D.new()
+	container.name = "StaticBatches"
+	var outer_end := 125.0 * float((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("view_scale")) + 15.0
+	for key in groups:
+		if tree != null and Slice.due(slice_us):
+			await tree.process_frame
+			if root == null or not is_instance_valid(root):
+				container.free()
+				return {}
+		var info: Dictionary = groups[key]
+		var committed := (info["tool"] as SurfaceTool).commit()
+		if committed == null or committed.get_surface_count() == 0:
+			continue
+		var batch := MeshInstance3D.new()
+		batch.mesh = committed
+		batch.layers = info["layers"]
+		batch.cast_shadow = info["shadow"]
+		var is_flat := bool(info.get("flat", false))
+		if is_flat:
+			batch.set_meta("psx_disable", true)
+		var cnt := maxi(int(info.get("count", 1)), 1)
+		var avg_center := (info.get("center_sum", Vector3.ZERO) as Vector3) / float(cnt)
+		if apply_outer_fade and bool(info.get("is_outer", false)) and not is_flat and not COLONY_NEAR_AABB.has_point(avg_center):
+			# past the colony fog (105 m x view_scale), so far roofs dissolve inside the fog instead of popping
+			batch.visibility_range_end = outer_end
+			batch.visibility_range_end_margin = 15.0
+			batch.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		container.add_child(batch)
+	if tree != null:
+		await tree.process_frame
+	if root == null or not is_instance_valid(root):
+		container.free()
+		return {}
+	root.add_child(container)
+	for mi in sources:
+		if is_instance_valid(mi):
+			(mi as MeshInstance3D).visible = false
+	return {"sources": sources.size(), "batches": container.get_child_count()}
 
 ## Synchronous batcher used for spawned sub-scenes (Captive House, Petrol Station) once their dynamic props are split.
 static func build_sync(root: Node3D, cell_size: float = 20.0, extra_exclude: Array = []) -> Dictionary:

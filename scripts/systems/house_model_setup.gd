@@ -16,7 +16,11 @@ func _ready() -> void:
 	_fix_window_transparency()
 	_fix_juicer_jar()
 	_material_touchups()
-	get_tree().create_timer(0.2).timeout.connect(_material_touchups)
+	# [Enter House stutter] after the (now time-sliced) static batch grouping, which it followed when that took one frame
+	get_tree().create_timer(0.2).timeout.connect(func() -> void:
+		await BATCHER.until_grouped(self)
+		if is_inside_tree():
+			_material_touchups())
 	_reposition_table_obstructions()
 	if not Engine.is_editor_hint():
 		_place_kitchen_island()
@@ -50,6 +54,11 @@ func _ready() -> void:
 		_cutout_foliage()
 		_neighbour_glass()
 		(load("res://scripts/systems/lightmap_setup.gd") as GDScript).call("apply_house", self)
+		# [Enter House stutter] the batcher is time-sliced: the start-up passes that ran between its grouping and its commit
+		# wait for the grouping (until_grouped), and the story director holds the commit until they are done
+		set_meta("static_batch_pending", true)
+		if not title_diorama and get_parent() != null and get_parent().get_node_or_null("StoryQuestDirector") != null:
+			set_meta("static_batch_hold", true)
 		_batch_static.call_deferred()
 
 
@@ -195,6 +204,7 @@ func _cutout_foliage() -> void:
 ## Kitchen island: one assembly (table + radio, blender, cutlery, pizza box standing on it) moved as a unit BEFORE collision generation and
 ## static batching run. The imported position left only ~0.4 m between the island and the counter run (the player capsule is 0.56 m);
 ## ISLAND_SHIFT_X moves it toward the west wall so the walkway to the counters / fridge / microwave is ~0.95 m wide.
+const BATCHER := preload("res://scripts/systems/static_geometry_batcher.gd")
 const ISLAND_PARTS := ["Kitchen_01", "Box_Pizza_002", "Blender", "Radio_01_001", "Cutlery"]
 const ISLAND_SHIFT_X := 0.0   # the island stays at its real, imported position (no shift, no tilt)
 
@@ -208,15 +218,13 @@ func _place_kitchen_island() -> void:
 
 
 func _batch_static() -> void:
-	# Collision/door builders and the narrative prop edits must complete first.
-	if get_parent() != null:   # [Enter House stutter] the collision is time-sliced over the first frames now
-		await preload("res://scripts/systems/house_collision_builder.gd").until_built(get_parent())
-		if not is_inside_tree():
-			return
+	# Collision/door builders and the narrative prop edits must complete first. (The house collision may still be
+	# time-slicing: it only reads the source meshes, which the batcher keeps; it hides them, the collision ignores that.)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	var t0 := Time.get_ticks_msec()
 	await (load("res://scripts/systems/static_geometry_batcher.gd") as GDScript).call("build", self)
+	set_meta("static_batch_grouped", true)   # also when build() returned early
 	print("[Timing] static batch %d ms" % (Time.get_ticks_msec() - t0))
 	# every material once under every light kind, off-screen (no hitch at the first torch-on / blackout / scare)
 	get_tree().create_timer(0.5).timeout.connect(func() -> void:

@@ -190,8 +190,11 @@ var _dining_key_light: OmniLight3D = null
 func _ready() -> void:
 	print("[LoadPart] t=%d story director _ready" % Time.get_ticks_msec())
 	# graphics options (shadow quality, AA, render scale, brightness...) apply to the freshly loaded level too
+	# [Enter House stutter] after the time-sliced static batch grouping (it changes materials; it ran after it before)
 	get_tree().create_timer(0.5).timeout.connect(func() -> void:
-		(load("res://scripts/systems/graphics_settings.gd") as GDScript).call("apply_all", get_tree()))
+		await _until_house_grouped()
+		if is_inside_tree():
+			(load("res://scripts/systems/graphics_settings.gd") as GDScript).call("apply_all", get_tree()))
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("story_director")
 
@@ -219,12 +222,23 @@ func _staged_setup() -> void:
 		if not is_inside_tree():
 			return
 		step.call()
-	set_meta("setup_done", true)
-	remove_from_group("load_pending")
+	# [Enter House stutter] the settings pass and the story start each get a frame of their own (together with the last
+	# prop step they were one ~60 ms frame); "setup_done" still comes right after the story start, before anyone reads it
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
 	# the staged props may arrive after the 0.5 s graphics pass in _ready: give them the player's settings too
+	await _until_house_grouped()
+	if not is_inside_tree():
+		return
 	(load("res://scripts/systems/graphics_settings.gd") as GDScript).call("apply_all", get_tree())
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
 	# Start Scene 2: Porch Approach
 	_restore_or_start()
+	set_meta("setup_done", true)
+	remove_from_group("load_pending")
 
 
 func _add_story_notes() -> void:
@@ -4903,15 +4917,55 @@ func _setup_audio() -> void:
 			ad.call_deferred("setup", self)
 	# one-time performance pass once the house, the batcher and the cellar have settled (scripts/systems/perf_tuner.gd)
 	# [21 Nov load time] 0.8 s (was 2.5): still behind the loading screen, which now holds 1.4 s instead of 3.2
-	get_tree().create_timer(0.8).timeout.connect(func() -> void:
-		if is_inside_tree() and get_parent() != null:
-			var t0 := Time.get_ticks_msec()
-			print("[Dress] set: ", (load("res://scripts/world/set_dressing.gd") as GDScript).call("apply", get_parent()))
-			var t1 := Time.get_ticks_msec()
-			print("[Light] pass: ", (load("res://scripts/systems/lighting_pass.gd") as GDScript).call("apply", get_parent()))
-			var t2 := Time.get_ticks_msec()
-			print("[Perf] tuner: ", (load("res://scripts/systems/perf_tuner.gd") as GDScript).call("apply", get_parent()))
-			print("[Timing] dressing %d ms, lighting %d ms, perf tuner+occluder %d ms" % [t1 - t0, t2 - t1, Time.get_ticks_msec() - t2]))
+	get_tree().create_timer(0.8).timeout.connect(_late_passes)
+
+
+## The 0.8 s set dressing / lighting / performance passes. [Enter House stutter] one frame each (they were one ~60-110 ms
+## frame together), same order.
+func _late_passes() -> void:
+	# they ran after the static batcher had grouped the house (it reads every mesh's shadow flag, which the tuner
+	# changes) and before it swapped the meshes for its batches (which the tuner would then see instead): the batcher is
+	# time-sliced now, so wait for its grouping, and its commit waits for "static_batch_hold" to go (below). They also
+	# came after the rest of the start-up (props, the intro, the petrol station, which the tuner covers too): those are
+	# spread over frames now as well, so wait until nothing is "load_pending".
+	await _until_house_grouped()
+	var n := 0
+	while is_inside_tree() and not get_tree().get_nodes_in_group("load_pending").is_empty() and n < 900:
+		await get_tree().process_frame
+		n += 1
+	if not is_inside_tree() or get_parent() == null:
+		_release_batch_hold()
+		return
+	var t0 := Time.get_ticks_msec()
+	print("[Dress] set: ", (load("res://scripts/world/set_dressing.gd") as GDScript).call("apply", get_parent()))
+	var t1 := Time.get_ticks_msec()
+	await get_tree().process_frame
+	if not is_inside_tree() or get_parent() == null:
+		_release_batch_hold()
+		return
+	var t2 := Time.get_ticks_msec()
+	print("[Light] pass: ", (load("res://scripts/systems/lighting_pass.gd") as GDScript).call("apply", get_parent()))
+	var t3 := Time.get_ticks_msec()
+	await get_tree().process_frame
+	if not is_inside_tree() or get_parent() == null:
+		_release_batch_hold()
+		return
+	var t4 := Time.get_ticks_msec()
+	print("[Perf] tuner: ", (load("res://scripts/systems/perf_tuner.gd") as GDScript).call("apply", get_parent()))
+	print("[Timing] dressing %d ms, lighting %d ms, perf tuner+occluder %d ms" % [t1 - t0, t3 - t2, Time.get_ticks_msec() - t4])
+	_release_batch_hold()
+
+
+## [Enter House stutter] see _late_passes / static_geometry_batcher.until_grouped.
+func _until_house_grouped() -> void:
+	var hm := get_parent().get_node_or_null("HouseModel") if get_parent() != null else null
+	await preload("res://scripts/systems/static_geometry_batcher.gd").until_grouped(hm)
+
+
+func _release_batch_hold() -> void:
+	var hm := get_parent().get_node_or_null("HouseModel") if get_parent() != null else null
+	if hm != null and is_instance_valid(hm) and hm.has_meta("static_batch_hold"):
+		hm.remove_meta("static_batch_hold")
 
 
 func _play_firm_knock_sfx() -> void:
