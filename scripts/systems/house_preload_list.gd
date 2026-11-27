@@ -185,7 +185,6 @@ const BASE := [
 	"res://assets/interior/props/ceilingLight_roughness.png",
 	"res://assets/interior/props/ceilingLight_emission.png",
 	"res://assets/shaders/ground_hole.gdshader",
-	"res://scripts/fx/psx_materials.gd",
 	"res://assets/props/diary/loose_note_yellow.glb",
 	"res://assets/props/diary/loose_note_yellow_office_notepads_diff_1k.jpg",
 	"res://assets/props/diary/loose_note_yellow_office_notepads_arm_1k.jpg",

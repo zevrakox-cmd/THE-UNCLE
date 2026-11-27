@@ -18,9 +18,8 @@ var settings_loaded: bool = false
 var _authored_audio_db: Dictionary = {}
 
 # --- Graphics --------------------------------------------------------------
-var psx_effects_enabled: bool = false   # 20 Nov: the art is PS1 already; the post pass gave players headaches
-var scanline_intensity: float = 0.0   # PS1, not a CRT TV: no scanlines by default
-var vignette_enabled: bool = true
+# (Older settings files also hold psx_effects_enabled / scanline_intensity / vignette_enabled / look_version and
+# accessibility/reduced_color from the removed PSX / CRT screen pass; they are not read and drop out on the next save.)
 var brightness: float = 1.0
 
 # --- Audio -----------------------------------------------------------------
@@ -80,10 +79,6 @@ var reduce_flashing: bool = false
 ## players who don't need the audio scare. When OFF (default), both audio +
 ## visual play normally.
 var stinger_flash: bool = false
-## Reduced-color mode: skip the per-Act color grading in the PSX shader.
-## Colorblind players can still experience the dread atmosphere without the
-## palette shifts which can be disorienting.
-var reduced_color: bool = false
 ## Large mobile buttons: 1.5x scale on touch controls for low-vision players
 ## or players with motor difficulties on touchscreens.
 var large_buttons: bool = false
@@ -249,16 +244,6 @@ func load_settings() -> void:
 	if err != OK:
 		# No file yet — keep defaults. Caller may check first_launch_done.
 		return
-	psx_effects_enabled = cf.get_value("graphics", "psx_effects_enabled", psx_effects_enabled)
-	# Look v4 (2026-11-20): the PSX post pass (dither, grain, wobble, low-res 3D) is off for everyone once - the assets are
-	# PS1-style already and testers got headaches from it; the toggle stays in Settings for those who want it.
-	var old_look := int(cf.get_value("graphics", "look_version", 0)) < 4
-	if old_look:
-		psx_effects_enabled = false
-	scanline_intensity = cf.get_value("graphics", "scanline_intensity", scanline_intensity)
-	if old_look:
-		scanline_intensity = 0.0
-	vignette_enabled = cf.get_value("graphics", "vignette_enabled", vignette_enabled)
 	brightness = cf.get_value("graphics", "brightness", brightness)
 	master_volume_db = cf.get_value("audio", "master_volume_db", master_volume_db)
 	sfx_volume_db = cf.get_value("audio", "sfx_volume_db", sfx_volume_db)
@@ -286,7 +271,6 @@ func load_settings() -> void:
 	locale = cf.get_value("gameplay", "locale", locale)
 	reduce_flashing = cf.get_value("accessibility", "reduce_flashing", reduce_flashing)
 	stinger_flash = cf.get_value("accessibility", "stinger_flash", stinger_flash)
-	reduced_color = cf.get_value("accessibility", "reduced_color", reduced_color)
 	large_buttons = cf.get_value("accessibility", "large_buttons", large_buttons)
 	show_direction_to_objective = cf.get_value("accessibility", "show_direction_to_objective", show_direction_to_objective)
 	reduce_jump_scares = cf.get_value("accessibility", "reduce_jump_scares", reduce_jump_scares)
@@ -326,10 +310,6 @@ func load_settings() -> void:
 
 func save_settings() -> void:
 	var cf := ConfigFile.new()
-	cf.set_value("graphics", "psx_effects_enabled", psx_effects_enabled)
-	cf.set_value("graphics", "look_version", 4)
-	cf.set_value("graphics", "scanline_intensity", scanline_intensity)
-	cf.set_value("graphics", "vignette_enabled", vignette_enabled)
 	cf.set_value("graphics", "brightness", brightness)
 	cf.set_value("audio", "master_volume_db", master_volume_db)
 	cf.set_value("audio", "sfx_volume_db", sfx_volume_db)
@@ -354,7 +334,6 @@ func save_settings() -> void:
 	cf.set_value("gameplay", "locale", locale)
 	cf.set_value("accessibility", "reduce_flashing", reduce_flashing)
 	cf.set_value("accessibility", "stinger_flash", stinger_flash)
-	cf.set_value("accessibility", "reduced_color", reduced_color)
 	cf.set_value("accessibility", "large_buttons", large_buttons)
 	cf.set_value("accessibility", "show_direction_to_objective", show_direction_to_objective)
 	cf.set_value("accessibility", "reduce_jump_scares", reduce_jump_scares)

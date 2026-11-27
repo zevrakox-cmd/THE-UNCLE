@@ -131,15 +131,24 @@ func _draw_art() -> void:
 	var sz := size
 	if sz.x < 100.0 or sz.y < 100.0:
 		return
-	# sky: three flat bands (hard PSX banding instead of a smooth gradient)
-	var bands := [Color(0.012, 0.016, 0.034), Color(0.022, 0.030, 0.062), Color(0.040, 0.052, 0.095), Color(0.060, 0.074, 0.125)]
-	for i in bands.size():
-		var r := ColorRect.new()
-		r.color = bands[i]
-		r.position = Vector2(0, sz.y * 0.62 * float(i) / bands.size())
-		r.size = Vector2(sz.x, sz.y * 0.62 / bands.size() + 2)
-		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_art.add_child(r)
+	# sky: a smooth night gradient, darkest at the top
+	var sky_grad := Gradient.new()
+	sky_grad.set_color(0, Color(0.012, 0.016, 0.034))
+	sky_grad.set_color(1, Color(0.060, 0.074, 0.125))
+	var sky_tex := GradientTexture2D.new()
+	sky_tex.gradient = sky_grad
+	sky_tex.fill_from = Vector2(0, 0)
+	sky_tex.fill_to = Vector2(0, 1)
+	sky_tex.width = 4
+	sky_tex.height = 256
+	var sky := TextureRect.new()
+	sky.texture = sky_tex
+	sky.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sky.stretch_mode = TextureRect.STRETCH_SCALE
+	sky.position = Vector2.ZERO
+	sky.size = Vector2(sz.x, sz.y * 0.62 + 2)
+	sky.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_art.add_child(sky)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 424242
 	for i in 90:

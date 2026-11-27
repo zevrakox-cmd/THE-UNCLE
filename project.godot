@@ -176,23 +176,11 @@ driver/depth_buffer/use_24_bit_depth=true
 
 [shader_globals]
 
-psx_snap_res={
-"type": "vec2",
-"value": Vector2(640, 360)
-}
-psx_affine={
-"type": "float",
-"value": 0.12
-}
 wet_asphalt={
 "type": "float",
 "value": 0.0
 }
 rain_clock={
-"type": "float",
-"value": 0.0
-}
-psx_smooth={
 "type": "float",
 "value": 0.0
 }

@@ -153,7 +153,7 @@ static func _collect_jobs(root: Node3D, use_colony_zones: bool, cell_size: float
 			var material_id: int = mat.get_instance_id() if mat != null else 0
 			if not material_keys.has(material_id):
 				material_keys[material_id] = material_key(mat)
-			var flat := mi.has_meta("psx_disable")   # flat ground kept out of the PSX snap stays out after merging
+			var flat := mi.has_meta("psx_disable")   # flat ground (house_model_setup) batches apart and never fades out
 			var key := "%s/%s/%s/%s/%s" % [cell_tag, material_keys[material_id], mi.layers, cast, flat]
 			if not groups.has(key):
 				var tool := SurfaceTool.new()
@@ -227,7 +227,7 @@ static func build(root: Node3D) -> Dictionary:
 	var collected := _collect_jobs(root, true, CELL_OUTER, [])
 	var groups: Dictionary = collected["groups"]
 	# pass 2 (the heavy part): merge the geometry in ~10 ms slices. The grouping above was decided in ONE frame, so the
-	# result is identical to the old single-frame build (materials swapped later by the PSX look cannot change it).
+	# result is identical to the old single-frame build (materials swapped later cannot change it).
 	# [21 Nov emulator test] it runs under the intro drive (59 s of slices on the emulator): 10 ms of every frame was a
 	# visible fps drop on a phone's ~25 ms budget. Phones work in 4 ms slices - longer, but never a dent in the frame.
 	var slice_us := 4000 if bool((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("is_mobile")) else 10000

@@ -34,7 +34,7 @@ static func apply(root: Node) -> Dictionary:
 	var cfg: Dictionary = gs.call("load_cfg") if gs != null else {}
 	var tier := int(cfg.get("preset", 2))
 	if tier > 3:
-		tier = int(cfg.get("psx", 2))
+		tier = clampi(int(cfg.get("tier", 2)), 0, 3)
 	var mobile := bool(gs.call("is_mobile")) if gs != null else false
 	for n in root.find_children("*", "Light3D", true, false):
 		var l := n as Light3D

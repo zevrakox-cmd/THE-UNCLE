@@ -62,12 +62,11 @@ const ASYLUM_PATH := "user://asylum.tres"
 const GHOST_PATH := "user://ghost.tres"
 const MARATHON_PATH := "user://marathon.tres"
 const IRON_CHEF_PATH := "user://iron_chef.tres"
-# Expansion variants (round 7) — Pacifist / Invisible / Blind / Nostalgia /
-# Horror. Each imposes a new rule on top of the standard run.
+# Expansion variants (round 7) — Pacifist / Invisible / Blind / Horror.
+# Each imposes a new rule on top of the standard run.
 const PACIFIST_PATH := "user://pacifist.tres"
 const INVISIBLE_PATH := "user://invisible.tres"
 const BLIND_PATH := "user://blind.tres"
-const NOSTALGIA_PATH := "user://nostalgia.tres"
 const HORROR_PATH := "user://horror.tres"
 # Per-night marathon splits (Night 2 / Night 3) so we can stamp each one as
 # the player clears it during a chained 3-night run.
@@ -120,12 +119,11 @@ const MODE_ASYLUM := "asylum"
 const MODE_GHOST := "ghost"
 const MODE_MARATHON := "marathon"
 const MODE_IRON_CHEF := "iron_chef"
-# Expansion variants (round 7) — Pacifist / Invisible / Blind / Nostalgia /
-# Horror. Mode identifiers consumed by select_mode() and consumer queries.
+# Expansion variants (round 7) — Pacifist / Invisible / Blind / Horror.
+# Mode identifiers consumed by select_mode() and consumer queries.
 const MODE_PACIFIST := "pacifist"
 const MODE_INVISIBLE := "invisible"
 const MODE_BLIND := "blind"
-const MODE_NOSTALGIA := "nostalgia"
 const MODE_HORROR := "horror"
 
 # Current-mode scratch (not persisted; lives only for the duration of a run)
@@ -308,14 +306,6 @@ const BLIND_NO_FLASHLIGHT: bool = true
 const BLIND_LIGHTS_DIMMED: bool = true
 const BLIND_LIGHTS_FLICKER: bool = true
 const BLIND_GUEST_HEARING_MULT: float = 1.10   # Guest is a touch more attentive
-# Nostalgia Mode — heavy VHS filter (chromatic aberration, scanlines, drop-
-# out, tape wobble, slight colour shift) applied to the camera and UI. The
-# run itself uses standard difficulty so the player can focus on the
-# retro presentation. Audio gets a tape-hiss layer and a slight low-pass.
-const NOSTALGIA_VHS_FILTER: bool = true
-const NOSTALGIA_TAPE_HISS: bool = true
-const NOSTALGIA_CHROMATIC_ABERRATION: bool = true
-const NOSTALGIA_SCANLINES: bool = true
 # Horror Mode — the Guest is twice as fast (+100%) and every scare /
 # paranormal event fires at twice the normal frequency. Tension gain is
 # also doubled so the Tension meter climbs noticeably faster. Night is
@@ -415,9 +405,9 @@ var iron_chef_active: bool = false
 # Set true the moment the player reaches the kitchen in Iron Chef mode. Used
 # by the run-end check to grant the IRON_CHEF completion flag.
 var iron_chef_kitchen_reached: bool = false
-# Expansion-mode toggles (round 7) — Pacifist / Invisible / Blind / Nostalgia
-# / Horror. These flags expose per-run state to consumers (Game, Guest,
-# Audio, Night, UI) without forcing string comparisons against current_mode.
+# Expansion-mode toggles (round 7) — Pacifist / Invisible / Blind / Horror.
+# These flags expose per-run state to consumers (Game, Guest, Audio, Night,
+# UI) without forcing string comparisons against current_mode.
 # Pacifist — true while a Pacifist run is in progress. Combined with
 # pacifist_strikes to detect when the player has broken the silence.
 var pacifist_active: bool = false
@@ -429,11 +419,6 @@ var blind_active: bool = false
 # Tracks whether the Blind-mode flicker has been armed so the lights module
 # only configures itself once per run (avoiding redundant reconfigure).
 var blind_lights_armed: bool = false
-var nostalgia_active: bool = false
-# Whether the VHS post-process overlay has been applied to the camera for
-# the current Nostalgia run. UI / Camera consult this before adding the
-# filter node so the overlay doesn't double-stack on scene transitions.
-var nostalgia_overlay_applied: bool = false
 var horror_active: bool = false
 # Custom mode parameter dict — populated by set_custom_params() and consulted
 # by every modifier query. Keys: night_seconds, guest_speed, guest_hearing,
@@ -510,14 +495,12 @@ func reset_run() -> void:
 	marathon_current_night = 1
 	iron_chef_active = false
 	iron_chef_kitchen_reached = false
-	# Round-7 mode toggles — Pacifist / Invisible / Blind / Nostalgia / Horror.
+	# Round-7 mode toggles — Pacifist / Invisible / Blind / Horror.
 	pacifist_active = false
 	pacifist_strikes = 0
 	invisible_active = false
 	blind_active = false
 	blind_lights_armed = false
-	nostalgia_active = false
-	nostalgia_overlay_applied = false
 	horror_active = false
 
 # -----------------------------------------------------------------------------
@@ -777,13 +760,6 @@ func select_mode(mode: String) -> void:
 			# darkness gives him a small advantage too.
 			blind_active = true
 			blind_lights_armed = false
-		MODE_NOSTALGIA:
-			# Nostalgia — heavy VHS filter applied to the camera and UI
-			# (chromatic aberration, scanlines, drop-out, tape wobble, tape
-			# hiss, slight colour shift). Standard difficulty otherwise so
-			# the player can focus on the retro presentation.
-			nostalgia_active = true
-			nostalgia_overlay_applied = false
 		MODE_HORROR:
 			# Horror — Guest is 2x faster and every paranormal / scare event
 			# fires at 2x the normal frequency. Tension gain is doubled so
@@ -1366,22 +1342,6 @@ func mark_blind_lights_armed() -> void:
 	if blind_active:
 		blind_lights_armed = true
 
-## True if Nostalgia mode is active (heavy VHS filter).
-func is_nostalgia() -> bool:
-	return current_mode == MODE_NOSTALGIA or nostalgia_active
-
-## True if the VHS post-process overlay should be applied to the camera this
-## frame (camera module consults this before adding the filter node so the
-## overlay doesn't double-stack on scene transitions).
-func should_apply_nostalgia_overlay() -> bool:
-	return is_nostalgia() and not nostalgia_overlay_applied
-
-## Called by the camera / UI once the VHS overlay has been attached so we
-## don't keep adding it across scene transitions.
-func mark_nostalgia_overlay_applied() -> void:
-	if nostalgia_active:
-		nostalgia_overlay_applied = true
-
 ## True if Horror mode is active (Guest 2x faster, events 2x more frequent).
 func is_horror() -> bool:
 	return current_mode == MODE_HORROR or horror_active
@@ -1578,9 +1538,6 @@ func mark_invisible_complete() -> void:
 func mark_blind_complete() -> void:
 	_save_bool(BLIND_PATH, true)
 
-func mark_nostalgia_complete() -> void:
-	_save_bool(NOSTALGIA_PATH, true)
-
 func mark_horror_complete() -> void:
 	_save_bool(HORROR_PATH, true)
 
@@ -1698,9 +1655,6 @@ func has_invisible_complete() -> bool:
 
 func has_blind_complete() -> bool:
 	return _load_bool(BLIND_PATH)
-
-func has_nostalgia_complete() -> bool:
-	return _load_bool(NOSTALGIA_PATH)
 
 func has_horror_complete() -> bool:
 	return _load_bool(HORROR_PATH)

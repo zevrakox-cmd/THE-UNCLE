@@ -26,7 +26,7 @@ const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
 ##   - scripts/systems/tension_manager.gd (Tension autoload)
 ##
 ## Untouched systems (do not edit): guest_ai, player_controller, audio_manager,
-## game_manager, house_builder, psx_effects.
+## game_manager, house_builder.
 
 # ---------------------------------------------------------------------------
 # Whisper / line content (unchanged text, just consumed by scenes now)

@@ -4831,7 +4831,7 @@ func run_carshots() -> void:
 	get_tree().quit()
 
 
-## Screenshots only: fixed angles around the house, PSX look off then on (same frame), for before/after review.
+## Fixed camera angles around the house, shared by the screenshot runs below.
 const LOOK_ANGLES := [
 	["porch", Vector3(2.04, 0.75, 3.2), Vector3(2.04, 1.6, -0.45)],
 	["front_yard", Vector3(4.0, 0.45, 9.5), Vector3(2.0, 2.6, -2.0)],
@@ -4847,73 +4847,6 @@ const LOOK_ANGLES := [
 	["dining_wall", Vector3(8.4, 0.62, -5.0), Vector3(4.8, 1.8, -5.4)],
 	["hall_painting", Vector3(4.0, 3.97, -8.0), Vector3(6.0, 5.2, -8.0)],
 ]
-
-func run_looks() -> void:
-	_shot_prefix = "look_"
-	player.set_physics_process(false)
-	await get_tree().create_timer(4.0).timeout
-	for t in get_tree().get_processed_tweens():
-		t.kill()
-	var fx: Node = house.find_child("PSXEffects", true, false)
-	if fx == null:
-		for n in house.find_children("*", "CanvasLayer", true, false):
-			if n.get_script() != null and String(n.get_script().resource_path).ends_with("psx_effects.gd"):
-				fx = n
-	say("psx node=%s" % str(fx))
-	for a in LOOK_ANGLES:
-		for on in [false, true]:
-			if fx != null:
-				fx.set("enabled", on)
-			await get_tree().create_timer(0.4).timeout
-			await _place_and_shot(a[1], a[2], "%s_%s" % [a[0], "psx" if on else "plain"], 8)
-	say("looks done")
-	get_tree().quit()
-
-
-## Isolate the PSX look: plain / world materials only / post only / both.
-func run_lookparts() -> void:
-	_shot_prefix = "part_"
-	player.set_physics_process(false)
-	await get_tree().create_timer(4.0).timeout
-	for t in get_tree().get_processed_tweens():
-		t.kill()
-	var fx: Node = house.find_child("PSXEffects", true, false)
-	var PM = load("res://scripts/fx/psx_materials.gd")
-	for a in [LOOK_ANGLES[2], LOOK_ANGLES[3]]:
-		for mode in ["plain", "mat", "post", "both"]:
-			fx.set("enabled", mode == "post" or mode == "both")
-			await get_tree().process_frame
-			if mode == "post":
-				PM.revert_tree(get_tree().root)
-			elif mode == "mat":
-				PM.apply_tree(get_tree().root)
-			await get_tree().create_timer(0.4).timeout
-			await _place_and_shot(a[1], a[2], "%s_%s" % [a[0], mode], 8)
-	get_tree().quit()
-
-
-## Is the wash-out from the low-res render path or from the post shader?
-func run_lookscale() -> void:
-	_shot_prefix = "scale_"
-	player.set_physics_process(false)
-	await get_tree().create_timer(4.0).timeout
-	for t in get_tree().get_processed_tweens():
-		t.kill()
-	var fx: Node = house.find_child("PSXEffects", true, false)
-	var a = LOOK_ANGLES[3]
-	for mode in ["plain", "lowres_only", "post_fullres", "both"]:
-		fx.set("enabled", mode == "post_fullres" or mode == "both")
-		await get_tree().process_frame
-		if mode == "lowres_only":
-			get_tree().root.scaling_3d_mode = Viewport.SCALING_3D_MODE_NEAREST
-			get_tree().root.scaling_3d_scale = 0.5
-		elif mode == "post_fullres":
-			get_tree().root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
-			get_tree().root.scaling_3d_scale = 1.0
-		await get_tree().create_timer(0.4).timeout
-		await _place_and_shot(a[1], a[2], "%s_%s" % [a[0], mode], 8)
-	get_tree().quit()
-
 
 ## Pass-through screen copy: does reading hint_screen_texture and writing it back change brightness?
 func run_lookpass() -> void:
@@ -5070,7 +5003,7 @@ func run_audiometer() -> void:
 	get_tree().quit()
 
 
-## Screenshots only: the main menu and the intro drive with the PS1 look.
+## Screenshots only: the main menu and the intro drive.
 func run_menushots() -> void:
 	_shot_prefix = "menu_"
 	var menu: Node = (load("res://scenes/ui/main_menu.tscn") as PackedScene).instantiate()
@@ -5085,25 +5018,6 @@ func run_menushots() -> void:
 	await shot("intro_drive")
 	await get_tree().create_timer(6.0).timeout
 	await shot("intro_drive_2")
-	var fx: Node = intro.find_child("PSXEffects", true, false)
-	if fx != null:
-		fx.set("enabled", false)
-	await get_tree().create_timer(0.5).timeout
-	await shot("intro_drive_plain")
-	var PM = load("res://scripts/fx/psx_materials.gd")
-	PM.apply_tree(get_tree().root)
-	for g in intro.find_children("*", "GeometryInstance3D", true, false):
-		if g.has_meta("psx_orig_mats"):
-			var bb: AABB = (g as GeometryInstance3D).global_transform * (g as GeometryInstance3D).get_aabb()
-			if bb.size.length() > 3.0:
-				say("CONVERTED %s size=%s pos=%s" % [str(g.get_path()).right(60), str(bb.size), str(bb.position)])
-	await get_tree().create_timer(0.3).timeout
-	await shot("intro_part_materials")
-	PM.revert_tree(get_tree().root)
-	get_tree().root.scaling_3d_mode = Viewport.SCALING_3D_MODE_NEAREST
-	get_tree().root.scaling_3d_scale = 0.5
-	await get_tree().create_timer(0.3).timeout
-	await shot("intro_part_lowres")
 	get_tree().quit()
 
 
@@ -6089,7 +6003,7 @@ func run_mobperf() -> void:
 	for t in get_tree().get_processed_tweens():
 		t.kill()
 	var GS := load("res://scripts/systems/graphics_settings.gd") as GDScript
-	say("MOBPERF mobile=%s method=%s tier=%d scale=%.2f 3d_scale=%.2f psx=%s" % [str(GS.call("is_mobile")), RenderingServer.get_current_rendering_method(), int(GS.call("current_tier")), float(GS.call("render_scale")), get_tree().root.scaling_3d_scale, str(A11y.get("psx_effects_enabled"))])
+	say("MOBPERF mobile=%s method=%s tier=%d scale=%.2f 3d_scale=%.2f" % [str(GS.call("is_mobile")), RenderingServer.get_current_rendering_method(), int(GS.call("current_tier")), float(GS.call("render_scale")), get_tree().root.scaling_3d_scale])
 	player.set_physics_process(false)
 	player.global_position = Vector3(2.6, 0.45, 7.0)
 	look_at_point(Vector3(2.0, 2.0, -2.0))
@@ -7885,7 +7799,7 @@ func run_escape() -> void:
 	say("ESC capture keys=%s seed=%d" % [str(saved.keys()), int(saved.seed)])
 	get_tree().quit()
 
-## Far-object artefacts: the street at Low (strong PSX) and Ultra, same views.
+## Far-object artefacts: the street at Low and Ultra, same views.
 func run_farlines() -> void:
 	_shot_prefix = "far_"
 	player.set_physics_process(false)

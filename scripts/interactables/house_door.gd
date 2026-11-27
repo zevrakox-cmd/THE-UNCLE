@@ -314,17 +314,6 @@ func _ensure_fill() -> void:
 
 
 func _fill_copy(m: Material) -> Material:
-	if m is ShaderMaterial and (m as ShaderMaterial).shader != null and (m as ShaderMaterial).shader.resource_path.contains("psx_"):
-		var d := (m as ShaderMaterial).duplicate() as ShaderMaterial
-		var tex = d.get_shader_parameter("albedo_tex")
-		if tex is Texture2D:
-			d.set_shader_parameter("emission_tex", tex)
-			d.set_shader_parameter("has_emission_tex", true)
-		var col = d.get_shader_parameter("albedo_color")
-		d.set_shader_parameter("emission_color", Color(col.r, col.g, col.b) if col is Color else Color.WHITE)
-		d.set_shader_parameter("emission_energy", 0.0)
-		_fill_mats.append(d)
-		return d
 	if m is StandardMaterial3D and not (m as StandardMaterial3D).resource_name.to_lower().contains("glass"):
 		var b := (m as StandardMaterial3D).duplicate() as StandardMaterial3D
 		b.emission_enabled = true
@@ -342,9 +331,7 @@ func _fill_copy(m: Material) -> Material:
 func _set_fill(r: float) -> void:
 	_ensure_fill()
 	for m in _fill_mats:
-		if m is ShaderMaterial:
-			(m as ShaderMaterial).set_shader_parameter("emission_energy", OPEN_FILL * r)
-		elif m is StandardMaterial3D:
+		if m is StandardMaterial3D:
 			(m as StandardMaterial3D).emission_energy_multiplier = OPEN_FILL * r
 
 

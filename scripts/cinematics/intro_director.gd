@@ -1,6 +1,6 @@
 extends Node3D
 
-## IntroDirector — Authentic PSX-style Prologue & Arrival Sequence (Scene 1: Car Arrival)
+## IntroDirector — Prologue & Arrival Sequence (Scene 1: Car Arrival)
 ##
 ## CINEMATIC FLOW:
 ##   Beat 1: The Drive — the SUV comes out of the forest road at night (auto-drive, ~40 s, procedural jungle road), the radio reports
@@ -102,10 +102,6 @@ func _ready() -> void:
 	add_to_group("drive_pause_owner")
 	# [20 Nov] the player's frame-rate cap (Settings: 30 / 60 / max) is respected here too; it used to force 60
 	Engine.max_fps = int((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("fps_cap"))
-	# the house scene already runs the PSX look: a second PSXEffects here meant two full-screen post passes
-	var dup := get_node_or_null("PSXEffects")
-	if dup != null and get_parent() != null and get_parent().get_node_or_null("PSXEffects") != null:
-		dup.queue_free()
 	# the fog is opaque by ~95-140 m (x view_scale per tier); the default 4000 m drew the whole colony
 	var vs := float((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("view_scale"))
 	car_camera.far = 260.0 * vs

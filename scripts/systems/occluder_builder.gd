@@ -79,4 +79,4 @@ static func apply(house: Node3D) -> Dictionary:
 static func _opaque(m: Material) -> bool:
 	if m is BaseMaterial3D:
 		return (m as BaseMaterial3D).transparency == BaseMaterial3D.TRANSPARENCY_DISABLED
-	return m != null   # shader materials (PSX world shader) on the shells are opaque
+	return m != null   # shader materials on the shells are opaque

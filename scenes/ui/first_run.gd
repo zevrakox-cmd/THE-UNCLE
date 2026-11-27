@@ -37,7 +37,6 @@ func _ready() -> void:
 	_body = VBoxContainer.new()
 	_body.add_theme_constant_override("separation", 10)
 	_box.add_child(_body)
-	add_child(UI.scanlines(0.2))
 	_show_page(0)
 
 

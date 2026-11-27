@@ -133,8 +133,6 @@ func _build() -> void:
 	done.pressed.connect(close_menu)
 	foot.add_child(done)
 
-	add_child(UI.scanlines(0.18))
-
 
 func _select_tab(i: int) -> void:
 	_cancel_wait()
@@ -166,16 +164,6 @@ func _fill() -> void:
 func _tab_display(a: Node) -> void:
 	var G := GFX
 	var g: Dictionary = G.load_cfg()
-	_toggle("PSX look", "Low-resolution 3D, dither, grain and wobble.", a.psx_effects_enabled, func(v):
-		_put(a, "psx_effects_enabled", v)
-		GFX.apply_scale(get_tree())
-		Prefs.apply_grain(get_tree()))
-	_option("PSX strength", G.PSX_LEVELS, G.psx_level(), func(i):
-		G.set_option("psx", i, get_tree())
-		_fill())
-	_toggle("Film grain", "Moving noise over the picture.", Prefs.get_bool("film_grain_enabled"), func(v):
-		Prefs.set_pref("film_grain_enabled", v)
-		Prefs.apply_grain(get_tree()))
 	_toggle("Head-bob", "The camera dips with each step.", Prefs.get_bool("head_bob_enabled"), func(v): Prefs.set_pref("head_bob_enabled", v))
 	var bright := _slider("Brightness", "Raise if the night is too dark.", a.brightness * 100.0, 50.0, 150.0, func(v):
 		_put(a, "brightness", v / 100.0)
@@ -209,12 +197,6 @@ func _tab_display(a: Node) -> void:
 	_option("Render scale", G.SCALES.map(func(v: int) -> String: return "%d%%" % v), int(g["scale"]), func(i):
 		G.set_option("scale", i, get_tree())
 		_fill())
-	_slider("Scanlines", "CRT lines over the picture.", a.scanline_intensity * 100.0, 0.0, 60.0, func(v):
-		_put(a, "scanline_intensity", v / 100.0)
-		GFX.apply_display_look(get_tree()), "%")
-	_toggle("Vignette", "Darkened screen edges.", a.vignette_enabled, func(v):
-		_put(a, "vignette_enabled", v)
-		GFX.apply_display_look(get_tree()))
 
 
 ## A near-black symbol on black whose level follows the Brightness slider (the world pass does not touch the UI).
@@ -531,7 +513,6 @@ func _on_reset() -> void:
 		a.reset_remappings()
 		a.save_settings()
 	Prefs.reset()
-	Prefs.apply_grain(get_tree())
 	GFX.reset_to_defaults(get_tree())
 	_rebuild_localized()
 

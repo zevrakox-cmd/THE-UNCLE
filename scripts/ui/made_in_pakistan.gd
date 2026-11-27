@@ -2,7 +2,7 @@ extends RefCounted
 class_name MadeInPakistan
 ## The game's Pakistani identity, in one place (developer, 16 Nov 2026: "so every player sees it was made in Pakistan,
 ## and feels proud"). Everything here uses the game's own type and palette (scripts/ui/chilla_ui.gd): IM Fell English SC
-## for titles, Inter for UI, Noto Nastaliq for Urdu, bone / blood colours, film grain and scanlines.
+## for titles, Inter for UI, Noto Nastaliq for Urdu, bone / blood colours and film grain.
 ##   badge(height)            the flag + "MADE IN PAKISTAN" for the main menu (quiet, small caps, tracked)
 ##   splash(parent)           the launch card: grain, the flag waving in, LASHARY STUDIO, "Made in Pakistan" (+ Urdu)
 ##   flag_rect(size)          a UI flag that moves like cloth with a slow light sweep (canvas shader)
@@ -183,7 +183,6 @@ static func splash(parent: Control) -> void:
 	box.add_child(ur)
 	root.add_child(vignette(0.8))
 	root.add_child(grain(0.07))
-	root.add_child(UI.scanlines(0.18))
 	for c in [flag, studio, made, ur]:
 		(c as CanvasItem).modulate.a = 0.0
 	made.position.y += 8

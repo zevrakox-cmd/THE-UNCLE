@@ -8,7 +8,6 @@
 [ext_resource type="Script" uid="uid://dqkdaq76va4sp" path="res://scripts/systems/house_collision_builder.gd" id="5_hcb"]
 [ext_resource type="Script" path="res://scripts/systems/lazy_node.gd" id="6_scare"]
 [ext_resource type="Script" uid="uid://8x51ayiqtasv" path="res://scripts/ui/mobile_controls.gd" id="7_mobile"]
-[ext_resource type="Script" uid="uid://bigvu0skxaur0" path="res://scripts/ui/psx_effects.gd" id="8_psx"]
 [ext_resource type="Script" uid="uid://ck06yaem77al3" path="res://scripts/interactables/note.gd" id="11_note"]
 [ext_resource type="Script" uid="uid://dqofx4tsecwk0" path="res://scripts/interactables/car_escape.gd" id="20_car"]
 [ext_resource type="Script" uid="uid://q6ubjctki5kd" path="res://scripts/interactables/landline.gd" id="21_landline"]
@@ -137,9 +136,6 @@ real_script = "res://scripts/systems/scare_scheduler.gd"
 
 [node name="MobileControls" type="CanvasLayer" parent="." unique_id=1528466997]
 script = ExtResource("7_mobile")
-
-[node name="PSXEffects" type="CanvasLayer" parent="." unique_id=1837886548]
-script = ExtResource("8_psx")
 
 [node name="Note4_Basement" type="StaticBody3D" parent="." unique_id=1777200003]
 visible = false

@@ -95,8 +95,6 @@ var torch_scale: float = 1.0   # story scares dip / cut the torch through this (
 @export var hide_slide_in_time: float = 0.4
 ## Hiding-spot slide-out duration.
 @export var hide_slide_out_time: float = 0.5
-## Hiding-spot breathing vignette base lift (additive to existing vignette).
-@export var hide_vignette_boost: float = 0.25
 
 # ==============================================================================
 # STAMINA / BREATH
@@ -122,8 +120,6 @@ const STAMINA_RECOVERY_DELAY: float = 1.5
 ## Quiet on purpose: heavy breath is -8.0, the Audio default is -10.0.
 @export var stamina_warn_volume_db: float = -14.0
 @export var stamina_warn_pitch_max: float = 1.15
-## Slight vignette lift at the threshold, full lift at zero (half of hide boost).
-@export var stamina_vignette_max: float = 0.12
 ## Seconds to bleed off the sprint speed bonus instead of dropping it at once.
 @export var stamina_cliff_ease_time: float = 0.7
 
@@ -192,11 +188,6 @@ func _get_input_dir() -> Vector2:
 @onready var collision_shape: CollisionShape3D = $Collision
 @onready var arms: Node3D = null
 @onready var flashlight_model: Node3D = null
-
-# PSX vertex-snapping wobble on the head (subtle, always on for the retro feel)
-@export var psx_wobble_enabled: bool = false
-@export var psx_wobble_amount: float = 0.015
-var _wobble_time: float = 0.0
 
 # State variables
 var is_crouching: bool = false
@@ -408,9 +399,7 @@ var _hide_transition_dur: float = 0.0
 var _hide_transition_out: bool = false  # true = exit, false = enter
 var _hide_orig_camera_xform: Transform3D = Transform3D.IDENTITY
 var _hide_target_xform: Transform3D = Transform3D.IDENTITY
-var _hide_base_vignette: float = 0.35  # captured from psx_effects on enter
 var _in_hide: bool = false
-var _breath_phase: float = 0.0  # accumulator for breathing pulse
 
 # --- Accessibility toggles (read from A11y in _ready) ----------------------
 # When jump_toggle/flashlight_toggle is true the action flips state on each
@@ -427,8 +416,6 @@ var _heavy_breath_timer: float = 0.0
 var _breath_blur_t: float = 0.0
 # --- T007-01: pre-exhaustion cue state ---
 var _stamina_warn_t: float = 0.0
-var _stamina_vig_boost: float = 0.0
-var _stamina_vig_written: bool = false
 var _sprint_efficiency: float = 1.0
 
 # --- Immersion (look speed, lean, footstep bump, breath, heartbeat) ---------
@@ -513,7 +500,6 @@ func _ready() -> void:
 	_setup_body_shadow()
 	_setup_flashlight()
 	_setup_interact_ray()
-	_setup_back_buffer_copy()
 	_setup_immersion()
 	if typeof(Game) != TYPE_NIL and Game != null and Game.has_method("register_player"):
 		Game.register_player(self)
@@ -558,17 +544,6 @@ func _scan_for_crosshair(n: Node) -> void:
 		if _crosshair != null:
 			return
 		_scan_for_crosshair(c)
-
-func _setup_back_buffer_copy() -> void:
-	# The PSX post-process shader reads the screen through hint_screen_texture.
-	# Godot 4 only feeds that texture when there is a BackBufferCopy in the
-	# camera's tree — add one as a child of the camera.
-	if camera == null:
-		return
-	var bbc := BackBufferCopy.new()
-	bbc.name = "PSXBackBuffer"
-	bbc.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT  # capture every frame
-	camera.add_child(bbc)
 
 func _setup_immersion() -> void:
 	# Disabled immersion camera rolling and jolts to guarantee clean, smooth vision
@@ -1499,21 +1474,6 @@ func _process(delta: float) -> void:
 			_hide_transitioning = false
 			_in_hide = not _hide_transition_out
 
-	# ---- Hiding breathing vignette pulse ------------------------------------
-	if _in_hide and not _hide_transitioning:
-		_breath_phase += delta
-		var pulse: float = sin(_breath_phase * 1.5) * 0.05
-		_apply_hide_vignette(hide_vignette_boost + pulse)
-	# ---- T007-01: pre-exhaustion vignette ------------------------------------
-	# elif keeps the two systems from fighting for vignette_strength in one frame.
-	# The flag guarantees exactly one final write back to base, then we stop.
-	elif _stamina_vig_written or _stamina_vig_boost > 0.001:
-		var psx_s := _find_psx_effects()
-		if psx_s != null and psx_s.has_method("set_shader_parameter"):
-			psx_s.set_shader_parameter("vignette_strength",
-				_hide_base_vignette + _stamina_vig_boost)
-			_stamina_vig_written = _stamina_vig_boost > 0.001
-
 	# ---- Flashlight flicker when the Guest is near (cheap dread) -------------
 	if flashlight and is_flashlight_on():
 		_update_flashlight_origin()
@@ -1556,40 +1516,6 @@ func _process(delta: float) -> void:
 		ctx.footstep_event = _footstep_event_pending
 		_footstep_event_pending = false
 		immersion.update(delta, ctx, camera.position, head.rotation)
-
-func _apply_hide_vignette(boost: float) -> void:
-	# Drive the PSX shader's vignette_strength up while hidden. We look up the
-	# psx_effects node by name; it lives under Game/_ui/psx_effects in practice,
-	# but a flat tree search keeps this resilient to scene restructuring.
-	var psx := _find_psx_effects()
-	if psx and psx.has_method("set_shader_parameter"):
-		# Combined: base + breathing pulse.
-		psx.set_shader_parameter("vignette_strength", _hide_base_vignette + boost)
-
-func _find_psx_effects() -> ShaderMaterial:
-	# Search for the ColorRect with a ShaderMaterial — psx_effects puts its
-	# shader on a full-screen ColorRect. We cache after first find.
-	if _psx_lookup_at != get_tree().current_scene:
-		_psx_lookup_at = get_tree().current_scene
-		_cached_psx_material = null
-		_psx_lookup_after = -1000
-	if _cached_psx_material == null and Time.get_ticks_msec() - _psx_lookup_after >= 500:
-		_psx_lookup_after = Time.get_ticks_msec()
-		_cached_psx_material = _scan_for_psx(get_tree().root)
-	return _cached_psx_material
-
-func _scan_for_psx(n: Node) -> ShaderMaterial:
-	if n is CanvasLayer:
-		for c in n.get_children():
-			if c is ColorRect and c.material is ShaderMaterial:
-				var mat: ShaderMaterial = c.material as ShaderMaterial
-				if mat.shader and mat.shader.code.find("hint_screen_texture") >= 0:
-					return mat
-	for child in n.get_children():
-		var hit: ShaderMaterial = _scan_for_psx(child)
-		if hit:
-			return hit
-	return null
 
 ## [20 Nov perf] the prompt's target refreshes at 15 Hz (a ray, a sphere cast and line-of-sight rays every frame on a phone
 ## CPU); pressing interact still runs the live check (_try_interact), so actions stay exact.
@@ -1838,13 +1764,11 @@ func _physics_process(delta: float) -> void:
 		_sprint_cooldown_timer = maxf(0.0, _sprint_cooldown_timer - delta)
 		_breath_blur_t = maxf(_breath_blur_t, 0.8)
 
-	# T007-01: pre-exhaustion telegraph. Both cues scale with how far below the
+	# T007-01: pre-exhaustion telegraph. The heartbeat cue scales with how far below the
 	# warning line we are, so the speed loss is announced before it arrives.
 	var ratio: float = clampf(_stamina / maxf(stamina_max, 0.001), 0.0, 1.0)
 	if ratio < stamina_warn_ratio:
 		var depth: float = clampf(1.0 - (ratio / maxf(stamina_warn_ratio, 0.001)), 0.0, 1.0)
-		_stamina_vig_boost = lerpf(_stamina_vig_boost, stamina_vignette_max * depth,
-			clampf(delta * 6.0, 0.0, 1.0))
 		_stamina_warn_t -= delta
 		if _stamina_warn_t <= 0.0:
 			_stamina_warn_t = lerpf(stamina_warn_interval, stamina_warn_interval_fast, depth)
@@ -1853,7 +1777,6 @@ func _physics_process(delta: float) -> void:
 				Audio.play_heartbeat_with_reflection(global_position,
 					stamina_warn_volume_db, lerpf(1.0, stamina_warn_pitch_max, depth))
 	else:
-		_stamina_vig_boost = maxf(0.0, _stamina_vig_boost - delta * 0.25)
 		_stamina_warn_t = 0.0
 
 	# 5. Calculate Current Speed
@@ -2203,12 +2126,6 @@ func begin_hide_enter(target_global_xform: Transform3D) -> void:
 	if cam:
 		_hide_orig_camera_xform = cam.global_transform
 	_hide_target_xform = target_global_xform
-	# Snapshot the current vignette so we can boost it on top.
-	var psx := _find_psx_effects()
-	if psx and psx.get_shader_parameter("vignette_strength") != null:
-		_hide_base_vignette = float(psx.get_shader_parameter("vignette_strength"))
-	else:
-		_hide_base_vignette = 0.35
 
 ## Begin a hide exit transition. Slides back to the camera's original transform.
 func begin_hide_exit(target_global_xform: Transform3D) -> void:
@@ -2220,10 +2137,6 @@ func begin_hide_exit(target_global_xform: Transform3D) -> void:
 	if cam:
 		_hide_target_xform = cam.global_transform
 	_hide_orig_camera_xform = target_global_xform
-	# Restore base vignette immediately so we don't pop.
-	var psx := _find_psx_effects()
-	if psx:
-		psx.set_shader_parameter("vignette_strength", _hide_base_vignette)
 
 # ------------------------------------------------------------------
 # Held-item API (Throw / Drop)
@@ -2525,6 +2438,3 @@ func _tick_survival_controls(delta: float) -> void:
 	if head != null and not _hide_transitioning:
 		head.rotation.z = -_lean_offset * 0.25 * A11y.motion_scale()
 
-var _psx_lookup_at: Node = null
-var _psx_lookup_after: int = -1000
-var _cached_psx_material: ShaderMaterial = null

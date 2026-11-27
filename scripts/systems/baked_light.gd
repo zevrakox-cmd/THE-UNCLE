@@ -40,7 +40,7 @@ static func mesh_key(mi: MeshInstance3D, tag: String) -> String:
 	for s in m.get_surface_count():
 		vc += m.surface_get_array_len(s)
 	var bb := mi.global_transform * m.get_aabb()
-	# no material in the key: the PSX look swaps materials a frame later, so it would differ between bake and play
+	# no material in the key: scripts may swap materials after the bake, so it could differ between bake and play
 	return "%s|%d|%s|%s" % [tag, vc, str(bb.position.snapped(Vector3.ONE * 0.05)), str(bb.size.snapped(Vector3.ONE * 0.05))]
 
 

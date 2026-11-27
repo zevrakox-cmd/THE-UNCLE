@@ -4,9 +4,9 @@ extends RefCounted
 ##   shadow quality                            -> shadow atlas sizes + soft-shadow filter + every Light3D's shadow flag
 ##   anti-aliasing                             -> root viewport MSAA 3D / FXAA
 ##   texture filtering                         -> anisotropic filtering level
-##   render scale                              -> 3D render scale (multiplied by the PSX look's own low-res factor)
+##   render scale                              -> 3D render scale
 ##   quality preset                            -> sets the four above at once ("Custom" once any is changed by hand)
-##   brightness / scanlines / vignette         -> A11y values, applied here to the Environment and the PSX post effect
+##   brightness                                -> A11y value, applied here as a full-screen pass below the HUD
 ## Call GraphicsSettings.apply_all(tree) at startup and after any change; apply_lights(tree) after a scene loads.
 
 const CFG := "user://video.cfg"
@@ -17,20 +17,13 @@ const SHADOWS := ["Off", "Low", "High"]
 const AA := ["Off", "MSAA 2x", "MSAA 4x"]
 const TEXTURES := ["Standard", "Filtered 4x", "Filtered 16x"]
 const SCALES := [50, 60, 70, 80, 90, 100]
-## PSX strength: Low keeps the full PS1 look (half-res 3D, hard vertex snap, warped textures); every step up keeps less of
-## it, so High / Ultra are sharp and stable and only keep a hint of the style.
-const PSX_LEVELS := ["Strong", "Medium", "Light", "Minimal"]
-const PSX_RES_FACTOR := [0.5, 1.0, 1.0, 1.0]   # the low-res PS1 look is the Low preset only: Medium and up render native
-# vertex snap / affine warp made books, cups and furniture visibly "move" as the view turned: only the Low (retro) preset
-# keeps them; Medium and up hold every vertex still (0,0 = no snapping).
-const PSX_SNAP := [Vector2(640, 360), Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
-const PSX_AFFINE := [0.12, 0.0, 0.0, 0.0]
-const PSX_POST := [1.0, 0.6, 0.3, 0.12]   # dither / grain / pixel grid of the post pass
+## "tier" is the quality tier (0 Low .. 3 Ultra) the Custom preset keeps: the one of the last preset picked.
+## (Older configs also stored a "psx" key for the removed PSX look; it is no longer read and drops out on the next save.)
 const PRESET_VALUES := {
-	0: {"shadows": 0, "aa": 0, "tex": 0, "scale": 2, "psx": 0},   # 20 Nov: no shadows, 70 % (budget phones start here)
-	1: {"shadows": 1, "aa": 0, "tex": 1, "scale": 5, "psx": 1},
-	2: {"shadows": 2, "aa": 1, "tex": 1, "scale": 5, "psx": 2},
-	3: {"shadows": 2, "aa": 2, "tex": 2, "scale": 5, "psx": 3},
+	0: {"shadows": 0, "aa": 0, "tex": 0, "scale": 2, "tier": 0},   # 20 Nov: no shadows, 70 % (budget phones start here)
+	1: {"shadows": 1, "aa": 0, "tex": 1, "scale": 5, "tier": 1},
+	2: {"shadows": 2, "aa": 1, "tex": 1, "scale": 5, "tier": 2},
+	3: {"shadows": 2, "aa": 2, "tex": 2, "scale": 5, "tier": 3},
 }
 
 static var d: Dictionary = {}
@@ -38,7 +31,7 @@ static var d: Dictionary = {}
 
 static func _defaults() -> Dictionary:
 	var mobile := is_mobile()
-	return {"window_mode": 0, "resolution": 0, "vsync": true, "preset": 2, "shadows": 2, "aa": 1, "aa_schema": 2, "tex": 1, "scale": 5, "psx": 2, "auto_tuned": false, "auto_tuned_v2": false,
+	return {"window_mode": 0, "resolution": 0, "vsync": true, "preset": 2, "shadows": 2, "aa": 1, "aa_schema": 2, "tex": 1, "scale": 5, "tier": 2, "auto_tuned": false, "auto_tuned_v2": false,
 		"fps_cap": 1 if mobile else 2, "view": 1, "trees": 1 if mobile else 2}
 
 
@@ -115,13 +108,14 @@ static func device_tier() -> int:
 ## (Tier 0 on High = 2048 shadow atlas, soft shadows, MSAA 2x: the POCO C75 crash audit, 2026-11-13.) Players can step up.
 static func phone_preset() -> int:
 	# 20 Nov: Medium / High kept (the developer: optimise, don't downgrade) - the phone path is now much cheaper (no baked
-	# subdivided meshes, PSX off, light / prop / far budgets) and dynamic_resolution.gd holds the frame rate on top
+	# subdivided meshes, light / prop / far budgets) and dynamic_resolution.gd holds the frame rate on top
 	return [1, 2, 2][clampi(device_tier(), 0, 2)]
 
 
-static func psx_level() -> int:
+## The quality tier the Custom preset uses (the tier of the last preset picked).
+static func custom_tier() -> int:
 	load_cfg()
-	return clampi(int(d.get("psx", 2)), 0, 3)
+	return clampi(int(d.get("tier", 2)), 0, 3)
 
 
 static func device_summary() -> String:
@@ -147,7 +141,7 @@ static func set_option(key: String, value: Variant, tree: SceneTree) -> void:
 				d[k] = PRESET_VALUES[int(value)][k]
 	else:
 		d[key] = value
-		if key in ["shadows", "aa", "tex", "scale", "psx"]:
+		if key in ["shadows", "aa", "tex", "scale"]:
 			d["preset"] = 4
 	save_cfg()
 	apply_all(tree)
@@ -184,7 +178,7 @@ static func reset_to_defaults(tree: SceneTree) -> void:
 
 static func _effective_tier() -> int:
 	var pr := int(d.get("preset", 2))
-	return pr if (pr >= 0 and pr <= 3) else psx_level()
+	return pr if (pr >= 0 and pr <= 3) else custom_tier()
 
 
 ## How far the world reaches per tier (fog end and every distance cull scale with it, so nothing pops in
@@ -244,7 +238,7 @@ static func apply_all(tree: SceneTree) -> void:
 			vp.add_child.call_deferred((load("res://scripts/ui/fps_overlay.gd") as GDScript).new())
 	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][clampi(int(d["aa"]), 0, 2)]
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
-	# PC Forward+ Ultra: temporal AA (the clean, film-like edge of modern games); never on the PSX-strong looks
+	# PC Forward+ Ultra: temporal AA (the clean, film-like edge of modern games)
 	var fplus := RenderingServer.get_current_rendering_method() == "forward_plus"
 	vp.use_taa = fplus and t == 3
 	vp.anisotropic_filtering_level = [Viewport.ANISOTROPY_DISABLED, Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_16X][clampi(int(d["tex"]), 0, 2)]
@@ -278,48 +272,16 @@ static func apply_all(tree: SceneTree) -> void:
 
 static func apply_scale(tree: SceneTree) -> void:
 	load_cfg()
-	var psx := true
-	var a := tree.root.get_node_or_null("A11y")
-	if a != null and a.get("psx_effects_enabled") != null:
-		psx = bool(a.get("psx_effects_enabled"))
-	# PSX: render the 3D view at low resolution and upscale with NEAREST (Godot 4.7) so pixels stay crisp blocks,
-	# while the UI stays full resolution. Off: native resolution, bilinear.
-	var lv := psx_level() if psx else 3
 	var tier := _effective_tier()
-	tree.root.scaling_3d_mode = Viewport.SCALING_3D_MODE_NEAREST if (psx and lv == 0) else Viewport.SCALING_3D_MODE_BILINEAR
-	tree.root.scaling_3d_scale = minf(1.0, (float(PSX_RES_FACTOR[lv]) if psx else 1.0) * render_scale())
+	# the 3D view renders at the Render scale option (the UI stays full resolution), upscaled bilinear
+	tree.root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
+	tree.root.scaling_3d_scale = minf(1.0, render_scale())
 	# PC Forward+: below native resolution use AMD FSR 1 (sharp upscale) instead of bilinear - the "free" fps of big games
-	if RenderingServer.get_current_rendering_method() == "forward_plus" and not (psx and lv == 0) and tree.root.scaling_3d_scale < 0.99:
+	if RenderingServer.get_current_rendering_method() == "forward_plus" and tree.root.scaling_3d_scale < 0.99:
 		tree.root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
 		tree.root.fsr_sharpness = 0.35
 	# mesh LOD: the imported meshes carry automatic LODs; lower presets switch to them sooner (fewer triangles)
 	tree.root.mesh_lod_threshold = [4.0, 2.0, 1.0, 0.5][tier]
-	RenderingServer.global_shader_parameter_set("psx_snap_res", PSX_SNAP[lv] if psx else Vector2.ZERO)
-	RenderingServer.global_shader_parameter_set("psx_affine", float(PSX_AFFINE[lv]) if psx else 0.0)
-	RenderingServer.global_shader_parameter_set("psx_smooth", 1.0 if tier >= 1 else 0.0)   # blocky texels on Low only
-	var pm := load("res://scripts/fx/psx_materials.gd") as GDScript
-	if pm != null:
-		pm.call("set_pbr_enabled", tier >= 2)
-	# the post pass (dither / grain / pixel grid): base values remembered once, then scaled by the level
-	for n in tree.root.find_children("*", "CanvasLayer", true, false):
-		var sc := n.get_script() as Script
-		if sc == null or not sc.resource_path.ends_with("psx_effects.gd"):
-			continue
-		for k in ["dither_strength", "grain_strength", "pixel_grid_strength", "glitch_pixel_strength", "wobble_strength", "phosphor_strength"]:
-			var mk: String = "psx_base_" + String(k)
-			if not n.has_meta(mk):
-				n.set_meta(mk, float(n.get(k)))
-			var base_v := float(n.get_meta(mk))
-			if k == "dither_strength":
-				n.set(k, base_v * [1.0, 0.55, 0.12, 0.04][lv])
-			elif k == "grain_strength":
-				n.set(k, maxf(base_v, 0.032) * [1.0, 0.7, 0.6, 0.72][lv])
-			elif k == "wobble_strength":
-				n.set(k, base_v if lv == 0 else 0.0)   # the screen wobble also read as things moving
-			else:
-				n.set(k, base_v * float(PSX_POST[lv]))
-		n.set("chromatic_aberration", [0.0, 0.0007, 0.0016, 0.0022][lv])
-		n.set("quantize_mix", [1.0, 0.55, 0.0, 0.0][lv])
 
 static var _filter_mode := -1
 
@@ -465,14 +427,14 @@ static func mobile_light_budget(root: Node) -> int:
 	return n_off
 
 
-## Brightness (Environment adjustment on every WorldEnvironment), scanlines and vignette (PSX post effect).
+## Brightness: a full-screen canvas pass below the HUD (the world only, never the UI).
 static func apply_display_look(tree: SceneTree) -> void:
 	var a := tree.root.get_node_or_null("A11y")
 	if a == null:
 		return
 	var br: float = float(a.get("brightness")) if a.get("brightness") != null else 1.0
 	# Environment color adjustments are unavailable in GL Compatibility.
-	# A canvas pass below the HUD keeps brightness functional with PSX on or off.
+	# A canvas pass below the HUD keeps brightness functional on every renderer.
 	var layer := tree.root.get_node_or_null("WorldBrightness") as CanvasLayer
 	if layer == null and tree.has_meta("world_brightness_pending"):
 		layer = tree.get_meta("world_brightness_pending") as CanvasLayer
@@ -497,10 +459,6 @@ static func apply_display_look(tree: SceneTree) -> void:
 		tree.root.add_child.call_deferred(layer)
 	layer.visible = absf(br - 1.0) > 0.01
 	((layer.get_node("Pass") as ColorRect).material as ShaderMaterial).set_shader_parameter("brightness", br)
-	for n in tree.root.find_children("*", "CanvasLayer", true, false):
-		if n.has_method("set_dread_level") and "scanline_strength" in n:
-			n.set("scanline_strength", float(a.get("scanline_intensity")) if a.get("scanline_intensity") != null else 0.0)
-			n.set("vignette_strength", 0.38 if bool(a.get("vignette_enabled")) else 0.0)
 
 
 static func _apply_window() -> void:

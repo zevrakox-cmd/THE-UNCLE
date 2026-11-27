@@ -72,11 +72,8 @@ func _recovery_fps() -> float:
 
 
 func _base_scale() -> float:
-	# Match GraphicsSettings.apply_scale, including the Strong PSX preset and accessibility override.
-	var a := get_tree().root.get_node_or_null("A11y")
-	var psx := a == null or a.get("psx_effects_enabled") == null or bool(a.get("psx_effects_enabled"))
-	var look_scale := float(Graphics.PSX_RES_FACTOR[Graphics.psx_level()]) if psx else 1.0
-	return minf(1.0, look_scale * Graphics.render_scale())
+	# Match GraphicsSettings.apply_scale: the Render scale option.
+	return minf(1.0, Graphics.render_scale())
 
 
 func _process(delta: float) -> void:

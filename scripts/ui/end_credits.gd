@@ -2,7 +2,7 @@ extends CanvasLayer
 class_name EndCredits
 ## The end credits after every ending: a short title sequence, then the roll (developer, 16 Nov 2026: the creator's
 ## name and "Made in Pakistan", finished-product quality). In the game's own type and palette (chilla_ui.gd), under
-## film grain, a vignette and scanlines, over the ending's theme.
+## film grain and a vignette, over the ending's theme.
 ##   card 1  THE UNCLE - the title tracks in over a blood-red rule that draws out
 ##   card 2  A GAME BY / ABDUL MUEED LASHARY / LASHARY STUDIO
 ##   card 3  the flag, moving like cloth, with a light sweep; MADE IN PAKISTAN; the Urdu line
@@ -54,7 +54,6 @@ func _ready() -> void:
 	_root.add_child(_stage)
 	_root.add_child(MIP.vignette(0.85))
 	_root.add_child(MIP.grain(0.065))
-	_root.add_child(UI.scanlines(0.16))
 	_hint = UI.label("Press again to skip", int(13 * _scale), UI.DIM)
 	_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, int(28 * _scale))
 	_hint.grow_horizontal = Control.GROW_DIRECTION_BEGIN

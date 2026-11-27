@@ -91,14 +91,6 @@ static func _two_sided(n: Node3D) -> void:
 				var d := (mat as BaseMaterial3D).duplicate() as BaseMaterial3D
 				d.cull_mode = BaseMaterial3D.CULL_DISABLED
 				m3.set_surface_override_material(si, d)
-			elif mat is ShaderMaterial and (mat as ShaderMaterial).shader != null:
-				# already converted to the PS1 look: its two-sided twin shader
-				var sp := (mat as ShaderMaterial).shader.resource_path
-				if sp.ends_with("psx_opaque.gdshader") or sp.ends_with("psx_cutout.gdshader"):
-					var d2 := (mat as ShaderMaterial).duplicate() as ShaderMaterial
-					d2.shader = load(sp.replace(".gdshader", "_2s.gdshader")) as Shader
-					m3.set_surface_override_material(si, d2)
-		m3.set_meta("psx_two_sided", true)
 
 
 func _swap_microwave() -> void:

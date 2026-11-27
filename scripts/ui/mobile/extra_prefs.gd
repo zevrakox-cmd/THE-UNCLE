@@ -4,7 +4,7 @@ extends RefCounted
 ## property is read and written instead and this file is ignored for it.
 
 const PATH := "user://settings_extra.cfg"
-const DEFAULTS := {"touch_left_handed": false, "film_grain_enabled": true, "head_bob_enabled": true}
+const DEFAULTS := {"touch_left_handed": false, "head_bob_enabled": true}   # an old "film_grain_enabled" key is ignored
 
 static var _cache: Dictionary = {}
 static var _loaded := false
@@ -57,15 +57,3 @@ static func set_pref(key: String, value: Variant) -> void:
 static func reset() -> void:
 	for key: String in DEFAULTS:
 		set_pref(key, DEFAULTS[key])
-
-
-## Film grain on every PSX post-effect layer in the tree (their authored strength is remembered and restored).
-static func apply_grain(tree: SceneTree) -> void:
-	if tree == null:
-		return
-	var on := get_bool("film_grain_enabled")
-	for n in tree.root.find_children("*", "CanvasLayer", true, false):
-		if n.has_method("set_dread_level") and "grain_strength" in n:
-			if not n.has_meta("grain_orig"):
-				n.set_meta("grain_orig", float(n.get("grain_strength")))
-			n.set("grain_strength", float(n.get_meta("grain_orig")) if on else 0.0)

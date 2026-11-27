@@ -45,7 +45,7 @@ func _ready() -> void:
 			var sl := (load("res://scripts/world/street_lights.gd") as GDScript).new() as Node3D
 			get_parent().add_child.call_deferred(sl)
 			(func() -> void: sl.call("setup", self)).call_deferred()
-		_flat_ground_no_snap()
+		_mark_flat_ground()
 		# (16 Nov) no rain shields: the rain is shader sheets now, hidden under roofs by rain_sheets.gd
 		_cutout_foliage()
 		_neighbour_glass()
@@ -53,10 +53,9 @@ func _ready() -> void:
 		_batch_static.call_deferred()
 
 
-## Lawns, roads, pavements and floors never get the PS1 vertex snap. Their triangles are huge: a vertex near the camera
-## jumped while the far corners stayed, so the lawn tilted under the ground / pavement and the grass vanished right after
-## the player stepped out of the car (low camera, ground close). Must run before PsxMaterials' deferred conversion.
-func _flat_ground_no_snap() -> void:
+## Lawns, roads, pavements and floors are marked (meta "psx_disable", the historical name static_geometry_batcher.gd
+## and the station still use): the batcher merges them apart from the props and never fades them out at distance.
+func _mark_flat_ground() -> void:
 	var n_flat := 0
 	for n in find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
@@ -66,7 +65,7 @@ func _flat_ground_no_snap() -> void:
 		if bb.size.y < 0.35 and maxf(bb.size.x, bb.size.z) > 3.0:
 			mi.set_meta("psx_disable", true)
 			n_flat += 1
-	print("[Ground] %d flat ground meshes kept out of the PSX vertex snap" % n_flat)
+	print("[Ground] %d flat ground meshes marked" % n_flat)
 
 
 ## Depth fog: clear for the first 22 m, then thickening into the sky's horizon colour, fully opaque by ~105 m, so the edges of

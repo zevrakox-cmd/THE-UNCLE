@@ -125,22 +125,6 @@ static func divider(width: float = 2.0) -> ColorRect:
 	return r
 
 
-## Scanline overlay: a tiled 1x4 texture, drawn over everything for the CRT/PSX feel.
-static func scanlines(alpha: float = 0.22) -> TextureRect:
-	alpha = 0.0   # 20 Nov: no CRT lines anywhere (players found them irritating); the call sites keep their layout
-	var img := Image.create(1, 4, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	img.set_pixel(0, 0, Color(0, 0, 0, alpha))
-	img.set_pixel(0, 1, Color(0, 0, 0, alpha * 0.4))
-	var t := TextureRect.new()
-	t.texture = ImageTexture.create_from_image(img)
-	t.stretch_mode = TextureRect.STRETCH_TILE
-	t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	t.set_anchors_preset(Control.PRESET_FULL_RECT)
-	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return t
-
-
 ## Persisted display options that A11y does not own (fullscreen / vsync). Applied at the start of the main menu.
 const VIDEO_CFG := "user://video.cfg"
 

@@ -6,7 +6,7 @@ extends Node3D
 ## Each streak column re-seeds its hash every fall cycle, so no streak comes back at the same spot; the far layer is
 ## finer and slower, which gives parallax. Under a roof (a ray up every 0.25 s) the near and middle layers switch off,
 ## and the far ring widens to 24 m so the house walls hide it: rain shows only through windows and doorways.
-## Splashes are not particles either: puddle ripples are drawn by the ground shader (psx_world.gdshaderinc, rain_clock).
+## There are no splash particles; rain_clock (seconds of rain) drives the window-glass streaks (window_rain_glass.gdshader).
 ##
 ##   var r := RainSheets.new(); add_child(r); r.setup(anchor_node)     # same API as the old RainFX
 ##   r.density = 0.0 .. 1.0  (drizzle .. downpour)
@@ -148,7 +148,7 @@ func setup(anchor: Node3D) -> void:
 		add_child(mi)
 		_layers.append(mi)
 		_mats.append(m)
-	# the ground shader's ripple clock (psx_world.gdshaderinc): puddles ripple only while it rains
+	# the window-glass streak clock (window_rain_glass.gdshader): the glass runs only while it rains
 	RenderingServer.global_shader_parameter_set("rain_clock", 0.0)
 
 

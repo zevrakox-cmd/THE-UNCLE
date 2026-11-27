@@ -106,7 +106,7 @@ func _tier() -> int:
 	var pr := int(cfg.get("preset", 2))
 	if pr >= 0 and pr <= 3:
 		return pr
-	return clampi(int(cfg.get("psx", 2)), 0, 3)   # Custom: the PSX strength step tracks the quality
+	return clampi(int(cfg.get("tier", 2)), 0, 3)   # Custom: the tier of the last preset picked
 
 
 func _install_sky() -> void:

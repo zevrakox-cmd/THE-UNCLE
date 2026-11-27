@@ -1,8 +1,8 @@
 extends RefCounted
 ## ReflectionProbes: a few box-projected probes over a house so glass, tiles, varnished wood and wet floors reflect the
 ## room they are in instead of the sky. Cheap: each probe renders its six faces once (UPDATE_ONCE), never again.
-## Only on the sharp looks (PSX "Light" / "Minimal" = High / Ultra): on the strong PS1 look nothing is glossy enough to
-## show them, and the weakest phones keep the memory. Ambient is left to the baked light (AMBIENT_DISABLED).
+## Only on High / Ultra: on Low / Medium nothing is glossy enough to show them, and the weakest phones keep the memory.
+## Ambient is left to the baked light (AMBIENT_DISABLED).
 ##   ReflectionProbes.place(parent, floor_points)   # world-space floor cells, e.g. a house flood-fill
 
 const CELL := 5.5          # one probe per ~5.5 m square of floor on each level

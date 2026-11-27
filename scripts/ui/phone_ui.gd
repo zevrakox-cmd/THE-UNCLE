@@ -843,8 +843,7 @@ func _build() -> void:
 	nav.add_child(_nav_back)
 	nav.add_child(_nav_button("HOME", _on_home))
 	nav.add_child(_nav_button("CLOSE", _on_close))
-	# glass: scanlines + a cracked corner
-	screen.add_child(UI.scanlines(0.16))
+	# glass: a cracked corner
 	var crack := Control.new()
 	crack.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	crack.mouse_filter = Control.MOUSE_FILTER_IGNORE

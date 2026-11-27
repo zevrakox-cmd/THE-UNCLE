@@ -265,23 +265,13 @@ func _run_first_flashlight_off() -> void:
 	# 2. Breath SFX: a short procedural whisper — generated once, played via
 	#    Audio.play_sfx so it sits on the SFX bus (not Ambient).
 	Audio.play_sfx(RecordedSFX.stream("breath_player"), -3.0)
-	# 3. Vignette pulse on the PSX overlay — boost vignette so the screen reads
-	#    as "the room went dark". Find psx_effects like player_controller does.
-	var psx := _find_psx()
-	var prev_vig: float = 0.35
-	if psx and psx.get_shader_parameter("vignette_strength") != null:
-		prev_vig = float(psx.get_shader_parameter("vignette_strength"))
-	if psx:
-		psx.set_shader_parameter("vignette_strength", prev_vig + 0.45)
-	# 4. Restore ambient + vignette after 1.6s. The breath ring-out plays 0.4s
+	# 3. Restore ambient after 1.6s. The breath ring-out plays 0.4s
 	#    longer (decay envelope ends at ~1.0s) so the player hears it fade
 	#    out as the room comes back.
 	var rt: SceneTreeTimer = get_tree().create_timer(1.6)
 	rt.timeout.connect(func() -> void:
 		if ambient_idx != -1:
 			AudioServer.set_bus_volume_db(ambient_idx, prev_db)
-		if psx:
-			psx.set_shader_parameter("vignette_strength", prev_vig)
 	)
 	# Subtle haptic — the flashlight click felt different this time.
 	A11y.vibrate("medium")
@@ -291,8 +281,7 @@ func _run_first_flashlight_off() -> void:
 # 5. FIRST HIDE
 # =============================================================================
 ## Trigger: the player enters a hiding spot (hiding_spot._enter_hide()).
-## Beat: vignette pulse (boost for 0.6s, decay over 0.8s), breath SFX,
-##       message: "[ hold ]".
+## Beat: breath SFX, message: "Don't. Breathe.".
 ## Length: ~1.6s.
 func first_hide() -> void:
 	if _fired_hide:
@@ -304,27 +293,8 @@ func first_hide() -> void:
 
 
 func _run_first_hide() -> void:
-	# Vignette pulse on PSX.
-	var psx := _find_psx()
-	var prev_vig: float = 0.35
-	if psx and psx.get_shader_parameter("vignette_strength") != null:
-		prev_vig = float(psx.get_shader_parameter("vignette_strength"))
-	if psx:
-		psx.set_shader_parameter("vignette_strength", prev_vig + 0.55)
 	# Procedural breath — shorter + softer than the flashlight-off one.
 	Audio.play_sfx(RecordedSFX.stream("breath_player"), -6.0)
-	# Vignette pulse: pulse twice over the next 0.8s, then restore.
-	var t := create_tween()
-	_tween = t
-	t.set_loops(2)
-	t.tween_property(psx, "shader_parameter/vignette_strength", prev_vig + 0.55, 0.2)
-	t.tween_property(psx, "shader_parameter/vignette_strength", prev_vig + 0.40, 0.2)
-	# After the loop finishes, restore the original vignette.
-	t.tween_callback(func() -> void:
-		if psx:
-			psx.set_shader_parameter("vignette_strength", prev_vig)
-		_tween = null
-	)
 	# Quiet whisper line so the player knows they're hidden.
 	Game.show_message("Don't. Breathe.", 1.6)
 
@@ -564,26 +534,6 @@ func on_phase_tick() -> void:
 func _process(delta: float) -> void:
 	if last30_active and not last30_done:
 		tick_last_30_seconds(delta)
-
-
-## Look up the PSX shader overlay (same pattern as player_controller).
-func _find_psx() -> ShaderMaterial:
-	var root := get_tree().get_root()
-	return _scan_for_psx(root)
-
-
-func _scan_for_psx(n: Node) -> ShaderMaterial:
-	if n is CanvasLayer:
-		for c in n.get_children():
-			if c is ColorRect and c.material is ShaderMaterial:
-				var mat: ShaderMaterial = c.material as ShaderMaterial
-				if mat.shader and mat.shader.code.find("hint_screen_texture") >= 0:
-					return mat
-	for child in n.get_children():
-		var hit: ShaderMaterial = _scan_for_psx(child)
-		if hit:
-			return hit
-	return null
 
 
 ## Build a fullscreen ColorRect overlay under the given name.

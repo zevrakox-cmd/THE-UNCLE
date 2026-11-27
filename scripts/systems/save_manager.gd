@@ -1270,8 +1270,7 @@ static func _emit_cloud(action: String, slot: int) -> void:
 # 1) Settings presets  — bundled A11y value bundles for one-tap config
 # 2) Quick load presets — synthetic save dicts representing run progress
 # 3) Challenge presets — pre-baked Challenge.current_mode + modifier tables
-# 4) Visual presets     — graphics-only bundles (subset of settings presets)
-# 5) Audio presets      — volume balance bundles (subset of settings presets)
+# 4) Audio presets      — volume balance bundles (subset of settings presets)
 #
 # Each preset is a plain Dictionary of named keys → recommended values. The
 # caller iterates the dict and writes the values into A11y / Challenge /
@@ -1299,12 +1298,6 @@ const CHALLENGE_PRESET_FLASHLIGHT_ONLY := "flashlight_only"
 const CHALLENGE_PRESET_LIGHTS_OUT := "lights_out"
 const CHALLENGE_PRESET_SPRINT := "sprint"
 
-# === Visual preset names ===
-const VISUAL_PRESET_PSX_ORIGINAL := "psx_original"
-const VISUAL_PRESET_ENHANCED_PSX := "enhanced_psx"
-const VISUAL_PRESET_VHS_HEAVY := "vhs_heavy"
-const VISUAL_PRESET_CINEMATIC := "cinematic"
-
 # === Audio preset names ===
 const AUDIO_PRESET_HEADPHONES := "headphones"
 const AUDIO_PRESET_SPEAKERS := "speakers"
@@ -1324,13 +1317,9 @@ static func settings_preset(name: String) -> Dictionary:
 	match name:
 		SETTINGS_PRESET_CINEMA:
 			# Lowest friction for recording / streaming — clear image, bright
-			# scene, full audio, but PSX/VHS effects suppressed so footage
-			# doesn't suffer from post-processing banding.
+			# scene, full audio.
 			return {
 				# Graphics
-				"psx_effects_enabled": false,
-				"scanline_intensity": 0.05,
-				"vignette_enabled": false,
 				"brightness": 1.15,
 				# Audio — neutral, no late-night rolloff
 				"master_volume_db": 0.0,
@@ -1345,7 +1334,6 @@ static func settings_preset(name: String) -> Dictionary:
 				# Accessibility — off (we want the full experience for capture)
 				"reduce_motion": false,
 				"reduce_flashing": false,
-				"reduced_color": false,
 				"high_contrast_prompts": false,
 				"color_blind_mode": A11y.ColorBlind.NONE,
 				"stinger_flash": false,
@@ -1358,12 +1346,9 @@ static func settings_preset(name: String) -> Dictionary:
 				"flashlight_toggle": true,
 			}
 		SETTINGS_PRESET_HARDCORE:
-			# Lowest fidelity for weak devices — PSX effects off, no vignette,
-			# low brightness, low ambient/humming to save CPU.
+			# Lowest fidelity for weak devices — low brightness, low
+			# ambient/humming to save CPU.
 			return {
-				"psx_effects_enabled": false,
-				"scanline_intensity": 0.0,
-				"vignette_enabled": false,
 				"brightness": 0.85,
 				"master_volume_db": -3.0,
 				"sfx_volume_db": -3.0,
@@ -1375,7 +1360,6 @@ static func settings_preset(name: String) -> Dictionary:
 				"prompt_size": A11y.PromptSize.SMALL,
 				"reduce_motion": true,   # skip expensive scene tweens
 				"reduce_flashing": true,
-				"reduced_color": true,
 				"high_contrast_prompts": false,
 				"color_blind_mode": A11y.ColorBlind.NONE,
 				"stinger_flash": false,
@@ -1390,9 +1374,6 @@ static func settings_preset(name: String) -> Dictionary:
 		SETTINGS_PRESET_ACCESSIBILITY:
 			# Max contrast, reduced motion, large prompts, full a11y safety.
 			return {
-				"psx_effects_enabled": true,
-				"scanline_intensity": 0.10,
-				"vignette_enabled": true,
 				"brightness": 1.10,
 				"master_volume_db": 2.0,
 				"sfx_volume_db": 3.0,
@@ -1404,7 +1385,6 @@ static func settings_preset(name: String) -> Dictionary:
 				"prompt_size": A11y.PromptSize.LARGE,
 				"reduce_motion": true,
 				"reduce_flashing": true,
-				"reduced_color": false,
 				"high_contrast_prompts": true,
 				"color_blind_mode": A11y.ColorBlind.NONE,
 				"stinger_flash": true,
@@ -1420,9 +1400,6 @@ static func settings_preset(name: String) -> Dictionary:
 			# Balanced (default) — the values from _reset_defaults in
 			# settings_menu.gd, plus accessibility defaults.
 			return {
-				"psx_effects_enabled": true,
-				"scanline_intensity": 0.18,
-				"vignette_enabled": true,
 				"brightness": 1.0,
 				"master_volume_db": 0.0,
 				"sfx_volume_db": 0.0,
@@ -1434,7 +1411,6 @@ static func settings_preset(name: String) -> Dictionary:
 				"prompt_size": A11y.PromptSize.MEDIUM,
 				"reduce_motion": false,
 				"reduce_flashing": false,
-				"reduced_color": false,
 				"high_contrast_prompts": false,
 				"color_blind_mode": A11y.ColorBlind.NONE,
 				"stinger_flash": false,
@@ -1677,70 +1653,7 @@ static func challenge_preset_names() -> Array:
 		CHALLENGE_PRESET_LIGHTS_OUT, CHALLENGE_PRESET_SPRINT]
 
 # -----------------------------------------------------------------------------
-# 4) VISUAL PRESETS
-# -----------------------------------------------------------------------------
-# Graphics-only bundles (subset of settings presets). Returns a Dictionary
-# of A11y property name → recommended value. Same shape as settings_preset,
-# but scoped to graphics-related keys.
-static func visual_preset(name: String) -> Dictionary:
-	match name:
-		VISUAL_PRESET_PSX_ORIGINAL:
-			return {
-				"psx_effects_enabled": true,
-				"scanline_intensity": 0.18,
-				"vignette_enabled": true,
-				"brightness": 1.0,
-			}
-		VISUAL_PRESET_ENHANCED_PSX:
-			return {
-				"psx_effects_enabled": true,
-				"scanline_intensity": 0.08,   # softer scanlines
-				"vignette_enabled": true,
-				"brightness": 1.08,           # slightly brighter
-			}
-		VISUAL_PRESET_VHS_HEAVY:
-			return {
-				"psx_effects_enabled": false, # VHS stack supersedes PSX
-				"scanline_intensity": 0.42,   # heavy rolling scanlines
-				"vignette_enabled": true,
-				"brightness": 0.92,           # slight underexposure
-			}
-		VISUAL_PRESET_CINEMATIC:
-			return {
-				"psx_effects_enabled": false,
-				"scanline_intensity": 0.0,
-				"vignette_enabled": true,     # strong vignette for framing
-				"brightness": 1.05,
-			}
-		_:
-			return visual_preset(VISUAL_PRESET_PSX_ORIGINAL)
-
-## Applies the named visual preset to A11y. Returns the list of properties
-## that were updated.
-static func apply_visual_preset(name: String) -> Array:
-	var preset := visual_preset(name)
-	var changed: Array = []
-	for prop in preset.keys():
-		if prop in A11y:
-			A11y.set(prop, preset[prop])
-			changed.append(prop)
-	A11y.save_settings()
-	return changed
-
-static func visual_preset_label(name: String) -> String:
-	match name:
-		VISUAL_PRESET_PSX_ORIGINAL: return "PSX Original"
-		VISUAL_PRESET_ENHANCED_PSX: return "Enhanced PSX"
-		VISUAL_PRESET_VHS_HEAVY: return "VHS Heavy"
-		VISUAL_PRESET_CINEMATIC: return "Cinematic"
-		_: return name.capitalize()
-
-static func visual_preset_names() -> Array:
-	return [VISUAL_PRESET_PSX_ORIGINAL, VISUAL_PRESET_ENHANCED_PSX,
-		VISUAL_PRESET_VHS_HEAVY, VISUAL_PRESET_CINEMATIC]
-
-# -----------------------------------------------------------------------------
-# 5) AUDIO PRESETS
+# 4) AUDIO PRESETS
 # -----------------------------------------------------------------------------
 # Volume-balance bundles (subset of settings presets). Each preset adjusts
 # the four A11y volume buses (master / sfx / ambient / humming) for the
