@@ -14,6 +14,9 @@ const I18N := preload("res://scripts/systems/i18n.gd")
 const PATROL := 1
 const CHASE := 2
 const SEARCH := 3
+const STORY_BARK_DUCK_DB := -12.0
+const STORY_BARK_DUCK_IN_S := 0.045
+const STORY_BARK_DUCK_OUT_S := 0.25
 
 var guest: Node3D = null
 var sqd: Node = null
@@ -59,7 +62,30 @@ func setup(g: Node3D, director: Node) -> void:
 	_catches_seen = int(sqd.get("_captive_catches")) if sqd != null else 0
 
 
+## This actor has a separate Voice player. Ambient/Music sidechain does not
+## turn him down under a story line, so balance only his bark player.
+func _story_voice_playing() -> bool:
+	if not is_instance_valid(sqd):
+		return false
+	var line := sqd.get("_audio_dialogue") as AudioStreamPlayer
+	return is_instance_valid(line) and line.playing and not line.stream_paused
+
+
+func _bark_mix_target_db() -> float:
+	return STORY_BARK_DUCK_DB if I18N.voices_on() and _story_voice_playing() else 0.0
+
+
+func _bark_subtitle_slot_free() -> bool:
+	return is_instance_valid(sqd) and not _story_voice_playing() and not bool(sqd.get("_say_busy")) and float(sqd.get("_subtitle_timer")) <= 0.0
+
+
 func _process(delta: float) -> void:
+	# Restore the nominal level even if an existing cue is still finishing
+	# after a focus/visibility/stage change. This doesn't start or stop audio.
+	if is_instance_valid(_voice):
+		var target_db := _bark_mix_target_db()
+		var fade_s := STORY_BARK_DUCK_IN_S if target_db < _voice.volume_db else STORY_BARK_DUCK_OUT_S
+		_voice.volume_db = move_toward(_voice.volume_db, target_db, absf(STORY_BARK_DUCK_DB) * delta / fade_s)
 	if guest == null or not is_instance_valid(guest) or sqd == null or not guest.visible:
 		return
 	if int(sqd.get("current_stage")) != int(sqd.StoryStage.CAPTIVE_ESCAPE) or bool(sqd.get("_catch_active")):
@@ -104,7 +130,7 @@ func _process(delta: float) -> void:
 	else:
 		_near_t = maxf(_near_t - delta, 0.0) if _near_t > 0.0 else minf(_near_t + delta, 0.0)
 	_memory_wait = maxf(0.0, _memory_wait - delta)
-	if _pending_memory_taunt != "" and _memory_wait <= 0.0 and _cool <= 0.0 and not _voice.playing and dist < 14.0 and st in [PATROL, SEARCH]:
+	if _pending_memory_taunt != "" and _memory_wait <= 0.0 and _cool <= 0.0 and not _voice.playing and dist < 14.0 and st in [PATROL, SEARCH] and _bark_subtitle_slot_free():
 		var entry: Dictionary = _text.get(_pending_memory_taunt, {})
 		if not entry.is_empty():
 			var source: String = String(entry.get("en", ""))
@@ -147,13 +173,14 @@ func _say(groups: Array, force := false) -> void:
 		path = _path("en", stem)
 	_voice.stream = load(path)
 	_voice.pitch_scale = 1.0
+	_voice.volume_db = _bark_mix_target_db()
 	_voice.play()
 	print("[ChachaVoice] %s (%s)" % [stem, lang])
 	_last_stem = stem
 	_cool = randf_range(7.0, 13.0)
-	# subtitles only when he is near enough to make out the words
+	# Close barks may use a free slot; never replace active story/quest text.
 	var player := sqd.get("player") as Node3D
-	if player != null and guest.global_position.distance_to(player.global_position) < 14.0 and I18N.sub_lang() != "off":
+	if player != null and guest.global_position.distance_to(player.global_position) < 14.0 and I18N.sub_lang() != "off" and _bark_subtitle_slot_free():
 		var line: String = String((_text[stem] as Dictionary).get("ur" if I18N.sub_lang() == "ur" else "en", ""))
 		sqd.call("_show_subtitle_raw", I18N.speaker("Chachu Nadeem"), line, 2.6)
 
