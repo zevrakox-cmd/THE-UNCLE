@@ -285,6 +285,14 @@ func _switch(packed: PackedScene) -> void:
 			_path.get_file(), _warm_refs.size(), _warm_total])
 	_switched = true
 	_hold = float(HOLD_AFTER.get(_path, 0.8))
+	# [Enter House stutter] the old scene (the menu and its house diorama) is freed in a frame of its own, at the end of
+	# this one; the new scene comes in at the end of the next, so the two never stack into one long frame
+	var tree := get_tree()
+	if tree.current_scene != null:
+		tree.unload_current_scene.call_deferred()
+		await tree.process_frame
+		if not is_inside_tree():
+			return
 	if packed == null:
 		get_tree().change_scene_to_file(_path)
 	else:
