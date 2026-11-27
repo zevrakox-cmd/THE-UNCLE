@@ -23,7 +23,7 @@ var _glass_parts: Array = []          # [MeshInstance3D, surface, ShaderMaterial
 # wipers (two real blades; the glass shader clears behind them with the same phase)
 const CAR_M := 0.72                   # owners scale the car by 0.72: one car unit = 0.72 m
 const WIPE_LO := 0.12
-const WIPE_HI := 2.55
+const WIPE_HI := 2.40
 var _wipers: Array[Node3D] = []
 var _wphase := 0.0
 var _wipers_on := false
@@ -322,11 +322,22 @@ func _setup_glass_frames() -> void:
 		bottom = minf(bottom, (v - c).dot(up_pane))
 		top = maxf(top, (v - c).dot(up_pane))
 	var w := xmax - xmin
-	var blade := minf(w * 0.46, (top - bottom) * 0.92)
 	var cx := (xmin + xmax) * 0.5
 	var base := c + up_pane * (bottom + 0.04)
-	var pa := base + right * (cx - w * 0.30 - base.x)
-	var pb := base + right * (cx + w * 0.16 - base.x)
+	var pa := base + right * (cx - w * 0.22 - base.x)
+	var pb := base + right * (cx + w * 0.08 - base.x)
+	# the blades are only as long as the glass allows: both tips stay inside the pane outline (a little in from the
+	# pillars and the roof) for the whole stroke, so the top of the sweep never runs through the A-pillar
+	var outline := PackedVector2Array()
+	for v in ws_pts:
+		outline.append(Vector2(v.x - cx, (v - c).dot(up_pane)))
+	outline = Geometry2D.convex_hull(outline)
+	var inset := Geometry2D.offset_polygon(outline, -w * 0.03)
+	if not inset.is_empty():
+		outline = inset[0]
+	var blade := minf(w * 0.46, (top - bottom) * 0.92)
+	while blade > w * 0.1 and not _blades_fit(outline, [pa, pb], blade, c, cx, up_pane):
+		blade *= 0.97
 	# the shader of the mesh that holds the windscreen gets the wiper frame, in that mesh's own space
 	var to_mesh: Transform3D = (inv_root * ws_owner.global_transform).affine_inverse()
 	for part in _glass_parts:
@@ -380,6 +391,17 @@ func _setup_glass_frames() -> void:
 		piv.add_child(hub)
 		_wipers.append(piv)
 	_set_wiper_angle(WIPE_LO)
+
+
+func _blades_fit(outline: PackedVector2Array, pivots: Array, blade: float, c: Vector3, cx: float, up_pane: Vector3) -> bool:
+	for k in 25:
+		var a := lerpf(WIPE_LO, WIPE_HI, k / 24.0)
+		var d := Vector3.RIGHT * cos(a) + up_pane * sin(a)
+		for pv: Vector3 in pivots:
+			var tip := pv + d * blade
+			if not Geometry2D.is_point_in_polygon(Vector2(tip.x - cx, (tip - c).dot(up_pane)), outline):
+				return false
+	return true
 
 
 func _set_wiper_angle(a: float) -> void:
