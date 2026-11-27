@@ -1269,7 +1269,7 @@ func _physics_process(delta: float) -> void:
 				Game.show_message("Uncle Nadeem stops at the door... \"I can wait, Noor.\"", 3.5)
 				if _vocalizer and _vocalizer.has_method("play_door_jiggle"):
 					_vocalizer.play_door_jiggle(_target_point)
-			else:
+			elif not _player_is_hidden() and not _player_safe() and _has_clear_line_to_player():
 				_catch_player()
 
 	# Player-seen bookkeeping (used by vocalizer recognition + personality).
