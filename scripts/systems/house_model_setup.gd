@@ -209,6 +209,10 @@ func _place_kitchen_island() -> void:
 
 func _batch_static() -> void:
 	# Collision/door builders and the narrative prop edits must complete first.
+	if get_parent() != null:   # [Enter House stutter] the collision is time-sliced over the first frames now
+		await preload("res://scripts/systems/house_collision_builder.gd").until_built(get_parent())
+		if not is_inside_tree():
+			return
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	var t0 := Time.get_ticks_msec()

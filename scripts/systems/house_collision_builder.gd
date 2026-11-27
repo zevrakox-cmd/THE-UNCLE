@@ -43,14 +43,38 @@ const SKIP_EXACT: Array[String] = [
 ]
 
 var collision_body: StaticBody3D = null
+const Slice := preload("res://scripts/systems/load_slice.gd")
+## [Enter House stutter] emitted once HouseCollision is in the tree (meta "collision_ready" set at the same moment)
+signal built
 
 func _ready() -> void:
+	# [Enter House stutter] the trimesh build took ~270 ms in the frame after the scene switch. It is time-sliced over the
+	# next frames now, under the loading screen (group "load_pending"); the body enters the tree whole when done, and the
+	# start-up steps that need it (story set-up, the batcher, the uncle at the window) wait for until_built().
+	add_to_group("load_pending")
 	call_deferred("_build")
 
 func _build() -> void:
 	var t0 := Time.get_ticks_msec()
-	_build_inner()
-	print("[Timing] house collision %d ms" % (Time.get_ticks_msec() - t0))
+	# nothing may fall through the floor while it is missing: the player holds still until the body is in
+	var player := get_parent().get_node_or_null("Player") if get_parent() != null else null
+	var held := player != null and player.is_physics_processing()
+	if held:
+		player.set_physics_process(false)
+	await _build_inner()
+	if held and is_instance_valid(player) and not player.is_physics_processing():
+		player.set_physics_process(true)
+	set_meta("collision_ready", true)
+	remove_from_group("load_pending")
+	built.emit()
+	print("[Timing] house collision %d ms (time-sliced)" % (Time.get_ticks_msec() - t0))
+
+
+## Awaitable: returns once the house collision is in the tree (at once when it already is, or there is no builder).
+static func until_built(house: Node) -> void:
+	var b := house.get_node_or_null("CollisionBuilder") if house != null and is_instance_valid(house) else null
+	if b != null and not b.has_meta("collision_ready") and b.has_signal("built") and b.is_in_group("load_pending"):
+		await b.built
 
 
 func _build_inner() -> void:
@@ -59,12 +83,11 @@ func _build_inner() -> void:
 		push_warning("[HouseCollision] No house node found at " + str(house_path))
 		return
 
+	# built outside the tree and added whole at the end (as before, the colliders appear together)
 	var body := StaticBody3D.new()
 	body.name = "HouseCollision"
 	body.collision_layer = 1  # World
 	body.collision_mask = 0
-	add_child(body)
-	collision_body = body
 
 	_add_ground_and_boundary(body)
 
@@ -75,7 +98,12 @@ func _build_inner() -> void:
 	var struct_count := 0
 	var solid_count := 0
 	for mi in meshes:
-		if mi.mesh == null:
+		if Slice.due():
+			await get_tree().process_frame
+			if not is_inside_tree() or not is_instance_valid(house_root):
+				body.free()
+				return
+		if not is_instance_valid(mi) or mi.mesh == null:
 			continue
 		var lname := String(mi.name).to_lower()
 		if SKIP_EXACT.has(lname) or lname.begins_with("door"):
@@ -158,6 +186,8 @@ func _build_inner() -> void:
 			solid_count += 1
 	
 	_add_stair_ramps(body)
+	add_child(body)
+	collision_body = body
 	print("[HouseCollision] %d trimesh structures + %d furniture boxes + boundary" % [struct_count, solid_count])
 	
 	# Ensure all real doors inside HouseModel have interactive hinge swing rigs

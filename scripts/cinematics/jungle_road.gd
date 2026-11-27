@@ -27,6 +27,7 @@ const LEAD_M := 440.0   # road behind the car's starting point: the drive in to 
 const ROAD_Y := 0.30     # local: ~2 cm under the colony asphalt it runs into
 const JOIN_HALF := 10.0  # the colony cross street is 20 m wide; the last JOIN_M of forest road widens to it
 const JOIN_M := 45.0
+const Slice := preload("res://scripts/systems/load_slice.gd")
 
 var _route: PackedVector3Array
 var _end_s: float = 0.0
@@ -60,19 +61,27 @@ func build(route: PackedVector3Array, end_s: float) -> void:
 	# as the car moves. Keep the forest road perspective-correct (scripts/fx/psx_materials.gd honours this meta).
 	set_meta("psx_disable", true)
 	_rng.seed = 7731
+	# [Enter House stutter] built over several frames under the loading screen (load_slice.gd budget), in the same order
+	# and with the same random sequence, so the forest is identical
+	var tree := get_tree()
 	_build_road_grid()
 	_build_surface_materials()
+	await Slice.step(tree)
 	_build_ribbons()
+	await Slice.step(tree)
 	for bi in branches.size():
 		_build_branch_ribbon(branches[bi], bi)
+		await Slice.step(tree)
 	_build_ground()
 	_load_tree_parts()
-	_scatter()
+	await Slice.step(tree)
+	await _scatter()
 	for bi in branches.size():
-		_scatter_branch(branches[bi], bi)
+		await _scatter_branch(branches[bi], bi)
 	_add_sign()
 	_build_mist()
-	_build_roadside()
+	await Slice.step(tree)
+	await _build_roadside()
 
 
 func _tangent(i: int) -> Vector3:
@@ -316,6 +325,7 @@ func _scatter() -> void:
 			if list.is_empty():
 				continue
 			_emit_chunk(ti, list, c)
+		await Slice.step(get_tree())
 
 
 func _emit_chunk(ti: int, list: Array, chunk_i: int) -> void:
@@ -566,6 +576,7 @@ func _build_roadside() -> void:
 					p.y += 0.05
 				xs.append(Transform3D(b, p))
 			_emit_parts(parts, xs, "Dress%d_%s" % [c, String(d[0]).get_slice("/", 0)], 60.0 if String(d[2]) == "verge" else 90.0)
+			await Slice.step(get_tree())
 	_build_wires(tops)
 
 
@@ -788,6 +799,7 @@ func _scatter_branch(pts: PackedVector3Array, bi: int) -> void:
 		for ti in _tree_parts.size():
 			if not (per_type[ti] as Array).is_empty():
 				_emit_chunk(ti, per_type[ti], 1000 + bi * 100 + c)
+		await Slice.step(get_tree())
 
 
 func _clear_zone_ok(pos: Vector3) -> bool:

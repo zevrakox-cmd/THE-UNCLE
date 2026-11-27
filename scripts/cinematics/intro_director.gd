@@ -48,6 +48,9 @@ var _arr_turn_s: float = 0.0                           # where the road part end
 var _arr_speed: float = 7.5
 var _title_label: Label = null
 signal finished
+## [Enter House stutter] _ready builds over several frames; this fires when it is done and the opening has started
+signal built
+const Slice := preload("res://scripts/systems/load_slice.gd")
 @onready var world_env: WorldEnvironment = get_node_or_null("WorldEnvironment")
 @onready var path_follow: PathFollow3D = $RoadPath/PathFollow3D
 @onready var car_root: Node3D = $RoadPath/PathFollow3D/Car
@@ -119,16 +122,40 @@ func _ready() -> void:
 				sl.spot_attenuation = 0.85
 				sl.spot_angle = 38.0
 				sl.light_specular = 1.0   # the wet road's gloss shows the beams
+	# [Enter House stutter] the route, the forest road and the UI took ~0.5 s in one frame: they are built over several
+	# frames now (load_slice.gd budget) under the loading screen, which waits for group "load_pending". Nothing runs
+	# until then; the opening below starts exactly as before once everything is built ("built" is emitted after it).
+	add_to_group("load_pending")
+	var was := [is_processing(), is_physics_processing(), is_processing_unhandled_input()]
+	set_process(false)
+	set_physics_process(false)
+	set_process_unhandled_input(false)
+	var tree := get_tree()
+	Slice.due()
 	_build_ui()
 	_load_audio_assets()
 	_setup_audio_players()
 	_find_suv_rig_nodes()
 	_extend_route_with_forest_road()
+	await Slice.step(tree)
 	_smooth_road_curve()
+	await Slice.step(tree)
 	_align_parking_endpoint()
-	_build_route()
+	await Slice.step(tree)
+	await _build_route()
+	if not is_inside_tree():
+		return
+	set_process(was[0])
+	set_physics_process(was[1])
+	set_process_unhandled_input(was[2])
 	path_follow.loop = false
+	_open()
+	remove_from_group("load_pending")
+	built.emit()
 
+
+## The opening itself, once the scene is built (the end of _ready before it was staged).
+func _open() -> void:
 	if station_mode:
 		if station_arrival and _arr.size() > 4:
 			_start_arrival()
@@ -674,11 +701,15 @@ func _align_parking_endpoint() -> void:
 	travel = travel.normalized()
 	if travel.dot(tangent) < 0.0:
 		travel = -travel
+	# [Enter House stutter] off the path while it is edited: each of the 18 point edits re-baked the ~2 km curve for the
+	# PathFollow3D (~50 ms in all); re-attached once, the same curve
+	path.curve = null
 	for offset in 6:
 		var index := last-offset
 		curve.set_point_position(index,target.origin-travel*float(offset)*.85)
 		curve.set_point_in(index,-travel*.85/3.0)
 		curve.set_point_out(index,travel*.85/3.0)
+	path.curve = curve
 	_end_pos = target.origin
 	_end_fwd = travel
 	_has_end_pose = true
@@ -930,7 +961,10 @@ func _build_route() -> void:
 		var lc := path.global_transform.affine_inverse() * station_frame
 		_jungle.set("clear_zones", [[lc * Vector3(5.0, 0.0, -5.0), 24.0]])   # the forest comes right up behind the shop (42 m left a bare void)
 	_plan_forks(path)
-	_jungle.call("build", road_route, road_len)
+	await Slice.step(get_tree())
+	await _jungle.call("build", road_route, road_len)
+	if not is_inside_tree():
+		return
 	if _forks != null:
 		path.add_child(_forks)
 		_forks.call("setup", self, path)

@@ -210,6 +210,10 @@ func _ready() -> void:
 func _staged_setup() -> void:
 	var steps: Array[Callable] = [_dress_dining_table, _build_interactive_triggers,
 		_build_milestones_2_to_4_interactables, _setup_milestones_2_to_4_props, _add_story_notes]
+	# the house collision is time-sliced over the first frames now: the props (and their floor rays) come after it, as before
+	await preload("res://scripts/systems/house_collision_builder.gd").until_built(get_parent())
+	if not is_inside_tree():
+		return
 	for step in steps:
 		await get_tree().process_frame
 		if not is_inside_tree():

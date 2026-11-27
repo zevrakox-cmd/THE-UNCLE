@@ -383,6 +383,10 @@ func _update_puddles(cam: Camera3D) -> void:
 		return
 	if _area == "cellar":
 		return
+	# [Enter House stutter] the house collision is time-sliced over the first frames: lay the pools on it, not before it
+	var cb := get_parent().get_node_or_null("CollisionBuilder") if get_parent() != null else null
+	if cb != null and cb.is_in_group("load_pending"):
+		return
 	var c := cam.global_position
 	if _puddle_at != Vector3.INF and Vector2(c.x - _puddle_at.x, c.z - _puddle_at.z).length() < 18.0:
 		return

@@ -70,8 +70,14 @@ func _begin() -> void:
 	await get_tree().process_frame
 	var lt1 := Time.get_ticks_msec()
 	house.add_child(_intro)
-	print("[LoadPart] intro _ready (route, forest road, UI) %d ms" % (Time.get_ticks_msec() - lt1))
 	_intro.connect("finished", _on_finished)
+	# [Enter House stutter] the intro builds its route, forest road and UI over several frames (time-sliced)
+	if _intro.is_in_group("load_pending") and _intro.has_signal("built"):
+		await _intro.built
+	if not is_instance_valid(_intro) or not is_inside_tree():
+		remove_from_group("load_pending")
+		return
+	print("[LoadPart] intro _ready (route, forest road, UI) %d ms over frames" % (Time.get_ticks_msec() - lt1))
 	# phones: the light / shadow budget from the very first frame (not after the 2.5 s tuner)
 	var GS := load("res://scripts/systems/graphics_settings.gd") as GDScript
 	if bool(GS.call("is_mobile")):
@@ -86,8 +92,11 @@ func _begin() -> void:
 		var lt2 := Time.get_ticks_msec()
 		_station = (load("res://scripts/cinematics/station_opening.gd") as GDScript).new()
 		house.add_child(_station)
-		_station.call("setup", sqd, _intro, _player)
-		print("[LoadPart] petrol station build %d ms" % (Time.get_ticks_msec() - lt2))
+		await _station.call("setup", sqd, _intro, _player)   # [Enter House stutter] time-sliced over several frames
+		if not is_instance_valid(_station) or not is_inside_tree():
+			remove_from_group("load_pending")
+			return
+		print("[LoadPart] petrol station build %d ms over frames" % (Time.get_ticks_msec() - lt2))
 		_station.connect("entered_car", _hide_hud.bind(sqd))
 		_station.connect("on_foot", _show_hud)
 	# [priority 18 Nov, task 2] the first-person arms are drawn for the first time when control comes back at the house.
@@ -130,6 +139,10 @@ func _uncle_to_window(sqd: Node) -> void:
 			break
 		await get_tree().process_frame
 	if u == null or not is_instance_valid(_intro):
+		return
+	# his floor height below comes from a ray: the time-sliced house collision must be in first
+	await preload("res://scripts/systems/house_collision_builder.gd").until_built(get_parent())
+	if not is_instance_valid(u) or not is_instance_valid(_intro):
 		return
 	_uncle_saved = {"node": u, "xf": u.global_transform, "vis": u.visible, "snap": sqd.get("_uncle_snap_ground")}
 	if sqd.has_method("_reset_uncle_skeletal_pose"):

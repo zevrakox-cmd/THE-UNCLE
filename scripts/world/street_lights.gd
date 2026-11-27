@@ -72,6 +72,8 @@ func setup(model_root: Node3D) -> void:
 	print("[StreetLights] %d sodium lamps (%d posts found) at %s" % [count, posts.size(), str(where)])
 	await get_tree().create_timer(2.5).timeout   # the house collision must exist for the probe floor scan
 	if is_instance_valid(model_root) and model_root.is_inside_tree():
+		await preload("res://scripts/systems/house_collision_builder.gd").until_built(model_root.get_parent())
+	if is_instance_valid(model_root) and model_root.is_inside_tree():
 		_house_probes(model_root)
 		var mark := PorchWayfindingLook.new()
 		mark.name = "PorchWayfindingLook"

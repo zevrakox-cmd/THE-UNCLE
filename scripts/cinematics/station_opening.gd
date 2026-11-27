@@ -14,6 +14,7 @@ signal on_foot   # Arham has stepped out of the car after the drive in: the HUD 
 
 const ItemSfx := preload("res://scripts/systems/item_sfx.gd")
 const I18N := preload("res://scripts/systems/i18n.gd")
+const Slice := preload("res://scripts/systems/load_slice.gd")
 
 const GS := "res://assets/environment/gas_station/Models/"
 const KEEP_RECT := Rect2(-10.0, -31.0, 38.0, 50.6)       # pack x / z: forecourt, canopy, shop and the toilet block (x 23); ends 0.4 m short of the road (z 19.6)
@@ -52,12 +53,20 @@ func setup(director: Node, intro_node: Node, player_node: CharacterBody3D) -> vo
 	player = player_node
 	frame = intro.get("station_frame")
 	name = "StationOpening"
-	_build_station()
+	# [Enter House stutter] built over several frames under the loading screen (load_slice.gd budget), same order;
+	# IntroLauncher awaits setup()
+	var tree := get_tree()
+	await _build_station()
+	if not is_inside_tree():
+		return
 	_lights_and_sound()
+	await Slice.step(tree)
 	_spawn_attendant()
 	_notes()
+	await Slice.step(tree)
 	_car_collision()
 	_cctv()
+	await Slice.step(tree)
 	_phone()
 	_interactables()
 	# the opening drive brings the car in first; Arham steps out when it stops (or at once without the drive)
@@ -85,10 +94,24 @@ func _build_station() -> void:
 		var ps := load(GS + f + ".fbx") as PackedScene
 		if ps == null:
 			continue
-		var inst := ps.instantiate() as Node3D
+		# [Enter House stutter] the pack is instanced on a worker thread (outside the tree), then added here
+		var made: Array = [null]
+		var task := WorkerThreadPool.add_task(func() -> void: made[0] = ps.instantiate())
+		while not WorkerThreadPool.is_task_completed(task):
+			await get_tree().process_frame
+		WorkerThreadPool.wait_for_task_completion(task)
+		var inst := made[0] as Node3D
+		if inst == null:
+			continue
+		if not is_inside_tree():
+			inst.free()
+			return
 		root.add_child(inst)
+		await Slice.step(get_tree())
 		var drop: Array[Node] = []
 		for n in inst.find_children("*", "MeshInstance3D", true, false):
+			if Slice.due():
+				await get_tree().process_frame
 			var mi := n as MeshInstance3D
 			if mi.mesh == null:
 				drop.append(mi)
