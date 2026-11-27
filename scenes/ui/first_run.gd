@@ -116,7 +116,7 @@ func _page_setup() -> void:
 		if voices == "off":
 			_put("voice_language", v)
 		_show_page(0))
-	_choice_row("VOICES", [["off", I18N.t("Off (recommended)")], ["en", I18N.t("English voices")], ["ur", "اردو آوازیں"]], voices, func(v: String) -> void:
+	_choice_row("VOICES", [["off", "Off - text only"], ["en", I18N.t("English voices")], ["ur", "اردو آوازیں"]], voices, func(v: String) -> void:
 		_put("voices_on", v != "off")
 		if v != "off":
 			_put("voice_language", v)
@@ -129,7 +129,7 @@ func _page_setup() -> void:
 	_choice_row("Subtitles" if voices != "off" else "DIALOGUE TEXT", sub_opts, subs, func(v: String) -> void:
 		_put("subtitle_language", v)
 		_show_page(0))
-	_hint("Off is how the game is meant to be played: the characters stay silent and their words type out on screen.")
+	_hint("Choose English or Urdu for spoken dialogue, or Off to read it as text.")
 	_hint("You can change this any time in Settings > Language.")
 	var go := UI.button("CONTINUE ", 26, false)
 	go.pressed.connect(func() -> void: _show_page(1))

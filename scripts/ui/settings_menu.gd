@@ -248,7 +248,15 @@ func _tab_audio(a: Node) -> void:
 	_slider("Master", "", _db_pct(a.master_volume_db), 0.0, 100.0, func(v): _vol(a, "master_volume_db", "Master", v), "%")
 	_slider("Music", "", _db_pct(a.music_volume_db), 0.0, 100.0, func(v): _vol(a, "music_volume_db", "Music", v), "%")
 	_slider("Effects", "", _db_pct(a.sfx_volume_db), 0.0, 100.0, func(v): _vol(a, "sfx_volume_db", "SFX", v), "%")
-	_slider("Voices", "", _db_pct(a.voice_volume_db), 0.0, 100.0, func(v): _vol(a, "voice_volume_db", "Voice", v), "%")
+	var dialogue_muted := not bool(a.get("voices_on"))
+	var dialogue_hint := "Spoken dialogue is off. Change it under Language." if dialogue_muted else ""
+	_slider("Dialogue volume", dialogue_hint, _db_pct(a.voice_volume_db), 0.0, 100.0, func(v): _vol(a, "voice_volume_db", "Voice", v), "%")
+	if dialogue_muted:
+		var language_button := UI.button("Open Language", int(17 * _dp), false)
+		language_button.custom_minimum_size.y = _row_h
+		language_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		language_button.pressed.connect(_open_language_tab)
+		_content.add_child(language_button)
 	_slider("Ambience", "", _db_pct(a.ambient_volume_db), 0.0, 100.0, func(v): _vol(a, "ambient_volume_db", "Ambient", v), "%")
 
 
@@ -330,6 +338,18 @@ func _tab_controls(a: Node) -> void:
 		row.add_child(b)
 
 
+func _open_language_tab() -> void:
+	var language_tab := TABS.find("LANGUAGE")
+	if language_tab < 0 or language_tab >= _tab_buttons.size():
+		return
+	_select_tab(language_tab)
+	var language_tab_button := _tab_buttons[language_tab]
+	var tab_scroll := language_tab_button.get_parent().get_parent() as ScrollContainer
+	if tab_scroll != null:
+		tab_scroll.ensure_control_visible(language_tab_button)
+	language_tab_button.grab_focus()
+
+
 func _tab_language(a: Node) -> void:
 	_content.add_child(UI.label("Menus and objectives change the next time a menu or scene opens. Voices and subtitles change at once.", int(14 * _dp), UI.DIM))
 	var langs := ["en", "ur"]
@@ -339,8 +359,8 @@ func _tab_language(a: Node) -> void:
 		_put(a, "voices_on", i > 0)
 		if i > 0:
 			_put(a, "voice_language", langs[i - 1])
-	_option("Voices", ["Off - text only", "English", "Urdu"], voice_i, pick_voice,
-		"Off is how the game is meant to be played: the characters stay silent and their words type out on screen.")
+	_option("Spoken language", ["Off - text only", "English", "Urdu"], voice_i, pick_voice,
+		"Choose English or Urdu for spoken dialogue, or Off to read it as text.")
 	var subs := ["en", "ur", "off"]
 	_option("Subtitles", ["English", "Urdu", "Off"], maxi(0, subs.find(a.subtitle_language)), func(i): _put(a, "subtitle_language", subs[i]),
 		"With the voices off, the dialogue text is always shown.")
