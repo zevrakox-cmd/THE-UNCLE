@@ -8,7 +8,11 @@ const UI := preload("res://scripts/ui/chilla_ui.gd")
 const I18N := preload("res://scripts/systems/i18n.gd")
 const LOGO := "res://assets/ui/logo/the_uncle_logo.png"
 const HOLD_AFTER := {"res://scenes/environment/house.tscn": 1.4}   # [21 Nov load time] was 3.2: the house start-up pass now runs at 0.8 s
-## Load one scene only. Speculative dependency requests are not part of a scene switch.
+## [Enter House stutter] what the scene's start-up load()s at run time (house_preload_list.gd), read on the loader's
+## threads beside the scene. Not speculative: every entry is a file that start-up reads anyway, on the main thread
+## otherwise. No sub-threads, nothing kept past this screen, and the switch never waits more than WARM_WAIT_S for them.
+const WARM_LIST := {"res://scenes/environment/house.tscn": "res://scripts/systems/house_preload_list.gd"}
+const WARM_WAIT_S := 8.0
 static var last_load_s := 0.0
 const TIPS := [
 	"Headphones help. He is quieter than you think.",
@@ -30,6 +34,10 @@ var _mark: Control
 var _status: Label
 var _tip: Label
 var _display_progress := 0.0
+var _warm: PackedStringArray = []
+var _warm_total := 0
+var _warm_refs: Array[Resource] = []   # held until this screen leaves, so the start-up load() calls find them cached
+var _scene_ready_at := -1.0
 
 
 static func go(tree: SceneTree, path: String) -> void:
@@ -55,6 +63,48 @@ func _ready() -> void:
 	if err != OK:
 		push_warning("LoadingScreen: threaded load failed (%d), loading directly" % err)
 		_switch(load(_path) as PackedScene)
+		return
+	_request_warm()
+
+
+## [Enter House stutter] the house's _ready chain, its staged builders, the intro and the petrol station load() ~390
+## models, sounds, textures and scripts on the main thread: each a file read inside a frame. Request them here instead.
+func _request_warm() -> void:
+	var list_path := String(WARM_LIST.get(_path, ""))
+	if list_path.is_empty() or not ResourceLoader.exists(list_path):
+		return
+	var lists := load(list_path) as GDScript
+	if lists == null:
+		return
+	var paths: Array = []
+	paths.append_array(lists.get("BASE") as Array)
+	var g := get_node_or_null("/root/Game")
+	if g != null and bool(g.get("play_intro")):
+		paths.append_array(lists.get("NEW_GAME") as Array)
+	for p in paths:
+		var rp := String(p)
+		if rp == _path or ResourceLoader.has_cached(rp) or not ResourceLoader.exists(rp):
+			continue
+		if ResourceLoader.load_threaded_request(rp, "", false) == OK:
+			_warm.append(rp)
+	_warm_total = _warm.size()
+
+
+## Fraction of the warm list done; takes each finished one (load_threaded_get) so it stays cached.
+func _warm_progress() -> float:
+	if _warm_total == 0:
+		return 1.0
+	var left: PackedStringArray = []
+	for rp in _warm:
+		var st := ResourceLoader.load_threaded_get_status(rp)
+		if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			left.append(rp)
+		elif st == ResourceLoader.THREAD_LOAD_LOADED:
+			var r := ResourceLoader.load_threaded_get(rp)
+			if r != null:
+				_warm_refs.append(r)
+	_warm = left
+	return 1.0 - float(left.size()) / float(_warm_total)
 
 
 func _build() -> void:
@@ -206,8 +256,12 @@ func _process(delta: float) -> void:
 	var prog: Array = []
 	var st := ResourceLoader.load_threaded_get_status(_path, prog)
 	var main_p := float(prog[0]) if not prog.is_empty() else 0.0
-	_layout_bar(0.9 * main_p)
-	if st == ResourceLoader.THREAD_LOAD_LOADED and _shown > 0.4:
+	var warm_p := _warm_progress()
+	_layout_bar(0.9 * (main_p if _warm_total == 0 else 0.7 * main_p + 0.3 * warm_p))
+	if st == ResourceLoader.THREAD_LOAD_LOADED and _scene_ready_at < 0.0:
+		_scene_ready_at = _shown
+	var warm_done := _warm.is_empty() or (_scene_ready_at >= 0.0 and _shown - _scene_ready_at > WARM_WAIT_S)
+	if st == ResourceLoader.THREAD_LOAD_LOADED and _shown > 0.4 and warm_done:
 		_switch(ResourceLoader.load_threaded_get(_path) as PackedScene)
 	elif st == ResourceLoader.THREAD_LOAD_FAILED or st == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 		push_warning("LoadingScreen: background load failed, loading directly")
@@ -227,7 +281,8 @@ func _clear_intro_black(secs: float) -> void:
 
 func _switch(packed: PackedScene) -> void:
 	_t_switch = Time.get_ticks_msec()
-	print("[LoadTime] t=%d background load %d ms (%s)" % [_t_switch, _t_switch - _t0, _path.get_file()])
+	print("[LoadTime] t=%d background load %d ms (%s), warmed %d of %d start-up files" % [_t_switch, _t_switch - _t0,
+			_path.get_file(), _warm_refs.size(), _warm_total])
 	_switched = true
 	_hold = float(HOLD_AFTER.get(_path, 0.8))
 	if packed == null:
