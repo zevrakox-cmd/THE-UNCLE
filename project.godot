@@ -23,6 +23,7 @@ run/low_processor_usage_sleep_usec=0
 
 [audio]
 
+buses/default_bus_layout="res://default_bus_layout.tres"
 driver/enable_audio=true
 limits/max_voices=32
 
