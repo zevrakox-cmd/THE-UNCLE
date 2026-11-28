@@ -109,7 +109,10 @@ signal ambient_registered(mod_id: String, config: Dictionary)
 signal sound_registered(mod_id: String, path: String)
 signal texture_registered(mod_id: String, path: String)
 
+const _MCP_HELPER_PATH := "res://addons/godot_ai/runtime/game_helper.gd"
+
 func _ready() -> void:
+	_attach_debug_mcp_helper()
 	# Process regardless of pause state so a mod can react to pause events.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	# Game._ready() drives the primary load so it runs after every other
@@ -1324,3 +1327,21 @@ func _folder_name_from_path(mod_dir: String) -> String:
 	if idx < 0:
 		return trimmed
 	return trimmed.substr(idx + 1)
+
+
+## RB-2: the Godot AI game helper is debug-only. Release presets strip
+## addons/godot_ai/*, so it is attached at runtime only in debug builds
+## and only when the file exists.
+func _attach_debug_mcp_helper() -> void:
+	if not OS.is_debug_build() or not ResourceLoader.exists(_MCP_HELPER_PATH):
+		return
+	var root := get_tree().root
+	if root.has_node("_mcp_game_helper"):
+		return
+	var script := load(_MCP_HELPER_PATH) as Script
+	if script == null:
+		return
+	var helper := Node.new()
+	helper.set_script(script)
+	helper.name = "_mcp_game_helper"
+	root.add_child.call_deferred(helper)
