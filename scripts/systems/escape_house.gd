@@ -547,7 +547,7 @@ func _footprint_ok(at: Vector3, yaw: float, size: Vector2, floor_y: float) -> bo
 	return true
 
 
-func _pick_spot(want_search: bool, avoid: Array, ground_only := false, zone := "", prefer: Array = []) -> int:
+func _pick_spot(want_search: bool, avoid: Array, ground_only := false, zone := "", prefer: Array = [], exclude: Array = []) -> int:
 	var order: Array = range(spots.size())
 	# deterministic shuffle from the run seed
 	for i in range(order.size() - 1, 0, -1):
@@ -559,6 +559,8 @@ func _pick_spot(want_search: bool, avoid: Array, ground_only := false, zone := "
 		for i in order:
 			var s: Dictionary = spots[i]
 			if (s.type == "search") != want_search or (containers.has(i) and String(containers[i].item) != "") or i == chest_state.spot:
+				continue
+			if i in exclude:
 				continue
 			var dy: float = (s.stand as Vector3).y - (cap.get("spawn_pos") as Vector3).y
 			if ground_only and absf(dy) > 1.2:
@@ -1020,10 +1022,14 @@ func _gate_objective() -> String:
 
 
 ## Caught: he takes back the last thing you found and hides it again, somewhere new.
+## [P0-09] The new spot must keep the whole escape solvable from the CURRENT state: not behind a barrier that is still
+## shut, not inside a container whose key is still out of reach, and no other item may become unreachable because of
+## it (unreachable_items() plays the lock chain forward). Tries a container or an open spot (random order), and only
+## then falls back to the old spot (where the player already took it from).
 func on_caught() -> void:
 	reset_outside()
 	wake_nadeem_key()
-	if last_taken == "" or not inventory.call("has", last_taken) or last_taken == "shotgun":
+	if last_taken == "" or not inventory.call("has", last_taken) or last_taken == "shotgun" or not placed.has(last_taken):
 		refresh_guidance()
 		return
 	var id := last_taken
@@ -1031,22 +1037,93 @@ func on_caught() -> void:
 	inventory.call("remove", id, int(inventory.call("count", id)))
 	var old := int(placed[id].spot)
 	var avoid: Array = [(spots[old].pos as Vector3), (sqd.player as Node3D).global_position]
-	var g_only := false
-	var i := _pick_spot(rng.randf() > 0.25, avoid, g_only)
-	if i < 0:
-		i = _pick_spot(true, avoid, g_only)
-	if i < 0:
-		i = _pick_spot(false, avoid, g_only)
+	var i := rehide_spot(id, avoid)
 	if i < 0:
 		i = old
+		if not _rehide_ok(id, old, unreachable_items({id: -1}).size()):
+			push_warning("[Escape] re-hide of %s: no solvable spot, kept the old one" % id)
 	placed[id].spot = i
 	placed[id].taken = false
 	_materialise(id)
 	_tag_hand_reach()
 	refresh_guidance()
+	print("[Escape] caught: %s re-hidden at spot %d (was %d)" % [id, i, old])
 	get_tree().create_timer(4.6).timeout.connect(func() -> void:
 		if is_instance_valid(sqd):
 			sqd.show_subtitle("Noor", "The %s... he took it back." % EscapeItems.item_name(id).to_lower(), 3.2))
+
+
+## [P0-09] A new spot for `id` (not in the inventory, not yet re-placed) that keeps the escape solvable, or -1.
+func rehide_spot(id: String, avoid: Array) -> int:
+	var baseline := unreachable_items({id: -1}).size()   # never make things worse than they already are
+	var first := rng.randf() > 0.25
+	for want_search in [first, not first]:   # (every storey already includes the ground floor: no ground-only pass)
+		var tried: Array = []
+		for _n in spots.size():
+			var j := _pick_spot(bool(want_search), avoid, false, "", [], tried)
+			if j < 0:
+				break
+			if _rehide_ok(id, j, baseline):
+				return j
+			tried.append(j)
+	return -1
+
+
+func _rehide_ok(id: String, spot_i: int, baseline: int) -> bool:
+	var left := unreachable_items({id: spot_i})
+	return not (id in left) and left.size() <= baseline
+
+
+## [P0-09] Items still in the world that the player could NOT get from the current state, playing the lock chain
+## forward: a spot counts only when _reachable() passes and no shut barrier is in the way (the cellar grille opens with
+## key_basement, the stair boards with the hammer); a locked container needs its key first. `override` maps an item
+## id to a spot index to test (-1 = the item is out of the world). Taken and dormant items are skipped; what the
+## player carries counts as already held.
+func unreachable_items(override: Dictionary = {}) -> Array:
+	var have := {}
+	var pending: Array = []
+	for id in placed:
+		var p: Dictionary = placed[id]
+		if override.has(id):
+			if int(override[id]) >= 0:
+				pending.append(id)
+			continue
+		if bool(p.get("dormant", false)):
+			continue
+		if bool(p.taken):
+			have[id] = true
+			continue
+		pending.append(id)
+	for id in ["key_basement", "key_toolbox", "key_desk", "hammer", "crowbar"]:
+		if inventory != null and bool(inventory.call("has", id)):
+			have[id] = true
+	var grille := bool(barrier_state.grille) or have.has("key_basement")
+	var planks := bool(barrier_state.planks) or have.has("hammer") or have.has("crowbar")
+	var changed := true
+	while changed and not pending.is_empty():
+		changed = false
+		for id in pending.duplicate():
+			var si := int(override.get(id, placed[id].spot))
+			if si < 0 or si >= spots.size():
+				continue
+			var s: Dictionary = spots[si]
+			var dy: float = (s.stand as Vector3).y - (cap.get("spawn_pos") as Vector3).y
+			if (dy < -1.2 and not grille) or (dy > 1.2 and not planks):
+				continue
+			if not _reachable(s, si):
+				continue
+			if containers.has(si):
+				var lock := String((containers[si] as Dictionary).get("lock", ""))
+				if lock != "" and not have.has(lock):
+					continue
+			pending.erase(id)
+			have[id] = true
+			changed = true
+			if id == "key_basement":
+				grille = true
+			if id == "hammer" or id == "crowbar":
+				planks = true
+	return pending
 
 
 # ---- the patio gate ---------------------------------------------------------------------------------------------------
@@ -3002,7 +3079,7 @@ func capture() -> Dictionary:
 		if containers[i].has("lock_node") and String(containers[i].get("lock", "")) == "":
 			unlocked.append(int(i))
 	return {"seed": seed_value, "taken": taken, "where": where, "searched": searched, "unlocked": unlocked, "gate": gate_used.duplicate(), "gate_inspected": _gate_inspected,
-		"door": door_state.duplicate(), "fuse": fuse_state, "police": police_state, "police_t": _police_t, "secret": secret != null and bool(secret.get("opened")), "chest": bool(chest_state.open), "barriers": barrier_state.duplicate(), "car": car_state.duplicate(), "inv": inventory.call("capture"), "last": last_taken, "traps": traps.call("capture") if is_instance_valid(traps) else [], "outside_run": _capture_outside_run()}
+		"power": bool(gate_used.get("power", false)), "door": door_state.duplicate(), "fuse": fuse_state, "police": police_state, "police_t": _police_t, "secret": secret != null and bool(secret.get("opened")), "chest": bool(chest_state.open), "barriers": barrier_state.duplicate(), "car": car_state.duplicate(), "inv": inventory.call("capture"), "last": last_taken, "traps": traps.call("capture") if is_instance_valid(traps) else [], "outside_run": _capture_outside_run()}
 
 
 ## After setup() rebuilt the same layout from the saved seed: re-apply what had happened.
@@ -3026,8 +3103,9 @@ func restore(st: Dictionary) -> void:
 			(containers[int(i)].ia as Node).call("set_enabled", false)
 	gate_used = (st.get("gate", gate_used) as Dictionary).duplicate()
 	fuse_state = int(st.get("fuse", 0))
-	if not gate_used.has("power"):
-		gate_used["power"] = fuse_state >= 2 or not is_instance_valid(_fuse_ia)
+	# [P0-09] power is saved twice (inside "gate" and on its own); a breaker already thrown or no fuse box this game
+	# both mean power, so a restore can never re-lock a powered gate
+	gate_used["power"] = bool(gate_used.get("power", false)) or bool(st.get("power", false)) or fuse_state >= 2 or not is_instance_valid(_fuse_ia)
 	_gate_inspected = bool(st.get("gate_inspected", fuse_state > 0 or gate_used.chain or gate_used.padlock or gate_used.winch))
 	police_state = int(st.get("police", 0))
 	_police_t = float(st.get("police_t", POLICE_DELAY))
