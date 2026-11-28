@@ -286,7 +286,12 @@ func _setup_glass_frames() -> void:
 		mat.set_shader_parameter("right_o", (ib * Vector3.RIGHT).normalized())
 		mat.set_shader_parameter("units_per_m", (ib * Vector3.UP).length() / CAR_M)
 		mat.set_shader_parameter("ws_center", Vector3(0, 0, -1.0e6))   # no windscreen on this mesh unless found below
+		if mi.mesh == null or int(part[1]) >= mi.mesh.get_surface_count():
+			continue
 		var arr := mi.mesh.surface_get_arrays(int(part[1]))
+		# a surface can come back without vertex or normal data (freed or stripped mesh): skip it, don't crash
+		if arr.size() <= Mesh.ARRAY_NORMAL or arr[Mesh.ARRAY_VERTEX] == null or arr[Mesh.ARRAY_NORMAL] == null:
+			continue
 		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 		if vs.size() != ns.size():
