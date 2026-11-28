@@ -143,7 +143,7 @@ func _apply_heat_budget() -> void:
 	var lb := get_tree().root.get_node_or_null("LightBudget")
 	if lb != null:
 		lb.call("refresh_budget")
-		lb.set("budget", maxi(3, int(lb.get("budget")) - (1 if heat_level >= 1 else 0)))
+		lb.set("budget", maxi(1, int(lb.get("budget")) - (1 if heat_level >= 1 else 0)))   # P0-07 budgets start at 2: never raise one
 
 
 func _set_heat(level: int) -> void:
