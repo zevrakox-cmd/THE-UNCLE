@@ -61,6 +61,11 @@ func _build() -> void:
 	var held := player != null and player.is_physics_processing()
 	if held:
 		player.set_physics_process(false)
+	# [P0-01] the hold is decided here, as before (after the intro's freeze); the building starts in the next frame,
+	# not in the scene's first one (its whole _ready chain runs there)
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
 	await _build_inner()
 	if held and is_instance_valid(player) and not player.is_physics_processing():
 		player.set_physics_process(true)
@@ -117,6 +122,7 @@ func _build_inner() -> void:
 
 		# Structure (walls, floors, ceilings, stairs, railings, fences): exact trimesh
 		if _matches(lname, STRUCT_PREFIXES):
+			var tt := Time.get_ticks_usec()
 			var trimesh_shape: Shape3D = mi.mesh.create_trimesh_shape()
 			if trimesh_shape != null:
 				var col := CollisionShape3D.new()
@@ -125,6 +131,7 @@ func _build_inner() -> void:
 				col.name = String(mi.name)
 				body.add_child(col)
 				struct_count += 1
+			Slice.lap("collision trimesh " + lname, tt)
 			continue
 
 		# Colony props: tree trunks / lamp posts (slim box at the footprint centre), bins / hedges (AABB box)

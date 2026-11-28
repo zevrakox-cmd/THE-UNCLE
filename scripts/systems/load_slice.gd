@@ -23,6 +23,19 @@ static func due(budget_us: int = BUDGET_US) -> bool:
 	return now - _t0 > budget_us
 
 
+## [P0-01] profile mode (user arg --load-profile): `t = Slice.lap("station phone", t)` prints a start-up step that took
+## over LAP_MS on the main thread, with the frame it ran in. Costs nothing otherwise.
+static var profile := "--load-profile" in OS.get_cmdline_user_args()
+const LAP_MS := 4.0
+
+
+static func lap(label: String, t0_usec: int) -> int:
+	var now := Time.get_ticks_usec()
+	if profile and (now - t0_usec) / 1000.0 > LAP_MS:
+		print("[LoadProfile] frame %d: %s %.1f ms" % [Engine.get_process_frames(), label, (now - t0_usec) / 1000.0])
+	return now
+
+
 ## Awaitable form: `await Slice.step(get_tree())` waits for the next frame only when the budget is spent.
 static func step(tree: SceneTree, budget_us: int = BUDGET_US) -> void:
 	if tree != null and due(budget_us):

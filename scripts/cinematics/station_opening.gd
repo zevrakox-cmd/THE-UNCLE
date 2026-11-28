@@ -59,16 +59,16 @@ func setup(director: Node, intro_node: Node, player_node: CharacterBody3D) -> vo
 	await _build_station()
 	if not is_inside_tree():
 		return
-	_lights_and_sound()
-	await Slice.step(tree)
-	_spawn_attendant()
-	_notes()
-	await Slice.step(tree)
-	_car_collision()
-	_cctv()
-	await Slice.step(tree)
-	_phone()
-	_interactables()
+	# [P0-01] one step at a time on the shared budget (same order), each timed in --load-profile runs
+	var steps: Array = [["lights", _lights_and_sound], ["attendant", _spawn_attendant], ["notes", _notes],
+			["car collision", _car_collision], ["cctv", _cctv], ["phone", _phone], ["interactables", _interactables]]
+	for st in steps:
+		await Slice.step(tree)
+		if not is_inside_tree():
+			return
+		var t := Time.get_ticks_usec()
+		(st[1] as Callable).call()
+		Slice.lap("station " + String(st[0]), t)
 	# the opening drive brings the car in first; Arham steps out when it stops (or at once without the drive)
 	if int(intro.get("_current_state")) == 1 and intro.has_signal("arrived"):   # State.BEAT0_ARRIVAL
 		intro.connect("arrived", _on_arrived, CONNECT_ONE_SHOT)
@@ -106,7 +106,9 @@ func _build_station() -> void:
 		if not is_inside_tree():
 			inst.free()
 			return
+		var ta := Time.get_ticks_usec()
 		root.add_child(inst)
+		Slice.lap("station pack add_child", ta)
 		await Slice.step(get_tree())
 		var drop: Array[Node] = []
 		for n in inst.find_children("*", "MeshInstance3D", true, false):
@@ -133,7 +135,9 @@ func _build_station() -> void:
 			_fix_material(mi)
 			# walls, counters, pumps, pillars, shelves block; flat decals, lamps and glass panes in the door frame do not need to
 			if lb.size.length() > 0.45 and not nm.begins_with("lamp") and not nm.begins_with("carpet"):
+				var tc := Time.get_ticks_usec()
 				mi.create_trimesh_collision()
+				Slice.lap("station trimesh " + String(mi.name), tc)
 		for d in drop:
 			if d is Node3D:
 				(d as Node3D).visible = false
@@ -157,7 +161,9 @@ func _build_station() -> void:
 			mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	# [21 Nov load time] sliced over the opening frames: the station is 400 m away behind the fog when this runs
 	(load("res://scripts/systems/static_geometry_batcher.gd") as GDScript).call("build_sliced", root, 24.0, ["management_008"])
+	var tb := Time.get_ticks_usec()
 	_bounds(root)
+	Slice.lap("station bounds", tb)
 
 
 ## The pack's FBX materials: keep their textures, nearest filtering (PSX), cutout instead of blend where they are alpha

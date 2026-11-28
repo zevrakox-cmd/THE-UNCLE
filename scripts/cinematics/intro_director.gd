@@ -132,11 +132,23 @@ func _ready() -> void:
 	set_process_unhandled_input(false)
 	var tree := get_tree()
 	Slice.due()
+	# [P0-01] each of these is a step of its own when the frame's budget is spent (same order; nothing runs until built)
+	var t := Time.get_ticks_usec()
 	_build_ui()
+	t = Slice.lap("intro UI", t)
+	await Slice.step(tree)
+	t = Time.get_ticks_usec()
 	_load_audio_assets()
 	_setup_audio_players()
+	t = Slice.lap("intro audio", t)
+	await Slice.step(tree)
+	t = Time.get_ticks_usec()
 	_find_suv_rig_nodes()
+	t = Slice.lap("intro SUV rig", t)
+	await Slice.step(tree)
+	t = Time.get_ticks_usec()
 	_extend_route_with_forest_road()
+	Slice.lap("intro forest road", t)
 	await Slice.step(tree)
 	_smooth_road_curve()
 	await Slice.step(tree)
@@ -2241,9 +2253,11 @@ func _finish_and_load_house() -> void:
 		reveal.tween_callback(queue_free)
 		return
 
-	var err := get_tree().change_scene_to_file(HOUSE_SCENE_PATH)
-	if err != OK:
-		push_error("IntroDirector: Failed to change scene to %s (error %d)" % [HOUSE_SCENE_PATH, err])
+	# [P0-02] every transition goes through the loading screen (old scene freed before the new one loads)
+	if not ResourceLoader.exists(HOUSE_SCENE_PATH):
+		push_error("IntroDirector: no scene at %s" % HOUSE_SCENE_PATH)
+		return
+	preload("res://scripts/ui/loading_screen.gd").go(get_tree(), HOUSE_SCENE_PATH)
 
 
 # =============================================================================

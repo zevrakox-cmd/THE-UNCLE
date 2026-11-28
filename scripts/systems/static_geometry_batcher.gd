@@ -268,7 +268,9 @@ static func build(root: Node3D) -> Dictionary:
 			# Drop the rest of the work as soon as the root is gone - it is no longer on screen anyway.
 			if root == null or not is_instance_valid(root):
 				return {}
+		var tj := Time.get_ticks_usec()
 		_append_job(groups, j)
+		Slice.lap("batch merge %s" % (j[1] as Mesh).resource_name, tj)
 	if root == null or not is_instance_valid(root):
 		return {}
 	# start-up passes that must still see the source meshes (not the batches) hold the commit with meta
@@ -296,7 +298,9 @@ static func build(root: Node3D) -> Dictionary:
 			var k: String = bl_script.call("mesh_key", b, "house")
 			if k != "":
 				bl[k] = b
+		var tl := Time.get_ticks_usec()
 		bl_script.call("apply", "house", bl)
+		Slice.lap("baked light apply", tl)
 	root.remove_meta("static_batching")
 	print("[StaticBatch] ", result)
 	return result
@@ -329,7 +333,9 @@ static func _commit_batches_sliced(root: Node3D, collected: Dictionary, apply_ou
 				container.free()
 				return {}
 		var info: Dictionary = groups[key]
+		var tc := Time.get_ticks_usec()
 		var committed := (info["tool"] as SurfaceTool).commit()
+		Slice.lap("batch commit %s" % str(key), tc)
 		if committed == null or committed.get_surface_count() == 0:
 			continue
 		var batch := MeshInstance3D.new()
@@ -352,10 +358,12 @@ static func _commit_batches_sliced(root: Node3D, collected: Dictionary, apply_ou
 	if root == null or not is_instance_valid(root):
 		container.free()
 		return {}
+	var tw := Time.get_ticks_usec()
 	root.add_child(container)
 	for mi in sources:
 		if is_instance_valid(mi):
 			(mi as MeshInstance3D).visible = false
+	Slice.lap("batch swap-in (%d batches)" % container.get_child_count(), tw)
 	return {"sources": sources.size(), "batches": container.get_child_count()}
 
 ## Synchronous batcher used for spawned sub-scenes (Captive House, Petrol Station) once their dynamic props are split.
@@ -383,6 +391,8 @@ static func build_sliced(root: Node3D, cell_size: float = 20.0, extra_exclude: A
 	await tree.process_frame
 	if not is_instance_valid(root):
 		return {}
+	# (the grouping stays in one frame, as before: the start-up passes running meanwhile change shadow flags, and a
+	# grouping spread over their frames came out different)
 	var collected := _collect_jobs(root, false, cell_size, extra_exclude)
 	var groups: Dictionary = collected["groups"]
 	var slice_t := Time.get_ticks_usec()
@@ -393,7 +403,10 @@ static func build_sliced(root: Node3D, cell_size: float = 20.0, extra_exclude: A
 				return {}
 			slice_t = Time.get_ticks_usec()
 		_append_job(groups, j)
-	var result := _commit_batches(root, collected, false)
+	# [P0-01] the commit is sliced (51 SurfaceTool commits and their nodes were one frame), at the phone slice of 4 ms
+	var result: Dictionary = await _commit_batches_sliced(root, collected, false, tree, 4000)
+	if result.is_empty() or not is_instance_valid(root):
+		return {}
 	root.remove_meta("static_batching")
 	print("[StaticBatchSliced] ", result)
 	return result

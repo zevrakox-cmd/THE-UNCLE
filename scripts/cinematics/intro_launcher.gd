@@ -4,6 +4,7 @@ extends Node
 ## For every other start (Continue, tests, direct launches) it frees itself immediately and costs nothing.
 
 const INTRO_SCENE := "res://scenes/cinematics/intro_embedded.tscn"
+const Slice := preload("res://scripts/systems/load_slice.gd")
 ## The new opening: on foot at the petrol station first (scripts/cinematics/station_opening.gd), then the drive.
 const STATION_PACK := "res://assets/environment/gas_station/Models/Gas_station.fbx"
 var _station: Node = null
@@ -36,40 +37,62 @@ func _begin() -> void:
 	print("[LoadPart] t=%d intro begin" % Time.get_ticks_msec())
 	var house := get_parent()
 	_player = house.get_node_or_null("Player")
-	var lt0 := Time.get_ticks_msec()
-	var packed := load(INTRO_SCENE) as PackedScene
-	var candidate: Node = packed.instantiate() if packed != null and packed.can_instantiate() else null
-	if candidate == null or not candidate.has_signal("finished"):
-		if candidate != null:
-			candidate.free()
-		push_warning("[Intro] Embedded scene unavailable; continuing at the house: %s" % INTRO_SCENE)
-		queue_free()
-		return
-	_intro = candidate
-	print("[LoadPart] intro scene load+instantiate %d ms" % (Time.get_ticks_msec() - lt0))
 	var sqd := house.get_node_or_null("StoryQuestDirector")
 	var station := ResourceLoader.exists(STATION_PACK) and sqd != null and _player != null
-	if station:
-		_intro.set("station_mode", true)
-		# the drive in first: no HUD, no walking until Arham steps out at the pump
+	# freeze the player and hide the HUD while the car drives in (station: no walking until Arham steps out at the pump).
+	# This stays in the scene's first frame, before the house collision's _build (it decides from it whether to hand
+	# the player's physics back), as before.
+	if _player != null:
 		_player.set_physics_process(false)
 		_player.set_process_input(false)
-		_hide_hud(sqd)
-	else:
-		# freeze the player and hide the HUD while the car drives in
-		if _player != null:
-			_player.set_physics_process(false)
-			_player.set_process_input(false)
-		_hide_hud(sqd)
+	_hide_hud(sqd)
 	# the parked SUV would overlap the cinematic car; it comes back at the end under the black overlay
 	_car = house.get_node_or_null("CarModel") as Node3D
 	if _car != null:
 		_car.visible = false
+	# [P0-01] the intro scene is instanced in the frame after the scene's first one (its whole _ready chain runs there)
+	await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	var lt0 := Time.get_ticks_msec()
+	var packed := load(INTRO_SCENE) as PackedScene
+	var candidate: Node = null
+	if packed != null and packed.can_instantiate():
+		# [P0-01] instanced on a worker thread, outside the tree (~30-80 ms on the main thread headless), as the station
+		# pack is; it only holds lights, a camera, a path and the wagon's script root, and goes into the tree below
+		var made: Array = [null]
+		var task := WorkerThreadPool.add_task(func() -> void: made[0] = packed.instantiate())
+		while not WorkerThreadPool.is_task_completed(task):
+			await get_tree().process_frame
+		WorkerThreadPool.wait_for_task_completion(task)
+		candidate = made[0] as Node
+		if not is_inside_tree():
+			if candidate != null:
+				candidate.free()
+			return
+	if candidate == null or not candidate.has_signal("finished"):
+		if candidate != null:
+			candidate.free()
+		push_warning("[Intro] Embedded scene unavailable; continuing at the house: %s" % INTRO_SCENE)
+		if _player != null and is_instance_valid(_player):
+			_player.set_physics_process(true)
+			_player.set_process_input(true)
+		_show_hud()
+		if _car != null and is_instance_valid(_car):
+			_car.visible = true
+		queue_free()
+		return
+	_intro = candidate
+	print("[LoadPart] intro scene load+instantiate %d ms" % (Time.get_ticks_msec() - lt0))
+	if station:
+		_intro.set("station_mode", true)
 	_uncle_to_window(sqd)
 	# [Enter House freeze] one heavy step per frame under the loading screen instead of all in one frame
 	await get_tree().process_frame
 	var lt1 := Time.get_ticks_msec()
+	var lu := Time.get_ticks_usec()
 	house.add_child(_intro)
+	Slice.lap("intro add_child (its nodes' _ready)", lu)
 	_intro.connect("finished", _on_finished)
 	# [Enter House stutter] the intro builds its route, forest road and UI over several frames (time-sliced)
 	if _intro.is_in_group("load_pending") and _intro.has_signal("built"):

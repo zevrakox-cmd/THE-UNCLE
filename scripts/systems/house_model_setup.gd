@@ -11,11 +11,15 @@ extends Node3D
 func _ready() -> void:
 	print("[LoadPart] t=%d house model setup _ready" % Time.get_ticks_msec())
 	visible = true
-	_disable_imported_colliders()
-	_fix_tv_green_screens()
-	_fix_window_transparency()
-	_fix_juicer_jar()
-	_material_touchups()
+	# [P0-01] the material and collider passes may have run already, outside the tree, under the loading screen
+	# (prepare_off_tree); then the scene's first frame only does the rest, in the same order
+	var pre := has_meta("prepared_off_tree")
+	if not pre:
+		_disable_imported_colliders()
+		_fix_tv_green_screens()
+		_fix_window_transparency()
+		_fix_juicer_jar()
+		_material_touchups()
 	# [Enter House stutter] after the (now time-sliced) static batch grouping, which it followed when that took one frame
 	get_tree().create_timer(0.2).timeout.connect(func() -> void:
 		await BATCHER.until_grouped(self)
@@ -39,27 +43,33 @@ func _ready() -> void:
 		if not title_diorama:
 			_horizon_fog()
 		# sky, fog by area, bloom, grade, SSAO, volumetric fog, fireflies / dust / mist - by quality tier (atmosphere.gd)
+		# [P0-01] these were three call_deferred()s in the scene's first frame (its _ready chain); each now gets a frame of
+		# its own, same order, and the static batch starts after them as before (_staged_start)
+		var staged: Array[Callable] = []
 		if not title_diorama and get_parent() != null and get_parent().get_node_or_null("Atmosphere") == null:
-			get_parent().add_child.call_deferred((load("res://scripts/systems/atmosphere.gd") as GDScript).new())
+			staged.append(func() -> void: get_parent().add_child((load("res://scripts/systems/atmosphere.gd") as GDScript).new()))
 		# the monsoon storm over the whole night: rain, ripples, puddles, lightning, thunder (storm.gd)
 		if not title_diorama and get_parent() != null and get_parent().get_node_or_null("Storm") == null:
-			get_parent().add_child.call_deferred((load("res://scripts/world/storm.gd") as GDScript).new())
+			staged.append(func() -> void: get_parent().add_child((load("res://scripts/world/storm.gd") as GDScript).new()))
 		# Gulgasht Colony's lamp posts light up (one dying, buzzing) + the house's reflection probes (street_lights.gd)
 		if not title_diorama and get_parent() != null and get_parent().get_node_or_null("StreetLights") == null:
-			var sl := (load("res://scripts/world/street_lights.gd") as GDScript).new() as Node3D
-			get_parent().add_child.call_deferred(sl)
-			(func() -> void: sl.call("setup", self)).call_deferred()
-		_mark_flat_ground()
+			staged.append(func() -> void:
+				var sl := (load("res://scripts/world/street_lights.gd") as GDScript).new() as Node3D
+				get_parent().add_child(sl)
+				sl.call("setup", self))
+		if not pre:
+			_mark_flat_ground()
 		# (16 Nov) no rain shields: the rain is shader sheets now, hidden under roofs by rain_sheets.gd
 		_cutout_foliage()
-		_neighbour_glass()
+		if not pre:
+			_neighbour_glass()
 		(load("res://scripts/systems/lightmap_setup.gd") as GDScript).call("apply_house", self)
 		# [Enter House stutter] the batcher is time-sliced: the start-up passes that ran between its grouping and its commit
 		# wait for the grouping (until_grouped), and the story director holds the commit until they are done
 		set_meta("static_batch_pending", true)
 		if not title_diorama and get_parent() != null and get_parent().get_node_or_null("StoryQuestDirector") != null:
 			set_meta("static_batch_hold", true)
-		_batch_static.call_deferred()
+		_staged_start.call_deferred(staged)
 
 
 ## Lawns, roads, pavements and floors are marked (meta "psx_disable", the historical name static_geometry_batcher.gd
@@ -70,7 +80,7 @@ func _mark_flat_ground() -> void:
 		var mi := n as MeshInstance3D
 		if mi.mesh == null:
 			continue
-		var bb: AABB = mi.global_transform * mi.mesh.get_aabb()
+		var bb: AABB = _world_xf(mi) * mi.mesh.get_aabb()
 		if bb.size.y < 0.35 and maxf(bb.size.x, bb.size.z) > 3.0:
 			mi.set_meta("psx_disable", true)
 			n_flat += 1
@@ -115,7 +125,7 @@ func _neighbour_glass() -> void:
 		var mi := node as MeshInstance3D
 		if mi.mesh == null:
 			continue
-		var bb: AABB = mi.global_transform * mi.mesh.get_aabb()
+		var bb: AABB = _world_xf(mi) * mi.mesh.get_aabb()
 		if CHACHU_HOUSE.has_point(bb.get_center()):
 			continue
 		for si in mi.mesh.get_surface_count():
@@ -205,6 +215,7 @@ func _cutout_foliage() -> void:
 ## static batching run. The imported position left only ~0.4 m between the island and the counter run (the player capsule is 0.56 m);
 ## ISLAND_SHIFT_X moves it toward the west wall so the walkway to the counters / fridge / microwave is ~0.95 m wide.
 const BATCHER := preload("res://scripts/systems/static_geometry_batcher.gd")
+const Slice := preload("res://scripts/systems/load_slice.gd")
 const ISLAND_PARTS := ["Kitchen_01", "Box_Pizza_002", "Blender", "Radio_01_001", "Cutlery"]
 const ISLAND_SHIFT_X := 0.0   # the island stays at its real, imported position (no shift, no tilt)
 
@@ -215,6 +226,52 @@ func _place_kitchen_island() -> void:
 			continue
 		n.global_position.x += ISLAND_SHIFT_X   # children (e.g. the blender jar) move with their parent
 		n.set_meta("island_shifted", true)
+
+
+## [P0-01] the passes of _ready that only touch this model's own materials, colliders and metas, run by the loading
+## screen on the instanced scene before it enters the tree, a frame or more apart (load_slice.gd budget), so they leave
+## the scene's first frame. Nothing outside this subtree can see the model before it is in the tree, so for every
+## other node the order is unchanged. Positions here come from _world_xf (the scene root sits at the origin).
+## Sets meta "prepared_off_tree" when done; _ready then skips these passes.
+func prepare_off_tree(tree: SceneTree) -> void:
+	if is_inside_tree() or has_meta("prepared_off_tree"):
+		return
+	var passes: Array[Callable] = [_disable_imported_colliders, _fix_tv_green_screens, _fix_window_transparency,
+			_fix_juicer_jar, _material_touchups, _mark_flat_ground, _neighbour_glass]
+	for c in passes:
+		await Slice.step(tree)
+		if is_inside_tree():
+			return   # entered meanwhile (the loader timed out): _ready does the rest
+		var t := Time.get_ticks_usec()
+		c.call()
+		Slice.lap("house model off-tree " + c.get_method(), t)
+	set_meta("prepared_off_tree", true)
+
+
+## The global transform in the tree; outside it, the transform up to the scene root (which sits at the origin).
+func _world_xf(n: Node3D) -> Transform3D:
+	if n.is_inside_tree():
+		return n.global_transform
+	var xf := n.transform
+	var p := n.get_parent()
+	while p != null:
+		if p is Node3D:
+			xf = (p as Node3D).transform * xf
+		p = p.get_parent()
+	return xf
+
+
+## [P0-01] the deferred start-up adds, one per frame from the frame after the scene's first, in their old order, then the
+## static batch (which followed them).
+func _staged_start(steps: Array[Callable]) -> void:
+	for i in steps.size():
+		await get_tree().process_frame   # the first one too: not in the scene's first frame
+		if not is_inside_tree():
+			return
+		var t := Time.get_ticks_usec()
+		steps[i].call()
+		Slice.lap("house start-up add %d" % i, t)
+	_batch_static()
 
 
 func _batch_static() -> void:
@@ -403,10 +460,10 @@ func _fix_window_transparency() -> void:
 		_apply_glass_materials(child, glass_mat, rain_glass)
 
 ## A window pane (not a drinking glass or a cabinet door): a big, flat piece of glass.
-static func _is_pane(mi: MeshInstance3D) -> bool:
+func _is_pane(mi: MeshInstance3D) -> bool:
 	if mi.mesh == null:
 		return false
-	var s := (mi.global_transform.basis * mi.mesh.get_aabb().size).abs()
+	var s := (_world_xf(mi).basis * mi.mesh.get_aabb().size).abs()
 	var big := maxf(s.x, maxf(s.y, s.z))
 	var thin := minf(s.x, minf(s.y, s.z))
 	return big > 0.5 and thin < 0.12
