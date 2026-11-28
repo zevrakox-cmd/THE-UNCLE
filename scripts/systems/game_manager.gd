@@ -7110,9 +7110,96 @@ func _notification(what: int) -> void:
 			var director: Node = get_tree().get_first_node_in_group("story_director")
 			if is_instance_valid(director) and preload("res://scripts/systems/story_checkpoint.gd").can_save(director):
 				preload("res://scripts/systems/save_manager.gd").auto_save()
-		if (OS.get_name() == "Android" or OS.get_name() == "iOS") and not _native_back_blocked():
-			if (_in_house_play() or _drive_pause_owner() != null) and not _is_paused and not get_tree().paused:
-				toggle_pause_overlay()
+		if OS.get_name() == "Android" or OS.get_name() == "iOS":
+			_enter_background()
+	elif what == NOTIFICATION_APPLICATION_RESUMED or what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		if OS.get_name() == "Android" or OS.get_name() == "iOS":
+			_leave_background()
+	elif what == NOTIFICATION_OS_MEMORY_WARNING:
+		_on_memory_warning()
+
+
+# --- [P0-08] backgrounding: the tree is paused and the Master bus muted while the app is away (home, a call, the
+# notification shade); both are restored on return. In play (the house or the drive) the player comes back to the pause
+# menu, never straight into a running chase. PAUSED and FOCUS_OUT (and RESUMED / FOCUS_IN) both arrive: idempotent.
+var _bg_active := false
+var _bg_paused_tree := false   # this node paused the tree (it was running)
+var _bg_muted := false         # this node muted Master (it was not muted)
+var _bg_in_play := false
+
+
+func _enter_background() -> void:
+	if _bg_active or not is_inside_tree():
+		return
+	_bg_active = true
+	_bg_in_play = (_in_house_play() or _drive_pause_owner() != null) and not _native_back_blocked()
+	var master := AudioServer.get_bus_index(&"Master")
+	_bg_muted = master >= 0 and not AudioServer.is_bus_mute(master)
+	if _bg_muted:
+		AudioServer.set_bus_mute(master, true)
+	_bg_paused_tree = not get_tree().paused
+	if _bg_paused_tree:
+		get_tree().paused = true
+
+
+func _leave_background() -> void:
+	if not _bg_active or not is_inside_tree():
+		return
+	_bg_active = false
+	var master := AudioServer.get_bus_index(&"Master")
+	if _bg_muted and master >= 0:
+		AudioServer.set_bus_mute(master, false)
+	_bg_muted = false
+	if not _bg_paused_tree:
+		return   # it was paused already (the pause menu, a modal): leave it as it was
+	_bg_paused_tree = false
+	if _bg_in_play and not _is_paused and not _native_back_blocked() 			and (_in_house_play() or _drive_pause_owner() != null):
+		toggle_pause_overlay()   # pauses the tree itself and shows the menu
+		if _is_paused:
+			return
+	get_tree().paused = false   # outside play, or the menu could not open (a note / keypad is up): as before
+
+
+## [P0-08] NOTIFICATION_OS_MEMORY_WARNING (the OS is about to kill us): drop what can be loaded again later - the
+## random events' sounds still held by their loader-thread requests, and the voice-line caches (the AudioManager's
+## id -> stream map and the packaged dialogue streams). Playing sounds keep their own references. lazy_node.gd keeps no
+## cache once its script is swapped in, so there is nothing to drop there. Logged as "[Memory] ...".
+func _on_memory_warning() -> void:
+	if not is_inside_tree():
+		return
+	var before := Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
+	var n_events := 0
+	for re: Node in get_tree().root.find_children("RandomEvents", "", true, false):
+		var scr := re.get_script() as Script
+		if scr == null:
+			continue
+		var consts: Dictionary = scr.get_script_constant_map()
+		for k in consts:
+			if String(k).ends_with("_PATH") and consts[k] is String 					and ResourceLoader.load_threaded_get_status(consts[k]) == ResourceLoader.THREAD_LOAD_LOADED:
+				ResourceLoader.load_threaded_get(consts[k])   # taken and let go: the request no longer pins it
+				n_events += 1
+	var n_voice := 0
+	var audio := get_node_or_null("/root/Audio")
+	if audio != null:
+		if audio.has_method("drop_voice_cache"):
+			n_voice = int(audio.call("drop_voice_cache"))
+		else:
+			var cache: Variant = audio.get("_voice_loaded")
+			if cache is Dictionary:
+				n_voice = (cache as Dictionary).size()
+				(cache as Dictionary).clear()
+	var n_dialogue := 0
+	var pd := load("res://scripts/audio/packaged_dialogue.gd") as GDScript
+	if pd != null:
+		var lock: Variant = pd.get("_lock")
+		var streams: Variant = pd.get("_streams")
+		if lock is Mutex and streams is Dictionary:
+			(lock as Mutex).lock()
+			n_dialogue = (streams as Dictionary).size()
+			(streams as Dictionary).clear()
+			(lock as Mutex).unlock()
+	print("[Memory] OS memory warning: dropped %d random-event sounds, %d voice clips, %d dialogue streams (static %.0f -> %.0f MB)" % [
+			n_events, n_voice, n_dialogue, before, Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0])
 
 func _active_drive_intro() -> Node:
 	if not is_inside_tree():
