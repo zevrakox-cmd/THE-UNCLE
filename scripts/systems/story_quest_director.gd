@@ -3513,7 +3513,8 @@ const GUEST_SPAWN := Vector3(-2.00, 0.40, -8.00)   # garage, far from the stair 
 
 ## Called by the Guest AI when its own catch resolves (Game.on_player_caught does not exist).
 func on_guest_caught() -> void:
-	if current_stage < StoryStage.STEALTH_SURVIVAL or is_hiding:
+	# [P0-09] one catch path from UPSTAIRS_STARTLE (13) on (guest_ai.gd routes every catch from stage 13 here)
+	if current_stage < StoryStage.UPSTAIRS_STARTLE or is_hiding:
 		return
 	_trigger_uncle_catch_jumpscare()
 

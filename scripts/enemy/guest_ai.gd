@@ -1482,6 +1482,8 @@ func _do_chase(delta: float) -> void:
 		_windup_left -= delta
 		chase_spd *= 0.3          # the gather (then his normal chase speed: the wind-up gives the player a beat, it never
 								  # makes him faster - a 120 % spring caught players who were already clear, 17 Nov run)
+	chase_spd = _fair_speed(chase_spd)
+	last_chase_speed = chase_spd
 	var vel: Vector3 = _nav.tick_movement(chase_spd, delta)
 	velocity.x = vel.x
 	velocity.z = vel.z
@@ -1669,7 +1671,7 @@ func _do_search(delta: float) -> void:
 			_nav.navigate_to(next)
 
 	# Apply movement.
-	var vel: Vector3 = _nav.tick_movement(_effective_patrol_speed() * 1.4, delta)
+	var vel: Vector3 = _nav.tick_movement(_fair_speed(_effective_patrol_speed() * 1.4), delta)
 	velocity.x = vel.x
 	velocity.z = vel.z
 
@@ -2236,6 +2238,24 @@ func _effective_patrol_speed() -> float:
 func _effective_chase_speed() -> float:
 	return chase_speed * _speed_multiplier * _difficulty_speed_mult * _memory_chase_bump() * fatigue_speed_mult()
 
+## [P0-09] Every chase must be winnable: whatever stacks on top (difficulty, memory bump, variant, personality,
+## corridor hunt, the no-limp burst), he never moves faster than CHASE_SPRINT_CAP x the player's full sprint.
+## Nightmare at 3 catches used to reach 4.2 x 1.4 x 1.18 = 6.9 m/s against a 4.76 m/s sprint.
+const CHASE_SPRINT_CAP := 0.88
+var last_chase_speed: float = 0.0   # the speed applied on the last chase tick (fairness checks read it)
+
+func player_sprint_speed() -> float:
+	var p: Node = Game.player if Game != null else null
+	if p != null and is_instance_valid(p) and p.get("walk_speed") != null and p.get("sprint_multiplier") != null:
+		return float(p.get("walk_speed")) * float(p.get("sprint_multiplier"))
+	return 2.8 * 1.7   # player_controller.gd defaults
+
+func chase_speed_cap() -> float:
+	return CHASE_SPRINT_CAP * player_sprint_speed()
+
+func _fair_speed(v: float) -> float:
+	return minf(v, chase_speed_cap())
+
 ## C.5: called by the shotgun. The Guest is knocked back, plays the grab/flinch clip and is helpless for `seconds`.
 var _stagger_t: float = 0.0
 func stagger(seconds: float, from_pos: Vector3 = Vector3.INF) -> void:
@@ -2329,7 +2349,9 @@ func _catch_player() -> void:
 	# C.3: while the story director is running its stealth chapter it owns the catch presentation and the
 	# checkpoint respawn (Game.on_player_caught would send the player back to the world spawn point).
 	var director = get_tree().root.find_child("StoryQuestDirector", true, false)
-	if director != null and director.has_method("on_guest_caught") and int(director.get("current_stage")) >= 21:
+	# [P0-09] one catch path: from UPSTAIRS_STARTLE (13) on, the director owns every catch (card, strike budget in the
+	# captive chapter, story-aware respawn); Game.on_player_caught only handles the early stages.
+	if director != null and director.has_method("on_guest_caught") and int(director.get("current_stage")) >= 13:
 		director.call("on_guest_caught")
 	elif Game != null and Game.has_method("on_player_caught"):
 		Game.call("on_player_caught", line)
@@ -2407,8 +2429,10 @@ func _respawn_for_tier(n: int) -> Vector3:
 	var chair: Node = get_tree().get_first_node_in_group("dinner_chair")
 	if chair is Node3D:
 		return (chair as Node3D).global_position
-	# Fallback: known dinner chair position from house.tscn.
-	return Vector3(16.0, 0.5, 2.0)
+	# [P0-09] no hard-coded chair position (it is not a valid spot in the captive house): Vector3.INF lets the catch
+	# handler use its own respawn point.
+	push_warning("[GuestAI] no dinner_chair node: the catch uses the handler's own respawn point")
+	return Vector3.INF
 
 ## Public reset hook â€” called by Game.reset_run() at the start of every new
 ## night so the Guest forgets the previous run's catch count.
