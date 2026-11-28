@@ -59,12 +59,43 @@ func _ready() -> void:
 	layer = 120
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_build()
+	_mem_old = _mem_now()
+	_mem_peak = _mem_old
+	# [P0-02] free before load: the screen covers the old scene for one drawn frame, then the old scene is freed and only
+	# then does the next one start loading, so the two are never in memory together (old + new was the peak lmkd killed at)
+	var tree := get_tree()
+	await tree.process_frame
+	if tree.current_scene != null:
+		tree.unload_current_scene.call_deferred()   # at the end of this frame, not inside the frame signal
+		await tree.process_frame
+		if not is_inside_tree():
+			return
+	_mem_freed = _mem_now()
+	_requested = true
 	var err := ResourceLoader.load_threaded_request(_path, "PackedScene", false)
 	if err != OK:
 		push_warning("LoadingScreen: threaded load failed (%d), loading directly" % err)
 		_switch(load(_path) as PackedScene)
 		return
 	_request_warm()
+
+
+# --- [P0-02] static memory over the transition: [LoadMem] old / freed / peak / new, and peak against the larger scene ---
+var _requested := false
+var _mem_old := 0.0
+var _mem_freed := 0.0
+var _mem_peak := 0.0
+
+
+static func _mem_now() -> float:
+	return Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
+
+
+func _print_mem() -> void:
+	var now := _mem_now()
+	var larger := maxf(_mem_old, now)
+	print("[LoadMem] %s: old scene %.0f MB, after free %.0f MB, peak %.0f MB, new scene %.0f MB; peak / larger = %.2f" % [
+			_path.get_file(), _mem_old, _mem_freed, _mem_peak, now, _mem_peak / larger if larger > 0.0 else 0.0])
 
 
 ## [Enter House stutter] the house's _ready chain, its staged builders, the intro and the petrol station load() ~390
@@ -223,12 +254,26 @@ func _layout_bar(p: float) -> void:
 var _t0 := 0
 var _t_switch := 0
 var _frames_after := 0
+var _last_us := 0
+var _settled := 0
+var _scene_in := false
+const SETTLE_MS := 33.0
+const SETTLE_MAX_S := 6.0
 
 func _process(delta: float) -> void:
 	_shown += delta
+	_mem_peak = maxf(_mem_peak, _mem_now())
+	var now_us := Time.get_ticks_usec()
+	var frame_ms := (now_us - _last_us) / 1000.0 if _last_us > 0 else 1000.0
+	_last_us = now_us
 	if _t0 == 0:
 		_t0 = Time.get_ticks_msec()
+	if not _requested:
+		return
 	if _switched:
+		if not _scene_in:
+			_layout_bar(1.0)
+			return
 		_frames_after += 1
 		if _frames_after == 1 or _frames_after == 3:
 			# [21 Nov load time] the frame after change_scene carries the whole scene's _ready chain; the next ones its
@@ -240,11 +285,19 @@ func _process(delta: float) -> void:
 			return
 		_hold -= delta
 		_layout_bar(1.0)
-		if _hold <= 0.0:
+		# [P0-01] and the frames have settled: two in a row under 33 ms (never more than SETTLE_MAX_S past the hold)
+		# (a capped frame rate, a phone's 30 fps cap at 33.3 ms, settles at its own frame time plus 8 ms)
+		var settle_ms := maxf(SETTLE_MS, 1000.0 / Engine.max_fps + 8.0) if Engine.max_fps > 0 else SETTLE_MS
+		_settled = _settled + 1 if frame_ms < settle_ms else 0
+		if _hold <= 0.0 and (_settled >= 2 or _hold < -SETTLE_MAX_S):
 			set_process(false)
 			if _t0 > 0:
 				last_load_s = (Time.get_ticks_msec() - _t0) / 1000.0
-				print("[LoadTime] total %.1f s (%s)" % [last_load_s, _path.get_file()])
+				print("[LoadTime] total %.1f s (%s)%s" % [last_load_s, _path.get_file(),
+						"" if _settled >= 2 else ", frames still over %d ms" % SETTLE_MS])
+			_print_mem()
+			# [P0-03] from here on every shader compile is a visible stall: log each one ("[SPIKE] shader ...")
+			(load("res://scripts/fx/shader_warmup.gd") as GDScript).call("watch", get_tree())
 			# [priority 18 Nov, task 1] a scene that opens on its own black overlay (the intro's title card) must not
 			# keep it after this screen leaves, or the player gets a second, redundant black screen. Reveal any
 			# intro overlay here (it sits under the loader) so this screen's own fade uncovers the lit world.
@@ -285,8 +338,8 @@ func _switch(packed: PackedScene) -> void:
 			_path.get_file(), _warm_refs.size(), _warm_total])
 	_switched = true
 	_hold = float(HOLD_AFTER.get(_path, 0.8))
-	# [Enter House stutter] the old scene (the menu and its house diorama) is freed in a frame of its own, at the end of
-	# this one; the new scene comes in at the end of the next, so the two never stack into one long frame
+	# [Enter House stutter] the old scene is freed in a frame of its own, never in the new one's (since P0-02 it is
+	# normally gone already: _ready frees it before the load starts)
 	var tree := get_tree()
 	if tree.current_scene != null:
 		tree.unload_current_scene.call_deferred()
@@ -294,6 +347,66 @@ func _switch(packed: PackedScene) -> void:
 		if not is_inside_tree():
 			return
 	if packed == null:
+		packed = load(_path) as PackedScene
+	if packed == null:
 		get_tree().change_scene_to_file(_path)
-	else:
-		get_tree().change_scene_to_packed(packed)
+		_scene_in = true
+		return
+	var ti := Time.get_ticks_usec()
+	var scene := packed.instantiate()
+	if _profile:
+		print("[LoadProfile] instantiate %d ms" % ((Time.get_ticks_usec() - ti) / 1000))
+	# [P0-01] nodes whose start-up has parts that only touch their own subtree do those here, outside the tree, over a
+	# few frames (house_model_setup.gd prepare_off_tree), so they leave the scene's first frame
+	var prep: Array[Node] = []
+	for c in scene.get_children():
+		if c.has_method("prepare_off_tree"):
+			c.call("prepare_off_tree", tree)
+			prep.append(c)
+	var waited := 0
+	while waited < 300 and prep.any(func(n: Node) -> bool: return not n.has_meta("prepared_off_tree")):
+		await tree.process_frame
+		waited += 1
+		if not is_inside_tree():
+			scene.free()
+			return
+	if _profile:
+		_profile_ready(scene)
+	tree.change_scene_to_node(scene)
+	_scene_in = true
+
+
+# --- [P0-01] per-call timing of the switch frame (user arg --load-profile): every node's _ready, in the order it ran ---
+var _profile := "--load-profile" in OS.get_cmdline_user_args()
+var _prof: Array = []   # [usec, label]
+
+
+func _profile_ready(scene: Node) -> void:
+	scene.tree_entered.connect(func() -> void: _prof.append([Time.get_ticks_usec(), "<enter tree>"]), CONNECT_ONE_SHOT)
+	var nodes: Array[Node] = [scene]
+	nodes.append_array(scene.find_children("*", "", true, false))
+	for n in nodes:
+		var label := String(scene.get_path_to(n)) if n != scene else String(scene.name)
+		var scr: Script = n.get_script() as Script
+		if scr != null:
+			label += " (%s)" % scr.resource_path.get_file()
+		n.ready.connect(func() -> void: _prof.append([Time.get_ticks_usec(), label]), CONNECT_ONE_SHOT)
+	scene.ready.connect(func() -> void:
+		await get_tree().process_frame
+		_prof.append([Time.get_ticks_usec(), "<deferred calls, rest of the frame>"])
+		_print_profile(), CONNECT_ONE_SHOT)
+
+
+func _print_profile() -> void:
+	if _prof.size() < 2:
+		return
+	var rows: Array = []
+	for i in range(1, _prof.size()):
+		rows.append([int(_prof[i][0]) - int(_prof[i - 1][0]), String(_prof[i][1])])
+	rows.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) > int(b[0]))
+	print("[LoadProfile] add + _ready chain %d ms over %d nodes" % [(int(_prof[-1][0]) - int(_prof[0][0])) / 1000, _prof.size()])
+	for r in rows.slice(0, 20):
+		if int(r[0]) < 1000:
+			break
+		print("[LoadProfile]   %5.1f ms  %s" % [int(r[0]) / 1000.0, r[1]])
+	_prof.clear()
