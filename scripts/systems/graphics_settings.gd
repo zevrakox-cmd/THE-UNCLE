@@ -20,7 +20,8 @@ const SCALES := [50, 60, 70, 80, 90, 100]
 ## "tier" is the quality tier (0 Low .. 3 Ultra) the Custom preset keeps: the one of the last preset picked.
 ## (Older configs also stored a "psx" key for the removed PSX look; it is no longer read and drops out on the next save.)
 const PRESET_VALUES := {
-	0: {"shadows": 0, "aa": 0, "tex": 0, "scale": 2, "tier": 0},   # 20 Nov: no shadows, 70 % (budget phones start here)
+	# Low (P0-04): no longer the PSX look - smooth (linear, mipmapped) textures, no shadows, 70 % 3D scale (2-3 GB phones)
+	0: {"shadows": 0, "aa": 0, "tex": 0, "scale": 2, "tier": 0},
 	1: {"shadows": 1, "aa": 0, "tex": 1, "scale": 5, "tier": 1},
 	2: {"shadows": 2, "aa": 1, "tex": 1, "scale": 5, "tier": 2},
 	3: {"shadows": 2, "aa": 2, "tex": 2, "scale": 5, "tier": 3},
@@ -29,10 +30,30 @@ const PRESET_VALUES := {
 static var d: Dictionary = {}
 
 
+## [P0-07] A preset's values for this platform: phones never get MSAA from a preset (the resolve costs a tile GPU its
+## bandwidth); a player can still opt in under Custom.
+static func preset_values(tier: int, mobile: bool) -> Dictionary:
+	var v: Dictionary = (PRESET_VALUES[clampi(tier, 0, 3)] as Dictionary).duplicate()
+	if mobile:
+		v["aa"] = 0
+	return v
+
+
+static func _apply_preset(tier: int) -> void:
+	var v := preset_values(tier, is_mobile())
+	for k in v.keys():
+		d[k] = v[k]
+
+
+## [P0-07] Frame-rate cap index (see FPS_CAPS): phones 30 (even 33.3 ms pacing, less heat), PCs the screen's rate.
+static func default_fps_cap_index(mobile: bool) -> int:
+	return 0 if mobile else 2
+
+
 static func _defaults() -> Dictionary:
 	var mobile := is_mobile()
-	return {"window_mode": 0, "resolution": 0, "vsync": true, "preset": 2, "shadows": 2, "aa": 1, "aa_schema": 2, "tex": 1, "scale": 5, "tier": 2, "auto_tuned": false, "auto_tuned_v2": false,
-		"fps_cap": 1 if mobile else 2, "view": 1, "trees": 1 if mobile else 2}
+	return {"window_mode": 0, "resolution": 0, "vsync": true, "preset": 2, "shadows": 2, "aa": 0 if mobile else 1, "aa_schema": 2, "tex": 1, "scale": 5, "tier": 2, "auto_tuned": false, "auto_tuned_v2": false,
+		"auto_tuned_v3": false, "bench_preset": -1, "fps_cap": default_fps_cap_index(mobile), "view": 1, "trees": 1 if mobile else 2}
 
 
 static func load_cfg() -> Dictionary:
@@ -41,19 +62,23 @@ static func load_cfg() -> Dictionary:
 	d = _defaults()
 	var cf := ConfigFile.new()
 	var loaded := cf.load(CFG) == OK
-	# auto_tuned_v2 (20 Nov): phones tuned by the old table (a Helio G81 started on Medium at 100 %) are tuned again once
-	if is_mobile() and not (loaded and bool(cf.get_value("video", "auto_tuned_v2", false))):
+	# auto_tuned_v3 (P0-05/P0-07, 28 Nov): phones tuned by the old GPU table are tuned again once with the GPU x RAM
+	# profile, and move to the 30 fps cap (the old 60 was the default, not a choice). View / tree distance are kept.
+	if is_mobile() and not (loaded and bool(cf.get_value("video", "auto_tuned_v3", false))):
 		# First start on a phone: pick the preset from the device itself (the player can still change it in Settings).
+		if loaded:
+			d["bench_preset"] = int(cf.get_value("video", "bench_preset", -1))
 		var tier := phone_preset()
 		d["preset"] = tier
-		for k in PRESET_VALUES[tier].keys():
-			d[k] = PRESET_VALUES[tier][k]
+		_apply_preset(tier)
 		# The preset migration must not overwrite unrelated, already saved user choices.
 		if loaded:
-			for k in ["fps_cap", "view", "trees"]:
+			for k in ["view", "trees"]:
 				d[k] = cf.get_value("video", k, d[k])
+		d["fps_cap"] = default_fps_cap_index(true)
 		d["auto_tuned"] = true
 		d["auto_tuned_v2"] = true
+		d["auto_tuned_v3"] = true
 		print("[Graphics] auto-tuned for %s: %s" % [device_summary(), PRESETS[tier]])
 		save_cfg()
 		return d
@@ -76,40 +101,133 @@ static func is_mobile() -> bool:
 	return OS.is_debug_build() and "as_mobile" in OS.get_cmdline_user_args()
 
 
-## 0 = Low, 1 = Medium, 2 = High (phones never start on Ultra). GPU family first, then RAM and CPU cores.
-## Low: Mali-G5x/G3x/T, PowerVR, Adreno 3xx-5xx and 60x-62x, or under 4 GB RAM / 4 cores (e.g. Helio G81 + Mali-G52 MC2).
-## High: Adreno 66x+/7xx/8xx, Mali-G71x+/Immortalis, Xclipse, Apple. Everything else Medium.
+## [P0-05] Device profile = min(GPU preset, memory preset[, bench preset]). The GPU class comes from an exact model table
+## (numbers parsed, not substrings: the old "mali-g71/g72" and "adreno (tm) 7" matches put 2016 Bifrost parts and the
+## entry Adreno 702 on High, and "adreno (tm) 61" put the Adreno 618/619 on the budget row). Classes:
+##   0 entry    Mali-T / Utgard (4xx) / G31, PowerVR Rogue, Adreno 3xx-505 and 702            -> Low
+##   1 budget   Mali-G51/G52/G57/G71/G72/G310, PowerVR BXM, Adreno 506-540 and 605-614        -> Medium
+##   2 mid      Mali-G68/G76/G77/G78/G510-G615, Adreno 615-649 (618, 619, 642L, 644), 710-722   -> High
+##   3 flagship Mali-G710+ / Immortalis, Adreno 650-699 / 725+ / 8xx, Xclipse, Apple            -> High
+## Unknown GPUs count as budget. 4 CPU cores or fewer cap the class at budget. The RAM class is memory_tier.gd.
+const MemoryTier := preload("res://scripts/systems/memory_tier.gd")
+const GPU_CLASS_NAMES := ["entry", "budget", "mid", "flagship"]
+const GPU_CLASS_PRESET := [0, 1, 2, 2]
+
+
+static func gpu_class(adapter: String) -> int:
+	var g := adapter.to_lower()
+	if g.contains("immortalis") or g.contains("xclipse") or g.contains("apple"):
+		return 3
+	var re := RegEx.new()
+	if g.contains("adreno"):
+		re.compile("adreno[^0-9]*([0-9]{3})")
+		var m := re.search(g)
+		if m == null:
+			return 1
+		var n := int(m.get_string(1))
+		if n <= 505:
+			return 0
+		if n < 600:
+			return 1
+		if n < 615:
+			return 1
+		if n < 650:
+			return 2
+		if n < 700:
+			return 3
+		if n < 710:
+			return 0          # Adreno 702 (Snapdragon 4xx class)
+		if n < 725:
+			return 2
+		return 3
+	if g.contains("mali"):
+		re.compile("mali[- ]?(g|t)?([0-9]+)")
+		var m := re.search(g)
+		if m == null:
+			return 1
+		var fam := m.get_string(1)
+		var n := int(m.get_string(2))
+		if fam == "t" or fam == "":
+			return 0          # Midgard (T6xx-T8xx) and Utgard (Mali-400/450/470)
+		if n < 100:           # Bifrost / first Valhall names
+			if n <= 31:
+				return 0
+			if n in [68, 76, 77, 78]:
+				return 2
+			return 1          # G51, G52, G57, G71, G72
+		if n < 500:
+			return 1          # G310
+		if n < 700:
+			return 2          # G510, G610, G615
+		return 3              # G710, G715, G720, G925 ...
+	if g.contains("powervr"):
+		return 1 if (g.contains("bxm") or g.contains("dxt") or g.contains("cxt")) else 0
+	if g.contains("nvidia") or g.contains("tegra"):
+		return 2
+	return 1
+
+
+## The preset the GPU alone would start on (CPU cores cap a fast GPU on a weak SoC at budget).
+static func gpu_preset(adapter: String, cores: int) -> int:
+	var c := gpu_class(adapter)
+	if cores > 0 and cores <= 4:
+		c = mini(c, 1)
+	return int(GPU_CLASS_PRESET[c])
+
+
+## The whole decision as data (pure: used by the table test). bench_preset < 0 = no bench result yet.
+static func profile_for(adapter: String, physical_bytes: int, cores: int, bench_preset: int = -1) -> Dictionary:
+	var gp := gpu_preset(adapter, cores)
+	var mt := MemoryTier.tier_from_bytes(physical_bytes)
+	var mp := MemoryTier.preset_cap(mt)
+	var pick := mini(gp, mp)
+	if bench_preset >= 0:
+		pick = mini(pick, bench_preset)
+	return {"gpu_class": gpu_class(adapter), "gpu_preset": gp, "mem_tier": mt, "mem_label": MemoryTier.label(mt),
+		"mem_preset": mp, "bench_preset": bench_preset, "preset": pick}
+
+
+static func device_profile() -> Dictionary:
+	var phys := int(MemoryTier.physical_gb() * MemoryTier.GB)
+	var bench := int(d.get("bench_preset", -1)) if not d.is_empty() else -1
+	return profile_for(RenderingServer.get_video_adapter_name(), phys, OS.get_processor_count(), bench)
+
+
+## 0 = Low, 1 = Medium, 2 = High: the preset this phone starts on (PCs: High). `as_tier=N` poses as a phone of that preset.
 static func device_tier() -> int:
 	if not is_mobile():
 		return 2
 	if OS.is_debug_build():
 		for a in OS.get_cmdline_user_args():
 			if String(a).begins_with("as_tier="):
-				return clampi(int(String(a).substr(8)), 0, 2)   # harness: pose as a phone of this tier
-	var gpu := RenderingServer.get_video_adapter_name().to_lower()
-	var ram_gb := float(OS.get_memory_info().get("physical", 0)) / 1073741824.0
-	var cores := OS.get_processor_count()
-	var low := ["mali-g5", "mali-g3", "mali-t", "powervr", "adreno (tm) 3", "adreno (tm) 4", "adreno (tm) 5", "adreno (tm) 60",
-		"adreno (tm) 61", "adreno (tm) 62"]
-	var high := ["adreno (tm) 66", "adreno (tm) 68", "adreno (tm) 69", "adreno (tm) 7", "adreno (tm) 8", "mali-g71", "mali-g72",
-		"immortalis", "xclipse", "apple"]
-	for k in low:
-		if gpu.contains(k):
-			return 0
-	if (ram_gb > 0.0 and ram_gb < 3.6) or cores <= 4:
-		return 0
-	for k in high:
-		if gpu.contains(k):
-			return 2 if ram_gb >= 5.5 or ram_gb == 0.0 else 1
-	return 1
+				return clampi(int(String(a).substr(8)), 0, 2)   # harness: pose as a phone of this preset
+	return int(device_profile()["preset"])
 
 
-## The preset a phone starts on: a budget phone (Helio G81 / Mali-G52, tier 0) Medium, mid and high-end phones High.
-## (Tier 0 on High = 2048 shadow atlas, soft shadows, MSAA 2x: the POCO C75 crash audit, 2026-11-13.) Players can step up.
+## The preset a phone starts on (players can step up in Settings). Since P0-05 this is the device tier itself:
+## the POCO C75 (Mali-G52 MC2, 4 GB) -> Medium; a 3 GB phone -> Low; a 6 GB Adreno 618+ phone -> High.
 static func phone_preset() -> int:
-	# 20 Nov: Medium / High kept (the developer: optimise, don't downgrade) - the phone path is now much cheaper (no baked
-	# subdivided meshes, light / prop / far budgets) and dynamic_resolution.gd holds the frame rate on top
-	return [1, 2, 2][clampi(device_tier(), 0, 2)]
+	return device_tier()
+
+
+## The line Settings shows next to the preset, e.g. "Recommended: Medium (Mali-G52 MC2, 4 GB)".
+static func recommendation_text() -> String:
+	var p := device_profile()
+	var preset := device_tier()
+	return "Recommended: %s (%s, %s)" % [PRESETS[preset], RenderingServer.get_video_adapter_name(), String(p["mem_label"])]
+
+
+## [P0-05] Re-check available RAM when the app returns to the front: under MemoryTier.LOW_AVAILABLE_GB the rest of the
+## session runs one preset rung lower (logged). Called by LightBudget on NOTIFICATION_APPLICATION_FOCUS_IN (phones).
+static var _session_drop := 0
+
+static func recheck_memory(tree: SceneTree) -> void:
+	var avail := MemoryTier.available_gb()
+	if avail < 0.0 or avail >= MemoryTier.LOW_AVAILABLE_GB or _session_drop > 0:
+		return
+	_session_drop = 1
+	print("[Graphics] low available RAM (%.2f GB): one preset rung lower for this session" % avail)
+	apply_all(tree)
 
 
 ## The quality tier the Custom preset uses (the tier of the last preset picked).
@@ -137,8 +255,7 @@ static func set_option(key: String, value: Variant, tree: SceneTree) -> void:
 	if key == "preset":
 		d["preset"] = int(value)
 		if PRESET_VALUES.has(int(value)):
-			for k in PRESET_VALUES[int(value)].keys():
-				d[k] = PRESET_VALUES[int(value)][k]
+			_apply_preset(int(value))
 	else:
 		d[key] = value
 		if key in ["shadows", "aa", "tex", "scale"]:
@@ -147,15 +264,26 @@ static func set_option(key: String, value: Variant, tree: SceneTree) -> void:
 	apply_all(tree)
 
 
-## [20 Nov] frame-rate cap, as big mobile games offer: 0 = 30 (battery / heat), 1 = 60 (default), 2 = the screen's own
-## rate (90 / 120 Hz phones; unlimited with vsync off on PC). Engine.max_fps; the phone governor aims just under it.
-const FPS_CAPS := [30, 60, 0]
+## [20 Nov] frame-rate cap, as big mobile games offer: 0 = 30 (phone default since P0-07), 1 = 60 (opt-in), 2 = the
+## screen's own rate (90 / 120 Hz phones; unlimited with vsync off on PC), 3 = 40 (only offered on 120 Hz screens, where
+## 40 divides the refresh evenly; elsewhere it falls back to 30). Engine.max_fps; the phone governor aims just under it.
+## Index 3 is appended so saved indices 0-2 keep their meaning.
+const FPS_CAPS := [30, 60, 0, 40]
+
+static func supports_40() -> bool:
+	return DisplayServer.screen_get_refresh_rate() >= 119.0
 
 static func fps_cap() -> int:
 	load_cfg()
-	var c := int(FPS_CAPS[clampi(int(d.get("fps_cap", 1 if is_mobile() else 2)), 0, 2)])   # PC default: no cap
-	if c == 0 and is_mobile():
-		c = maxi(60, int(round(DisplayServer.screen_get_refresh_rate())))
+	return fps_cap_for(int(d.get("fps_cap", default_fps_cap_index(is_mobile()))), is_mobile(), DisplayServer.screen_get_refresh_rate())
+
+## Pure: the cap for an index on a screen of refresh_hz (used by the table test).
+static func fps_cap_for(index: int, mobile: bool, refresh_hz: float) -> int:
+	var c := int(FPS_CAPS[clampi(index, 0, FPS_CAPS.size() - 1)])   # PC default: no cap
+	if c == 40 and refresh_hz < 119.0:
+		c = 30
+	if c == 0 and mobile:
+		c = maxi(60, int(round(refresh_hz)))
 	return c
 
 
@@ -164,21 +292,24 @@ static func render_scale() -> float:
 	return float(SCALES[clampi(int(d["scale"]), 0, SCALES.size() - 1)]) / 100.0
 
 static func reset_to_defaults(tree: SceneTree) -> void:
+	var bench := int(d.get("bench_preset", -1))
 	d = _defaults()
+	d["bench_preset"] = bench   # a measured device result, not a choice: survives a reset
 	if is_mobile():   # "defaults" on a phone means the preset that fits this phone
 		var tier := phone_preset()
 		d["preset"] = tier
-		for k in PRESET_VALUES[tier].keys():
-			d[k] = PRESET_VALUES[tier][k]
+		_apply_preset(tier)
 		d["auto_tuned"] = true
 		d["auto_tuned_v2"] = true
+		d["auto_tuned_v3"] = true
 	save_cfg()
 	apply_all(tree)
 
 
 static func _effective_tier() -> int:
 	var pr := int(d.get("preset", 2))
-	return pr if (pr >= 0 and pr <= 3) else custom_tier()
+	var t := pr if (pr >= 0 and pr <= 3) else custom_tier()
+	return maxi(0, t - _session_drop)
 
 
 ## How far the world reaches per tier (fog end and every distance cull scale with it, so nothing pops in
@@ -241,7 +372,7 @@ static func apply_all(tree: SceneTree) -> void:
 	# PC Forward+ Ultra: temporal AA (the clean, film-like edge of modern games)
 	var fplus := RenderingServer.get_current_rendering_method() == "forward_plus"
 	vp.use_taa = fplus and t == 3
-	vp.anisotropic_filtering_level = [Viewport.ANISOTROPY_DISABLED, Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_16X][clampi(int(d["tex"]), 0, 2)]
+	vp.anisotropic_filtering_level = anisotropy_level(int(d["tex"]), is_mobile(), gpu_class(RenderingServer.get_video_adapter_name()) if is_mobile() else 3)
 	var sh := int(d["shadows"])
 	var atlas_table: Array = [512, 1024, 2048, 2048] if is_mobile() else [1024, 2048, 4096, 4096]
 	var atlas_sz := 512 if sh == 0 else int(atlas_table[t])
@@ -296,7 +427,7 @@ static func _on_node_added_filter(n: Node) -> void:
 
 
 static func _filter_node(n) -> void:   # untyped: it may arrive already freed
-	if not is_instance_valid(n) or _filter_mode == BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS:
+	if not is_instance_valid(n) or _filter_mode < 0:
 		return
 	var g := n as GeometryInstance3D
 	var mats: Array = [g.material_override]
@@ -310,18 +441,28 @@ static func _filter_node(n) -> void:   # untyped: it may arrive already freed
 			(m as BaseMaterial3D).texture_filter = _filter_mode
 
 
+## [P0-04] The material filter for a tier and Texture filtering option. Never a NEAREST mode (the PSX look is gone):
+## Low and Medium get trilinear (LINEAR_WITH_MIPMAPS); High and Ultra add anisotropy when the option asks for it.
+static func texture_filter_mode(tier: int, tex_opt: int) -> int:
+	if tier >= 2 and tex_opt > 0:
+		return BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	return BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+
+## [P0-04] Viewport anisotropy for the Texture filtering option. Entry and budget phone GPUs (Mali-G5x, Adreno 61x)
+## are held at 2x: each extra tap costs bandwidth they do not have.
+static func anisotropy_level(tex_opt: int, mobile: bool, gpu_cls: int) -> int:
+	var lv: int = [Viewport.ANISOTROPY_DISABLED, Viewport.ANISOTROPY_4X, Viewport.ANISOTROPY_16X][clampi(tex_opt, 0, 2)]
+	if mobile and gpu_cls <= 1:
+		lv = mini(lv, Viewport.ANISOTROPY_2X)
+	return lv
+
+
 static func apply_texture_filter(tree: SceneTree) -> void:
 	load_cfg()
-	var t := _effective_tier()
-	var tex_opt := int(d.get("tex", 0))
-	# blocky PS1 texels only on Low (or when the player asks for them on Medium); smooth filtering everywhere else
-	var mode := BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
-	if t >= 2:
-		mode = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	elif t == 1 and tex_opt == 0:
-		mode = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var mode := texture_filter_mode(_effective_tier(), int(d.get("tex", 0)))
 	_filter_mode = mode
-	# meshes built later (the car, the captive house, props) set their own NEAREST filter: follow the tier for them too
+	# meshes built later (the car, the captive house, props) set their own NEAREST filter: lift them to the tier's mode
 	var cb := Callable(load("res://scripts/systems/graphics_settings.gd"), "_on_node_added_filter")
 	if not tree.node_added.is_connected(cb):
 		tree.node_added.connect(cb)
