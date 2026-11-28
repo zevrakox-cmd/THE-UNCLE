@@ -2,6 +2,9 @@ extends RefCounted
 ## Authoritative story snapshot. Reconstruct presentation from stable story data;
 ## callbacks stay in their original scripts and are never serialized.
 const FLAGS := ["has_flashlight", "has_cellar_key", "has_bolt_cutters", "has_shotgun", "times_spotted", "_captive_catches", "window_looked", "uncle_room_checked", "_door_is_open", "_has_food_container", "_food_heated", "_door_deadbolted", "_startle_triggered", "_oven_ticking", "fridge_door_open", "micro_state", "_tube_broken", "_player_seated", "_uncle_is_seated", "_cellar_trap_started"]
+## Where _start_stealth_horror_survival stands Uncle in the garden (_presence_watch) and where he faces.
+const PRESENCE_SPOT := Vector3(7.6, 0.4, -27.0)
+const PRESENCE_FACE := Vector3(5.0, 0.4, -17.0)
 const PROPS := ["flashlight_world_mesh", "cellar_key_world_mesh", "bolt_cutters_world_mesh", "shotgun_world_mesh", "food_container_mesh", "cellar_pit_mesh", "gate_chain_mesh"]
 
 static func vector(v: Vector3) -> Array:
@@ -77,6 +80,10 @@ static func restore(d: Node, state: Dictionary) -> bool:
 	if stage in [21, 22, 23, 24, 26]:
 		d.call("_start_stealth_horror_survival")
 		d.set("current_stage", stage)
+	# [P0-10] current_stage is already 21+ here, so the call above returns at once and never places the blood trail
+	# the stage 21 objective ("Follow the trail into the garden.") points at; place it directly (it is idempotent)
+	if stage in [21, 22, 23, 24]:
+		d.call("_place_story_gore")
 	if stage >= 22:
 		var lid := d.get("cellar_lid_body") as Node
 		if is_instance_valid(lid):
@@ -116,6 +123,11 @@ static func restore(d: Node, state: Dictionary) -> bool:
 			actor.visible = bool(saved.get("visible", false))
 			actor.global_position = unvector(saved.position)
 			actor.rotation.y = float(saved.yaw)
+	# [P0-10] the "seen once, gone on look-back" Uncle at the garden end: restored visible but with the watch off he
+	# stood there for the rest of the chapter. Re-arm the watch when he was saved standing on its spot.
+	var uncle := d.get("uncle_actor") as Node3D
+	if stage in [21, 22, 23, 24] and is_instance_valid(uncle) and uncle.visible and uncle.global_position.distance_to(PRESENCE_SPOT) < 1.0:
+		d.call("_presence_watch", PRESENCE_SPOT, PRESENCE_FACE)
 	for key: String in state.get("props", {}):
 		var prop := d.get(key) as Node3D
 		var saved: Dictionary = state.props[key]
