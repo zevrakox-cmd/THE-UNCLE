@@ -59,9 +59,8 @@ func _ready() -> void:
 				sl.call("setup", self))
 		if not pre:
 			_mark_flat_ground()
-		# (16 Nov) no rain shields: the rain is shader sheets now, hidden under roofs by rain_sheets.gd
-		_cutout_foliage()
-		if not pre:
+			# (16 Nov) no rain shields: the rain is shader sheets now, hidden under roofs by rain_sheets.gd
+			_cutout_foliage()
 			_neighbour_glass()
 		(load("res://scripts/systems/lightmap_setup.gd") as GDScript).call("apply_house", self)
 		# [Enter House stutter] the batcher is time-sliced: the start-up passes that ran between its grouping and its commit
@@ -180,7 +179,7 @@ func _cutout_foliage() -> void:
 		# Only outdoor plants sway. Books, magazines, phones and paper inside the house also use this blend mode,
 		# and the wind shader made them slide and shear (playtest 16 Nov).
 		var lname := String(mi.name).to_lower()
-		var indoors := CHACHU_HOUSE.has_point((mi.global_transform * mi.mesh.get_aabb()).get_center())
+		var indoors := CHACHU_HOUSE.has_point((_world_xf(mi) * mi.mesh.get_aabb()).get_center())
 		var plant := false
 		for w in ["tree", "bush", "plant", "leaf", "leaves", "fern", "grass", "hedge", "palm", "ivy", "flower", "shrub", "arbol", "planta", "hoja"]:
 			if lname.contains(w):
@@ -237,7 +236,7 @@ func prepare_off_tree(tree: SceneTree) -> void:
 	if is_inside_tree() or has_meta("prepared_off_tree"):
 		return
 	var passes: Array[Callable] = [_disable_imported_colliders, _fix_tv_green_screens, _fix_window_transparency,
-			_fix_juicer_jar, _material_touchups, _mark_flat_ground, _neighbour_glass]
+			_fix_juicer_jar, _material_touchups, _mark_flat_ground, _cutout_foliage, _neighbour_glass]
 	for c in passes:
 		await Slice.step(tree)
 		if is_inside_tree():

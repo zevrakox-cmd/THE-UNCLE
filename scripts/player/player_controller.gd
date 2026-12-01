@@ -775,6 +775,33 @@ static var _cookie: Texture2D = null
 static func _torch_cookie() -> Texture2D:
 	if _cookie != null:
 		return _cookie
+	_cookie = ImageTexture.create_from_image(_torch_cookie_image())
+	return _cookie
+
+
+## [P0-01] the pattern is ~16,000 pixels of GDScript (~10 ms): made on a worker thread the first time, and the beam gets it
+## a few frames later (under the loading screen); the same texture as _torch_cookie().
+static var _cookie_task := -1
+static var _cookie_img: Image = null
+
+
+func _apply_torch_cookie() -> void:
+	if _cookie == null:
+		if _cookie_task < 0:
+			_cookie_task = WorkerThreadPool.add_task(func() -> void: _cookie_img = _torch_cookie_image())
+		var tree := get_tree()
+		while _cookie == null and tree != null and not WorkerThreadPool.is_task_completed(_cookie_task):
+			await tree.process_frame
+		if _cookie == null:
+			WorkerThreadPool.wait_for_task_completion(_cookie_task)
+			_cookie_task = -1
+			_cookie = ImageTexture.create_from_image(_cookie_img) if _cookie_img != null else _torch_cookie()
+			_cookie_img = null
+	if is_instance_valid(flashlight):
+		flashlight.light_projector = _cookie
+
+
+static func _torch_cookie_image() -> Image:
 	var n := 128
 	var img := Image.create(n, n, false, Image.FORMAT_L8)
 	var noise := FastNoiseLite.new()
@@ -793,8 +820,7 @@ static func _torch_cookie() -> Texture2D:
 			v *= 1.0 - 0.07 * (noise.get_noise_2d(x, y) * 0.5 + 0.5)   # dust on the lens
 			img.set_pixel(x, y, Color(v, v, v))
 	img.generate_mipmaps()
-	_cookie = ImageTexture.create_from_image(img)
-	return _cookie
+	return img
 
 
 var _torch_near := 1.0
@@ -850,7 +876,7 @@ func _setup_flashlight() -> void:
 	# the beam's pattern (polish plan D1): a hot core, the reflector's bright ring, a faint dark band and lens smudges -
 	# a real torch, not a clean disc. Projectors are a Forward+ / Mobile feature; phones (Compatibility) keep the cone.
 	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
-		flashlight.light_projector = _torch_cookie()
+		_apply_torch_cookie()
 	camera.add_child(flashlight)
 	_spill = SpotLight3D.new()
 	_spill.name = "FlashlightSpill"

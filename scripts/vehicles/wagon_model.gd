@@ -17,6 +17,8 @@ const EMI := "res://assets/models/vehicles/retro_car/retro_car_emissive.png"
 const S := 1.31                 # raw 4.73 m long -> 6.2 units (x 0.72 by the owners = 4.46 m)
 const LIFT := 0.77              # raw bottom is at y = -0.77
 
+const Slice := preload("res://scripts/systems/load_slice.gd")
+
 var _kmh := 0.0
 var _glass_mats: Array[ShaderMaterial] = []
 var _glass_parts: Array = []          # [MeshInstance3D, surface, ShaderMaterial]
@@ -33,16 +35,20 @@ var _kmh_at := 0   # when a driver last reported the speed (a parked car is neve
 
 
 func _ready() -> void:
-	if get_node_or_null("Mirror") != null or not ResourceLoader.exists(FBX):
+	# [P0-01] the body may have been built outside the tree already (prepare_off_tree); then only the rig is left
+	var pre := has_meta("prepared_off_tree")
+	if pre:
+		remove_meta("prepared_off_tree")   # a later re-entry returns below, as before
+	var mirror := get_node_or_null("Mirror")
+	if not ResourceLoader.exists(FBX) or (mirror != null and not pre):
 		return
-	var mirror := Node3D.new()
-	mirror.name = "Mirror"
-	mirror.scale = Vector3(-S, S, S)          # right-hand drive: the raw model is left-hand drive
-	mirror.position = Vector3(0.1, LIFT * S, 0.49)   # centred: the raw body sits 0.08 / 0.37 m off its origin
-	add_child(mirror)
-	var raw := (load(FBX) as PackedScene).instantiate() as Node3D
-	mirror.add_child(raw)
-	_materials(raw)
+	var raw: Node3D = null
+	if mirror == null:
+		raw = _build_body()
+	elif mirror.get_child_count() > 0:
+		raw = mirror.get_child(0) as Node3D
+	if raw == null:
+		return
 	# moving parts get clean pivots OUTSIDE the mirror (so rotations keep their usual direction)
 	var parts := {}
 	for n in raw.find_children("*", "MeshInstance3D", true, false):
@@ -54,13 +60,55 @@ func _ready() -> void:
 	_steering_pivot(parts.get("Steering"))
 	_door_pivot(parts.get("L_Door_Front"))           # the raw left front door is the driver's door after the mirror
 	_cabin()
-	_setup_glass_frames()
+	# [P0-01] the glass frames and the wipers (a pass over the glass vertices) get a later frame of their own; until then
+	# the wipers are not there and _process waits for them
+	_setup_glass_frames_later()
 	# the GPU rain (rain_fx.gd) dies on the body: a particle collider the size of the car, so no drop ever reaches the
 	# cabin even while it drives under the falling rain (the heightfield alone lagged behind a moving roof)
 	# Fitted to the body (16 Nov): the old 2.4 x 1.95 x 6.1 m box reached half a metre above the roof and past both
 	# bumpers, so the splash rings bloomed in the air around the car. Two boxes now follow the silhouette: the body up
 	# to the bonnet line, and the cabin up to the roof (a wagon roof runs to the tailgate).
 	# (16 Nov) the rain is shader sheets now (rain_sheets.gd): no particle colliders on the car
+
+
+## The mirrored body with its materials: only this node's own subtree, so it can be built before the node is in the tree.
+func _build_body() -> Node3D:
+	var mirror := Node3D.new()
+	mirror.name = "Mirror"
+	mirror.scale = Vector3(-S, S, S)          # right-hand drive: the raw model is left-hand drive
+	mirror.position = Vector3(0.1, LIFT * S, 0.49)   # centred: the raw body sits 0.08 / 0.37 m off its origin
+	add_child(mirror)
+	var raw := (load(FBX) as PackedScene).instantiate() as Node3D
+	mirror.add_child(raw)
+	_materials(raw)
+	return raw
+
+
+## [P0-01] run by the loading screen on the instanced scene before the switch (loading_screen.gd): the model instance and
+## its materials leave the scene's first frame. Sets meta "prepared_off_tree"; _ready then builds the rig as before.
+func prepare_off_tree(tree: SceneTree) -> void:
+	if is_inside_tree() or has_meta("prepared_off_tree") or get_node_or_null("Mirror") != null:
+		return
+	if not ResourceLoader.exists(FBX):
+		set_meta("prepared_off_tree", true)   # nothing to build (_ready returns at once); don't hold the loader
+		return
+	# a frame after the loader's call, on the shared start-up budget (the house model's passes run in these frames too)
+	await tree.process_frame
+	await Slice.step(tree)
+	if is_inside_tree() or get_node_or_null("Mirror") != null:
+		return   # entered meanwhile (the loader timed out): _ready built it
+	var t := Time.get_ticks_usec()
+	if _build_body() != null:
+		set_meta("prepared_off_tree", true)
+	Slice.lap("car model off-tree body", t)
+
+
+func _setup_glass_frames_later() -> void:
+	var tree := get_tree()
+	await tree.process_frame
+	await tree.process_frame
+	if is_inside_tree():
+		_setup_glass_frames()
 
 
 func _materials(raw: Node3D) -> void:
