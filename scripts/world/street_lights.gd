@@ -74,18 +74,25 @@ func setup(model_root: Node3D) -> void:
 	if is_instance_valid(model_root) and model_root.is_inside_tree():
 		await preload("res://scripts/systems/house_collision_builder.gd").until_built(model_root.get_parent())
 	if is_instance_valid(model_root) and model_root.is_inside_tree():
-		_house_probes(model_root)
+		await _house_probes(model_root)
+	if is_instance_valid(model_root) and model_root.is_inside_tree():
 		var mark := PorchWayfindingLook.new()
 		mark.name = "PorchWayfindingLook"
 		add_child(mark)
 
 
 ## Box-projected reflection probes for the rooms of Chachu's house (High / Ultra only - reflection_probes.gd decides).
-func _house_probes(model_root: Node3D) -> void:
+## [P0-01] the floor scan (~1,400 rays) runs on the shared start-up budget (load_slice.gd), a row at a time, instead of
+## in one frame; same points, same order.
+func _house_probes(_model_root: Node3D) -> void:
+	var tree := get_tree()
 	var space := get_world_3d().direct_space_state
 	var pts: Array[Vector3] = []
 	var x := -1.0
 	while x <= 12.0:
+		await preload("res://scripts/systems/load_slice.gd").step(tree)
+		if not is_inside_tree():
+			return
 		var z := -15.0
 		while z <= 3.0:
 			for top in [7.5, 3.4]:

@@ -60,6 +60,12 @@ var _wet_done: Dictionary = {}
 var _sky_mat: ShaderMaterial = null
 var _gutter_scan_at := Vector3.INF
 var _gutter_wait := 3.0
+## [P0-01] the kerb scan (~29,000 rays) runs on the shared start-up budget (load_slice.gd) over several frames; the storm
+## stays in group "load_pending" until the first one is in, so the loading screen covers it (never more than PENDING_MAX_S)
+const Slice := preload("res://scripts/systems/load_slice.gd")
+const PENDING_MAX_S := 12.0
+var _scanning := false
+var _pending_t := 0.0
 
 
 static func strike(tree: SceneTree, close: bool = true) -> void:
@@ -121,7 +127,13 @@ func _ready() -> void:
 		ap.play(randf() * 8.0)
 		_beds[id] = ap
 	get_tree().node_added.connect(_on_node_added)
-	_wet_pass.call_deferred(get_tree().root)
+	add_to_group("load_pending")
+	# [P0-01] the wet pass gets the next frame (it was the end of this one); still well before the static batch groups
+	# the materials it changes (house_model_setup.gd starts that after the next staged add and two physics frames)
+	var tree := get_tree()
+	await tree.process_frame
+	if is_inside_tree():
+		_wet_pass(tree.root)
 
 
 func _exit_tree() -> void:
@@ -135,6 +147,10 @@ func _cam() -> Camera3D:
 
 
 func _process(delta: float) -> void:
+	if is_in_group("load_pending"):
+		_pending_t += delta
+		if _pending_t > PENDING_MAX_S:
+			remove_from_group("load_pending")   # no camera or no scan: never hold the loading screen for it
 	var cam := _cam()
 	if cam == null:
 		return
@@ -142,7 +158,8 @@ func _process(delta: float) -> void:
 	if raining:
 		_rain.set("density", clampf(0.35 + _intensity() * 0.65, 0.0, 1.0))
 	_gutter_wait -= delta
-	if _gutter_wait <= 0.0 and (_gutter_scan_at == Vector3.INF or _gutter_scan_at.distance_to(cam.global_position) > 90.0):
+	var start_ok := _gutter_wait <= 0.0 or _start_ready()
+	if not _scanning and start_ok and (_gutter_scan_at == Vector3.INF or _gutter_scan_at.distance_to(cam.global_position) > 90.0):
 		_gutter_scan_at = cam.global_position
 		_scan_gutters(cam.global_position)
 	_check -= delta
@@ -607,9 +624,33 @@ func _build_gutters(kerbs: Array[MeshInstance3D]) -> void:
 
 
 
+## [P0-01] the first kerb scan may start before the 3 s wait once the start-up has placed everything it looks at: the
+## house collision is in and the story has set up (and restored the player). Then it runs under the loading screen.
+func _start_ready() -> bool:
+	var root := get_parent()
+	if root == null:
+		return false
+	var cb := root.get_node_or_null("CollisionBuilder")
+	var sqd := root.get_node_or_null("StoryQuestDirector")
+	if cb == null and sqd == null:
+		return false   # not the house start-up: the 3 s wait as before
+	return (cb == null or cb.has_meta("collision_ready")) and (sqd == null or sqd.has_meta("setup_done"))
+
+
 ## Kerbs found by shape: a grid of down-rays (1 m) around the camera; wherever the ground steps down 8-30 cm between two
 ## neighbours, that is a kerb with the road on the low side. Consecutive kerb cells become one water strip.
+## [P0-01] sliced on the shared start-up budget (one row of the grid, one edge line or one strip at a time); the same rays
+## in the same order, so the same strips.
 func _scan_gutters(center: Vector3) -> void:
+	_scanning = true
+	await _scan_gutters_sliced(center)
+	_scanning = false
+	if is_inside_tree() and is_in_group("load_pending"):
+		remove_from_group("load_pending")
+
+
+func _scan_gutters_sliced(center: Vector3) -> void:
+	var tree := get_tree()
 	var space := get_world_3d().direct_space_state if get_world_3d() != null else null
 	if space == null:
 		return
@@ -620,6 +661,9 @@ func _scan_gutters(center: Vector3) -> void:
 	if pl is CollisionObject3D:
 		ex.append((pl as CollisionObject3D).get_rid())
 	for i in range(-R, R + 1):
+		await Slice.step(tree)
+		if not is_inside_tree():
+			return
 		for j in range(-R, R + 1):
 			var x := floorf(center.x) + float(i)
 			var z := floorf(center.z) + float(j)
@@ -636,6 +680,9 @@ func _scan_gutters(center: Vector3) -> void:
 	var runs := []
 	for axis in [0, 1]:
 		for a in range(-R, R):
+			await Slice.step(tree)
+			if not is_inside_tree():
+				return
 			var cur := []
 			for b in range(-R, R + 1):
 				var k0 := Vector2i(a, b) if axis == 0 else Vector2i(b, a)
@@ -662,6 +709,9 @@ func _scan_gutters(center: Vector3) -> void:
 	var shader := load("res://assets/shaders/gutter_water.gdshader") as Shader
 	var made := 0
 	for rn in runs:
+		await Slice.step(tree)
+		if not is_inside_tree():
+			return
 		var axis: int = rn[0]
 		var a: int = rn[1]
 		var side: int = rn[2]
