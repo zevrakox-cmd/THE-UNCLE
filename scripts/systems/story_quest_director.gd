@@ -211,8 +211,11 @@ func _ready() -> void:
 
 
 func _staged_setup() -> void:
-	var steps: Array[Callable] = [_dress_dining_table, _build_interactive_triggers,
-		_build_milestones_2_to_4_interactables, _setup_milestones_2_to_4_props, _add_story_notes]
+	# [P0-01] the table dressing and its settling pass, and the two halves of the milestone props, are separate steps
+	# (28 ms and 18 ms in one frame each); same order
+	var steps: Array[Callable] = [_dress_dining_table, _settle_dining_table, _build_interactive_triggers,
+		_build_milestones_2_to_4_interactables, _setup_milestones_2_to_4_props, _setup_milestones_2_to_4_props_2,
+		_add_story_notes]
 	# the house collision is time-sliced over the first frames now: the props (and their floor rays) come after it, as before
 	await preload("res://scripts/systems/house_collision_builder.gd").until_built(get_parent())
 	if not is_inside_tree():
@@ -4689,7 +4692,21 @@ func _dress_dining_table() -> void:
 	table_dressing = Node3D.new()
 	table_dressing.name = "TableDressing"
 	add_child(table_dressing)
-	preload("res://scripts/props/dinner_serving.gd").apply(get_parent(), table_dressing)
+	preload("res://scripts/props/dinner_serving.gd").apply(get_parent(), table_dressing, false)
+	_table_settle_pending = true
+
+
+## [P0-01] the second half of _dress_dining_table (dinner_serving.apply's settle pass), a frame later.
+var _table_settle_pending := false
+
+
+func _settle_dining_table() -> void:
+	if not _table_settle_pending:
+		return
+	_table_settle_pending = false
+	var hm := get_parent().get_node_or_null("HouseModel") if get_parent() != null else null
+	if hm != null and is_instance_valid(table_dressing):
+		preload("res://scripts/props/dinner_serving.gd").settle_tableware(hm, table_dressing)
 
 func _clear_dinner_table() -> void:
 	if is_instance_valid(table_dressing):
@@ -5525,6 +5542,9 @@ func _setup_milestones_2_to_4_props() -> void:
 	shotgun_world_mesh.visible = false
 	add_child(shotgun_world_mesh)
 
+
+## [P0-01] the second half of _setup_milestones_2_to_4_props, a frame later (staged set-up).
+func _setup_milestones_2_to_4_props_2() -> void:
 	# C.3: the colony gate and cellar hatch had no visible geometry at all (invisible interact boxes).
 	# The property is walled by an invisible perimeter at z 6..7, so the gate sits on the front boundary
 	# (z 5.4) and the cellar hatch in the open backyard. Both are simple props.

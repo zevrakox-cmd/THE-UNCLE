@@ -47,44 +47,78 @@ static func mesh_key(mi: MeshInstance3D, tag: String) -> String:
 # ---- runtime -----------------------------------------------------------------------------------------------------------
 ## meshes: key -> MeshInstance3D. Returns how many were swapped for their baked version.
 static func apply(set_name: String, meshes: Dictionary) -> int:
-	if baking() or meshes.is_empty():
+	var stored := _stored_for(set_name, meshes)
+	if stored.is_empty():
 		return 0
+	var lookup := _offset_lookup(meshes, stored)
+	var mat_cache := {}
+	var n := 0
+	for key in meshes:
+		if _swap_one(meshes[key] as MeshInstance3D, stored, String(lookup.get(key, "")), mat_cache):
+			n += 1
+	return _report(set_name, n, meshes, stored)
+
+
+## [P0-01] apply() over several frames on the shared start-up budget (load_slice.gd): the same meshes in the same order
+## get the same baked meshes and materials; the lookup is made in the first frame. For the house batcher.
+static func apply_sliced(set_name: String, meshes: Dictionary, tree: SceneTree) -> int:
+	var Slice := preload("res://scripts/systems/load_slice.gd")
+	var stored := _stored_for(set_name, meshes)
+	if stored.is_empty():
+		return 0
+	var lookup := _offset_lookup(meshes, stored)
+	var mat_cache := {}
+	var n := 0
+	for key in meshes:
+		if tree != null and Slice.due():
+			await tree.process_frame
+		var mi: MeshInstance3D = meshes[key] as MeshInstance3D if is_instance_valid(meshes[key]) else null
+		if _swap_one(mi, stored, String(lookup.get(key, "")), mat_cache):
+			n += 1
+	return _report(set_name, n, meshes, stored)
+
+
+## The stored meshes for a set, or {} when nothing is to be applied (baking, Low preset, phones, no data).
+static func _stored_for(set_name: String, meshes: Dictionary) -> Dictionary:
+	if baking() or meshes.is_empty():
+		return {}
 	# the Low preset keeps the original (lighter) meshes: ~2.5x the vertices is too much for the weakest phones.
 	# Read at load time; a preset change takes effect at the next load.
 	# [20 Nov] and on every phone: the subdivided meshes put the house at 350-520k triangles a frame (POCO C75: 5-10 fps)
 	var gs := load("res://scripts/systems/graphics_settings.gd") as GDScript
 	var cfg: Dictionary = gs.call("load_cfg")
 	if int(cfg.get("preset", 2)) <= 0 or bool(gs.call("is_mobile")):
-		return 0
+		return {}
 	var p := path_for(set_name)
 	if not ResourceLoader.exists(p):
-		return 0
+		return {}
 	var res: Resource = load(p)
 	if res == null:
-		return 0
+		return {}
 	var stored: Dictionary = res.get("meshes")
-	var lookup := _offset_lookup(meshes, stored)
-	var mat_cache := {}
-	var n := 0
-	for key in meshes:
-		var skey: String = lookup.get(key, "")
-		if skey == "":
-			continue
-		var mi := meshes[key] as MeshInstance3D
-		var baked := stored[skey] as ArrayMesh
-		if mi == null or baked == null or baked.get_surface_count() != mi.mesh.get_surface_count():
-			continue
-		var mats: Array = []
-		for s in mi.mesh.get_surface_count():
-			mats.append(mi.get_active_material(s))
-		mi.mesh = baked
-		if mi.material_override != null:
-			mi.material_override = _vc_material(mi.material_override, mat_cache)
-		else:
-			for s in mats.size():
-				mi.set_surface_override_material(s, _vc_material(mats[s], mat_cache))
-		mi.set_meta("baked_light", true)
-		n += 1
+	return stored if stored != null else {}
+
+
+static func _swap_one(mi: MeshInstance3D, stored: Dictionary, skey: String, mat_cache: Dictionary) -> bool:
+	if skey == "" or mi == null:
+		return false
+	var baked := stored[skey] as ArrayMesh
+	if baked == null or baked.get_surface_count() != mi.mesh.get_surface_count():
+		return false
+	var mats: Array = []
+	for s in mi.mesh.get_surface_count():
+		mats.append(mi.get_active_material(s))
+	mi.mesh = baked
+	if mi.material_override != null:
+		mi.material_override = _vc_material(mi.material_override, mat_cache)
+	else:
+		for s in mats.size():
+			mi.set_surface_override_material(s, _vc_material(mats[s], mat_cache))
+	mi.set_meta("baked_light", true)
+	return true
+
+
+static func _report(set_name: String, n: int, meshes: Dictionary, stored: Dictionary) -> int:
 	print("[BakedLight] %s: %d / %d meshes baked" % [set_name, n, meshes.size()])
 	if n == 0 and OS.is_debug_build():
 		var have: Array = meshes.keys()

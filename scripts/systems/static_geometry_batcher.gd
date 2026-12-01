@@ -322,7 +322,7 @@ static func build(root: Node3D) -> Dictionary:
 			if k != "":
 				bl[k] = b
 		var tl := Time.get_ticks_usec()
-		bl_script.call("apply", "house", bl)
+		await bl_script.call("apply_sliced", "house", bl, tree)   # [P0-01] on the start-up budget (was ~15 ms in one frame)
 		Slice.lap("baked light apply", tl)
 	root.remove_meta("static_batching")
 	print("[StaticBatch] ", result)

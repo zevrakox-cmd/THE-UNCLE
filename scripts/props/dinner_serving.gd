@@ -96,7 +96,8 @@ static func _salan_material() -> StandardMaterial3D:
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	return m
 
-static func apply(house_root: Node, dressing: Node3D) -> void:
+## [P0-01] settle = false leaves settle_tableware() to the caller (the story director runs it in the next frame).
+static func apply(house_root: Node, dressing: Node3D, settle: bool = true) -> void:
 	var house_model: Node = house_root.get_node_or_null("HouseModel")
 	if house_model == null:
 		return
@@ -141,7 +142,8 @@ static func apply(house_root: Node, dressing: Node3D) -> void:
 			dressing.add_child(serving)
 			serving.global_position = Vector3(bowl_bounds.get_center().x, bowl_bounds.position.y, bowl_bounds.get_center().z)
 
-	settle_tableware(house_model, dressing)
+	if settle:
+		settle_tableware(house_model, dressing)
 
 
 # ---- nothing hangs in the air -----------------------------------------------------------------------------------------
