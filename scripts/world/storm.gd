@@ -111,6 +111,24 @@ func _ready() -> void:
 		var tp: String = S + String(nm) + ".ogg"
 		if ResourceLoader.exists(tp):
 			_thunder_cache[tp] = load(tp)
+	get_tree().node_added.connect(_on_node_added)
+	add_to_group("load_pending")
+	set_meta("pending_cover_only", true)   # the story director's late passes don't wait for the scan (story_quest_director.gd)
+	# [P0-01] the wet pass gets the next frame (it was the end of this one); still well before the static batch groups
+	# the materials it changes (house_model_setup.gd starts that after the next staged add and two physics frames)
+	var tree := get_tree()
+	await tree.process_frame
+	if is_inside_tree():
+		_wet_pass(tree.root)
+	# [P0-01] the rain beds (seven looping streams started at a random point, ~15 ms) a frame later on the shared start-up
+	# budget, under the loading screen; the mix is applied as soon as they are in
+	await tree.process_frame
+	await Slice.step(tree)
+	if is_inside_tree():
+		_add_beds()
+
+
+func _add_beds() -> void:
 	for id in BEDS:
 		var path: String = S + String(BEDS[id]) + ".ogg"
 		if not ResourceLoader.exists(path):
@@ -126,14 +144,8 @@ func _ready() -> void:
 		add_child(ap)
 		ap.play(randf() * 8.0)
 		_beds[id] = ap
-	get_tree().node_added.connect(_on_node_added)
-	add_to_group("load_pending")
-	# [P0-01] the wet pass gets the next frame (it was the end of this one); still well before the static batch groups
-	# the materials it changes (house_model_setup.gd starts that after the next staged add and two physics frames)
-	var tree := get_tree()
-	await tree.process_frame
-	if is_inside_tree():
-		_wet_pass(tree.root)
+	refresh_mix()
+	_check = 0.0
 
 
 func _exit_tree() -> void:

@@ -4931,7 +4931,7 @@ func _late_passes() -> void:
 	# spread over frames now as well, so wait until nothing is "load_pending".
 	await _until_house_grouped()
 	var n := 0
-	while is_inside_tree() and not get_tree().get_nodes_in_group("load_pending").is_empty() and n < 900:
+	while is_inside_tree() and _start_up_pending() and n < 900:
 		await get_tree().process_frame
 		n += 1
 	if not is_inside_tree() or get_parent() == null:
@@ -4952,9 +4952,20 @@ func _late_passes() -> void:
 		_release_batch_hold()
 		return
 	var t4 := Time.get_ticks_msec()
-	print("[Perf] tuner: ", (load("res://scripts/systems/perf_tuner.gd") as GDScript).call("apply", get_parent()))
-	print("[Timing] dressing %d ms, lighting %d ms, perf tuner+occluder %d ms" % [t1 - t0, t3 - t2, Time.get_ticks_msec() - t4])
+	# [P0-01] the occluder, the lights and the props each get a frame (the props sliced): ~20-45 ms in one frame before
+	var tuned: Dictionary = await (load("res://scripts/systems/perf_tuner.gd") as GDScript).call("apply_sliced", get_parent(), get_tree())
+	print("[Perf] tuner: ", tuned)
+	print("[Timing] dressing %d ms, lighting %d ms, perf tuner+occluder %d ms over frames" % [t1 - t0, t3 - t2, Time.get_ticks_msec() - t4])
 	_release_batch_hold()
+
+
+## [P0-01] anything still building the start-up (group "load_pending"), except work that only keeps the loading screen up
+## (meta "pending_cover_only": the storm's first kerb scan), so these passes keep their old place in the start-up
+func _start_up_pending() -> bool:
+	for p in get_tree().get_nodes_in_group("load_pending"):
+		if not p.has_meta("pending_cover_only"):
+			return true
+	return false
 
 
 ## [Enter House stutter] see _late_passes / static_geometry_batcher.until_grouped.

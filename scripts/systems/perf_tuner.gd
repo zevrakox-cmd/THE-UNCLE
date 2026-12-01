@@ -16,9 +16,47 @@ const SMALL_PROP := 0.6      # metres (AABB diagonal): no shadow, hidden beyond 
 const SMALL_RANGE := 18.0
 const MID_PROP := 2.5        # hidden beyond MID_RANGE
 const MID_RANGE := 40.0
+const Slice := preload("res://scripts/systems/load_slice.gd")
 
 
 static func apply(root: Node) -> Dictionary:
+	var stats := _cameras_and_occluder(root)
+	_lights(root, root.find_children("*", "Light3D", true, false), stats)
+	var _phone := bool((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("is_mobile"))
+	var vs := float((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("view_scale"))
+	for n in root.find_children("*", "GeometryInstance3D", true, false):
+		_geometry(n as GeometryInstance3D, stats, vs, _phone)
+	return stats
+
+
+## [P0-01] apply() over several frames for the house start-up (story_quest_director._late_passes): the occluder, the
+## lights and the props each in a frame of their own, the props on the shared start-up budget (load_slice.gd). The same
+## steps in the same order on the same nodes (the light and prop lists are taken in the first frame, where apply() took
+## them), so the same result.
+static func apply_sliced(root: Node, tree: SceneTree) -> Dictionary:
+	var lights := root.find_children("*", "Light3D", true, false)
+	var props := root.find_children("*", "GeometryInstance3D", true, false)
+	var stats := _cameras_and_occluder(root)
+	await tree.process_frame
+	if not is_instance_valid(root) or not root.is_inside_tree():
+		return stats
+	_lights(root, lights.filter(func(l: Node) -> bool: return is_instance_valid(l)), stats)
+	await tree.process_frame
+	if not is_instance_valid(root) or not root.is_inside_tree():
+		return stats
+	var _phone := bool((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("is_mobile"))
+	var vs := float((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("view_scale"))
+	for n in props:
+		if Slice.due():
+			await tree.process_frame
+			if not is_instance_valid(root) or not root.is_inside_tree():
+				return stats
+		if is_instance_valid(n):
+			_geometry(n as GeometryInstance3D, stats, vs, _phone)
+	return stats
+
+
+static func _cameras_and_occluder(root: Node) -> Dictionary:
 	var _phone := bool((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("is_mobile"))
 	if _phone:
 		# the fog is opaque by ~105 m in the colony: on phones nothing past 85 m is drawn (far houses, trees: draw calls)
@@ -29,6 +67,11 @@ static func apply(root: Node) -> Dictionary:
 	if house == null:
 		house = root.find_child("HouseModel", true, false) as Node3D
 	stats["occluder"] = (load("res://scripts/systems/occluder_builder.gd") as GDScript).call("apply", house)
+	return stats
+
+
+static func _lights(root: Node, lights: Array, stats: Dictionary) -> void:
+	var _phone := bool((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("is_mobile"))
 	var gs := load("res://scripts/systems/graphics_settings.gd") as GDScript
 	var fplus := RenderingServer.get_current_rendering_method() == "forward_plus"
 	var cfg: Dictionary = gs.call("load_cfg") if gs != null else {}
@@ -36,7 +79,7 @@ static func apply(root: Node) -> Dictionary:
 	if tier > 3:
 		tier = clampi(int(cfg.get("tier", 2)), 0, 3)
 	var mobile := bool(gs.call("is_mobile")) if gs != null else false
-	for n in root.find_children("*", "Light3D", true, false):
+	for n in lights:
 		var l := n as Light3D
 		if l is DirectionalLight3D:
 			var dname := String(l.name).to_lower()
@@ -80,28 +123,27 @@ static func apply(root: Node) -> Dictionary:
 			stats.shadows_off += 1
 	if gs != null and root.get_tree() != null:
 		gs.call("apply_lights", root.get_tree())
-	var vs := float((load("res://scripts/systems/graphics_settings.gd") as GDScript).call("view_scale"))
-	for n in root.find_children("*", "GeometryInstance3D", true, false):
-		var gi := n as GeometryInstance3D
-		if gi is MeshInstance3D and (gi as MeshInstance3D).mesh == null:
-			continue
-		if gi.has_meta("perf_keep"):
-			continue
-		var size := gi.get_aabb().size.length() * gi.global_transform.basis.get_scale().length() / 1.732
-		if size <= 0.0:
-			continue
-		if size < SMALL_PROP:
-			if gi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
-				gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				stats.casters_off += 1
-			if gi.visibility_range_end == 0.0:
-				gi.visibility_range_end = SMALL_RANGE * vs * (0.65 if _phone else 1.0)
-				gi.visibility_range_end_margin = 3.0
-				gi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF   # dither out, no pop
-				stats.props_culled += 1
-		elif size < MID_PROP and gi.visibility_range_end == 0.0:
-			gi.visibility_range_end = MID_RANGE * vs * (0.7 if _phone else 1.0)   # phones: ~28 m (draw calls)
-			gi.visibility_range_end_margin = 6.0
-			gi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+
+
+static func _geometry(gi: GeometryInstance3D, stats: Dictionary, vs: float, _phone: bool) -> void:
+	if gi is MeshInstance3D and (gi as MeshInstance3D).mesh == null:
+		return
+	if gi.has_meta("perf_keep"):
+		return
+	var size := gi.get_aabb().size.length() * gi.global_transform.basis.get_scale().length() / 1.732
+	if size <= 0.0:
+		return
+	if size < SMALL_PROP:
+		if gi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			stats.casters_off += 1
+		if gi.visibility_range_end == 0.0:
+			gi.visibility_range_end = SMALL_RANGE * vs * (0.65 if _phone else 1.0)
+			gi.visibility_range_end_margin = 3.0
+			gi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF   # dither out, no pop
 			stats.props_culled += 1
-	return stats
+	elif size < MID_PROP and gi.visibility_range_end == 0.0:
+		gi.visibility_range_end = MID_RANGE * vs * (0.7 if _phone else 1.0)   # phones: ~28 m (draw calls)
+		gi.visibility_range_end_margin = 6.0
+		gi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		stats.props_culled += 1
