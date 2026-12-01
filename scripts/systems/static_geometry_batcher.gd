@@ -141,17 +141,38 @@ static func _collect_state() -> Dictionary:
 
 
 static func _collect_one(node: Node, root: Node3D, use_colony_zones: bool, cell_size: float, extra_exclude: Array, state: Dictionary) -> void:
+	var snap := _snapshot_one(node, root, use_colony_zones, extra_exclude)
+	if not snap.is_empty():
+		_group_one(snap, use_colony_zones, cell_size, state)
+
+
+## [P0-01] what a mesh brings to the grouping and the start-up passes may still change (visibility, shadow flag, layers,
+## metas, transform, materials), read at one moment: [mesh instance, transform, centre, shadow, small prop, materials,
+## layers, flat]. Empty when the mesh is skipped. _group_one turns it into groups and jobs (the material keys, the costly
+## part) and may run frames later with the same result.
+static func _snapshot_one(node: Node, root: Node3D, use_colony_zones: bool, extra_exclude: Array) -> Array:
+	if not is_instance_valid(node):
+		return []   # freed while the batcher was waiting a frame
+	var mi := node as MeshInstance3D
+	if _should_skip(mi, root, extra_exclude):
+		return []
+	var xf := root.global_transform.affine_inverse() * mi.global_transform
+	var center := xf * mi.mesh.get_aabb().get_center()
+	var small := use_colony_zones and HOUSE_AABB.has_point(center) and _small_prop(mi)
+	var mats: Array = []
+	for surf in mi.mesh.get_surface_count():
+		mats.append(mi.get_active_material(surf))
+	return [mi, xf, center, mi.cast_shadow, small, mats, mi.layers, mi.has_meta("psx_disable")]
+
+
+static func _group_one(snap: Array, use_colony_zones: bool, cell_size: float, state: Dictionary) -> void:
 	var groups: Dictionary = state["groups"]
 	var material_keys: Dictionary = state["material_keys"]
 	var sources: Array[MeshInstance3D] = state["sources"]
 	var jobs: Array = state["jobs"]
-	if not is_instance_valid(node):
-		return   # freed while the batcher was waiting a frame
-	var mi := node as MeshInstance3D
-	if _should_skip(mi, root, extra_exclude):
-		return
-	var xf := root.global_transform.affine_inverse() * mi.global_transform
-	var center := xf * mi.mesh.get_aabb().get_center()
+	var mi: MeshInstance3D = snap[0]
+	var xf: Transform3D = snap[1]
+	var center: Vector3 = snap[2]
 	var is_outer := false
 	var cell_tag := ""
 	if use_colony_zones:
@@ -168,25 +189,27 @@ static func _collect_one(node: Node, root: Node3D, use_colony_zones: bool, cell_
 		cell_tag = str(c)
 	# [priority 18 Nov, task 3] bake small house props into the no-shadow batch: the normal path merges them by
 	# cast_shadow with the big house surfaces, so their shadow-pass cost rode along in the big batches.
-	var cast := mi.cast_shadow
-	if use_colony_zones and HOUSE_AABB.has_point(center) and _small_prop(mi):
+	var cast: int = snap[3]
+	if bool(snap[4]):
 		if cast != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 			state["small_off"] = int(state["small_off"]) + 1
 		cast = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for surf in mi.mesh.get_surface_count():
-		var mat := mi.get_active_material(surf)
+	var mats: Array = snap[5]
+	var layers: int = snap[6]
+	for surf in mats.size():
+		var mat: Material = mats[surf]
 		var material_id: int = mat.get_instance_id() if mat != null else 0
 		if not material_keys.has(material_id):
 			material_keys[material_id] = material_key(mat)
-		var flat := mi.has_meta("psx_disable")   # flat ground (house_model_setup) batches apart and never fades out
-		var key := "%s/%s/%s/%s/%s" % [cell_tag, material_keys[material_id], mi.layers, cast, flat]
+		var flat: bool = snap[7]   # flat ground (house_model_setup) batches apart and never fades out
+		var key := "%s/%s/%s/%s/%s" % [cell_tag, material_keys[material_id], layers, cast, flat]
 		if not groups.has(key):
 			var tool := SurfaceTool.new()
 			tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 			tool.set_material(mat)
 			groups[key] = {
 				"tool": tool,
-				"layers": mi.layers,
+				"layers": layers,
 				"shadow": cast,
 				"flat": flat,
 				"is_outer": is_outer,
@@ -391,11 +414,25 @@ static func build_sliced(root: Node3D, cell_size: float = 20.0, extra_exclude: A
 	await tree.process_frame
 	if not is_instance_valid(root):
 		return {}
-	# (the grouping stays in one frame, as before: the start-up passes running meanwhile change shadow flags, and a
-	# grouping spread over their frames came out different)
-	var collected := _collect_jobs(root, false, cell_size, extra_exclude)
-	var groups: Dictionary = collected["groups"]
+	# (the meshes are read in one frame, as before: the start-up passes running meanwhile change shadow flags, and a
+	# grouping spread over their frames came out different. [P0-01] the material keys and the groups are then made from
+	# that snapshot over the next frames, ~50 ms in one frame before; same snapshot, same order, same groups.)
+	var snaps: Array = []
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		var snap := _snapshot_one(node, root, false, extra_exclude)
+		if not snap.is_empty():
+			snaps.append(snap)
+	var collected := _collect_state()
 	var slice_t := Time.get_ticks_usec()
+	for snap in snaps:
+		if Time.get_ticks_usec() - slice_t > 4000:
+			await tree.process_frame
+			if not is_instance_valid(root):
+				return {}
+			slice_t = Time.get_ticks_usec()
+		if is_instance_valid(snap[0]):
+			_group_one(snap, false, cell_size, collected)
+	var groups: Dictionary = collected["groups"]
 	for j in collected["jobs"]:
 		if Time.get_ticks_usec() - slice_t > 4000:
 			await tree.process_frame

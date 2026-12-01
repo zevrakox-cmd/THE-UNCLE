@@ -4915,10 +4915,24 @@ func _setup_audio() -> void:
 		ad.name = "AudioDirector"
 		add_child(ad)
 		if ad.has_method("setup"):
-			ad.call_deferred("setup", self)
+			# [P0-01] its set-up (buses, stems, night audio: ~10 ms) was a deferred call in the scene's first frame; it
+			# runs a few frames later under the loading screen, and the director starts processing then (as it did
+			# from the frame after its set-up before)
+			ad.set_process(false)
+			_setup_audio_director_later(ad)
 	# one-time performance pass once the house, the batcher and the cellar have settled (scripts/systems/perf_tuner.gd)
 	# [21 Nov load time] 0.8 s (was 2.5): still behind the loading screen, which now holds 1.4 s instead of 3.2
 	get_tree().create_timer(0.8).timeout.connect(_late_passes)
+
+
+func _setup_audio_director_later(ad: Node) -> void:
+	var tree := get_tree()
+	await tree.process_frame
+	await tree.process_frame
+	await preload("res://scripts/systems/load_slice.gd").step(tree)
+	if is_instance_valid(ad) and ad.is_inside_tree():
+		ad.call("setup", self)
+		ad.set_process(true)
 
 
 ## The 0.8 s set dressing / lighting / performance passes. [Enter House stutter] one frame each (they were one ~60-110 ms

@@ -370,6 +370,12 @@ func _switch(packed: PackedScene) -> void:
 		if not is_inside_tree():
 			scene.free()
 			return
+	if not prep.is_empty():
+		# [P0-01] the switch gets a frame of its own (the last off-tree pass may have run in this one)
+		await tree.process_frame
+		if not is_inside_tree():
+			scene.free()
+			return
 	if _profile:
 		_profile_ready(scene)
 	tree.change_scene_to_node(scene)

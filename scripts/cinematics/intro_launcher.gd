@@ -61,7 +61,13 @@ func _begin() -> void:
 		# [P0-01] instanced on a worker thread, outside the tree (~30-80 ms on the main thread headless), as the station
 		# pack is; it only holds lights, a camera, a path and the wagon's script root, and goes into the tree below
 		var made: Array = [null]
-		var task := WorkerThreadPool.add_task(func() -> void: made[0] = packed.instantiate())
+		var task := WorkerThreadPool.add_task(func() -> void:
+			made[0] = packed.instantiate()
+			# [P0-01] its car's body (model instance and materials) too, so the intro's add leaves it out (wagon_model.gd)
+			if made[0] is Node:
+				for n in (made[0] as Node).find_children("*", "Node3D", true, false):
+					if n.has_method("build_body_off_tree"):
+						n.call("build_body_off_tree"))
 		while not WorkerThreadPool.is_task_completed(task):
 			await get_tree().process_frame
 		WorkerThreadPool.wait_for_task_completion(task)

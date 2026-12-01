@@ -95,18 +95,25 @@ func prepare_off_tree(tree: SceneTree) -> void:
 	# a frame after the loader's call, on the shared start-up budget (the house model's passes run in these frames too)
 	await tree.process_frame
 	await Slice.step(tree)
-	if is_inside_tree() or get_node_or_null("Mirror") != null:
-		return   # entered meanwhile (the loader timed out): _ready built it
 	var t := Time.get_ticks_usec()
+	build_body_off_tree()
+	Slice.lap("car model off-tree body", t)
+
+
+## The same, at once, for a car in a scene instanced outside the tree (also on a worker thread: intro_launcher.gd does it
+## for the intro's car with the scene's instance). No-op once in the tree or built.
+func build_body_off_tree() -> void:
+	if is_inside_tree() or get_node_or_null("Mirror") != null or not ResourceLoader.exists(FBX):
+		return   # entered meanwhile (the loader timed out): _ready builds it
 	if _build_body() != null:
 		set_meta("prepared_off_tree", true)
-	Slice.lap("car model off-tree body", t)
 
 
 func _setup_glass_frames_later() -> void:
 	var tree := get_tree()
 	await tree.process_frame
 	await tree.process_frame
+	await Slice.step(tree)
 	if is_inside_tree():
 		_setup_glass_frames()
 
