@@ -12,8 +12,12 @@ static var _frame := -1
 static var _t0 := 0
 
 
-## True once this frame's builder work is over budget (the first call of a frame starts the clock and returns false).
+## True once this frame's builder work is over budget.
+## [P0-01] the clock starts when the frame's coroutines start (process_frame, before the builders resume), so a step that
+## ran before the first check of the frame (a resumed builder's first item, a staged add) counts too; before, the first
+## call of a frame started it. Until that hook is in, the first call of a frame starts the clock and returns false.
 static func due(budget_us: int = BUDGET_US) -> bool:
+	_hook()
 	var f := Engine.get_process_frames()
 	var now := Time.get_ticks_usec()
 	if f != _frame:
@@ -21,6 +25,21 @@ static func due(budget_us: int = BUDGET_US) -> bool:
 		_t0 = now
 		return false
 	return now - _t0 > budget_us
+
+
+static var _hooked := false
+
+
+static func _hook() -> void:
+	if _hooked:
+		return
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null:
+		return
+	_hooked = true
+	tree.process_frame.connect(func() -> void:
+		_frame = Engine.get_process_frames()
+		_t0 = Time.get_ticks_usec())
 
 
 ## [P0-01] profile mode (user arg --load-profile): `t = Slice.lap("station phone", t)` prints a start-up step that took
