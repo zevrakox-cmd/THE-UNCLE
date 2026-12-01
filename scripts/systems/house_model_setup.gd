@@ -265,6 +265,8 @@ func _world_xf(n: Node3D) -> Transform3D:
 func _staged_start(steps: Array[Callable]) -> void:
 	for i in steps.size():
 		await get_tree().process_frame   # the first one too: not in the scene's first frame
+		if i == 0:
+			await Slice.step(get_tree())   # [P0-01] nor in the frame after it, which the loading screen keeps quiet
 		if not is_inside_tree():
 			return
 		var t := Time.get_ticks_usec()

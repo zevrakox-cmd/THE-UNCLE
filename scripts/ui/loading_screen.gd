@@ -378,6 +378,7 @@ func _switch(packed: PackedScene) -> void:
 			return
 	if _profile:
 		_profile_ready(scene)
+	(load("res://scripts/systems/load_slice.gd") as GDScript).call("quiet_next_frame")
 	tree.change_scene_to_node(scene)
 	_scene_in = true
 

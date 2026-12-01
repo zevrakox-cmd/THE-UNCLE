@@ -20,11 +20,22 @@ static func due(budget_us: int = BUDGET_US) -> bool:
 	_hook()
 	var f := Engine.get_process_frames()
 	var now := Time.get_ticks_usec()
+	if f == _quiet_frame:
+		return true
 	if f != _frame:
 		_frame = f
 		_t0 = now
 		return false
 	return now - _t0 > budget_us
+
+
+## [P0-01] the loading screen calls this as it switches scenes: the switch's own frame ends with the new scene's whole
+## _ready chain, so the frame after it gets no budgeted start-up work (every due() is true, every step() waits a frame).
+static var _quiet_frame := -1
+
+
+static func quiet_next_frame() -> void:
+	_quiet_frame = Engine.get_process_frames() + 1
 
 
 static var _hooked := false

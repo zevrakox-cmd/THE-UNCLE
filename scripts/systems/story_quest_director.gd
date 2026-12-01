@@ -4261,8 +4261,12 @@ func _process(delta: float) -> void:
 	# leave the bed unreachable)
 	if current_stage == StoryStage.OVEN_RETRIEVED and not _startle_triggered and player != null and player.global_position.y > 3.6 			and Vector2(player.global_position.x - 4.7, player.global_position.z + 1.6).length() < 2.6:
 		_trigger_upstairs_startle()
-	if _beds != null and _beds.get("player") == null and player != null:
-		_beds.call("setup", player)
+	# [P0-01] the ambience beds start (~20 ms: a dozen looping streams) in the director's first frame, the one after the
+	# switch that the loading screen keeps free of start-up work (load_slice.gd quiet_next_frame), not in the next one
+	# with that work; the same player node (the director's own reference is set a few lines below on that first frame)
+	var beds_player: Node3D = player if player != null else (get_parent().get_node_or_null("Player") as Node3D if get_parent() != null else null)
+	if _beds != null and _beds.get("player") == null and beds_player != null:
+		_beds.call("setup", beds_player)
 	_tick_story_checkpoint(delta)
 	if _uncle_acting != null and uncle_actor != null:
 		_uncle_acting.set("enabled", not _uncle_is_seated and not _uncle_pose_hold and uncle_actor.visible)

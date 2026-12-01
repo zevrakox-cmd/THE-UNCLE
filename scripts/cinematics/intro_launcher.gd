@@ -50,8 +50,10 @@ func _begin() -> void:
 	_car = house.get_node_or_null("CarModel") as Node3D
 	if _car != null:
 		_car.visible = false
-	# [P0-01] the intro scene is instanced in the frame after the scene's first one (its whole _ready chain runs there)
+	# [P0-01] the intro scene is instanced in the frame after the scene's first one (its whole _ready chain runs there),
+	# or the one after that when the loading screen keeps it quiet (load_slice.gd quiet_next_frame)
 	await get_tree().process_frame
+	await Slice.step(get_tree())
 	if not is_inside_tree():
 		return
 	var lt0 := Time.get_ticks_msec()

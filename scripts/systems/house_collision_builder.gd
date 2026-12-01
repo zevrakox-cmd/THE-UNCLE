@@ -64,6 +64,7 @@ func _build() -> void:
 	# [P0-01] the hold is decided here, as before (after the intro's freeze); the building starts in the next frame,
 	# not in the scene's first one (its whole _ready chain runs there)
 	await get_tree().process_frame
+	await Slice.step(get_tree())   # [P0-01] not in the frame after the switch either (load_slice.gd quiet_next_frame)
 	if not is_inside_tree():
 		return
 	await _build_inner()
