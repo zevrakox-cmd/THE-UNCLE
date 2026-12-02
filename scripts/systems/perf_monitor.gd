@@ -31,7 +31,9 @@ const SPIKE_BUFFER_MAX: int = int(SPIKE_BUFFER_SECONDS * SPIKE_BUFFER_HZ)
 ## The tree walk is cached because it is O(nodes); the per-frame cost is only the
 ## O(cached lights) distance test.
 const LIGHT_CACHE_INTERVAL: float = 5.0      # max tree-walk rate; spikes refresh on demand
-const LIGHT_BUDGET: int = 4                   # visible lights the mobile frame is allowed
+const LIGHT_BUDGETS: Array = [2, 3, 4, 4]    # mirrors light_budget.gd BUDGETS, by graphics tier (Low..Ultra)
+const DRAW_RED_FROM: int = 300               # P2-13: Mali-G52 / Adreno 610 class; draw calls are RED only from here
+const GS_PATH: String = "res://scripts/systems/graphics_settings.gd"
 var _light_cache: Array = []                 # Array of Light3D (untyped, matches _spike_buffer)
 var _light_cache_age: float = 999.0
 var _light_cache_scene_id: int = -1
@@ -280,6 +282,20 @@ func _reset_counters() -> void:
 	_max_frame_time_ms = 0.0
 	_min_fps = INF
 
+## P2-13: the light budget of the current graphics tier (matches light_budget.gd), not a flat 4.
+func _light_budget() -> int:
+	var gs := load(GS_PATH) as GDScript
+	var tier: int = clampi(int(gs.call("current_tier")) if gs != null else 2, 0, 3)
+	return int(LIGHT_BUDGETS[tier])
+
+
+## P2-13: frame budget from the fps cap in use (0 = uncapped, judged against 60 fps).
+func _frame_budget_ms() -> float:
+	var gs := load(GS_PATH) as GDScript
+	var cap: int = int(gs.call("fps_cap")) if gs != null else 0
+	return 1000.0 / float(cap if cap > 0 else 60)
+
+
 func _emit_summary() -> void:
 	var n: float = float(SAMPLE_INTERVAL_FRAMES)
 	var avg_frame_ms: float = _sum_frame_time_ms / n
@@ -291,13 +307,15 @@ func _emit_summary() -> void:
 	var avg_lights: float = float(_sum_lights_active) / n
 	var avg_lights_total: float = float(_sum_lights_total) / n
 
+	# P2-13: the frame budget follows the fps cap (a 30 fps phone is 33.3 ms, not 16.6 ms, so it was always RED)
+	var budget_ms: float = _frame_budget_ms()
 	var tag: String = "OK"
-	if avg_frame_ms > 16.6:
+	if avg_frame_ms > budget_ms:
 		tag = "RED"  # over budget
-	elif avg_frame_ms > 14.0:
-		tag = "YEL"  # borderline (15-20% headroom)
+	elif avg_frame_ms > budget_ms * 0.85:
+		tag = "YEL"  # borderline (15% headroom)
 
-	var draw_tag: String = "OK" if avg_draw_calls <= 80 else "RED"
+	var draw_tag: String = "OK" if avg_draw_calls < DRAW_RED_FROM else "RED"
 
 	var line: String = "[Perf %s] fps=%.1f frame=%.2fms(max=%.2fms min_fps=%.1f) draw=%d(%s) verts=%d vram=%.1fMB phys=%.2fms lights=%.1f/%.1f(%s)" % [
 		tag,
@@ -305,7 +323,7 @@ func _emit_summary() -> void:
 		avg_draw_calls, draw_tag, avg_vertices, avg_mem_mb,
 		avg_physics_ms,
 		avg_lights, avg_lights_total,
-		"OK" if avg_lights <= float(LIGHT_BUDGET) else "RED",
+		"OK" if avg_lights <= float(_light_budget()) else "RED",
 	]
 	print(line)
 	if DisplayServer.get_name() != "headless":
@@ -578,7 +596,7 @@ func _build_text() -> String:
 	var l_total: int = int(_lights_now.get("total", 0))
 	var light_note: String = "  lights: %d/%d%s" % [
 		l_active, l_total,
-		"  [OVER BUDGET]" if l_active > LIGHT_BUDGET else "",
+		"  [OVER BUDGET]" if l_active > _light_budget() else "",
 	]
 	var line2: String = "draws: %d   prims: %d   objs: %d   nodes: %d%s" % [
 		draw_calls, primitives, objects, nodes, light_note

@@ -39,6 +39,8 @@ var _tier := 2
 var _mid_index := -1       # -1 on Low (near + far only)
 var _far_radius := 12.0
 var _far_wide := false
+var _pending := 0.0        # P2-13: frame time banked while no sheet is drawn
+const IDLE_STEP := 0.1     # P2-13: 10 Hz sheet work when nothing is drawn (rain hidden, drizzle, or a roof)
 
 const SHADER := """
 shader_type spatial;
@@ -157,13 +159,29 @@ func _process(delta: float) -> void:
 		return
 	var cam := get_viewport().get_camera_3d() if get_viewport() != null else null
 	var at: Vector3 = cam.global_position if cam != null else _anchor.global_position
-	for mi in _layers:
-		mi.global_position = at
 	_check -= delta
 	if _check <= 0.0:
 		_check = 0.25
 		_update_cover(at)
-	_time += delta
+	# the window-glass clock stays per frame (the glass is on screen indoors); only the sheet work below is throttled
+	_clock += delta * clampf(density, 0.0, 1.0)
+	RenderingServer.global_shader_parameter_set("rain_clock", _clock)
+	# P2-13: visibility is decided every frame (cheap), but when no sheet is drawn the transform, gust and shader
+	# work runs at IDLE_HZ with the banked time, so the sheets resume with the right phase.
+	var in_car := bool(Engine.get_meta("storm_in_car", false))
+	var any_shown := false
+	for i in _layers.size():
+		var w := _layer_wanted(i, in_car)
+		_layers[i].visible = w
+		any_shown = any_shown or w
+	_pending += delta
+	if not any_shown and _pending < IDLE_STEP:
+		return
+	var dt := _pending
+	_pending = 0.0
+	for mi in _layers:
+		mi.global_position = at
+	_time += dt
 	# gust: a slow swell of the slant (0.5..1.1), shared by every layer
 	var gust: float = 0.7 + 0.3 * sin(_time * 0.4) + 0.1 * sin(_time * 1.1 + 2.0 * sin(_time * 0.23))
 	# the far ring widens under a roof, so only the rain seen through windows and doors is left
@@ -171,23 +189,26 @@ func _process(delta: float) -> void:
 		_far_wide = _covered
 		var k: float = FAR_COVERED_RADIUS / _far_radius if _covered else 1.0
 		_layers[_layers.size() - 1].scale = Vector3(k, 1.0, k)
-	var in_car := bool(Engine.get_meta("storm_in_car", false))
 	for i in _layers.size():
-		var show := true
-		if i == 0 and (_covered or in_car):
-			show = false
-		if i == _mid_index and _covered:
-			show = false
-		# [20 Nov] a Low / Medium phone under a roof: the far ring is a blended cylinder round the camera that the walls
-		# mostly hide anyway (14% of the GPU frame in the living room); the rain on the glass and the sound carry it
-		if _covered and _phone_lean and i == _layers.size() - 1:
-			show = false
-		_layers[i].visible = show and density > 0.02
+		if not _layers[i].visible:
+			continue
 		_mats[i].set_shader_parameter("density", clampf(0.25 + density * 0.75, 0.0, 1.0))
 		_mats[i].set_shader_parameter("flash", flash)
 		_mats[i].set_shader_parameter("gust", gust)
-	_clock += delta * clampf(density, 0.0, 1.0)
-	RenderingServer.global_shader_parameter_set("rain_clock", _clock)
+
+
+## P2-13: whether layer i is drawn now (the cover, the car and the density rules; was inline in _process).
+func _layer_wanted(i: int, in_car: bool) -> bool:
+	var show := true
+	if i == 0 and (_covered or in_car):
+		show = false
+	if i == _mid_index and _covered:
+		show = false
+	# [20 Nov] a Low / Medium phone under a roof: the far ring is a blended cylinder round the camera that the walls
+	# mostly hide anyway (14% of the GPU frame in the living room); the rain on the glass and the sound carry it
+	if _covered and _phone_lean and i == _layers.size() - 1:
+		show = false
+	return show and density > 0.02
 
 
 ## Under a roof (porch, canopy, house, car): the near and middle layers go and the far ring widens (see _process).

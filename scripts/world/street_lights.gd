@@ -18,6 +18,22 @@ var _t := 0.0
 var _next := 3.0
 var _out_t := 0.0
 var _buzz: AudioStreamPlayer3D = null
+var _acc := 0.0                       # P2-13: banked frame time while the lamp is far or hidden
+var _a11y: Node = null
+const FAR_TICK := 1.0 / 15.0          # P2-13: far or hidden lamp is updated at 15 Hz
+const FAR_DIST := 45.0                # P2-13: nearer than this is always updated
+
+
+## P2-13: true when the lamp is close to the camera or inside its view (the cheap test that decides the 15 Hz path).
+func _lamp_in_view() -> bool:
+	var vp := get_viewport()
+	var cam := vp.get_camera_3d() if vp != null else null
+	if cam == null:
+		return true
+	var p := _flicker.global_position
+	if cam.global_position.distance_squared_to(p) <= FAR_DIST * FAR_DIST:
+		return true
+	return cam.is_position_in_frustum(p)
 
 
 func setup(model_root: Node3D) -> void:
@@ -110,7 +126,16 @@ func _house_probes(_model_root: Node3D) -> void:
 func _process(delta: float) -> void:
 	if _flicker == null:
 		return
-	var a11y := get_node_or_null("/root/A11y")
+	# P2-13: a lamp the player cannot see (far and off-screen) flickers at 15 Hz. The time is banked and handed over
+	# in one step, so the dying-lamp timers and the stutter keep their real-time length.
+	_acc += delta
+	if _acc < FAR_TICK and not _lamp_in_view():
+		return
+	delta = _acc
+	_acc = 0.0
+	if _a11y == null or not is_instance_valid(_a11y):
+		_a11y = get_node_or_null("/root/A11y")
+	var a11y := _a11y
 	if a11y != null and bool(a11y.get("reduce_flashing")):
 		if _pulse != null and _pulse.is_valid():
 			_pulse.kill()

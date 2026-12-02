@@ -74,6 +74,8 @@ const Slice := preload("res://scripts/systems/load_slice.gd")
 const PENDING_MAX_S := 12.0
 var _scanning := false
 var _pending_t := 0.0
+var _rain_tick := 0.0                 # P2-13
+const RAIN_TICK := 0.1                # P2-13: 10 Hz for the rain anchor and density
 
 
 static func strike(tree: SceneTree, close: bool = true) -> void:
@@ -190,9 +192,13 @@ func _process(delta: float) -> void:
 	var cam := _cam()
 	if cam == null:
 		return
-	_follow.global_position = cam.global_position
-	if raining:
-		_rain.set("density", _density())
+	# P2-13: the rain anchor and the density push run at 10 Hz (the sheets place themselves per frame; intensity moves slowly)
+	_rain_tick -= delta
+	if _rain_tick <= 0.0:
+		_rain_tick = RAIN_TICK
+		_follow.global_position = cam.global_position
+		if raining:
+			_rain.set("density", _density())
 	_gutter_wait -= delta
 	var start_ok := _gutter_wait <= 0.0 or _start_ready()
 	if not _scanning and start_ok and (_gutter_scan_at == Vector3.INF or _gutter_scan_at.distance_to(cam.global_position) > 90.0):
