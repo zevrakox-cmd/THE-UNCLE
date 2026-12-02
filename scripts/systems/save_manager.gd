@@ -100,7 +100,9 @@ static func has_save(slot: int) -> bool:
 	_boot_once()
 	if slot < 0 or slot >= SLOT_COUNT:
 		return false
-	return FileAccess.file_exists(slot_path(slot)) or FileAccess.file_exists(slot_path(slot) + ".bak")
+	# [P1-13] primary only: a lone .bak is not a save (delete_slot removes the primary and must not resurrect it).
+	# read_slot still falls back to the .bak when the primary exists but is broken.
+	return FileAccess.file_exists(slot_path(slot))
 
 ## Returns the saved timestamp string for a slot (or "" if empty / invalid).
 static func slot_timestamp(slot: int) -> String:

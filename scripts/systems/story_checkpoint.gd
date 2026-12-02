@@ -7,6 +7,7 @@ const PRESENCE_SPOT := Vector3(7.6, 0.4, -27.0)
 const PRESENCE_FACE := Vector3(5.0, 0.4, -17.0)
 const PROPS := ["flashlight_world_mesh", "cellar_key_world_mesh", "bolt_cutters_world_mesh", "shotgun_world_mesh", "food_container_mesh", "cellar_pit_mesh", "gate_chain_mesh"]
 ## [P1-13] Snapshot schema version. Bump it with a MIGRATIONS entry (version N -> N+1) when the shape changes.
+const GuestAIS := preload("res://scripts/enemy/guest_ai.gd")
 const SNAPSHOT_VERSION := 1
 ## MIGRATIONS[v] turns a version-v snapshot into version v+1. Version 1 is the only shape shipped, so the table is empty.
 const MIGRATIONS := {}
@@ -104,7 +105,7 @@ static func can_save(d: Node) -> bool:
 	var p: Node = d.get("player")
 	var voice: AudioStreamPlayer = d.get("_audio_dialogue")
 	var guest: Node = d.get("guest_stalker")
-	if is_instance_valid(guest) and int(guest.get("state")) == 2:
+	if is_instance_valid(guest) and int(guest.get("state")) == GuestAIS.State.CHASE:
 		return false
 	return is_instance_valid(p) and not bool(p.get("cine_lock")) and not bool(d.get("is_hiding")) and not bool(d.get("_catch_active")) and not bool(d.get("game_ended")) and not (voice != null and voice.playing) and (d.get("_voice_queue") as Array).is_empty()
 

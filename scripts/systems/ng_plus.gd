@@ -426,6 +426,12 @@ func _load() -> void:
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return
 	var data: Dictionary = parsed
+	# [P1-13] format_version: a missing key is v1; a newer file is refused (saving over it would downgrade it)
+	var fv := int(data.get("format_version", 1))
+	if fv > NG_FORMAT_VERSION or fv < 1:
+		push_warning("NGPlus: %s has format_version %d (this build reads %d); not loaded" % [SAVE_PATH, fv, NG_FORMAT_VERSION])
+		return
+	# migration chain: v1 is the only shape shipped, so no steps yet; add "if fv == 1: _migrate_ng_1_to_2(data)" when v2 lands
 	run_count = int(data.get("run_count", 0))
 	var eu: Variant = data.get("endings_unlocked", [])
 	if typeof(eu) == TYPE_ARRAY:
