@@ -17,7 +17,9 @@ const NARROW_WIDTH := 900.0
 const MARGIN_SIDE := 56.0
 const GAP := 36.0
 
-## data/notes.json ids the player has read. SaveManager stores it as game.notes_read (see the P2-06 report diff).
+## data/notes.json ids the player has read. Saved as game["notes_read"] by SaveManager.build_save_dict and restored
+## by SaveManager.apply_save through set_found (the save_manager.gd diff is in the P2-06 review-fix report).
+const SAVE_KEY := "notes_read"
 static var _found: Array[String] = []
 
 signal back_requested
@@ -60,6 +62,12 @@ static func mark_found(id: String) -> bool:
 
 static func found_ids() -> Array:
 	return _found.duplicate()
+
+
+## Clears the found set. Called when a new run starts, when the game quits to title, and before a save is applied,
+## so one run's notes never show as found in another run's archive.
+static func reset_found() -> void:
+	_found.clear()
 
 
 ## Replaces the found set (save load). Anything that is not a non-empty string is dropped; bad data clears it.
