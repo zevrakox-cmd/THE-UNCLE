@@ -16,7 +16,8 @@ const BUDGETS := [2, 3, 4, 4]
 const TICK := 0.25
 const FADE_S := 0.3            # P0-07: energy fade in / out instead of a cull-mask pop
 const KEEP_BIAS := 0.8         # a lit light's score is multiplied by this: no flip-flopping between two equal lamps
-const KEEP_WORDS := ["headlight", "head_light", "beam", "torch", "flashlight", "car", "wagon", "vehicle", "dash", "brake", "tail", "police", "siren"]
+## [P1-16] "lightning": the storm's window flashes (storm.gd) are never budgeted; they are dark except for a strike.
+const KEEP_WORDS := ["headlight", "head_light", "beam", "torch", "flashlight", "car", "wagon", "vehicle", "dash", "brake", "tail", "police", "siren", "lightning"]
 
 var budget := 3
 var _lights: Array[Light3D] = []

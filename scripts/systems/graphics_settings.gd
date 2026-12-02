@@ -574,9 +574,18 @@ static func apply_display_look(tree: SceneTree) -> void:
 	if a == null:
 		return
 	var br: float = float(a.get("brightness")) if a.get("brightness") != null else 1.0
-	# Environment color adjustments are unavailable in GL Compatibility.
-	# A canvas pass below the HUD keeps brightness functional on every renderer.
+	# [P1-18] one post pass: with a WorldEnvironment in the scene, brightness is its Environment adjustment (set here and in
+	# atmosphere.gd's apply_tier, so a tier change keeps it). A full-screen canvas copy costs a whole-frame copy on Mali, so
+	# it is only the fallback for a scene with no Environment (menus without one).
 	var layer := tree.root.get_node_or_null("WorldBrightness") as CanvasLayer
+	var we := _world_environment(tree)
+	if we != null:
+		var env := we.environment
+		env.adjustment_brightness = clampf(br, 0.5, 1.8)
+		env.adjustment_enabled = env.adjustment_enabled or absf(br - 1.0) > 0.01
+		if layer != null:
+			layer.visible = false
+		return
 	if layer == null and tree.has_meta("world_brightness_pending"):
 		layer = tree.get_meta("world_brightness_pending") as CanvasLayer
 	if layer == null:
@@ -600,6 +609,14 @@ static func apply_display_look(tree: SceneTree) -> void:
 		tree.root.add_child.call_deferred(layer)
 	layer.visible = absf(br - 1.0) > 0.01
 	((layer.get_node("Pass") as ColorRect).material as ShaderMaterial).set_shader_parameter("brightness", br)
+
+
+static func _world_environment(tree: SceneTree) -> WorldEnvironment:
+	for n in tree.root.find_children("*", "WorldEnvironment", true, false):
+		var we := n as WorldEnvironment
+		if we != null and we.environment != null:
+			return we
+	return null
 
 
 static func _apply_window() -> void:

@@ -845,6 +845,41 @@ func _torch_near_k(delta: float) -> float:
 	return _torch_near
 
 
+## [P1-16] phones: the torch's projector cookie (Compatibility supports it on spot lights; warm it in shader_warmup.gd).
+const TORCH_COOKIE_PHONES := true
+## [P1-16] phones: a faint additive cone card along the beam, so the torch reads as a beam in the air, not a disc on the wall.
+const BEAM_CONE_PHONES := true
+const BEAM_CONE_ALPHA := 0.035
+
+
+## One unshaded additive mesh, no shadow, no depth write; a child of the torch, so it hides with the torch.
+func _add_beam_cone() -> void:
+	var length := flashlight_range * 0.9
+	var cyl := CylinderMesh.new()
+	cyl.height = length
+	cyl.top_radius = length * tan(deg_to_rad(flashlight.spot_angle)) * 0.92   # the far end (+Y turns to -Z below)
+	cyl.bottom_radius = 0.04                                                  # the near end, at the lens
+	cyl.radial_segments = 12
+	cyl.rings = 1
+	cyl.cap_top = false
+	cyl.cap_bottom = false
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	m.albedo_color = Color(1.0, 0.92, 0.78, BEAM_CONE_ALPHA)
+	cyl.material = m
+	var cone := MeshInstance3D.new()
+	cone.name = "BeamCone"
+	cone.mesh = cyl
+	cone.rotation_degrees = Vector3(-90.0, 0.0, 0.0)   # the cylinder's +Y axis points down the beam (-Z)
+	cone.position = Vector3(0.0, 0.0, -length * 0.5)
+	cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	flashlight.add_child(cone)
+
+
 func _setup_flashlight() -> void:
 	flashlight = SpotLight3D.new()
 	flashlight.name = "FlashlightSpot"
@@ -874,8 +909,9 @@ func _setup_flashlight() -> void:
 	# Moved slightly forward so beam originates cleanly in front of viewmodel
 	flashlight.position = Vector3(0.20, -0.20, -0.55)   # beam leaves the right hand
 	# the beam's pattern (polish plan D1): a hot core, the reflector's bright ring, a faint dark band and lens smudges -
-	# a real torch, not a clean disc. Projectors are a Forward+ / Mobile feature; phones (Compatibility) keep the cone.
-	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+	# a real torch, not a clean disc. [P1-16] Compatibility supports projectors on spot lights too (research 06): phones get
+	# the cookie as well, with the faint cone card below. TORCH_COOKIE_PHONES off = the old cone-only phone beam.
+	if RenderingServer.get_current_rendering_method() != "gl_compatibility" or TORCH_COOKIE_PHONES:
 		_apply_torch_cookie()
 	camera.add_child(flashlight)
 	_spill = SpotLight3D.new()
@@ -888,6 +924,8 @@ func _setup_flashlight() -> void:
 	_spill.light_color = Color(1.0, 0.92, 0.78)
 	_spill.shadow_enabled = false
 	flashlight.add_child(_spill)
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility" and BEAM_CONE_PHONES:
+		_add_beam_cone()
 	_flashlight_base_energy = flashlight_energy
 	# [20 Nov] no dust specks in the torch beam (removed with the other floating particles)
 

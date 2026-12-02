@@ -6,6 +6,18 @@ extends Node
 ## (the rain at the porch, a chase) gets a slightly softer image instead of a stutter.
 ## Target 40 fps on budget phones, 50 on others, capped at 60.
 ##   Added by GraphicsSettings.apply_all on phones (named "DynamicResolution" under the root).
+##
+## [P1-04] Multi-knob governor. A sustained hot spell (the frame rate stuck at the 3D scale floor, or the platform's thermal
+## headroom at or above THERMAL_HOT) steps ONE knob per HOT_AFTER_S, and a sustained calm spell gives one back:
+##   level 0  nothing
+##   level 1  lamp budget -1                        (light_budget.gd)
+##   level 2  fps cap 30                            (Engine.max_fps)
+##   level 3  torch shadow map off                  (the torch beam stays, only its shadow goes)
+##   level 4  rain density capped at RAIN_CAP       (storm.gd reads Engine meta "perf_rain_cap")
+##   level 5  3D scale pinned to MIN_FACTOR and never raised again while hot
+## Thermal input: Android's PowerManager.getThermalHeadroom through a plugin singleton named PowerManager, when one exists
+## (verify the plugin name and scale on the POCO C75: 1.0 is the throttle point). Without it the frame rate alone decides,
+## as before. The 20 s hold per step is also the "at most one change per 20 s" rule of the soak gate (G3).
 
 const Graphics := preload("res://scripts/systems/graphics_settings.gd")
 const MIN_FACTOR := 0.65
@@ -15,10 +27,20 @@ const GOOD_WINDOWS := 3
 const HOT_AFTER_S := 20.0
 const COOL_AFTER_S := 60.0
 const CAP_RECOVERY_MARGIN := 1.5
+const MAX_LEVEL := 5
+const LEVEL_LAMPS := 1
+const LEVEL_CAP := 2
+const LEVEL_TORCH := 3
+const LEVEL_RAIN := 4
+const LEVEL_SCALE := 5
+const RAIN_CAP := 0.5
+const THERMAL_HOT := 0.85        # headroom at or above this counts as hot (1.0 = throttle point; verify on device)
+const RAIN_META := "perf_rain_cap"
+const TORCH_META := "dr_torch_shadow_off"
 
 var target_fps := 30.0
 var factor := 1.0
-var heat_level := 0               # 0 normal, 1 lamp budget -1, 2 also a 30 fps cap
+var heat_level := 0               # 0 normal .. MAX_LEVEL, see the table above
 var _requested_cap := 0
 var _effective_cap := 0
 var _device_tier := 0
@@ -41,15 +63,15 @@ func refresh_target() -> void:
 	_device_tier = Graphics.device_tier()
 	_requested_cap = Graphics.fps_cap()
 	_apply_target()
-	# GraphicsSettings.apply_all refreshes LightBudget after calling us.
+	# GraphicsSettings.apply_all refreshes LightBudget / lights after calling us (and it re-applies the torch shadow).
 	# Reapply active heat reduction after that synchronous settings pass.
 	if heat_level > 0:
-		_apply_heat_budget.call_deferred()
+		_reapply_heat.call_deferred()
 
 
 func _apply_target() -> void:
 	var cap := _requested_cap
-	if heat_level >= 2 and (cap == 0 or cap > 30):
+	if heat_level >= LEVEL_CAP and (cap == 0 or cap > 30):
 		cap = 30
 	var target := 40.0 if _device_tier <= 0 else 50.0
 	if cap > 0:
@@ -98,18 +120,38 @@ func _process(delta: float) -> void:
 		print("[DynRes] %.0f fps -> 3D scale %.2f" % [fps, want])
 
 
+## Platform thermal headroom 0..1 (1 = throttle point) when a PowerManager plugin singleton gives one; -1 otherwise.
+static func thermal_headroom() -> float:
+	if Engine.has_singleton("PowerManager"):
+		var pm: Object = Engine.get_singleton("PowerManager")
+		if pm != null and pm.has_method("getThermalHeadroom"):
+			var v := float(pm.call("getThermalHeadroom"))
+			if not is_nan(v):
+				return v
+	return -1.0
+
+
+func _thermal_hot() -> bool:
+	var h := thermal_headroom()
+	return h >= 0.0 and h >= THERMAL_HOT
+
+
 func _evaluate_fps(fps: float) -> void:
-	if fps < target_fps - 3.0:
+	var hot_sig := _thermal_hot()
+	if fps < target_fps - 3.0 or hot_sig:
 		factor = maxf(MIN_FACTOR, factor - STEP_DOWN)
 		_good = 0
-	elif fps >= _recovery_fps() and factor < 1.0:
+	elif heat_level >= LEVEL_SCALE and factor > MIN_FACTOR:
+		factor = maxf(MIN_FACTOR, factor - STEP_DOWN)   # pinned: one step down a second, never back up while hot
+		_good = 0
+	elif fps >= _recovery_fps() and factor < 1.0 and heat_level < LEVEL_SCALE:
 		_good += 1
 		if _good >= GOOD_WINDOWS:
 			factor = minf(1.0, factor + STEP_UP)
 			_good = 0
 	else:
 		_good = 0
-	_thermal(fps)
+	_thermal(fps, hot_sig)
 
 
 ## Loading samples must not carry into the next measurement window.
@@ -122,9 +164,10 @@ func settle() -> void:
 	_cool_s = 0.0
 
 
-# FPS-based load proxy only, not OS temperature/thermal status.
-func _thermal(fps: float) -> void:
-	if factor <= MIN_FACTOR + 0.001 and fps < target_fps - 3.0:
+# Load proxy: the frame rate stuck at the floor, or the platform's thermal headroom (when it exists).
+func _thermal(fps: float, hot_sig: bool) -> void:
+	var at_floor := factor <= MIN_FACTOR + 0.001
+	if (at_floor and fps < target_fps - 3.0) or hot_sig:
 		_hot_s += 1.0
 		_cool_s = 0.0
 	elif factor >= 0.999 and fps >= _recovery_fps():
@@ -133,17 +176,50 @@ func _thermal(fps: float) -> void:
 	else:
 		_hot_s = maxf(_hot_s - 0.5, 0.0)
 		_cool_s = 0.0
-	if _hot_s >= HOT_AFTER_S and heat_level < 2:
+	if _hot_s >= HOT_AFTER_S and heat_level < MAX_LEVEL:
 		_set_heat(heat_level + 1)
 	elif _cool_s >= COOL_AFTER_S and heat_level > 0:
 		_set_heat(heat_level - 1)
 
 
+func _reapply_heat() -> void:
+	_apply_heat_budget()
+	_apply_heat_torch()
+	_apply_heat_rain()
+
+
 func _apply_heat_budget() -> void:
 	var lb := get_tree().root.get_node_or_null("LightBudget")
 	if lb != null:
-		lb.call("refresh_budget")
-		lb.set("budget", maxi(1, int(lb.get("budget")) - (1 if heat_level >= 1 else 0)))   # P0-07 budgets start at 2: never raise one
+		lb.call("refresh_budget")   # also restores the full budget when the heat level drops back to 0
+		if heat_level >= LEVEL_LAMPS:
+			lb.set("budget", maxi(1, int(lb.get("budget")) - 1))   # P0-07 budgets start at 2: never raise one
+
+
+## Level 3+: the torch's shadow map goes; the beam itself stays. Restored when the level drops below 3.
+func _apply_heat_torch() -> void:
+	var p := get_tree().get_first_node_in_group("player")
+	if p == null:
+		return
+	var fl = p.get("flashlight")
+	if not (fl is SpotLight3D):
+		return
+	var torch := fl as SpotLight3D
+	if heat_level >= LEVEL_TORCH:
+		if torch.shadow_enabled:
+			torch.set_meta(TORCH_META, true)
+			torch.shadow_enabled = false
+	elif torch.has_meta(TORCH_META):
+		torch.remove_meta(TORCH_META)
+		torch.shadow_enabled = true
+
+
+## Level 4+: the rain sheets (storm.gd) render at most RAIN_CAP density. Cleared below level 4.
+func _apply_heat_rain() -> void:
+	if heat_level >= LEVEL_RAIN:
+		Engine.set_meta(RAIN_META, RAIN_CAP)
+	elif Engine.has_meta(RAIN_META):
+		Engine.remove_meta(RAIN_META)
 
 
 func _set_heat(level: int) -> void:
@@ -153,7 +229,7 @@ func _set_heat(level: int) -> void:
 	_hot_s = 0.0
 	_cool_s = 0.0
 	_apply_target()
-	if level >= 2 and (previous_cap == 0 or previous_cap > _effective_cap):
+	if level >= LEVEL_CAP and (previous_cap == 0 or previous_cap > _effective_cap):
 		factor = minf(1.0, factor + 0.15)
-	_apply_heat_budget()
-	print("[DynRes] heat level %d: max_fps %d, target %d" % [level, Engine.max_fps, int(target_fps)])
+	_reapply_heat()
+	print("[DynRes] heat level %d: max_fps %d, target %d, thermal %.2f" % [level, Engine.max_fps, int(target_fps), thermal_headroom()])

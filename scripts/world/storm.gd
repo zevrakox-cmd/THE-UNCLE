@@ -34,6 +34,14 @@ var _check := 0.0
 var _next_strike := 9.0
 var _flash: DirectionalLight3D = null
 var _flash_tw: Tween = null
+## [P1-16] phones (GL Compatibility, no shadows): indoors the strike comes in through the windows nearest the camera, as
+## unshadowed spots outside them (a window-frame cookie), never through the roof with the sky key.
+const WIN_RANGE := 10.0
+const WIN_MAX := 2
+var _phone := false
+var _win_flash: Array[SpotLight3D] = []
+var _keys: Array[Light3D] = []   # the lights the current strike drives: the sky key outside, window spots inside
+var _win_cookie: Texture2D = null
 var _thunder: Array[AudioStreamPlayer] = []
 var _thunder_cache: Dictionary = {}   # path -> AudioStream, loaded in _ready (no decode stall on a strike)
 var _sky_look := 0.0
@@ -46,7 +54,7 @@ func set_raining(on: bool) -> void:
 	raining = on
 	Engine.set_meta("storm_active", on)
 	if _rain != null and is_instance_valid(_rain):
-		_rain.set("density", 0.0 if not on else clampf(0.35 + _intensity() * 0.65, 0.0, 1.0))
+		_rain.set("density", 0.0 if not on else _density())
 		_rain.visible = on
 		_rain.set_process(on)
 	# a dry thunderstorm when the rain stops (developer, 16 Nov): clouds, lightning and thunder carry on, only the rain
@@ -102,6 +110,22 @@ func _ready() -> void:
 	_flash.light_specular = 0.6
 	_flash.visible = false
 	add_child(_flash)
+	_phone = RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	if _phone:
+		_win_cookie = ImageTexture.create_from_image(_window_cookie_image())
+		for i in WIN_MAX:
+			var ws := SpotLight3D.new()
+			ws.name = "LightningWindow%d" % i   # "lightning" is a keep word in light_budget.gd: never budgeted
+			ws.light_color = Color(0.78, 0.86, 1.0)
+			ws.light_energy = 0.0
+			ws.spot_range = WIN_RANGE
+			ws.spot_angle = 36.0
+			ws.spot_attenuation = 1.0
+			ws.shadow_enabled = false
+			ws.light_projector = _win_cookie
+			ws.visible = false
+			add_child(ws)
+			_win_flash.append(ws)
 	for i in 3:
 		var t := AudioStreamPlayer.new()
 		t.bus = "Ambient" if AudioServer.get_bus_index("Ambient") >= 0 else "Master"
@@ -168,7 +192,7 @@ func _process(delta: float) -> void:
 		return
 	_follow.global_position = cam.global_position
 	if raining:
-		_rain.set("density", clampf(0.35 + _intensity() * 0.65, 0.0, 1.0))
+		_rain.set("density", _density())
 	_gutter_wait -= delta
 	var start_ok := _gutter_wait <= 0.0 or _start_ready()
 	if not _scanning and start_ok and (_gutter_scan_at == Vector3.INF or _gutter_scan_at.distance_to(cam.global_position) > 90.0):
@@ -270,11 +294,23 @@ func _strike(close: bool) -> void:
 	var az := randf() * TAU
 	var el := deg_to_rad(randf_range(55.0, 75.0) if close else randf_range(25.0, 45.0))
 	var dir := Vector3(cos(az) * cos(el), -sin(el), sin(az) * cos(el))
-	_flash.global_transform = Transform3D(Basis.looking_at(dir, Vector3.UP if absf(dir.y) < 0.98 else Vector3.FORWARD), Vector3.ZERO)
 	var peak := (2.2 if close else 0.8) * (0.55 if where == "inside" else (0.0 if where == "cellar" else 1.0))   # [21 Nov] softer (was 3.2 / 1.1)
+	var indoor_phone := _phone and where == "inside"
+	_keys.clear()
+	if indoor_phone:
+		# [P1-16] phones: the flash comes through the windows near the camera; no window in reach = no flash indoors
+		var win_n := _place_window_flashes(cam) if cam != null else 0
+		peak = (1.4 if close else 0.8) if win_n > 0 else 0.0
+		for i in win_n:
+			_keys.append(_win_flash[i])
+	else:
+		_flash.global_transform = Transform3D(Basis.looking_at(dir, Vector3.UP if absf(dir.y) < 0.98 else Vector3.FORWARD), Vector3.ZERO)
+		_keys.append(_flash)
 	if _flash_tw != null and _flash_tw.is_valid():
 		_flash_tw.kill()
-	_flash.visible = peak > 0.0
+	for k in _keys:
+		k.visible = peak > 0.0
+	_flash.visible = false if indoor_phone else peak > 0.0
 	_flash_tw = create_tween()
 	# a real strike flickers: return strokes 40-120 ms apart
 	var pattern: Array = [[1.0, 0.05], [0.15, 0.06], [0.8, 0.07], [0.05, 0.09], [0.55, 0.06], [0.0, 0.35]] if close \
@@ -287,11 +323,14 @@ func _strike(close: bool) -> void:
 		pattern = [[0.7, 0.35], [0.0, 0.9]]
 	for step in pattern:
 		var e: float = float(step[0]) * peak
-		_flash_tw.tween_property(_flash, "light_energy", e, float(step[1]) * 0.5)
+		_tween_keys(e, float(step[1]) * 0.5)
 		_flash_tw.tween_interval(float(step[1]) * 0.5)
 		_flash_tw.tween_callback(_set_sky_flash.bind(e / maxf(peak, 0.01) * (1.0 if close else 0.5)))
 	_flash_tw.tween_callback(func() -> void:
 		_flash.visible = false
+		for k in _keys:
+			k.visible = false
+			k.light_energy = 0.0
 		_set_sky_flash(0.0))
 	# then the sound: 340 m/s - close ones crack at once, far ones roll in seconds later
 	var delay := randf_range(0.05, 0.45) if close else randf_range(1.6, 4.5)
@@ -301,6 +340,64 @@ func _strike(close: bool) -> void:
 	# the bolt itself, for strikes in front of the sky (not seen from the cellar; through a window it still shows)
 	if cam != null and where != "cellar" and (close or randf() < 0.45):
 		_bolt(cam, az, close)
+
+
+## Drives every key light of the current strike to energy e over dur, in parallel.
+func _tween_keys(e: float, dur: float) -> void:
+	if _keys.is_empty():
+		_flash_tw.tween_interval(dur)
+		return
+	var first := true
+	for k in _keys:
+		if first:
+			_flash_tw.tween_property(k, "light_energy", e, dur)
+			first = false
+		else:
+			_flash_tw.parallel().tween_property(k, "light_energy", e, dur)
+
+
+## [P1-16] The windows nearest the camera (group "window", within WIN_RANGE) each get one unshadowed spot just outside
+## them, aimed in. The camera is inside, so "outside" is the way from the camera to the window. Returns how many were placed.
+func _place_window_flashes(cam: Camera3D) -> int:
+	var cpos := cam.global_position
+	var near: Array = []
+	for n in get_tree().get_nodes_in_group("window"):
+		var w := n as Node3D
+		if w == null or not w.is_inside_tree():
+			continue
+		var d := w.global_position.distance_to(cpos)
+		if d < WIN_RANGE:
+			near.append([d, w])
+	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var count := mini(near.size(), _win_flash.size())
+	for i in count:
+		var wp: Vector3 = (near[i][1] as Node3D).global_position
+		var out := Vector3(wp.x - cpos.x, 0.0, wp.z - cpos.z)
+		out = Vector3.FORWARD if out.length() < 0.2 else out.normalized()
+		var at := wp + out * 1.4 + Vector3.UP * 1.6
+		var aim := (wp - at).normalized()
+		_win_flash[i].global_transform = Transform3D(Basis.looking_at(aim, Vector3.UP if absf(aim.y) < 0.98 else Vector3.FORWARD), at)
+	return count
+
+
+## A window frame with its mullions, as a projector: white glass, black frame and bars. Made once, for the phone spots.
+static func _window_cookie_image() -> Image:
+	var n := 64
+	var img := Image.create(n, n, false, Image.FORMAT_L8)
+	var mid := n / 2
+	for y in n:
+		for x in n:
+			var frame: bool = x < 4 or x >= n - 4 or y < 4 or y >= n - 4
+			var bar: bool = absi(x - mid) < 2 or absi(y - mid) < 2
+			var v := 0.0 if (frame or bar) else 1.0
+			img.set_pixel(x, y, Color(v, v, v))
+	return img
+
+
+## Rain density for the mix: the storm's intensity, capped by the governor (dynamic_resolution.gd, heat level 4+).
+func _density() -> float:
+	var cap := float(Engine.get_meta("perf_rain_cap", 1.0))
+	return minf(clampf(0.35 + _intensity() * 0.65, 0.0, 1.0), cap)
 
 
 func _set_sky_flash(v: float) -> void:

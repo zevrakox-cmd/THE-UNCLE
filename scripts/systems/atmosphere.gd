@@ -109,6 +109,13 @@ func _tier() -> int:
 	return clampi(int(cfg.get("tier", 2)), 0, 3)   # Custom: the tier of the last preset picked
 
 
+## The Accessibility brightness value (1.0 = neutral). Read here so every apply_tier keeps the player's choice.
+func _brightness() -> float:
+	var a := get_tree().root.get_node_or_null("A11y") if is_inside_tree() else null
+	var v: Variant = a.get("brightness") if a != null else null
+	return clampf(float(v), 0.5, 1.8) if v != null else 1.0
+
+
 func _install_sky() -> void:
 	if env.sky == null or not ResourceLoader.exists(SKY_SHADER):
 		return
@@ -138,7 +145,8 @@ func apply_tier() -> void:
 	env.tonemap_exposure = 1.3
 	env.tonemap_white = 6.0
 	# bloom: lamps, emissive signs and the moon
-	var glow_on := tier >= (2 if mobile else 1)
+	# [P1-18] phones: glow only on Ultra (three levels), it copies the frame on Mali
+	var glow_on := tier >= (3 if mobile else 1)
 	env.glow_enabled = glow_on
 	if glow_on:
 		env.glow_intensity = 0.55
@@ -150,12 +158,14 @@ func apply_tier() -> void:
 		for i in 7:
 			env.set_glow_level(i, 1.0 if i in [2, 3, 4] else (0.5 if i == 5 else 0.0))
 	# colour grade: a little contrast, a little less colour (night vision is desaturated)
-	env.adjustment_enabled = tier >= 1
+	# [P1-18] brightness is this Environment adjustment (the one post pass), on every renderer
+	var br := _brightness()
+	env.adjustment_enabled = tier >= 1 or absf(br - 1.0) > 0.01
 	env.adjustment_contrast = 1.07
 	env.adjustment_saturation = 0.86
-	env.adjustment_brightness = 1.0
-	# contact shadows in corners and under furniture
-	var ssao_on := tier >= (3 if mobile else 2)
+	env.adjustment_brightness = br
+	# contact shadows in corners and under furniture (Forward+ only: GL Compatibility has no SSAO)
+	var ssao_on := fplus and tier >= 2
 	env.ssao_enabled = ssao_on
 	if ssao_on:
 		env.ssao_radius = 1.1
