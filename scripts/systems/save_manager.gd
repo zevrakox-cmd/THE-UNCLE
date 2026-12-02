@@ -142,9 +142,10 @@ static func slot_label(slot: int) -> String:
 
 ## Deletes a slot file (no-op if missing).
 static func delete_slot(slot: int) -> void:
-	if not has_save(slot):
-		return
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(slot_path(slot)))
+	# [P1-13] remove the .bak too, so a stale backup cannot be copied back over a new primary by _boot_once
+	for p: String in [slot_path(slot), slot_path(slot) + ".bak"]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 
 # -----------------------------------------------------------------------------
 # SAVE SLOT METADATA — rename, notes, color, favorite, archive.

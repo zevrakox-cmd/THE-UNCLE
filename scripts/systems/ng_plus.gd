@@ -64,6 +64,9 @@ var _run_started_at: float = 0.0
 var _run_catches: int = 0
 var _run_secrets: Array[String] = []
 var _run_tapes: Array[String] = []
+# [P1-13] Set when _load() refuses a newer format_version file. While set, _save() writes nothing,
+# so a v1 build cannot replace the newer file with its zeroed defaults.
+var _load_refused: bool = false
 
 # Modifier definitions. Higher levels stack on top of lower levels.
 # "guest_speed" is multiplicative (1.0 = base, 1.1 = +10%).
@@ -401,6 +404,9 @@ func get_stats() -> Dictionary:
 # Persistence — user://ng_plus.tres (JSON, simple + portable)
 # ------------------------------------------------------------------------------
 func _save() -> void:
+	if _load_refused:
+		push_warning("NGPlus: not writing %s because it was refused on load (newer format); keeping the newer file" % SAVE_PATH)
+		return
 	var data := {
 		"format_version": NG_FORMAT_VERSION,
 		"run_count": run_count,
@@ -430,6 +436,7 @@ func _load() -> void:
 	var fv := int(data.get("format_version", 1))
 	if fv > NG_FORMAT_VERSION or fv < 1:
 		push_warning("NGPlus: %s has format_version %d (this build reads %d); not loaded" % [SAVE_PATH, fv, NG_FORMAT_VERSION])
+		_load_refused = true
 		return
 	# migration chain: v1 is the only shape shipped, so no steps yet; add "if fv == 1: _migrate_ng_1_to_2(data)" when v2 lands
 	run_count = int(data.get("run_count", 0))
