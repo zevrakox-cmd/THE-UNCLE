@@ -1,0 +1,55 @@
+{
+	"version": 1,
+	"note": "One entry per settings row (P1-06). desc is the note-pane purpose line (English keys, translated through I18N.t). cost is the 0-3 dot meter for Graphics rows only. The Default line is computed from the live default value in settings_menu.gd, and the schema test fails on any row with no desc.",
+	"rows": {
+		"head_bob": {"cat": "display", "desc": "The camera dips with each step. Turn it off if the motion makes you feel unwell."},
+		"brightness": {"cat": "display", "desc": "Raise it if the night is too dark to read the room. The calibration square shows the level."},
+		"fov": {"cat": "display", "desc": "Wider shows more of the room. Default is the field of view the game was made with."},
+		"window_mode": {"cat": "display", "desc": "Windowed, fullscreen or borderless. Applies at once."},
+		"resolution": {"cat": "display", "desc": "The window size in windowed mode. Applies at once."},
+		"vsync": {"cat": "display", "desc": "Syncs frames to the monitor. It stops tearing and can add a little delay."},
+
+		"preset": {"cat": "graphics", "desc": "A bundle of graphics options. Changing one option below turns this to Custom.", "cost": {"gpu": 2, "battery": 2}},
+		"shadows": {"cat": "graphics", "desc": "How much light casts shadows. Off is the fastest.", "cost": {"gpu": 2, "battery": 1}},
+		"aa": {"cat": "graphics", "desc": "Smooths the edges of shapes. It costs the most on phones, so it is off there by default.", "cost": {"gpu": 2, "battery": 2}},
+		"tex": {"cat": "graphics", "desc": "How textures are sampled at angles. Higher looks cleaner on floors and walls.", "cost": {"gpu": 1, "battery": 0}},
+		"scale": {"cat": "graphics", "desc": "Draws the 3D view at a lower resolution and scales it up. Lower is faster and softer.", "cost": {"gpu": 3, "battery": 2}},
+		"view": {"cat": "graphics", "desc": "How far you can see before the fog. Nearer is faster on phones. Applies at the next load.", "cost": {"gpu": 2, "battery": 1}},
+		"trees": {"cat": "graphics", "desc": "How far the forest is drawn inside the view distance. Applies at the next load.", "cost": {"gpu": 2, "battery": 1}},
+		"fps_cap": {"cat": "graphics", "desc": "Lower saves battery and heat. Max uses everything the screen can show.", "cost": {"gpu": 1, "battery": 2}},
+
+		"master": {"cat": "audio", "desc": "The overall loudness of the game."},
+		"music": {"cat": "audio", "desc": "Music under the scenes and the menus."},
+		"sfx": {"cat": "audio", "desc": "Doors, footsteps, impacts and the house itself."},
+		"voice": {"cat": "audio", "desc": "Spoken dialogue. Set Spoken language to Off under Language to hide it."},
+		"ambience": {"cat": "audio", "desc": "Rain, wind and the room tone."},
+
+		"mouse": {"cat": "controls", "desc": "How fast the camera turns with the mouse."},
+		"invert": {"cat": "controls", "desc": "Flips the vertical look. Pushing forward looks down."},
+		"toggle_sprint": {"cat": "controls", "desc": "Press sprint once to start running, and again to stop."},
+		"toggle_crouch": {"cat": "controls", "desc": "Press crouch once to crouch, and again to stand."},
+		"toggle_flash": {"cat": "controls", "desc": "On means one press switches the flashlight, and off means it stays lit only while the key is held."},
+		"layout": {"cat": "controls", "desc": "Touch screens only: which thumb gets the buttons."},
+		"touch_sens": {"cat": "controls", "desc": "How fast the camera turns with a finger on the screen."},
+		"gyro": {"cat": "controls", "desc": "Tilt the phone to fine-tune your aim."},
+		"large_buttons": {"cat": "controls", "desc": "Larger touch targets, for bigger thumbs or unsteady hands."},
+		"haptics": {"cat": "controls", "desc": "Vibration on scares and hits."},
+		"remap": {"cat": "controls", "desc": "Click the key, then press the new one. Esc cancels."},
+
+		"reduce_gore": {"cat": "access", "desc": "Turns off blood splatter, trails and gore effects."},
+		"reduce_motion": {"cat": "access", "desc": "Replaces sweeping camera and screen motion with fades."},
+		"reduce_flashing": {"cat": "access", "desc": "Caps sudden screen flashes, such as lightning and the scare flashes."},
+		"reduce_jumpscare": {"cat": "access", "desc": "Softens the sudden scares. They still happen, just less abruptly."},
+		"screen_shake": {"cat": "access", "desc": "Camera shake on impacts and in the storm. Off keeps the view steady."},
+		"high_contrast": {"cat": "access", "desc": "Stronger outlines on prompts and on things you can pick up."},
+		"subtitle_size": {"cat": "access", "desc": "The size of the subtitles on screen."},
+		"prompt_size": {"cat": "access", "desc": "The size of the on-screen button prompts."},
+		"colorblind": {"cat": "access", "desc": "Changes the colours of prompts and markers for colour-vision differences."},
+		"scare_freq": {"cat": "access", "desc": "How often random scares fire. Lower gives fewer surprises."},
+		"photo_check": {"cat": "access", "desc": "Opens the warning, the brightness calibration and the Reduce flashing offer."},
+
+		"ui_lang": {"cat": "language", "desc": "The language of menus, objectives and prompts. Some screens change the next time they open."},
+		"spoken_lang": {"cat": "language", "desc": "The language of the spoken dialogue, or Off to read it as text."},
+		"subtitles": {"cat": "language", "desc": "The language of the subtitles. With the voices off, the dialogue text is always shown."}
+	}
+}
