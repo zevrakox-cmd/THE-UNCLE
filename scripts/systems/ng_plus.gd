@@ -17,6 +17,9 @@ extends Node
 ##   get_stats()          - returns Dictionary for stats screen
 
 const SAVE_PATH := "user://ng_plus.tres"
+## [P1-13] Format version of this file, and the atomic write + .bak fallback shared with the run saves.
+const NG_FORMAT_VERSION := 1
+const SaveManagerS := preload("res://scripts/systems/save_manager.gd")
 
 # Symbolic NG+ level constants. Consumers compare against these instead of
 # hard-coding integers so rebalancing levels in the future is a single edit.
@@ -399,6 +402,7 @@ func get_stats() -> Dictionary:
 # ------------------------------------------------------------------------------
 func _save() -> void:
 	var data := {
+		"format_version": NG_FORMAT_VERSION,
 		"run_count": run_count,
 		"endings_unlocked": endings_unlocked,
 		"total_playtime": total_playtime,
@@ -412,22 +416,13 @@ func _save() -> void:
 		"dinner_chair_sits": dinner_chair_sits,
 		"total_hiding_secs": total_hiding_secs,
 	}
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if f == null:
-		push_warning("NGPlus: failed to open %s for write" % SAVE_PATH)
-		return
-	f.store_string(JSON.stringify(data))
-	f.close()
+	# [P1-13] temp file, then rename, with the last good copy kept as .bak: a kill mid-write never leaves a truncated file
+	if not SaveManagerS.write_atomic_json(SAVE_PATH, data):
+		push_warning("NGPlus: failed to write %s (the previous copy is kept)" % SAVE_PATH)
 
 func _load() -> void:
-	if not FileAccess.file_exists(SAVE_PATH):
-		return
-	var f := FileAccess.open(SAVE_PATH, FileAccess.READ)
-	if f == null:
-		return
-	var text := f.get_as_text()
-	f.close()
-	var parsed: Variant = JSON.parse_string(text)
+	# primary first, then .bak: a truncated or unparsable primary falls back instead of silently wiping endings/unlocks
+	var parsed: Variant = SaveManagerS.read_json_with_backup(SAVE_PATH)
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return
 	var data: Dictionary = parsed

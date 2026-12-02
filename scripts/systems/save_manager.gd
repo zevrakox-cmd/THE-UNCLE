@@ -97,6 +97,7 @@ static func ensure_save_dir() -> void:
 
 ## Returns true if the given slot has a save file.
 static func has_save(slot: int) -> bool:
+	_boot_once()
 	if slot < 0 or slot >= SLOT_COUNT:
 		return false
 	return FileAccess.file_exists(slot_path(slot)) or FileAccess.file_exists(slot_path(slot) + ".bak")
@@ -607,13 +608,82 @@ static func read_json_with_backup(path: String) -> Variant:
 	return null
 
 static func read_slot(slot: int) -> Variant:
+	_boot_once()
 	if not has_save(slot):
 		return null
 	for path: String in [slot_path(slot), slot_path(slot) + ".bak"]:
 		var data: Variant = _read_json(path)
+		if data is Dictionary:
+			data = migrate_save(data)
 		if is_valid_save(data):
 			return data
 	return null
+
+## [P1-13] Format migrations, run in order (1 -> 2 -> 3) before validation. Each step only fills keys a save may lack,
+## with the defaults apply_save already uses, so a migrated save reads like a current one. The v1 and v2 shapes are not
+## in git history (the baseline commit is the only one), so these steps are conservative by design.
+static func migrate_save(data: Dictionary) -> Dictionary:
+	var v := int(data.get("format_version", 1))
+	if v < 1 or v > CURRENT_FORMAT_VERSION:
+		return data   # newer than this build, or junk: is_valid_save rejects it
+	while v < CURRENT_FORMAT_VERSION:
+		if v == 1:
+			_migrate_1_to_2(data)
+		elif v == 2:
+			_migrate_2_to_3(data)
+		v += 1
+		data["format_version"] = v
+	return data
+
+static func _migrate_1_to_2(data: Dictionary) -> void:
+	if not data.get("interactables") is Array:
+		data["interactables"] = []
+	if data.get("night") is Dictionary:
+		var night: Dictionary = data.night
+		if not night.get("running") is bool:
+			night["running"] = true
+		if not night.get("survived_handled") is bool:
+			night["survived_handled"] = false
+
+static func _migrate_2_to_3(data: Dictionary) -> void:
+	if data.get("game") is Dictionary:
+		var game: Dictionary = data.game
+		if not game.get("difficulty") is String:
+			game["difficulty"] = "normal"
+		if not (game.get("flashlight_energy") is float or game.get("flashlight_energy") is int):
+			game["flashlight_energy"] = 1.0
+		if not game.get("flashlight_depleted") is bool:
+			game["flashlight_depleted"] = false
+
+## [P1-13] Startup housekeeping, run once before the first slot read (the main menu reads slot 0 on boot). Deletes the
+## stale *.tmp files a killed write leaves behind, and puts a valid .bak in place of a primary that exists but is broken.
+## A primary that is missing is left alone: delete_slot removes only the primary, so its .bak must not come back.
+static var _booted := false
+
+static func _boot_once() -> void:
+	if _booted:
+		return
+	_booted = true
+	ensure_save_dir()
+	_remove_tmp_files(SAVE_DIR)
+	for slot in range(SLOT_COUNT):
+		_remove_tmp_files(backup_dir(slot))
+		var path := slot_path(slot)
+		if FileAccess.file_exists(path) and not is_valid_save(_migrated(_read_json(path))):
+			if is_valid_save(_migrated(_read_json(path + ".bak"))):
+				DirAccess.copy_absolute(path + ".bak", path)
+				push_warning("[SaveManager] slot %d primary was unreadable; restored it from .bak" % slot)
+
+static func _migrated(value: Variant) -> Variant:
+	return migrate_save(value) if value is Dictionary else value
+
+static func _remove_tmp_files(dir_path: String) -> void:
+	var da := DirAccess.open(dir_path)
+	if da == null:
+		return
+	for file_name: String in da.get_files():
+		if file_name.ends_with(".tmp"):
+			da.remove(file_name)
 
 static func is_valid_save(data: Variant) -> bool:
 	if not data is Dictionary or int(data.get("format_version", 1)) > CURRENT_FORMAT_VERSION:
@@ -626,9 +696,9 @@ static func is_valid_save(data: Variant) -> bool:
 	for axis: Variant in basis:
 		if not _valid_vector(axis): return false
 	if data.has("story"):
+		# [P1-13] the story block is checked field by field; a bad one makes read_slot fall back to the .bak copy
 		if not data.story is Dictionary or not data.story.get("flags") is Dictionary: return false
-		var stage := int(data.story.get("stage", -1))
-		if stage < 0 or stage > 26 or stage == 25: return false
+		if not StoryCheckpoint.validate(data.story): return false
 	return true
 
 static func _valid_vector(value: Variant) -> bool:
@@ -649,10 +719,10 @@ static func restore_difficulty(data: Dictionary) -> void:
 # finished _ready() before invoking this (we wait one frame internally too).
 # -----------------------------------------------------------------------------
 static func apply_save(data: Dictionary) -> bool:
-	restore_difficulty(data)
 	if typeof(data) != TYPE_DICTIONARY:
 		push_warning("[SaveManager] apply_save: data is not a dictionary")
 		return false
+	restore_difficulty(data)
 	# Night clock
 	if data.has("night"):
 		var night: Dictionary = data["night"]
@@ -802,12 +872,20 @@ static func auto_save() -> bool:
 		return false
 	# Auto-saves go to slot 0 with a quiet flag (no overwrite-protection
 	# because slot 0 is the "latest" slot).
+	_preserve_quicksave()
 	var d := build_save_dict(false)
 	d["is_autosave"] = true
 	_emit_saving("auto")
 	var ok := write_slot(0, d)
 	_emit_saved("auto", 0, ok)
 	return ok
+
+## [P1-13] Slot 0 is shared by the quicksave and the autosave. Before an autosave (or a death save) takes over slot 0,
+## a quicksave sitting there moves into the rolling backups (bak_0 of slot 0), so an autosave never silently discards it.
+static func _preserve_quicksave() -> void:
+	var current: Variant = _read_json(slot_path(0))
+	if current is Dictionary and bool((current as Dictionary).get("is_quicksave", false)):
+		backup_slot(0)
 
 static func _story_can_save() -> bool:
 	var director := (Engine.get_main_loop() as SceneTree).get_first_node_in_group("story_director")
@@ -816,6 +894,10 @@ static func _story_can_save() -> bool:
 static func death_save() -> bool:
 	# Pre-catch save: snapshot current state, overwrite slot 0. The player
 	# can quickload to dodge. Deleted after respawn by the caller.
+	# [P1-13] now guarded like every other save (no callers today): a blocked state is never written.
+	if not _story_can_save():
+		return false
+	_preserve_quicksave()
 	var d: Dictionary = build_save_dict(false)
 	d["is_death_save"] = true
 	return write_slot(0, d)
@@ -1162,6 +1244,11 @@ static func import_share(encoded: String, slot: int) -> bool:
 	var d: Dictionary = d_v
 	if not d.has("format_version"):
 		return false
+	# [P1-13] a shared save is untrusted: migrate it, then run the same checks as a local load
+	d = migrate_save(d)
+	if not is_valid_save(d):
+		push_warning("[SaveManager] import_share: payload failed validation")
+		return false
 	# Mark the import so the player knows the data didn't originate here.
 	d["imported_at_iso"] = Time.get_datetime_string_from_system(true)
 	d["imported_from_share"] = true
@@ -1230,6 +1317,11 @@ static func cloud_download(slot: int) -> bool:
 		return false
 	var d: Dictionary = parsed
 	if not d.has("format_version"):
+		return false
+	# [P1-13] a cloud copy goes through the same migration and checks as a local load before it can replace a slot
+	d = migrate_save(d)
+	if not is_valid_save(d):
+		push_warning("[SaveManager] cloud_download: copy failed validation")
 		return false
 	d["cloud_pulled_at_iso"] = Time.get_datetime_string_from_system(true)
 	return write_slot(slot, d)
