@@ -68,6 +68,8 @@ var voices_on: bool = false:
 			apply_audio()
 var subtitle_language: String = "en"
 var first_run_done: bool = false
+## P1-17: the photosensitivity and brightness check is shown once on the first visit to the title, and again from Settings.
+var photo_safety_seen: bool = false
 ## Endings gallery: the route ids the player has reached ("gate", "door", "car", "police", "caught").
 ## Recorded once per ending by the story director, kept under [progress] and never cleared by a settings reset.
 var endings_found: Array = []
@@ -281,6 +283,7 @@ func load_settings() -> void:
 	voices_on = cf.get_value("language", "voices_on", voices_on)
 	subtitle_language = cf.get_value("language", "subtitle_language", subtitle_language)
 	first_run_done = cf.get_value("language", "first_run_done", first_run_done)
+	photo_safety_seen = cf.get_value("accessibility", "photo_safety_seen", photo_safety_seen)
 	var found: Variant = cf.get_value("progress", "endings_found", endings_found)
 	if found is Array:
 		endings_found = found.duplicate()
@@ -344,6 +347,7 @@ func save_settings() -> void:
 	cf.set_value("language", "voices_on", voices_on)
 	cf.set_value("language", "subtitle_language", subtitle_language)
 	cf.set_value("language", "first_run_done", first_run_done)
+	cf.set_value("accessibility", "photo_safety_seen", photo_safety_seen)
 	cf.set_value("progress", "endings_found", endings_found)
 	cf.set_value("gameplay", "jump_toggle", jump_toggle)
 	cf.set_value("gameplay", "flashlight_toggle", flashlight_toggle)
@@ -394,7 +398,7 @@ func reset_to_defaults() -> void:
 	var defaults := (get_script() as GDScript).new() as Node
 	for property: Dictionary in (get_script() as GDScript).get_script_property_list():
 		var key := String(property.name)
-		if key.begins_with("_") or key in ["settings_loaded", "first_run_done", "first_launch_done", "endings_found"]:
+		if key.begins_with("_") or key in ["settings_loaded", "first_run_done", "first_launch_done", "endings_found", "photo_safety_seen"]:
 			continue
 		if not (int(property.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE):
 			continue
