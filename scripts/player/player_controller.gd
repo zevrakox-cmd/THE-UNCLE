@@ -362,6 +362,13 @@ var weapon_target: Node3D
 var _weapon_grip: SkeletonModifier3D
 var _flashlight_model_base_rot: Vector3 = Vector3.ZERO
 var _vm_idle_t: float = 0.0
+## [P2-10] Spring lag on look: the arms trail mouse turns on a damped spring (k 120, d 18) instead of a plain lerp.
+const ARM_SPRING_K := 120.0
+const ARM_SPRING_D := 18.0
+var _arm_lag := Vector2.ZERO
+var _arm_lag_vel := Vector2.ZERO
+## [P2-10] Pre-baked flashlight hold (optional, see viewmodel_grip.gd bake_hold). Falls back to sampling when absent.
+const BAKED_FLASHLIGHT_HOLD := "res://assets/animations/flashlight_hold.tres"
 ## Flinch on a scare: the arms jerk up and back toward the face, the torch beam jolts (JumpScareFX.sting calls flinch()).
 var _flinch_t: float = 0.0
 const FLINCH_TIME := 0.5
@@ -688,12 +695,47 @@ func set_weapon_pose(raised: bool, target: Node3D = null) -> void:
 	_update_viewmodel_visibility()
 	_play_arms_clip("weapon_hold" if raised else (VM_HOLD_CLIP if flashlight_on else VM_LOWER_CLIP), .25)
 
+## [P2-10] 1.0 = full arm motion, 0.0 = none. Reduce Motion (bool) forces 0; the slider 0..1 scales it down.
+func _arm_motion_scale() -> float:
+	if A11y.reduce_motion:
+		return 0.0
+	return clampf(1.0 - float(A11y.reduce_motion_strength), 0.0, 1.0)
+
+## [P2-10] Critically-damped-ish spring: the arms trail the look input. Target is the decaying _look_delta.
+func _spring_look_lag(delta: float, calm: float) -> void:
+	var dt := minf(delta, 1.0 / 30.0)   # clamp so a hitch cannot blow the spring up
+	var target := Vector2(-_look_delta.x * 0.00002, _look_delta.y * 0.00002) * calm
+	var accel := (target - _arm_lag) * ARM_SPRING_K - _arm_lag_vel * ARM_SPRING_D
+	_arm_lag_vel += accel * dt
+	_arm_lag += _arm_lag_vel * dt
+
+## [P2-10] Fear tremor: about 1.5 mm of 8 Hz wobble on the arms, scaled by the Guest's menace (hunter_menace, 0..100).
+## Menace already rises with his proximity and chase, so it stands in for proximity. Quiet until menace is high.
+func _fear_tremor(calm: float) -> Vector3:
+	var fear := clampf(float(Engine.get_meta("hunter_menace", 0.0)), 0.0, 100.0) / 100.0
+	fear = fear * fear * calm
+	if fear < 0.001:
+		return Vector3.ZERO
+	var t := _vm_idle_t * TAU * 8.0
+	var x := sin(t + 0.3) * 0.7 + sin(t * 1.37 + 1.9) * 0.3
+	var y := sin(t * 0.91 + 2.2) * 0.6 + sin(t * 1.61) * 0.4
+	return Vector3(x, y, 0.0) * 0.0015 * fear
+
 func _build_flashlight_hold() -> void:
 	if _arms_anim == null or not _arms_anim.has_animation("guard_idle") or not _arms_anim.has_animation("grab_R"):
 		return
 	var skel := arms.find_child("Skeleton3D", true, false) as Skeleton3D
 	if skel == null:
 		return
+	# [P2-10] baked hold first: no runtime clip sampling when the .tres is committed.
+	if ResourceLoader.exists(BAKED_FLASHLIGHT_HOLD):
+		var baked := load(BAKED_FLASHLIGHT_HOLD) as Animation
+		if baked != null:
+			var baked_lib := _arms_anim.get_animation_library("")
+			if baked_lib.has_animation(VM_HOLD_CLIP):
+				baked_lib.remove_animation(VM_HOLD_CLIP)
+			baked_lib.add_animation(VM_HOLD_CLIP, baked)
+			return
 	# Use the guard clip's bent elbow, with the grab clip's articulated grip.
 	# Raw grab_R was authored close to the torso and vanishes below the camera.
 	_arms_anim.play("guard_idle")
@@ -1445,21 +1487,25 @@ func _process(delta: float) -> void:
 	# pumps the torch arm forward/back and down on each footfall (not a fixed loop that ignores how fast you go)
 	var run_k: float = clampf((bob_speed_scale - 1.0) / 0.8, 0.0, 1.0) if is_on_floor() else 0.0
 	_vm_run_k = lerpf(_vm_run_k, run_k, clampf(6.0 * delta, 0.0, 1.0))
+	# [P2-10] Reduce Motion: calm = 0 (off) .. 1 (full). Scales the bob, breath, spring lag, tremor and flinch together.
+	var calm := _arm_motion_scale()
 	var bob_sway := Vector3(
 		cos(_bob_time) * (0.005 + 0.010 * _vm_run_k) * walk_amp,
 		sin(_bob_time) * 0.006 * walk_amp + breathe - absf(sin(_bob_time)) * 0.012 * _vm_run_k,
 		sin(_bob_time) * 0.022 * _vm_run_k
-	)
-	var look_sway := Vector3(-_look_delta.x * 0.00002, _look_delta.y * 0.00002, 0.0)
+	) * calm
+	_spring_look_lag(delta, calm)
+	var look_sway := Vector3(_arm_lag.x, _arm_lag.y, 0.0)
+	var tremor := _fear_tremor(calm)
 	if arms:
-		var hold_lag := Vector3(0.0, sin(_vm_idle_t * 1.35 + 0.9) * 0.0018, 0.0)
+		var hold_lag := Vector3(0.0, sin(_vm_idle_t * 1.35 + 0.9) * 0.0018 * calm, 0.0)
 		var weapon_offset := Vector3(0,-.03,-.18) if weapon_raised else Vector3.ZERO
 		var flinch_off := Vector3.ZERO
 		if _flinch_t > 0.0:
 			_flinch_t = maxf(0.0, _flinch_t - delta)
 			var fk := _flinch_t / FLINCH_TIME
-			flinch_off = Vector3(0.0, 0.045, 0.1) * fk * fk   # up and back toward the face, easing out
-		arms.position = arms.position.lerp(_arms_base_pos + weapon_offset + bob_sway + look_sway + hold_lag + flinch_off, clamp((28.0 if _flinch_t > 0.0 else 10.0) * delta, 0.0, 1.0))
+			flinch_off = Vector3(0.0, 0.045, 0.1) * fk * fk * calm   # up and back toward the face, easing out
+		arms.position = arms.position.lerp(_arms_base_pos + weapon_offset + bob_sway + look_sway + hold_lag + flinch_off + tremor, clamp((28.0 if _flinch_t > 0.0 else 10.0) * delta, 0.0, 1.0))
 	if flashlight_model:
 		var model_sway := bob_sway * 1.15 + look_sway * 1.35
 		# held in the hand (bone attachment): the hand already carries every motion - adding sway here made the torch

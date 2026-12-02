@@ -8,8 +8,26 @@ var bones := {"R":["upper_arm.R","forearm.R","hand.R"],"L":["upper_arm.L","forea
 var fingers := {"R":["f_middle.01.R","f_index.01.R","f_pinky.01.R"],"L":["f_middle.01.L","f_index.01.L","f_pinky.01.L"]}
 var anchors := {"R":Vector3(.01,-.01,.22),"L":Vector3(-.10,-.005,-.055)}
 
-static func make_hold(ap: AnimationPlayer, sk: Skeleton3D) -> void:
+## [P2-10] Pre-baked hold pose. When this .tres exists, the hold is loaded instead of sampling the clips at runtime.
+## Create it once with bake_hold() (headless, offline) and commit the file.
+const BAKED_HOLD := "res://assets/animations/weapon_hold.tres"
+
+## Offline bake: samples the hold pose and saves it to `path`. Returns OK or a save error.
+static func bake_hold(ap: AnimationPlayer, sk: Skeleton3D, path: String = BAKED_HOLD) -> Error:
+	make_hold(ap, sk, false)
+	var library := ap.get_animation_library("")
+	if not library.has_animation("weapon_hold"): return ERR_DOES_NOT_EXIST
+	return ResourceSaver.save(library.get_animation("weapon_hold"), path)
+
+static func make_hold(ap: AnimationPlayer, sk: Skeleton3D, allow_baked: bool = true) -> void:
 	if not ap.has_animation("guard_idle"): return
+	if allow_baked and ResourceLoader.exists(BAKED_HOLD):
+		var baked := load(BAKED_HOLD) as Animation
+		if baked != null:
+			var lib := ap.get_animation_library("")
+			if lib.has_animation("weapon_hold"): lib.remove_animation("weapon_hold")
+			lib.add_animation("weapon_hold", baked)
+			return
 	ap.play("guard_idle")
 	ap.advance(.3)
 	var rotations: Array[Quaternion] = []
