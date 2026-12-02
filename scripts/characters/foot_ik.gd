@@ -51,6 +51,18 @@ var _hip_has_written := false
 var _acc := 1.0 / UPDATE_HZ            # sample on the first frame
 
 
+## Stance weight for one foot. ankle_minus_goal is the animated ankle height minus the floor goal (metres). Full weight
+## at or below STANCE_NEAR (a foot below its goal is always pulled up), zero from STANCE_FAR up (a swinging foot is left
+## to the animation), smooth in between. Pure, so the headless test checks the real curve.
+static func stance_weight(ankle_minus_goal: float) -> float:
+	return 1.0 - smoothstep(STANCE_NEAR, STANCE_FAR, ankle_minus_goal)
+
+
+## One eased step of a weight toward goal. Influence never snaps to the goal in one frame (EASE_PER_SEC).
+static func ease_toward(w: float, goal: float, delta: float) -> float:
+	return lerpf(w, goal, clampf(EASE_PER_SEC * delta, 0.0, 1.0))
+
+
 ## Builds the two leg chains. Call after this node is a child of the Skeleton3D. body is excluded from the rays.
 func setup(p_body: CollisionObject3D = null) -> bool:
 	var skel := get_skeleton()
@@ -101,7 +113,6 @@ func _process_modification_with_delta(delta: float) -> void:
 	if _acc >= 1.0 / UPDATE_HZ:
 		_acc = 0.0
 		_sample(skel)
-	var ease := clampf(EASE_PER_SEC * delta, 0.0, 1.0)
 	var xf := skel.global_transform
 	var fwd := Vector3(xf.basis.x.x, 0.0, xf.basis.x.z).normalized()   # Mixamo rigs face +X
 	var lowest := 0.0                  # pelvis drop is the most negative weighted offset of the stance feet
@@ -114,15 +125,15 @@ func _process_modification_with_delta(delta: float) -> void:
 		if _floor_ok[i]:
 			var goal_y: float = _floor_y[i] + FOOT_HEIGHT
 			# a foot below its goal (floor above the ankle) is always pulled up; a foot above it fades out by STANCE_FAR
-			stance = 1.0 - smoothstep(STANCE_NEAR, STANCE_FAR, ankle.y - goal_y)
+			stance = stance_weight(ankle.y - goal_y)
 			# xz follows the live ankle so the foot does not slide; only the height is pinned to the floor
 			_target[i].global_position = Vector3(ankle.x, goal_y, ankle.z)
 			lowest = minf(lowest, stance * (goal_y - ankle.y))
 		_leg_goal[i] = stance
-		_leg_w[i] = lerpf(_leg_w[i], _leg_goal[i], ease)
+		_leg_w[i] = ease_toward(_leg_w[i], _leg_goal[i], delta)
 		_ik[i].influence = _leg_w[i]
 	_pelvis_goal = clampf(lowest, -MAX_PELVIS_DROP, 0.0)
-	_pelvis = lerpf(_pelvis, _pelvis_goal, ease)
+	_pelvis = ease_toward(_pelvis, _pelvis_goal, delta)
 	_apply_pelvis(skel)
 
 

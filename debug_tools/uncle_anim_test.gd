@@ -138,6 +138,22 @@ func _test_mapping() -> void:
 	check(Lod.pick_tier(3.0, false, false) == 3, "LOD: off screen, no one-shot -> T3")
 	check(Lod.pick_tier(30.0, false, true) == 1, "LOD: one-shot far and off screen -> T1, never frozen")
 	check(Lod.pick_tier(3.0, true, true) == 0, "LOD: one-shot near and on screen -> T0")
+	# foot IK stance: full weight when planted, zero when the foot swings clear, smooth between
+	check(FootIK.stance_weight(-0.05) == 1.0, "foot below its floor goal is fully planted")
+	check(FootIK.stance_weight(FootIK.STANCE_NEAR) == 1.0, "foot at STANCE_NEAR is still fully planted")
+	check(FootIK.stance_weight(FootIK.STANCE_FAR) == 0.0, "foot at STANCE_FAR is released")
+	check(FootIK.stance_weight(0.2) == 0.0, "swinging foot 20 cm up is left to the animation")
+	check(absf(FootIK.stance_weight(0.065) - 0.5) < 0.001, "stance fades smoothly between the two ramp ends")
+	# foot IK influence eases toward its goal, never snaps to full weight in one step
+	var w1 := FootIK.ease_toward(0.0, 1.0, 1.0 / 60.0)
+	check(absf(w1 - FootIK.EASE_PER_SEC / 60.0) < 0.001 and w1 < 1.0, "influence eases 10/s: one 60 Hz step reaches 1/6")
+	check(FootIK.ease_toward(0.0, 1.0, 10.0) == 1.0, "a long step lands exactly on the goal (clamped)")
+	check(FootIK.ease_toward(1.0, 0.0, 1.0 / 60.0) < 1.0, "influence eases down when the foot leaves the floor")
+	# root motion clamp: horizontal speed capped, direction kept, slower motion untouched
+	var fast := Driver.clamp_root_speed(Vector3(10.0, 0.0, 0.0))
+	check(absf(fast.length() - Driver.ROOT_MOTION_MAX_SPEED) < 0.001 and fast.x > 0.0, "root motion above max is clamped, direction kept")
+	var slow := Vector3(0.5, 0.0, -0.5)
+	check(Driver.clamp_root_speed(slow) == slow, "root motion below max is untouched")
 
 
 func _test_tree() -> void:

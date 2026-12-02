@@ -34,11 +34,19 @@ const SCALE_MAX := 1.75
 const SCALE_EASE := 6.0
 const STILL_SPEED := 0.12
 const ROOT_TRACK := NodePath("Armature/Skeleton3D:mixamorig_Hips")
-## One-shots whose clip carries authored hips translation (research 03 step 4). Empty on purpose: the bake log shows
-## the current one-shot clips move the hips 0.02-0.13 m horizontally (search_low, a stoop, 0.46 m). Their hips also
-## bob vertically, and the root track takes the vertical part too, so a clip joins this list only after it is
-## re-exported with a flat hips height. Until then the root-motion path returns zero and changes nothing.
+## One-shots whose clip carries authored hips translation (research 03 step 4). Empty on purpose. Measured on the
+## retargeted library (hips position track, net start-to-end displacement in the bone frame, excursion from start):
+##   attack       net 0, sways 0.31 m on Y and 0.16 m on X and returns (a lunge that comes back is not root motion)
+##   grab         net 0.00 m, excursion under 0.02 m
+##   search_door  net 0, excursion 0.07 m on X
+##   search_low   net 0, drops 0.45 m on the vertical axis (a stoop, not travel)
+##   flinch       net 0, excursion 0.06 m on X
+## No one-shot moves the Guest forward, so root motion would only add the sway as physical wobble. A shot joins this
+## list only after its clip is re-authored with real forward travel and a flat hips height. Until then the root-motion
+## path returns zero and changes nothing.
 const ROOT_MOTION_SHOTS: Array[StringName] = []
+## Root motion is clamped to this speed (m/s), so a bad clip can never throw the Guest across a room. Above run speed.
+const ROOT_MOTION_MAX_SPEED := 3.0
 ## The state machine keeps the old node current during the cross-fade into a shot, so a one-shot counts as
 ## playing for this long after play_oneshot() even before the shot node shows up as current.
 const SHOT_PENDING_SEC := 0.6
@@ -177,7 +185,13 @@ func root_motion_velocity(model_basis: Basis, dt: float) -> Vector3:
 		return Vector3.ZERO
 	var rm: Vector3 = tree.get_root_motion_position()
 	var v := model_basis * rm / dt
-	return Vector3(v.x, 0.0, v.z)
+	return clamp_root_speed(Vector3(v.x, 0.0, v.z))
+
+
+## Scales a horizontal velocity down to ROOT_MOTION_MAX_SPEED, keeping its direction. Pure, so the test checks it.
+static func clamp_root_speed(v: Vector3, max_speed: float = ROOT_MOTION_MAX_SPEED) -> Vector3:
+	var l := v.length()
+	return v if l <= max_speed else v * (max_speed / l)
 
 
 ## False when p is more than max_off metres from the navmesh, or when there is no map. The caller cancels root
