@@ -3943,6 +3943,8 @@ var _escape_committed: bool = false
 ## minutes with no threat at all, so a single creak behind the player fires once at FIRST_THREAT_AT_S of game time.
 ## It changes no stage, starts no chase, makes no catch and adds no dialogue: the story order is untouched.
 const FIRST_THREAT_AT_S := 240.0
+## Latest the telegraph may fire (P1-15: a presence by 300 s). After this it fires even during a cinematic or menu.
+const FIRST_THREAT_DEADLINE_S := 290.0
 var _first_threat_done: bool = false
 
 func _tick_first_threat() -> void:
@@ -3951,14 +3953,48 @@ func _tick_first_threat() -> void:
 	if current_stage >= StoryStage.OVEN_RETRIEVED:
 		_first_threat_done = true   # the story has reached its own scares; nothing to add
 		return
-	if player == null or not is_instance_valid(player) or Game.is_ui_open() or bool(player.get("cine_lock")):
-		return   # wait for a free moment (cinematics and menus keep the telegraph for later, not lost)
+	if player == null or not is_instance_valid(player):
+		return
+	var late: bool = _game_time >= FIRST_THREAT_DEADLINE_S
+	if not late and (Game.is_ui_open() or bool(player.get("cine_lock"))):
+		return   # wait for a free moment; the deadline below makes sure it still fires by 300 s
 	_first_threat_done = true
 	# behind the player, six metres off: the sound comes from where the player is not looking
 	var behind: Vector3 = player.global_position + player.global_transform.basis.z * 6.0
 	if Audio != null and Audio.has_method("play_creak"):
 		Audio.play_creak(behind, 0.8)
-	print("[Director] first threat telegraph at %.0fs (creak only, stage %d)" % [_game_time, int(current_stage)])
+	_flash_guest_silhouette(0.6)
+	print("[Director] first threat telegraph at %.0fs (creak + glimpse, stage %d)" % [_game_time, int(current_stage)])
+
+
+## The visible half of the first telegraph: a dark Guest silhouette with two dim eyes at the right edge of the screen,
+## fading in and out. Screen space only, so it changes no world state and no story beat.
+func _flash_guest_silhouette(duration: float) -> void:
+	var host = Game.get("_ui") if Game != null else null
+	if not (host is Node) or not is_instance_valid(host):
+		return
+	var sil := ColorRect.new()
+	sil.color = Color(0.02, 0.02, 0.02, 0.85)
+	sil.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	sil.offset_left = -260.0
+	sil.offset_right = -80.0
+	sil.offset_top = -170.0
+	sil.offset_bottom = 170.0
+	sil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sil.modulate.a = 0.0
+	(host as Node).add_child(sil)
+	for x in [50.0, 120.0]:
+		var eye := ColorRect.new()
+		eye.color = Color(0.7, 0.1, 0.1, 0.9)
+		eye.position = Vector2(x, 70.0)
+		eye.size = Vector2(6.0, 6.0)
+		eye.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sil.add_child(eye)
+	var tw := sil.create_tween()
+	tw.tween_property(sil, "modulate:a", 1.0, 0.15)
+	tw.tween_interval(maxf(duration - 0.35, 0.0))
+	tw.tween_property(sil, "modulate:a", 0.0, 0.2)
+	tw.tween_callback(sil.queue_free)
 
 
 ## Granny-style strikes in the captive house: each catch costs a night. Normal 5, Hard 4, Nightmare 3, Practice/Easy 6.
