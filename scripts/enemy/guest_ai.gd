@@ -1194,6 +1194,12 @@ func _physics_process(delta: float) -> void:
 			# Body is wedged. Force a target re-set so the agent re-plans.
 			_nav.navigate_to(_target_point)
 
+	# Root travel of a playing one-shot (P1-08): the authored lunge or search step sets his horizontal velocity for this
+	# step, in place of the chase velocity. It moves the body only. The catch is still decided by the catch check below.
+	var travel := _shot_travel_for_step(delta)
+	if travel != Vector3.ZERO:
+		velocity.x = travel.x
+		velocity.z = travel.z
 	# the threshold of the hidden room: he stops there and turns away
 	if not safe_cells.is_empty() and Vector2(velocity.x, velocity.z).length() > 0.05:
 		var ahead := global_position + Vector3(velocity.x, 0, velocity.z).normalized() * 0.7
@@ -1459,9 +1465,7 @@ func _do_chase(delta: float) -> void:
 			creak.pitch_scale = 0.72
 	elif _lunging and pursuit_distance > catch_distance * 2.6:
 		_lunging = false   # player broke away: abandon the lunge and resume the run cycle
-		if _anim_current == &"attack" and _anim_player != null:
-			_anim_player.stop()
-			_anim_current = &""
+		_cut_lunge_clip()
 	var chase_spd: float = _effective_chase_speed()
 	chase_spd *= _variant_chase_mult()
 	if _personality:
@@ -2277,6 +2281,8 @@ func stagger(seconds: float, from_pos: Vector3 = Vector3.INF) -> void:
 		if away.length() > 0.01:
 			velocity.x = away.normalized().x * 5.0
 			velocity.z = away.normalized().z * 5.0
+	# The flinch plays, but its step-back is not added to the physics: the knockback above already owns velocity for the
+	# stagger, and a step-back on top of it would cut the shotgun knock short.
 	_play_clip_direct(&"flinch", false, 0.08)
 	print("[GUEST] staggered for %.1fs" % seconds)
 
@@ -3112,6 +3118,16 @@ var _lunging: bool = false
 const LUNGE_WINDUP_SEC := 0.38
 var _windup_left := 0.0
 
+## P1-07 / P1-08: the AnimationTree driver (scripts/characters/uncle_anim_driver.gd), its LOD throttle
+## (scripts/systems/anim_lod.gd) and the foot IK (scripts/characters/foot_ik.gd). With USE_ANIM_TREE off, or when any of
+## them fails to load or set up, _anim_driver stays null and the clip bridge below drives the model exactly as before.
+const USE_ANIM_TREE := true
+const ANIM_DRIVER_SCRIPT := "res://scripts/characters/uncle_anim_driver.gd"
+const ANIM_LOD_SCRIPT := "res://scripts/systems/anim_lod.gd"
+const FOOT_IK_SCRIPT := "res://scripts/characters/foot_ik.gd"
+var _anim_driver: Node = null
+var _anim_lod: Node = null
+
 const ANIM_CLIP_NAMES := {
 	State.CHASE:     ["run", "sprint", "chase", "fast"],
 	State.PATROL:    ["walk", "patrol"],
@@ -3173,6 +3189,115 @@ func _init_animation_bridge() -> void:
 		_gait.set("anim", _anim_player)
 		(skeletons[0] as Skeleton3D).add_child(_gait)
 		(skeletons[0] as Skeleton3D).move_child(_gait, _head_look.get_index())
+	var skel: Skeleton3D = (skeletons[0] as Skeleton3D) if not skeletons.is_empty() else null
+	_setup_anim_tree(skel)
+
+## Whether the AnimationTree driver is in charge of the model. False means the clip bridge (legacy path) is.
+func _driver_on() -> bool:
+	return _anim_driver != null and is_instance_valid(_anim_driver)
+
+## True while a one-shot (grab, lunge, door, stagger) plays, on either path.
+func _shot_playing() -> bool:
+	if _driver_on():
+		return bool(_anim_driver.call("is_oneshot_playing"))
+	return _anim_current in ONE_SHOT_CLIPS and _anim_player != null and _anim_player.is_playing()
+
+## The AI state as the driver's state key. Dormant and encounter stand still on the idle blend.
+func _driver_state_key() -> StringName:
+	match state:
+		State.CHASE:
+			return &"chase"
+		State.SEARCH:
+			return &"search"
+		State.PATROL:
+			return &"patrol"
+		State.ENCOUNTER:
+			return &"encounter"
+	return &"dormant"
+
+## Feeds the AnimationTree once per AI tick: the state picks the locomotion or lurk node and the blend speed, and the
+## uncle gait's step timing rides the clock. The driver leaves a playing one-shot alone.
+func _drive_anim_tree() -> void:
+	var spd := Vector2(velocity.x, velocity.z).length()
+	var stalk := state == State.SEARCH and (_patience_for_player or _stalking)
+	_anim_driver.call("drive", _driver_state_key(), spd, stalk)
+	var step := float(_gait.call("step_scale")) if _gait != null and is_instance_valid(_gait) else 1.0
+	_anim_driver.call("set_gait_multiplier", step)
+
+## Starts a one-shot on the driver, or cuts the lunge (the attack) when the target is gone.
+func _cut_lunge_clip() -> void:
+	if _driver_on():
+		_anim_driver.call("stop_oneshot")
+	elif _anim_current == &"attack" and _anim_player != null:
+		_anim_player.stop()
+		_anim_current = &""
+
+## Caps a root-travel velocity (m/s) at the chase cap, so root travel never makes him faster than CHASE_SPRINT_CAP x sprint.
+## Pure apart from reading the player's sprint speed.
+func root_travel_capped(v: Vector3) -> Vector3:
+	var l := v.length()
+	var cap := chase_speed_cap()
+	return v if l <= cap else v * (cap / l)
+
+## Horizontal velocity (m/s) of the playing one-shot's authored travel for the next physics step, or zero. The travel
+## runs along the Guest's facing: the body's -Z, since the model's +90 deg yaw turns its mesh front to -Z. Zero when the
+## step would leave the navmesh (the driver checks it), and capped at the chase cap.
+func _shot_travel_for_step(dt: float) -> Vector3:
+	if not _driver_on() or not bool(_anim_driver.call("is_oneshot_playing")):
+		return Vector3.ZERO
+	var fwd := -global_transform.basis.z
+	var rm: Vector3 = _anim_driver.call("safe_shot_travel", fwd, get_world_3d().navigation_map, global_position, dt)
+	return root_travel_capped(rm)
+
+## Builds the AnimationTree driver, the LOD throttle and the foot IK on this Guest's rig. Each part is checked before it is
+## committed. The driver's setup is the one step that changes the AnimationPlayer, and it returns false before changing
+## anything when the tree or the library will not load. Any failure leaves the clip bridge in charge.
+func _setup_anim_tree(skel: Skeleton3D) -> void:
+	if not USE_ANIM_TREE or skel == null or _anim_player == null or _model == null:
+		return
+	var driver_script := load(ANIM_DRIVER_SCRIPT) as GDScript
+	var lod_script := load(ANIM_LOD_SCRIPT) as GDScript
+	if driver_script == null or lod_script == null:
+		push_warning("[GuestAI] anim tree scripts did not load; keeping the clip bridge")
+		return
+	var lod := lod_script.new() as Node
+	if lod == null:
+		return
+	var drv := driver_script.new() as Node
+	if drv == null:
+		lod.free()
+		return
+	drv.name = "UncleAnimDriver"
+	_model.add_child(drv)
+	if not bool(drv.call("setup", _anim_player)):
+		_model.remove_child(drv)
+		drv.free()
+		lod.free()
+		push_warning("[GuestAI] anim tree setup refused; keeping the clip bridge")
+		return
+	# Foot IK is optional. It sits after the gait and before the head look, so the legs solve after the limp.
+	var foot: SkeletonModifier3D = null
+	var foot_script := load(FOOT_IK_SCRIPT) as GDScript
+	if foot_script != null:
+		var f := foot_script.new() as SkeletonModifier3D
+		if f != null:
+			f.name = "FootIK"
+			skel.add_child(f)
+			if _head_look != null and _head_look.get_parent() == skel:
+				skel.move_child(f, _head_look.get_index())
+			if bool(f.call("setup", self)):
+				f.active = false   # anim_lod.gd turns it on at T0 only
+				foot = f
+			else:
+				skel.remove_child(f)
+				f.free()
+	add_child(lod)
+	lod.call("setup", drv, self, foot, _head_look)
+	if _gait != null and is_instance_valid(_gait):
+		# the limp reads "walking" from the locomotion blend: an AnimationTree never sets AnimationPlayer.current_animation
+		_gait.set("walking_probe", Callable(drv, "is_locomotion_walking"))
+	_anim_driver = drv
+	_anim_lod = lod
 
 func _load_enemy_clip(clip_name: String, glb_path: String) -> void:
 	if _anim_player == null or not ResourceLoader.exists(glb_path):
@@ -3254,6 +3379,9 @@ const ONE_SHOT_CLIPS := [&"grab", &"attack", &"search_door", &"search_low", &"fl
 var _still_t := 0.0     # seconds he has stood still on patrol (a fidget every so often)
 
 func _play_clip_direct(clip_name: StringName, loop: bool = false, blend: float = -1.0) -> void:
+	if _driver_on() and not loop:
+		_anim_driver.call("play_oneshot", clip_name)
+		return
 	if _anim_player == null:
 		return
 	var list := _anim_player.get_animation_list()
@@ -3325,9 +3453,12 @@ func _sync_animation_state(delta: float) -> void:
 	var has_clips := _anim_player != null and not _anim_player.get_animation_list().is_empty()
 	if has_clips:
 		# C.3: one-shot clips (grab on catch, attack lunge) own the model until they finish.
-		var one_shot_active: bool = _anim_current in ONE_SHOT_CLIPS and _anim_player.is_playing()
-		if not one_shot_active:
+		var one_shot_active: bool = _shot_playing()
+		if _driver_on():
+			_drive_anim_tree()   # the driver holds a playing one-shot itself
+		elif not one_shot_active:
 			_play_state_clip()
+		if not one_shot_active:
 			# standing at a waypoint for a while: now and then he stoops and checks the floor (a trap? your footprints?)
 			var still := state == State.PATROL and Vector2(velocity.x, velocity.z).length() < 0.15
 			_still_t = _still_t + delta if still else 0.0
@@ -3336,7 +3467,8 @@ func _sync_animation_state(delta: float) -> void:
 				_play_clip_direct(&"search_low", false, 0.3)
 
 	var moving_speed: float = Vector2(velocity.x, velocity.z).length()
-	if has_clips and _anim_player != null:
+	# the legacy clip path owns the playback speed; with the tree, the driver's own gait clock does
+	if has_clips and _anim_player != null and not _driver_on():
 		# Feet match the ground: the walk / chase clips play at the speed he really moves (measured natural speeds of the
 		# clips: walk 1.27 m/s, chase 2.94 m/s). Everything else plays at its own speed.
 		var cur := String(_anim_current).to_lower()

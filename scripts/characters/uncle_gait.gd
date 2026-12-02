@@ -18,6 +18,9 @@ const TILT_OUT_SEC := 1.4
 const GAIT_CLIPS := ["walk", "patrol", "run", "chase", "sprint"]
 
 var anim: AnimationPlayer = null   # the limp only plays over walking / running clips (never seated, lying or a one-shot)
+## Optional: a Callable returning true while a walk or run plays. Set by guest_ai.gd when an AnimationTree drives the clips,
+## since the tree leaves AnimationPlayer.current_animation empty. Without it, _walking() reads anim as before.
+var walking_probe: Callable = Callable()
 var limp := 1.0
 var tilt := false
 var _limp_w := 0.0
@@ -55,6 +58,8 @@ func _turn(sk: Skeleton3D, n: String, r: Basis) -> void:
 
 
 func _walking() -> bool:
+	if walking_probe.is_valid():
+		return bool(walking_probe.call())
 	if anim == null or not is_instance_valid(anim) or not anim.is_playing():
 		return false
 	var clip := String(anim.current_animation).to_lower().get_slice("/", String(anim.current_animation).count("/"))

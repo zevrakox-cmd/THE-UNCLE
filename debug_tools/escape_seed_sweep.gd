@@ -114,6 +114,10 @@ func _fairness(g: Node) -> void:
 				failures.append("fairness: diff x%.1f catches %d chase %.2f m/s > 0.88 x sprint %.2f" % [diff, catches, applied, sprint])
 	g.set("_difficulty_speed_mult", keep_diff)
 	g.set("catches_per_run", keep_catches)
+	# P1-08: authored root travel (lunge, search step) is capped at the same chase cap, whatever the clip asks for
+	var travel: Vector3 = g.call("root_travel_capped", Vector3(10.0, 0.0, 0.0))
+	if travel.length() > 0.88 * sprint + 0.0001:
+		failures.append("fairness: root travel %.2f m/s > 0.88 x sprint %.2f" % [travel.length(), sprint])
 	print("SWEEP fairness sprint=%.2f cap=%.2f worst_applied=%.2f (%.3f x sprint)" % [sprint, cap, worst, worst / maxf(sprint, 0.01)])
 
 

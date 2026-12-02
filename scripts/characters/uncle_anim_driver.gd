@@ -149,10 +149,20 @@ func set_gait_multiplier(m: float) -> void:
 	_gait_mult = clampf(m, 0.5, 2.0)
 
 
+## True while a one-shot is pending or in its shot node. This holds even while the tree is inactive (anim_lod T3), so a shot
+## started off screen still wakes the tree to T1 and is not left frozen with drive() locked out.
 func is_oneshot_playing() -> bool:
-	if tree == null or not tree.active:
+	if tree == null:
 		return false
 	return _pending > 0.0 or is_shot_node(_current_node())
+
+
+## True while the locomotion blend is walking or running: Locomotion is current, no one-shot is pending, and the blend is
+## above a standstill. The uncle gait reads this for the limp, since an AnimationTree does not set current_animation.
+func is_locomotion_walking() -> bool:
+	if tree == null or not tree.active or _pending > 0.0 or _current_node() != LOCO:
+		return false
+	return float(tree.get("parameters/%s/blend_position" % LOCO)) > STILL_SPEED
 
 
 ## Called every AI tick. It does not interrupt a one-shot that is playing (the AI waits for it to finish).

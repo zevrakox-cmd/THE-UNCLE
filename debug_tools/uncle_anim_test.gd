@@ -269,6 +269,18 @@ func _test_tree() -> void:
 	check(drv.call("shot_travel_velocity", Vector3(1.0, 0.0, 0.0)) == Vector3.ZERO, "no travel after stop_oneshot")
 	check(pb.get_current_node() == &"Locomotion" and not bool(drv.call("is_oneshot_playing")), "stop_oneshot cuts the attack")
 	check(done.size() == before_count, "stop_oneshot emits no finish signal")
+	# a one-shot started while the tree is inactive (anim_lod T3) still counts as playing, so anim_lod wakes the tree
+	drv.call("set_active", false)
+	check(bool(drv.call("play_oneshot", &"grab")), "grab starts while the tree is inactive")
+	check(bool(drv.call("is_oneshot_playing")), "a one-shot started with the tree inactive counts as playing")
+	drv.call("stop_oneshot")
+	drv.call("set_active", true)
+	check(not bool(drv.call("is_oneshot_playing")), "stop_oneshot clears the inactive-tree one-shot")
+	# the gait limp reads walking from the locomotion blend, not from the AnimationPlayer
+	drv.call("drive", &"chase", 2.9, false)
+	check(bool(drv.call("is_locomotion_walking")), "chase at 2.9 m/s counts as walking for the gait limp")
+	drv.call("drive", &"dormant", 0.0, false)
+	check(not bool(drv.call("is_locomotion_walking")), "standing still is not walking for the gait limp")
 	root.free()
 
 
