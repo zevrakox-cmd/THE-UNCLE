@@ -3939,7 +3939,6 @@ var _end_desc: Label = null
 var _captive_catches := 0
 var _escape_committed: bool = false
 
-## Granny-style strikes in the captive house: each catch costs a night. Normal 5, Hard 4, Nightmare 3, Practice/Easy 6.
 ## [P1-15] The first telegraphed threat. Before the bedroom-handle scare (stage 12) the cold open can run past five
 ## minutes with no threat at all, so a single creak behind the player fires once at FIRST_THREAT_AT_S of game time.
 ## It changes no stage, starts no chase, makes no catch and adds no dialogue: the story order is untouched.
@@ -3962,6 +3961,7 @@ func _tick_first_threat() -> void:
 	print("[Director] first threat telegraph at %.0fs (creak only, stage %d)" % [_game_time, int(current_stage)])
 
 
+## Granny-style strikes in the captive house: each catch costs a night. Normal 5, Hard 4, Nightmare 3, Practice/Easy 6.
 func captive_nights() -> int:
 	var g := get_node_or_null("/root/Game")
 	var d := String(g.get("selected_difficulty")) if g != null else "normal"
