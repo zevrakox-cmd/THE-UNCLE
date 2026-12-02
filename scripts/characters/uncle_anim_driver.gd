@@ -188,6 +188,18 @@ static func on_navmesh(map: RID, p: Vector3, max_off: float = 0.35) -> bool:
 	return NavigationServer3D.map_get_closest_point(map, p).distance_to(p) <= max_off
 
 
+## Cuts a playing one-shot and returns to Locomotion at once (guest_ai.gd stops the attack this way when the target
+## is gone). Emits nothing: the shot did not finish.
+func stop_oneshot() -> void:
+	var pb := _pb()
+	if pb == null or not is_oneshot_playing():
+		return
+	pb.start(LOCO)
+	_pending = 0.0
+	_last_shot = &""
+	_shot_seen = false
+
+
 ## Advances the tree by dt seconds of real time. anim_lod.gd calls this at the tier rate.
 func advance_by(dt: float) -> void:
 	if tree == null or not tree.active or dt <= 0.0:

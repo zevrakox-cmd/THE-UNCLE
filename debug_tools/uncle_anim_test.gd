@@ -222,6 +222,14 @@ func _test_tree() -> void:
 	_advance_until(drv, func() -> bool: return Driver.is_shot_node(pb.get_current_node()), 1.0)
 	check(Driver.is_shot_node(pb.get_current_node()), "search_low reaches its shot state from Lurk")
 	check(not bool(drv.call("play_oneshot", &"walk")), "unknown clip name is refused")
+	# stop_oneshot cuts a playing shot at once, without a finish signal
+	var before_count := done.size()
+	drv.call("play_oneshot", &"attack")
+	_advance_until(drv, func() -> bool: return Driver.is_shot_node(pb.get_current_node()), 1.0)
+	drv.call("stop_oneshot")
+	drv.call("advance_by", 1.0 / 60.0)
+	check(pb.get_current_node() == &"Locomotion" and not bool(drv.call("is_oneshot_playing")), "stop_oneshot cuts the attack")
+	check(done.size() == before_count, "stop_oneshot emits no finish signal")
 	root.free()
 
 
