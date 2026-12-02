@@ -8,6 +8,7 @@ const UI := preload("res://scripts/ui/chilla_ui.gd")
 const I18N := preload("res://scripts/systems/i18n.gd")
 const MC := preload("res://scripts/ui/mobile_controls.gd")
 const PromptBar := preload("res://scripts/ui/prompt_bar.gd")   # P1-05
+const Router := preload("res://scripts/ui/screen_router.gd")   # P1-05: Settings opens and closes through it
 ## P1-05: the context line for each item (keys are the item labels above).
 const PAUSE_CONTEXT := {
 	"RESUME": "Back to the house. The night keeps moving.",
@@ -35,6 +36,8 @@ var _built_lang := ""
 var _dp := 1.0
 var _context: Label
 var _prompt: PromptBar
+var _router = Router.new()   # the screens this menu opens (Settings); Back closes the top one
+var _settings_ref: Control = null
 
 
 func _ready() -> void:
@@ -285,14 +288,31 @@ func _open_settings() -> void:
 	_column.visible = false   # never draw the list under the settings panel
 	g.call("_open_settings")
 	var sp: Node = g.get("_settings_panel")
-	if sp != null and sp.has_signal("closed") and not sp.is_connected("closed", _on_settings_closed):
-		sp.connect("closed", _on_settings_closed)
+	if sp is Control and sp.has_signal("closed"):
+		if not sp.is_connected("closed", _on_settings_closed):
+			sp.connect("closed", _on_settings_closed)
+		_settings_ref = sp as Control
+		# Esc and the pad's B in Settings now go through this menu's router, not straight to close_menu
+		sp.set("back_handler", Callable(self, "back"))
+		var opener: Control = _buttons[1] if _buttons.size() > 1 else null
+		_router.push(_settings_ref, opener, Callable(sp, "close_menu"))
 
 
 func _on_settings_closed() -> void:
+	if _settings_ref != null:
+		_router.forget(_settings_ref)   # closed from its own BACK or DONE button: drop it from the stack
+		if is_instance_valid(_settings_ref):
+			_settings_ref.set("back_handler", Callable())
+		_settings_ref = null
 	_column.visible = true
 	if _buttons.size() > 1:
 		_buttons[1].grab_focus()
+
+
+## The pause menu's Back (P1-05): closes the top screen this menu opened through its router. Returns false when
+## nothing is open here, so the caller goes on to resume the game (P0-08 pause logic is unchanged).
+func back() -> bool:
+	return _router.back()
 
 
 ## Same as the main menu's CONTINUE: reload the house from the story checkpoint (slot 0).

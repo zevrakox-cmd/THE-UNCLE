@@ -7223,6 +7223,10 @@ func _drive_pause_owner() -> Node:
 
 
 func _cancel_top_overlay() -> bool:
+	# P1-05: while paused, Back closes the pause menu's top screen (Settings) through its screen_router.
+	# With nothing open there, this returns false and the Esc path resumes the game as before (P0-08).
+	if _is_paused and is_instance_valid(_pause_panel) and _pause_panel.has_method("back") and bool(_pause_panel.call("back")):
+		return true
 	if is_instance_valid(_settings_panel) and _settings_panel.visible:
 		_settings_panel.close_menu()
 		return true
