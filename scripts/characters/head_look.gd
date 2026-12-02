@@ -14,6 +14,16 @@ var target := Vector3.INF
 var want := 0.0
 var _w := 0.0
 var _b := {}
+var _snap_left := 0.0   # [P2-09] seconds left of a "hear" snap (full influence, then the normal ease-out)
+
+
+## [P2-09] A sound behind him: the head snaps to `target` at full influence for `sec` seconds, then eases as usual.
+## Under Reduce Motion nothing snaps; the head keeps its normal eased look.
+func hear(sec: float = 0.3) -> void:
+	var a11y: Node = get_node_or_null("/root/A11y") if is_inside_tree() else null
+	if a11y != null and bool(a11y.get("reduce_motion")):
+		return
+	_snap_left = maxf(_snap_left, sec)
 
 
 func _ready() -> void:
@@ -34,7 +44,13 @@ func _process_modification() -> void:
 		return
 	var dt := get_process_delta_time() if is_inside_tree() else 0.016
 	var aim := want if target != Vector3.INF else 0.0
-	_w = move_toward(_w, aim, dt * (EASE_IN if aim > _w else EASE_OUT))
+	var snapping := _snap_left > 0.0 and target != Vector3.INF
+	_snap_left = maxf(0.0, _snap_left - dt)
+	if snapping:
+		aim = 1.0
+		_w = 1.0
+	else:
+		_w = move_toward(_w, aim, dt * (EASE_IN if aim > _w else EASE_OUT))
 	if _w <= 0.001:
 		return
 	var up := (_pos(sk, "Neck") - _pos(sk, "Hips")).normalized()

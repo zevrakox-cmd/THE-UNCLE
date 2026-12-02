@@ -7,6 +7,7 @@ extends SceneTree
 const Driver := preload("res://scripts/characters/uncle_anim_driver.gd")
 const Lod := preload("res://scripts/systems/anim_lod.gd")
 const FootIK := preload("res://scripts/characters/foot_ik.gd")
+const EyeRig := preload("res://scripts/characters/eye_rig.gd")
 
 var _fails := 0
 var _passes := 0
@@ -31,6 +32,7 @@ var _foot_skel: Skeleton3D = null
 
 func _init() -> void:
 	_test_mapping()
+	_test_eyes()
 
 
 ## The scene part runs from frame 2 (root window in the tree). The foot IK ray part runs at frame 4, after the physics
@@ -285,6 +287,29 @@ func _test_tree() -> void:
 
 
 ## Advances in 60 Hz steps until pred is true or max_sec passes. Returns the final pred value.
+## [P2-09] eye gaze maths (eye_rig.gd): the lead, the 25 deg clamp, the saccade bound, and Reduce Motion.
+func _test_eyes() -> void:
+	var eyes := EyeRig.new(7)
+	eyes.reduce_motion = true
+	var g := Vector2.ZERO
+	for i in 60:
+		g = eyes.update(1.0 / 60.0, 10.0, -4.0)
+	check(absf(g.x - 10.0) < 0.05 and absf(g.y + 4.0) < 0.05, "eyes: settle on a 10/-4 deg target with Reduce Motion (no darts)")
+	eyes.reset()
+	g = eyes.update(0.15, 10.0, 0.0)
+	check(absf(g.x - 10.0 * (1.0 - exp(-1.0))) < 0.1, "eyes: lead time constant 0.15 s (about 63 pct after 0.15 s)")
+	eyes.reset()
+	g = eyes.update(0.016, 80.0, -80.0)
+	check(absf(g.x) <= EyeRig.MAX_DEG + 0.001 and absf(g.y) <= EyeRig.MAX_DEG + 0.001, "eyes: gaze clamped to 25 deg")
+	var eyes2 := EyeRig.new(3)
+	var worst := 0.0
+	for i in 60 * 30:
+		var e := eyes2.update(1.0 / 60.0, 0.0, 0.0)
+		worst = maxf(worst, maxf(absf(e.x), absf(e.y)))
+	check(worst <= EyeRig.SACCADE_DEG + 0.001, "eyes: saccade stays within 2.5 deg of centre over 30 s")
+	check(worst > 0.5, "eyes: saccades do happen with Reduce Motion off")
+
+
 func _advance_until(drv: Node, pred: Callable, max_sec: float) -> bool:
 	var t := 0.0
 	while t < max_sec:

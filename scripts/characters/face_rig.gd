@@ -44,6 +44,8 @@ var _speech_hz := 50.0
 static var _envelopes: Dictionary = {}
 const ENVELOPES_PATH := "res://data/voice_envelopes.json"
 static var _env_task := -1   # WorkerThreadPool task parsing the envelopes (-1 none, -2 finished)
+const Slice := preload("res://scripts/systems/load_slice.gd")
+var _jaw_pose: Array = []    # [P2-09] bone global poses taken when the jaw setup starts (the setup spans frames)
 
 
 ## [P0-01 loading] the 1.17 MB envelope file used to be parsed on the first spoken line, a ~75 ms hitch in play.
@@ -64,8 +66,17 @@ func _skin_bone(skin: Skin, bind: int) -> int:
 	var named := skin.get_bind_name(bind)
 	return sk.find_bone(named) if named != &"" else skin.get_bind_bone(bind)
 
+## [P2-09] The jaw setup used to be one ~60 ms frame under the loading cover. It now runs per mesh and per surface on the
+## shared start-up budget (load_slice.gd), and stays in group "load_pending" until it is done. It works from the bone
+## poses snapshotted here, so every vertex sees the same pose as the one-frame version and the morph data is unchanged.
 func _prepare_jaw() -> void:
-	var head_world := sk.global_transform * sk.get_bone_global_pose(_head_i)
+	add_to_group("load_pending")
+	var tree := get_tree()
+	_jaw_pose.clear()
+	for b in sk.get_bone_count():
+		_jaw_pose.append(sk.get_bone_global_pose(b))
+	var xf := sk.global_transform
+	var head_world: Transform3D = xf * (_jaw_pose[_head_i] as Transform3D)
 	var actor_basis := actor.global_transform.basis.orthonormalized()
 	for node in actor.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
@@ -85,6 +96,10 @@ func _prepare_jaw() -> void:
 		mesh.add_blend_shape("FaceReaction")
 		var count := 0
 		for surface in source.get_surface_count():
+			await Slice.step(tree)
+			if not is_instance_valid(actor) or not is_instance_valid(sk):
+				_jaw_end()
+				return
 			var arrays := source.surface_get_arrays(surface)
 			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 			var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
@@ -103,7 +118,7 @@ func _prepare_jaw() -> void:
 					var bone := _skin_bone(skin, bind)
 					if bone < 0:
 						continue
-					world += (sk.global_transform * sk.get_bone_global_pose(bone) * skin.get_bind_pose(bind) * vertices[v]) * weight
+					world += (xf * (_jaw_pose[bone] as Transform3D) * skin.get_bind_pose(bind) * vertices[v]) * weight
 					if bone == _head_i:
 						head_weight += weight
 				if head_weight < 0.2:
@@ -134,12 +149,24 @@ func _prepare_jaw() -> void:
 			var flags := Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if influences == 8 else 0
 			mesh.add_surface_from_arrays(source.surface_get_primitive_type(surface), arrays, [shape, expression_shape], {}, flags)
 			mesh.surface_set_material(surface, source.surface_get_material(surface))
-		if count > 0:
+		if count > 0 and is_instance_valid(mi):
 			mi.mesh = mesh
 			_jaw_meshes.append(mi)
 			jaw_vertex_count += count
+		await Slice.step(tree)
+		if not is_instance_valid(actor) or not is_instance_valid(sk):
+			_jaw_end()
+			return
 	print("[FaceRig] actual chin morph vertices=", jaw_vertex_count, " actor=", actor.name)
 	preload_envelopes()
+	_jaw_end()
+
+
+func _jaw_end() -> void:
+	_jaw_pose.clear()
+	if is_in_group("load_pending"):
+		remove_from_group("load_pending")
+
 
 func begin_speech(player: AudioStreamPlayer, path: String) -> void:
 	_speech_player = player
@@ -269,8 +296,8 @@ func _process(delta: float) -> void:
 		_to_head = hb0.inverse() * ab                                     # actor-space vector -> head-bone space
 		_local_basis = hb0.inverse() * (ab * Basis(Vector3.UP, PI * 0.5))   # quad normal (+Z) -> actor forward (+X)
 		_local_off = _to_head * mouth_offset
-		_prepare_jaw()
 		_ready_pose = true
+		_prepare_jaw()   # [P2-09] a coroutine: its first slice runs now, the rest over the following frames
 	_t += delta
 	visible = actor.is_visible_in_tree()
 	var hg2: Transform3D = sk.global_transform * sk.get_bone_global_pose(_head_i)
