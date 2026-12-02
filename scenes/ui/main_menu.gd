@@ -540,7 +540,7 @@ func _build_overlays() -> void:
 		_diff_buttons[d[0]] = b
 		_setup_rows.append([b])
 	# P1-15: after one finished game, the night can start at the house instead of the station and the drive
-	_skip_drive_btn = UI.button(("► " if _skip_drive else "  ") + "Skip the drive", 19)
+	_skip_drive_btn = UI.button(("► " if _skip_drive else "  ") + UI.I18N.t("Skip the drive"), 19)
 	_style_title_action(_skip_drive_btn, false)
 	_skip_drive_btn.pressed.connect(_toggle_skip_drive)
 	_skip_drive_btn.visible = _has_finished_game()

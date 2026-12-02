@@ -91,9 +91,13 @@ func pop(screen: Control = null) -> bool:
 ## The one Back action: closes the top screen. Returns true when a screen was closed, or when a screen is still fading
 ## out (the press is used up, so the caller consumes the event and nothing closes twice).
 func back() -> bool:
+	# Prune freed screens first, so a stale fade never swallows Back forever.
+	_leaving = _leaving.filter(func(e: Dictionary) -> bool: return is_instance_valid(e["screen"]))
+	# A screen is still fading out: consume this press and close nothing else (no double close).
+	if not _leaving.is_empty():
+		return true
 	if _stack.is_empty():
-		_leaving = _leaving.filter(func(e: Dictionary) -> bool: return is_instance_valid(e["screen"]))
-		return not _leaving.is_empty()
+		return false
 	return pop()
 
 
