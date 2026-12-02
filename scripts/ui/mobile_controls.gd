@@ -29,9 +29,6 @@ const SPRINT_TRAVEL := 0.85
 const TIM := preload("res://scripts/ui/touch_input_maths.gd")
 ## Default vertical look ratio (P1-12). A11y.touch_look_y_ratio overrides it when that setting exists.
 const DEFAULT_LOOK_Y_RATIO := 0.8
-## dp scale of the reference phone (420 dpi / BASE_DPI 160 = 2.625). look_sensitivity was tuned in raw px on that
-## device, and look_delta_dp divides by dp, so the drag-look gain is multiplied by this to keep the reference feel.
-const LOOK_REF_DP_SCALE := 420.0 / BASE_DPI
 const TAP_SLOP_DP := 16.0
 const STICK_BASE_DP := 132.0
 const STICK_KNOB_DP := 56.0
@@ -448,9 +445,7 @@ func _layout_touch_controls() -> void:
 func _process(delta: float) -> void:
 	if _stick_bg == null:
 		return
-	# Guarded lookup so this script also loads in --script mode, where the Game autoload is not registered.
-	var game_node := get_node_or_null("/root/Game")
-	var p: Node = game_node.get("player") as Node if game_node != null else null
+	var p: Node = _game_player()
 	if is_instance_valid(p):
 		p.set("_mobile_controls_active", true)
 	_cache_next -= delta
@@ -458,9 +453,9 @@ func _process(delta: float) -> void:
 		_cache_next = 0.5
 		_cache_player = p
 		_cached_bag = get_tree().get_first_node_in_group("inventory_menu")
-		_cached_prompt = Game.get("_prompt") as Label
+		_cached_prompt = _game_get("_prompt") as Label
 		_cached_gun = p.get_node_or_null("GunSystem") if is_instance_valid(p) else null
-	var blocked := get_tree().paused or Game.is_ui_open() or p == null or bool(p.get("cine_lock")) or not p.is_physics_processing()
+	var blocked := get_tree().paused or _game_ui_open() or p == null or bool(p.get("cine_lock")) or not p.is_physics_processing()
 	visible = not blocked
 	if blocked:
 		if not _was_blocked:
@@ -591,7 +586,7 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch and event.canceled:
 		_cancel_finger(event.index)
 		return
-	var ui_open: bool = (typeof(Game) != TYPE_NIL and Game != null and Game.is_ui_open())
+	var ui_open: bool = _game_ui_open()
 	if ui_open:
 		if event is InputEventScreenTouch and not event.pressed:
 			_touch_actions.erase(event.index)
@@ -689,11 +684,11 @@ func _handle_drag(event: InputEventScreenDrag) -> void:
 	if event.index == _stick_id:
 		_update_knob_pos(event.position)
 	elif event.index == _look_id:
-		var player: Node3D = Game.player if (typeof(Game) != TYPE_NIL and Game != null) else null
+		var player: Node = _game_player()
 		if is_instance_valid(player) and player.has_method("apply_look_delta"):
-			# Divide by dp so a centimetre of swipe turns the camera the same on every DPI. The gain is re-based by the
-			# reference dp scale so the reference phone turns exactly as it did in raw px (P1-12 regression fix).
-			player.call("apply_look_delta", TIM.look_delta_dp(event.relative, _dp, touch_look_y_ratio), look_sensitivity * LOOK_REF_DP_SCALE)
+			# look_delta_dp divides by dp so a centimetre of swipe turns the camera the same on every DPI; look_gain
+			# re-bases the gain by the reference dp scale so the reference phone turns as it did in raw px.
+			player.call("apply_look_delta", TIM.look_delta_dp(event.relative, _dp, touch_look_y_ratio), TIM.look_gain(look_sensitivity))
 		if _is_potential_tap and (event.position - _touch_start_pos).length() > TAP_SLOP_DP * _dp:
 			_is_potential_tap = false
 
@@ -745,8 +740,9 @@ func _update_knob_pos(touch_pos: Vector2) -> void:
 	_stick_dir = TIM.radial_deadzone(raw, TIM.STICK_DEADZONE)
 	_stick_sprint = raw.length() > SPRINT_TRAVEL
 	# Feed physics immediately even when rendering is slower than the fixed tick.
-	if is_instance_valid(Game.player):
-		Game.player.call("_set_mobile_input", _stick_dir)
+	var pl := _game_player()
+	if is_instance_valid(pl):
+		pl.call("_set_mobile_input", _stick_dir)
 	_apply_sprint()
 
 
@@ -757,8 +753,9 @@ func _release_stick() -> void:
 	_run_latched = false   # RUN lasts until the thumb leaves the stick
 	_park_stick()
 	_apply_sprint()
-	if is_instance_valid(Game.player):
-		Game.player.call("_set_mobile_input", Vector2.ZERO)
+	var pl := _game_player()
+	if is_instance_valid(pl):
+		pl.call("_set_mobile_input", Vector2.ZERO)
 
 
 func _park_stick() -> void:
@@ -775,8 +772,9 @@ func _apply_sprint() -> void:
 
 func _toggle_pause() -> void:
 	_reset_touch_input()
-	if typeof(Game) != TYPE_NIL and Game != null and Game.has_method("toggle_pause_overlay"):
-		Game.toggle_pause_overlay()
+	var g := _game()
+	if g != null and g.has_method("toggle_pause_overlay"):
+		g.call("toggle_pause_overlay")
 	else:
 		get_tree().paused = not get_tree().paused
 		if get_tree().paused:
@@ -790,7 +788,7 @@ func _toggle_pause() -> void:
 # Swipe impulse (kept for callers of add_swipe_impulse; drag-look itself has no flick)
 # ----------------------------------------------------------------------------
 func _apply_swipe_impulse(impulse: Vector2) -> void:
-	var player: Node3D = Game.player if (typeof(Game) != TYPE_NIL and Game != null) else null
+	var player: Node = _game_player()
 	if not is_instance_valid(player):
 		return
 	var yaw: float = clamp(-impulse.x * look_sensitivity * 60.0, deg_to_rad(-25.0), deg_to_rad(25.0))
@@ -807,8 +805,8 @@ func add_swipe_impulse(impulse: Vector2) -> void:
 # Tap to interact
 # ----------------------------------------------------------------------------
 func _try_tap_interact(_screen_pos: Vector2) -> bool:
-	var player: Node3D = Game.player
-	if player == null or Game.is_ui_open() or bool(player.get("cine_lock")):
+	var player: Node = _game_player()
+	if player == null or _game_ui_open() or bool(player.get("cine_lock")):
 		return false
 	# Same range, enabled-state and wall/door occlusion as the real crosshair.
 	var target: Object = player.call("_interact_target")
@@ -850,7 +848,7 @@ func _process_gyro_look(delta: float) -> void:
 	_gyro_current = _gyro_current.lerp(_gyro_target, 1.0 - exp(-delta / maxf(gyro_smoothing, 0.01)))
 	if _gyro_current.length_squared() < 0.000001:
 		return
-	var player: Node3D = Game.player
+	var player: Node = _game_player()
 	if player != null and player.has_method("apply_look_delta"):
 		player.call("apply_look_delta", _gyro_current * delta, 1.0)
 
@@ -968,8 +966,30 @@ func _reset_touch_input() -> void:
 		b.scale = Vector2.ONE
 	if _stick_knob != null and _stick_rest != Vector2.ZERO:
 		_park_stick()
-	if is_instance_valid(Game) and is_instance_valid(Game.player):
-		Game.player.call("_set_mobile_input", Vector2.ZERO)
+	var pl := _game_player()
+	if is_instance_valid(pl):
+		pl.call("_set_mobile_input", Vector2.ZERO)
+
+
+## The single guarded route to the Game autoload. get_node_or_null keeps --script and headless loads working,
+## where the autoload may not be registered.
+func _game() -> Node:
+	return get_node_or_null("/root/Game")
+
+
+func _game_player() -> Node:
+	var g := _game()
+	return g.get("player") as Node if g != null else null
+
+
+func _game_ui_open() -> bool:
+	var g := _game()
+	return g != null and g.has_method("is_ui_open") and bool(g.call("is_ui_open"))
+
+
+func _game_get(prop: StringName) -> Variant:
+	var g := _game()
+	return g.get(prop) if g != null else null
 
 
 func _notification(what: int) -> void:
@@ -978,8 +998,9 @@ func _notification(what: int) -> void:
 
 
 func _exit_tree() -> void:
-	if is_instance_valid(Game.player):
-		Game.player.set("_mobile_controls_active", false)
+	var pl := _game_player()
+	if is_instance_valid(pl):
+		pl.set("_mobile_controls_active", false)
 	_reset_touch_input()
 	var vp := get_viewport()
 	if vp != null and vp.size_changed.is_connected(_layout_touch_controls):

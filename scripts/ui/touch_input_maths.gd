@@ -19,10 +19,21 @@ static func radial_deadzone(v: Vector2, dead: float = STICK_DEADZONE) -> Vector2
 	return v / mag * scaled
 
 
-## Drag in pixels to dp-normalised look units. Vertical is scaled by y_ratio.
+## dp scale of the reference phone (420 dpi / 160 base dpi = 2.625). look_sensitivity was tuned in raw px on that device.
+const LOOK_REF_DP_SCALE := 420.0 / 160.0
+
+
+## Drag in pixels to dp-normalised look units. Vertical is scaled by y_ratio. This divides by dp, so a centimetre of
+## swipe turns the camera the same on every DPI.
 static func look_delta_dp(rel: Vector2, dp: float, y_ratio: float) -> Vector2:
 	var d := maxf(dp, 0.001)
 	return Vector2(rel.x / d, rel.y / d * y_ratio)
+
+
+## Gain paired with look_delta_dp. Re-based by the reference dp scale so the reference phone turns exactly as it did
+## in raw px. Do not divide by dp here: look_delta_dp already does.
+static func look_gain(sensitivity: float) -> float:
+	return sensitivity * LOOK_REF_DP_SCALE
 
 
 ## Steering: deadzone 0.06, rescaled to 0..1, then a 1.5 curve. The sign is kept.
