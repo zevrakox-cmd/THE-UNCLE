@@ -3416,7 +3416,8 @@ func _presence_tick(delta: float) -> void:
 	elif _presence_seen_t > 0.6:
 		_presence_active = false
 		uncle_actor.visible = false
-		get_tree().create_timer(0.9).timeout.connect(func() -> void: show_subtitle("Noor", "...He was right there.", 2.6))
+		if not _first_threat_presence:   # the first threat adds no dialogue
+			get_tree().create_timer(0.9).timeout.connect(func() -> void: show_subtitle("Noor", "...He was right there.", 2.6))
 		if _presence_light != null:
 			_presence_light.visible = false
 		if _uncle_anim:
@@ -3940,61 +3941,127 @@ var _captive_catches := 0
 var _escape_committed: bool = false
 
 ## [P1-15] The first telegraphed threat. Before the bedroom-handle scare (stage 12) the cold open can run past five
-## minutes with no threat at all, so a single creak behind the player fires once at FIRST_THREAT_AT_S of game time.
-## It changes no stage, starts no chase, makes no catch and adds no dialogue: the story order is untouched.
+## minutes with no threat at all. At FIRST_THREAT_AT_S of game time a creak sounds behind the player and Uncle Nadeem is
+## seen standing still a few metres ahead, off the line of travel: in view, never on the route. He is gone the moment the
+## player looks back at him, or after FIRST_THREAT_HOLD_S if nobody looks. It changes no stage, starts no chase, makes no
+## catch, adds no dialogue and flashes nothing: the story order is untouched.
 const FIRST_THREAT_AT_S := 240.0
-## Latest the telegraph may fire (P1-15: a presence by 300 s). After this it fires even during a cinematic or menu.
+## Latest the telegraph may fire. After this it ignores menus and cinematics, but it still waits while Uncle is seated or
+## walking a scripted route, so a scene is never broken by him being moved. It does not need a player to be the clock.
 const FIRST_THREAT_DEADLINE_S := 290.0
+## Seconds he stays in view when nobody looks at him.
+const FIRST_THREAT_HOLD_S := 7.0
+const FIRST_THREAT_RETRY_S := 0.25
 var _first_threat_done: bool = false
+var _first_threat_shown_at: float = -1.0   # game time the presence really appeared; -1 until then
+var _first_threat_next_try: float = 0.0
+var _first_threat_pos: Vector3 = Vector3.ZERO
+var _first_threat_presence: bool = false   # the presence watch is the first threat: it stays silent (no Noor line)
 
 func _tick_first_threat() -> void:
-	if _first_threat_done or _game_time < FIRST_THREAT_AT_S:
+	if _first_threat_done:
+		return
+	if _first_threat_shown_at >= 0.0:
+		_tick_first_threat_hold()
+		return
+	if _game_time < FIRST_THREAT_AT_S:
 		return
 	if current_stage >= StoryStage.OVEN_RETRIEVED:
 		_first_threat_done = true   # the story has reached its own scares; nothing to add
 		return
-	if player == null or not is_instance_valid(player):
-		return
+	# the deadline is read before any player check, so it holds whether or not a player exists yet
 	var late: bool = _game_time >= FIRST_THREAT_DEADLINE_S
-	if not late and (Game.is_ui_open() or bool(player.get("cine_lock"))):
-		return   # wait for a free moment; the deadline below makes sure it still fires by 300 s
-	_first_threat_done = true
-	# behind the player, six metres off: the sound comes from where the player is not looking
-	var behind: Vector3 = player.global_position + player.global_transform.basis.z * 6.0
+	if not late and (player == null or not is_instance_valid(player) or Game.is_ui_open() or bool(player.get("cine_lock"))):
+		return   # wait for a free moment; the deadline makes sure it still fires by 300 s
+	if _game_time < _first_threat_next_try:
+		return
+	_first_threat_next_try = _game_time + FIRST_THREAT_RETRY_S
+	if not _first_threat_show(late):
+		return   # not ready (no floor, Uncle busy, presence taken): retry shortly; never mark it done before it showed
+	_first_threat_shown_at = _game_time
+	# the creak behind the player: the sound comes from where the player is not looking
+	var behind: Vector3 = _first_threat_pos
+	if player != null and is_instance_valid(player):
+		behind = player.global_position + player.global_transform.basis.z * 6.0
 	if Audio != null and Audio.has_method("play_creak"):
 		Audio.play_creak(behind, 0.8)
-	_flash_guest_silhouette(0.6)
-	print("[Director] first threat telegraph at %.0fs (creak + glimpse, stage %d)" % [_game_time, int(current_stage)])
+	print("[Director] first threat presence at %.0fs (Uncle seen, stage %d)" % [_game_time, int(current_stage)])
 
 
-## The visible half of the first telegraph: a dark Guest silhouette with two dim eyes at the right edge of the screen,
-## fading in and out. Screen space only, so it changes no world state and no story beat.
-func _flash_guest_silhouette(duration: float) -> void:
-	var host = Game.get("_ui") if Game != null else null
-	if not (host is Node) or not is_instance_valid(host):
+## Places Uncle at a spot in view and starts the presence watch. Returns false, and changes nothing, when he is not ready.
+func _first_threat_show(late: bool) -> bool:
+	if uncle_actor == null or not is_instance_valid(uncle_actor) or _presence_active:
+		return false
+	if _uncle_is_seated or _uncle_pose_hold or (_uncle_walk_tw != null and _uncle_walk_tw.is_valid()):
+		return false   # a scripted scene owns him right now
+	var spot: Vector3 = _first_threat_spot(late)
+	if spot == Vector3.INF:
+		return false
+	var face_to: Vector3 = spot + Vector3.BACK
+	if player != null and is_instance_valid(player):
+		face_to = player.global_position   # he stands facing the player, so his face is what is seen
+	_first_threat_pos = spot
+	_first_threat_presence = true
+	_presence_watch(spot, face_to)
+	if not (uncle_actor.visible and _presence_active):
+		_first_threat_presence = false
+		return false
+	if A11y.reduce_flashing and _presence_light != null:
+		# Reduce Flashing: no pop. The backlight comes up slowly instead of switching on.
+		_presence_light.light_energy = 0.0
+		var tw := create_tween()
+		tw.tween_property(_presence_light, "light_energy", 2.2, 1.5)
+	return true
+
+
+## A floor spot a few metres ahead of the player, 18-28 degrees off the line of travel: on screen, but not dead ahead on
+## the route. It needs a clear line of sight from the player's head. When `late` and nothing is clear, the first candidate
+## is used anyway, so the deadline still lands. Without a player, the uncle's own position is the fallback.
+func _first_threat_spot(late: bool) -> Vector3:
+	if player == null or not is_instance_valid(player):
+		return uncle_actor.global_position if uncle_actor != null else Vector3.INF
+	var here: Vector3 = player.global_position
+	var fwd := -player.global_transform.basis.z
+	fwd.y = 0.0
+	if fwd.length() < 0.01:
+		return Vector3.INF
+	fwd = fwd.normalized()
+	var space := player.get_world_3d().direct_space_state
+	var first := Vector3.INF
+	for ang in [28.0, -28.0, 18.0, -18.0]:
+		var dir := fwd.rotated(Vector3.UP, deg_to_rad(ang))
+		var spot := here + dir * 6.5
+		spot.y = _floor_y_at(spot.x, spot.z, here.y, here.y)
+		if first == Vector3.INF:
+			first = spot
+		var q := PhysicsRayQueryParameters3D.create(here + Vector3(0, 1.5, 0), spot + Vector3(0, 1.3, 0), 1)
+		q.exclude = [player.get_rid()]
+		if space.intersect_ray(q).is_empty():
+			return spot
+	return first if late else Vector3.INF
+
+
+## Ends the first threat: he was looked away from (the presence watch already sent him off), or he was held the full time
+## with nobody looking, and then he is simply not there any more.
+func _tick_first_threat_hold() -> void:
+	if not _presence_active:
+		_first_threat_finish()
 		return
-	var sil := ColorRect.new()
-	sil.color = Color(0.02, 0.02, 0.02, 0.85)
-	sil.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-	sil.offset_left = -260.0
-	sil.offset_right = -80.0
-	sil.offset_top = -170.0
-	sil.offset_bottom = 170.0
-	sil.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sil.modulate.a = 0.0
-	(host as Node).add_child(sil)
-	for x in [50.0, 120.0]:
-		var eye := ColorRect.new()
-		eye.color = Color(0.7, 0.1, 0.1, 0.9)
-		eye.position = Vector2(x, 70.0)
-		eye.size = Vector2(6.0, 6.0)
-		eye.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		sil.add_child(eye)
-	var tw := sil.create_tween()
-	tw.tween_property(sil, "modulate:a", 1.0, 0.15)
-	tw.tween_interval(maxf(duration - 0.35, 0.0))
-	tw.tween_property(sil, "modulate:a", 0.0, 0.2)
-	tw.tween_callback(sil.queue_free)
+	if _game_time - _first_threat_shown_at < FIRST_THREAT_HOLD_S:
+		return
+	_presence_active = false
+	if uncle_actor != null:
+		uncle_actor.visible = false
+	if _presence_light != null:
+		_presence_light.visible = false
+	if _uncle_anim:
+		_uncle_anim.play()
+	_first_threat_finish()
+
+
+func _first_threat_finish() -> void:
+	_first_threat_done = true
+	_first_threat_presence = false
 
 
 ## Granny-style strikes in the captive house: each catch costs a night. Normal 5, Hard 4, Nightmare 3, Practice/Easy 6.
@@ -5091,8 +5158,10 @@ func _play_police_knock_sfx() -> void:
 
 ## Recorded steps (Kenney, CC0) on any walking actor, locked to how far it really moves.
 func _attach_footsteps(actor: Node) -> void:
-	if actor != null and actor.get_node_or_null("ActorFootsteps") == null:
-		actor.add_child((load("res://scripts/audio/actor_footsteps.gd") as GDScript).new())
+	# one pair of steps per body: a plain ActorFootsteps or the Guest's own GuestFootsteps already there wins
+	if actor == null or actor.get_node_or_null("ActorFootsteps") != null or actor.get_node_or_null("GuestFootsteps") != null:
+		return
+	actor.add_child((load("res://scripts/audio/actor_footsteps.gd") as GDScript).new())
 
 
 ## Three slow steps on wood somewhere close (recorded takes, never the same one twice in a row).
