@@ -244,7 +244,8 @@ func _play_monster_cue(cue_id: String, min_gap_s: float, db: float, interrupt: b
 			return
 		_monster_player.stop()
 	_cue_last_ms[cue_id] = now_ms
-	_monster_player = RecordedSFX.play_at(_body, cue_id, db)
+	# Guest barks sit on GuestSFX: the -4 dB dialogue SFX duck never touches them.
+	_monster_player = RecordedSFX.play_at(_body, cue_id, db, "GuestSFX")
 	if _monster_player != null and OS.is_debug_build():
 		print("[MonsterSFX] cue=%s db=%.1f state=%s" % [cue_id, db, _prev_state])
 

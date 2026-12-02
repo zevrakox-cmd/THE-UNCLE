@@ -508,7 +508,7 @@ static func stream(cue_id: String, force_loop: bool = false) -> AudioStream:
 		(result as AudioStreamOggVorbis).loop = force_loop or key in LOOPS
 	return result
 
-static func play_at(host: Node3D, cue_id: String, db: float = -12.0) -> AudioStreamPlayer3D:
+static func play_at(host: Node3D, cue_id: String, db: float = -12.0, bus_name: String = "SFX") -> AudioStreamPlayer3D:
 	if not is_instance_valid(host) or not host.is_inside_tree():
 		return null
 	var recording: AudioStream = stream(cue_id)
@@ -516,7 +516,11 @@ static func play_at(host: Node3D, cue_id: String, db: float = -12.0) -> AudioStr
 		return null
 	var player: AudioStreamPlayer3D = AudioStreamPlayer3D.new()
 	player.stream = recording
-	player.bus = "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
+	# bus_name lets callers opt out of the SFX bus (Guest cues use GuestSFX, which the dialogue duck skips).
+	if AudioServer.get_bus_index(bus_name) >= 0:
+		player.bus = bus_name
+	else:
+		player.bus = "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
 	player.volume_db = db
 	player.max_distance = 24.0
 	host.add_child(player)
