@@ -224,6 +224,7 @@ func _test_tree() -> void:
 	check(drv.call("root_motion_velocity", Basis.IDENTITY, 0.1) == Vector3.ZERO, "root motion velocity is zero for grab")
 	_advance_until(drv, func() -> bool: return Driver.is_shot_node(pb.get_current_node()), 1.0)
 	check(pb.get_current_node() == &"Grab", "playback enters the Grab state")
+	check(drv.call("safe_shot_travel", Vector3.FORWARD, RID(), Vector3.ZERO, 1.0 / 60.0) == Vector3.ZERO, "shot travel is cut with no navmesh")
 	# drive() must not interrupt a playing one-shot
 	drv.call("drive", &"chase", 2.9, false)
 	drv.call("advance_by", 1.0 / 30.0)

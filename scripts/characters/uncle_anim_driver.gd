@@ -280,6 +280,18 @@ func _check_shot_done() -> void:
 		oneshot_finished.emit(done)
 	elif _pending <= 0.0:
 		_last_shot = &""
+		_shot_age = -1.0
+
+
+## shot_travel_velocity() cut to zero when the step it would cover leaves the navmesh (research 03 section 6). from is
+## the Guest's global position and dt the physics step the caller will move by. The caller uses this, not the raw curve.
+func safe_shot_travel(forward: Vector3, map: RID, from: Vector3, dt: float) -> Vector3:
+	var travel := shot_travel_velocity(forward)
+	if travel == Vector3.ZERO or dt <= 0.0:
+		return Vector3.ZERO
+	if not on_navmesh(map, from + travel * dt):
+		return Vector3.ZERO
+	return travel
 
 
 func _pb() -> AnimationNodeStateMachinePlayback:
