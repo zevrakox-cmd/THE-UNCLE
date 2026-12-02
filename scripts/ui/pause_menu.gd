@@ -7,6 +7,14 @@ extends Control
 const UI := preload("res://scripts/ui/chilla_ui.gd")
 const I18N := preload("res://scripts/systems/i18n.gd")
 const MC := preload("res://scripts/ui/mobile_controls.gd")
+const PromptBar := preload("res://scripts/ui/prompt_bar.gd")   # P1-05
+## P1-05: the context line for each item (keys are the item labels above).
+const PAUSE_CONTEXT := {
+	"RESUME": "Back to the house. The night keeps moving.",
+	"SETTINGS": "Sound, light, controls and comfort options.",
+	"LOAD LAST CHECKPOINT": "Go back to your last saved stage. Progress since then is lost.",
+	"QUIT TO TITLE": "Leave the night. Progress since the last checkpoint is lost.",
+}
 const TICK := "res://assets/audio/sfx/impacts/impactGeneric_light_00%d.ogg"
 const CONFIRM := "res://assets/audio/sfx/impacts/impactSoft_heavy_00%d.ogg"
 
@@ -25,6 +33,8 @@ var _grad: GradientTexture2D
 var _item_keys: Array[String] = []
 var _built_lang := ""
 var _dp := 1.0
+var _context: Label
+var _prompt: PromptBar
 
 
 func _ready() -> void:
@@ -98,6 +108,17 @@ func _ready() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_column.add_child(spacer)
+	# P1-05: the context line for the focused item, then the device-aware prompt bar (hidden on phones)
+	_context = UI.label("", 15, Color(UI.BONE, 0.86))
+	_context.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_context.custom_minimum_size.x = 420.0
+	_column.add_child(_context)
+	_prompt = PromptBar.new()
+	_prompt.set_verbs([
+		{"action": "ui_accept", "key": "Enter", "text": "Choose"},
+		{"action": "ui_cancel", "key": "Esc", "text": "Resume"},
+	])
+	_column.add_child(_prompt)
 	var hint := UI.label(I18N.t("Esc  Resume"), 12, Color(UI.DIM, 0.8))
 	_column.add_child(hint)
 	_hint = hint
@@ -147,6 +168,7 @@ func _apply_language() -> void:
 				b.add_theme_font_override("font", f)
 			b.add_theme_font_size_override("font_size", 24)
 	I18N.style_text(_hint, lang, 15 if _dp > 1.01 else 12)
+	I18N.style_text(_context, lang, 15)
 
 
 ## Phone rows must clear 48 dp, not 44 px: on a 420 dpi phone one viewport unit is
@@ -161,6 +183,7 @@ func _apply_phone_metrics() -> void:
 		b.custom_minimum_size = Vector2(360, maxf(44.0, 48.0 * _dp))
 	_hint.text = I18N.t("Tap an action to continue") if phone else I18N.t("Esc  Resume")
 	_hint.add_theme_font_size_override("font_size", 15 if phone else 12)
+	_hint.visible = phone   # on PC the prompt bar says "Esc Resume"; the phone has no keys, so the touch line stays
 
 
 func _game() -> Node:
@@ -200,6 +223,8 @@ func _add_item(text: String, action: Callable) -> void:
 		_sound(CONFIRM, -16.0, 0.8)
 		action.call())
 	b.focus_entered.connect(_select.bind(b))
+	b.focus_entered.connect(_show_context.bind(text))
+	b.mouse_entered.connect(_show_context.bind(text))
 	b.mouse_entered.connect(func() -> void: b.grab_focus())
 	row.add_child(b)
 	_column.add_child(row)
@@ -215,6 +240,11 @@ func _select(b: Button) -> void:
 		tw.tween_property(m, "modulate:a", 1.0 if on else 0.0, 0.12)
 		tw.tween_property(other, "modulate", Color(1, 1, 1, 1) if on else Color(0.8, 0.78, 0.75, 1), 0.12)
 	_sound(TICK, -24.0, 1.5)
+
+
+func _show_context(key: String) -> void:
+	if _context != null:
+		_context.text = I18N.t(String(PAUSE_CONTEXT.get(key, "")))
 
 
 func _sound(path_fmt: String, db: float, pitch: float) -> void:

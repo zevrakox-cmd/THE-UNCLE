@@ -24,8 +24,10 @@ const BINDINGS := {
 	"ui_cancel": [JOY_BUTTON_START, -1],
 }
 const XBOX := {"interact": "A", "jump": "X", "inventory": "Y", "sprint": "L3", "crouch": "R3", "throw": "LB", "drop": "RB",
-		"hold_breath": "LT", "flashlight": "RT", "phone": "VIEW", "ui_cancel": "B"}
-const SONY := {"interact": "✕", "jump": "□", "inventory": "△", "sprint": "L3", "crouch": "R3", "throw": "L1", "drop": "R1",
+		"hold_breath": "LT", "flashlight": "RT", "phone": "VIEW", "ui_cancel": "B",
+	"ui_accept": "A", "menu_reset": "Y", "menu_tab_prev": "LB", "menu_tab_next": "RB", "menu_change": "D-pad"}
+const SONY := {"ui_accept": "✕", "menu_reset": "△", "menu_tab_prev": "L1", "menu_tab_next": "R1", "menu_change": "D-pad",
+		"interact": "✕", "jump": "□", "inventory": "△", "sprint": "L3", "crouch": "R3", "throw": "L1", "drop": "R1",
 		"hold_breath": "L2", "flashlight": "R2", "phone": "SHARE", "ui_cancel": "○"}
 
 const DEADZONE := 0.16

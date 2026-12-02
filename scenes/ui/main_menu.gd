@@ -10,6 +10,19 @@ const ModalFocus := preload("res://scripts/ui/modal_focus_navigation.gd")
 const Story := preload("res://scripts/systems/story_quest_director.gd")
 const HOUSE_SCENE := "res://scenes/environment/house.tscn"
 const SETTINGS_SCRIPT := "res://scripts/ui/settings_menu.gd"
+const PromptBar := preload("res://scripts/ui/prompt_bar.gd")          # P1-05
+const Router := preload("res://scripts/ui/screen_router.gd")          # P1-05: one Back path
+const PhotoSafety := preload("res://scripts/ui/photo_safety_screen.gd")   # P1-17
+## P1-05: one line per focused item, in the reading language. Keys are the button ids.
+const CONTEXT := {
+	"new_game": "Choose a night and enter the house.",
+	"continue": "Pick up from your last checkpoint.",
+	"settings": "Sound, light, controls and comfort options.",
+	"credits": "The people who made the house.",
+	"endings": "The endings you have found so far.",
+	"quit": "Leave the house. Your last checkpoint is kept.",
+}
+const CONTEXT_NO_SAVE := "No save yet. Start a new night first."
 const MUSIC := "res://assets/audio/music/menu_theme.tres"
 const TITLE_LIGHT := Color("#eddfc6")
 const TITLE_SECONDARY := Color("#c5bdac")
@@ -54,6 +67,9 @@ var _window_flicker: Tween
 var _menu_title: Label
 var _menu_footer: Array[Control] = []
 var _menu_gap: Control
+var _router = Router.new()   # every overlay and the settings screen open through it
+var _context: Label
+var _prompt: PromptBar
 
 
 func _ready() -> void:
@@ -101,6 +117,10 @@ func _ready() -> void:
 	var first := _column.get_node_or_null("Btn_new_game") as Button
 	if first != null:
 		first.grab_focus()
+	# P1-17: the photosensitivity and brightness check, once, on the first visit to the title
+	var a11y := get_node_or_null("/root/A11y")
+	if a11y != null and not bool(a11y.get("photo_safety_seen")):
+		_show_photo_check()
 
 
 # ---- key art ----------------------------------------------------------------------------------------------------
@@ -336,6 +356,17 @@ func _build_column() -> void:
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(spacer)
+	# P1-05: the context line for the focused item, then the device-aware prompt bar (hidden on phones)
+	_context = UI.label("", 16, TITLE_SECONDARY)
+	_context.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_context.custom_minimum_size.x = 380.0
+	col.add_child(_context)
+	_prompt = PromptBar.new()
+	_prompt.set_verbs([
+		{"action": "menu_change", "key": "↑ ↓", "text": "Move"},
+		{"action": "ui_accept", "key": "Enter", "text": "Choose"},
+	])
+	col.add_child(_prompt)
 	var hint := UI.label("Headphones recommended. Play in the dark.", 16, TITLE_SECONDARY)
 	col.add_child(hint)
 	var by := UI.label("A game by ABDUL MUEED LASHARY   ·   v" + str(ProjectSettings.get_setting("application/config/version", "1.0")), 14, TITLE_MUTED)
@@ -345,6 +376,7 @@ func _build_column() -> void:
 	_menu_footer.assign([hint, by, origin])
 	for item in _menu_footer:
 		item.modulate.a = 0.55
+	_show_context("new_game")   # the first item starts focused, so its line is the opening line
 	_fit_menu()
 
 func _title_mobile() -> bool:
@@ -430,6 +462,7 @@ func _style_title_action(b: Button, primary: bool) -> void:
 	for sb: StyleBoxFlat in [active, focus]:
 		sb.set_border_width(SIDE_RIGHT if rtl else SIDE_LEFT, 2)
 	active.set_content_margin(SIDE_RIGHT if rtl else SIDE_LEFT, 30.0)
+	focus.set_content_margin(SIDE_RIGHT if rtl else SIDE_LEFT, 30.0)   # P1-05: keyboard and pad focus steps in like hover
 	b.add_theme_stylebox_override("normal", normal)
 	b.add_theme_stylebox_override("hover", active)
 	b.add_theme_stylebox_override("pressed", active)
@@ -445,8 +478,23 @@ func _menu_button(id: String, text: String, cb: Callable) -> Button:
 	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN   # hover/focus bar is bounded to the button, not the whole screen width
 	b.custom_minimum_size = Vector2(380, 0)
 	b.pressed.connect(cb)
+	# P1-05: the focused item (or the hovered one, which is disabled too) explains itself on the context line
+	b.focus_entered.connect(_show_context.bind(id))
+	b.mouse_entered.connect(_show_context.bind(id))
 	_column.add_child(b)
 	return b
+
+
+func _show_context(id: String) -> void:
+	if _context == null:
+		return
+	var b: Button = null
+	if _column != null:
+		b = _column.get_node_or_null("Btn_" + id) as Button
+	var text := String(CONTEXT.get(id, ""))
+	if b != null and b.disabled and id == "continue":
+		text = CONTEXT_NO_SAVE
+	_context.text = UI.I18N.t(text)
 
 
 # ---- overlays ---------------------------------------------------------------------------------------------------
@@ -464,7 +512,8 @@ func _overlay(title: String) -> Array:
 	o.add_child(center)
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(640, 0)
-	panel.add_theme_stylebox_override("panel", UI.flat(Color("#171310"), Color("#5e473a"), 1, Vector2(34, 26)))
+	# P1-06 / P1-05: no screen opens in a box. The dim behind it and the column of words are the page.
+	panel.add_theme_stylebox_override("panel", UI.flat(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, Vector2(34, 26)))
 	center.add_child(panel)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
@@ -496,7 +545,7 @@ func _build_overlays() -> void:
 	var back := UI.button("BACK", 20)
 	_style_title_action(back, false)
 	back.custom_minimum_size.y = 52.0
-	back.pressed.connect(_hide_choose_night)
+	back.pressed.connect(func() -> void: _router.pop(_overlay_setup))
 	row.add_child(back)
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -530,7 +579,8 @@ func _build_overlays() -> void:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		credit_text.add_child(l)
 	var cb := UI.button("BACK", 20)
-	cb.pressed.connect(func() -> void: _overlay_credits.visible = false)
+	_style_title_action(cb, false)
+	cb.pressed.connect(func() -> void: _router.pop(_overlay_credits))
 	cv.add_child(cb)
 	# quit
 	var q := _overlay("LEAVE THE HOUSE?")
@@ -539,7 +589,8 @@ func _build_overlays() -> void:
 	var qrow := HBoxContainer.new()
 	qv.add_child(qrow)
 	var stay := UI.button("STAY", 24)
-	stay.pressed.connect(func() -> void: _overlay_quit.visible = false)
+	_style_title_action(stay, false)
+	stay.pressed.connect(func() -> void: _router.pop(_overlay_quit))
 	qrow.add_child(stay)
 	var qsp := Control.new()
 	qsp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -569,7 +620,8 @@ func _build_overlays() -> void:
 		_endings_flow.add_child(_ending_card(String(route), found.has(route)))
 	var eb := UI.button("BACK", 20)
 	eb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	eb.pressed.connect(func() -> void: _overlay_endings.visible = false)
+	_style_title_action(eb, false)
+	eb.pressed.connect(func() -> void: _router.pop(_overlay_endings))
 	ev.add_child(eb)
 	_fit_endings()
 
@@ -721,6 +773,7 @@ func _wire_choose_night() -> void:
 
 
 func _hide_choose_night(restore_focus: bool = true) -> void:
+	_router.forget(_overlay_setup)
 	if is_instance_valid(_overlay_setup):
 		_overlay_setup.visible = false
 	for item in _setup_focus_modes:
@@ -736,14 +789,15 @@ func _hide_choose_night(restore_focus: bool = true) -> void:
 		opener.grab_focus()
 
 
+## Every overlay opens through the router, so Back (Esc, the pad's B, Android Back) closes it and returns focus to the
+## button that opened it.
 func _show_overlay(o: Control) -> void:
-	if _transitioning:
+	if _transitioning or o == null or o.visible:
 		return
+	var opener := get_viewport().gui_get_focus_owner() as Control
 	if o == _overlay_setup:
-		if o.visible:
-			return
 		_setup_opener = "Btn_new_game"
-		var previous := get_viewport().gui_get_focus_owner() as Button
+		var previous := opener as Button
 		if is_instance_valid(previous) and _column.is_ancestor_of(previous):
 			_setup_opener = String(previous.name)
 		_setup_focus_modes.clear()
@@ -751,15 +805,29 @@ func _show_overlay(o: Control) -> void:
 			if item is BaseButton:
 				_setup_focus_modes[item] = item.focus_mode
 				item.focus_mode = Control.FOCUS_NONE
-		o.visible = true
+		_router.push(o, _column.get_node_or_null(_setup_opener) as Control, Callable(self, "_hide_choose_night").bind(true))
 		_fit_choose_night()
 		if _diff_buttons.has(_difficulty):
 			(_diff_buttons[_difficulty] as Button).grab_focus()
 		return
-	o.visible = true
+	_router.push(o, opener, Callable(self, "_hide_overlay").bind(o))
 	for b in o.find_children("*", "Button", true, false):
 		(b as Button).grab_focus()
 		break
+
+
+func _hide_overlay(o: Control) -> void:
+	if is_instance_valid(o):
+		o.visible = false
+
+
+## P1-17: the photosensitivity and brightness check, drawn over the title. Back or Continue closes it through the router.
+func _show_photo_check() -> void:
+	var s := PhotoSafety.new()
+	s.name = "PhotoSafety"
+	add_child(s)
+	_router.push(s, _column.get_node_or_null("Btn_new_game") as Control, Callable(s, "queue_free"))
+	s.done.connect(func() -> void: _router.pop(s))
 
 
 func _on_new_game() -> void:
@@ -782,17 +850,21 @@ func _on_quit() -> void:
 func _on_settings() -> void:
 	if _transitioning:
 		return
+	var opener := get_viewport().gui_get_focus_owner() as Control
 	if _settings == null or not is_instance_valid(_settings):
 		_settings = (load(SETTINGS_SCRIPT) as GDScript).new()
 		_settings.name = "SettingsPanel"
 		add_child(_settings)
 		_settings.connect("closed", _refresh_menu_language)
+		_settings.connect("closed", func() -> void: _router.forget(_settings))
 	_settings.call("show_menu")
+	_router.push(_settings, opener, Callable(_settings, "close_menu"))
 
 func _refresh_menu_language() -> void:
 	if _menu_language == UI.I18N.ui_lang():
 		return
 	_menu_language = UI.I18N.ui_lang()
+	_router = Router.new()   # the screens below are rebuilt: the old stack would point at freed nodes
 	if is_instance_valid(_overlay_setup) and _overlay_setup.visible:
 		_hide_choose_night(false)
 	for control in [_menu_layout, _overlay_setup, _overlay_credits, _overlay_endings, _overlay_quit]:
@@ -872,16 +944,11 @@ func _start_music() -> void:
 	_music.play()
 
 
+## The one Back path for the title: whatever screen is on top closes, and focus goes back to its opener.
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and not event.is_echo():
-		for o in [_overlay_setup, _overlay_credits, _overlay_endings, _overlay_quit]:
-			if o != null and o.visible:
-				if o == _overlay_setup:
-					_hide_choose_night()
-				else:
-					o.visible = false
-				get_viewport().set_input_as_handled()
-				return
+		if _router.back():
+			get_viewport().set_input_as_handled()
 
 
 func _phone_backdrop() -> Control:
