@@ -9,6 +9,10 @@ extends RefCounted
 ##   GoreFX.burst(parent, pos, normal, 28)               # one-shot spray
 ##   GoreFX.screen_splatter(host, 1.4)                   # blood on the lens (catch)
 ##
+## Budgets (phones, Compatibility): every quad helper takes `persist` (default true = set dressing, kept in its own
+## larger budget that combat blood cannot evict). Pass persist = false for transient blood (e.g. a gunshot floor
+## splat) so it draws from the small capped blood budget instead.
+##
 ## Placement rules (2026-11-11): every stain is placed by raycast on the real collision surface, aligned to its
 ## normal and lifted 5 mm. The four corners must hit the same plane (within 3 cm) or the stain shrinks once, then is
 ## skipped: nothing hangs off an edge, floats over a gap or lands on a door. Hand-placed coordinates are only a hint.
@@ -92,11 +96,12 @@ static func _sprite_fallback(seed_value: int) -> Texture2D:
 
 ## Forward+: a real Decal. Compatibility (phones): no Decal node at all, only the capped quad from DecalFallback.
 ## Either way the caller adds the node and sets global_transform (local +Y = surface normal).
-static func _decal(size: Vector2, tex: Texture2D, wet: bool) -> Node3D:
+## persist = set dressing (its own phone budget); false = transient combat blood (capped separately).
+static func _decal(size: Vector2, tex: Texture2D, wet: bool, persist: bool = true) -> Node3D:
 	var tint := FRESH if wet else DRIED
 	var fallback := preload("res://scripts/fx/decal_fallback.gd")
 	if fallback.on_phone():
-		return fallback.quad_node(size, tex, tint)
+		return fallback.quad_node(size, tex, tint, persist)
 	var d := Decal.new()
 	d.name = "Blood"
 	d.size = Vector3(size.x, 0.18, size.y)
@@ -152,9 +157,9 @@ static func _fits(space: PhysicsDirectSpaceState3D, hit: Vector3, n: Vector3, ha
 	return true
 
 
-static func _place(parent: Node, hit: Dictionary, size: float, tex: Texture2D, wet: bool, spin: float) -> Node3D:
+static func _place(parent: Node, hit: Dictionary, size: float, tex: Texture2D, wet: bool, spin: float, persist: bool = true) -> Node3D:
 	var n: Vector3 = (hit["normal"] as Vector3).normalized()
-	var d := _decal(Vector2(size, size), tex, wet)
+	var d := _decal(Vector2(size, size), tex, wet, persist)
 	parent.add_child(d)
 	d.global_transform = Transform3D(_decal_basis(n), hit["position"] as Vector3)
 	d.rotate_object_local(Vector3.UP, spin)
@@ -169,7 +174,8 @@ static func _space(parent: Node) -> PhysicsDirectSpaceState3D:
 
 
 # ---- public API ------------------------------------------------------------------------------------------------------
-static func floor_splat(parent: Node, pos: Vector3, size: float = 0.9, seed_value: int = -1, wet: bool = false) -> Node3D:
+## persist (default true) = set dressing. Pass false for transient combat blood so it uses the capped blood budget.
+static func floor_splat(parent: Node, pos: Vector3, size: float = 0.9, seed_value: int = -1, wet: bool = false, persist: bool = true) -> Node3D:
 	if _blocked():
 		return null
 	var space := _space(parent)
@@ -187,10 +193,10 @@ static func floor_splat(parent: Node, pos: Vector3, size: float = 0.9, seed_valu
 		if not _fits(space, hit["position"], hit["normal"], s * 0.5):
 			if debug: print("[Gore] floor: does not fit at ", hit["position"], " size ", size)
 			return null
-	return _place(parent, hit, s, splat_texture(seed_value), wet, float(seed_value % 360) * 0.0174533)
+	return _place(parent, hit, s, splat_texture(seed_value), wet, float(seed_value % 360) * 0.0174533, persist)
 
 
-static func wall_splat(parent: Node, pos: Vector3, normal: Vector3, size: float = 0.7, seed_value: int = -1, wet: bool = false) -> Node3D:
+static func wall_splat(parent: Node, pos: Vector3, normal: Vector3, size: float = 0.7, seed_value: int = -1, wet: bool = false, persist: bool = true) -> Node3D:
 	if _blocked():
 		return null
 	var space := _space(parent)
@@ -207,11 +213,11 @@ static func wall_splat(parent: Node, pos: Vector3, normal: Vector3, size: float 
 		s *= 0.55
 		if not _fits(space, hit["position"], hit["normal"], s * 0.5):
 			return null
-	return _place(parent, hit, s, splat_texture(seed_value), wet, float(seed_value % 360) * 0.0174533)
+	return _place(parent, hit, s, splat_texture(seed_value), wet, float(seed_value % 360) * 0.0174533, persist)
 
 
 ## A dried run down a wall from `pos`; its length stops 2 cm above the real floor under it.
-static func wall_streak(parent: Node, pos: Vector3, normal: Vector3, width: float = 0.2, length: float = 1.2, seed_value: int = 1) -> Node3D:
+static func wall_streak(parent: Node, pos: Vector3, normal: Vector3, width: float = 0.2, length: float = 1.2, seed_value: int = 1, persist: bool = true) -> Node3D:
 	if _blocked():
 		return null
 	var space := _space(parent)
@@ -232,7 +238,7 @@ static func wall_streak(parent: Node, pos: Vector3, normal: Vector3, width: floa
 	var bottom := top - Vector3(0, run, 0)
 	if _ray(space, bottom + n * 0.2, bottom - n * 0.2).is_empty():
 		return null
-	var d := _decal(Vector2(width, run), _streak_texture(seed_value), false)
+	var d := _decal(Vector2(width, run), _streak_texture(seed_value), false, persist)
 	parent.add_child(d)
 	d.global_transform = Transform3D(_decal_basis(n), top - Vector3(0, run * 0.5, 0))
 	return d
@@ -271,7 +277,7 @@ static func dress_walls(parent: Node3D, centers: Array, count: int, rng_seed: in
 
 
 ## Smeared trail: overlapping stains that get smaller, each on the real floor under the line.
-static func drag_trail(parent: Node, from: Vector3, to: Vector3, _floor_y: float = 0.0, spacing: float = 0.6) -> void:
+static func drag_trail(parent: Node, from: Vector3, to: Vector3, _floor_y: float = 0.0, spacing: float = 0.6, persist: bool = true) -> void:
 	if _blocked():
 		return
 	var dist := from.distance_to(to)
@@ -280,10 +286,10 @@ static func drag_trail(parent: Node, from: Vector3, to: Vector3, _floor_y: float
 		var t := float(i) / float(steps)
 		var p := from.lerp(to, t)
 		p += Vector3(sin(t * 17.0) * 0.1, 0, cos(t * 11.0) * 0.06)
-		floor_splat(parent, p, lerpf(0.75, 0.35, t), 11 + i * 3, i < 2)
+		floor_splat(parent, p, lerpf(0.75, 0.35, t), 11 + i * 3, i < 2, persist)
 
 
-static func handprint(parent: Node, pos: Vector3, normal: Vector3) -> void:
+static func handprint(parent: Node, pos: Vector3, normal: Vector3, persist: bool = true) -> void:
 	if _blocked():
 		return
 	if ResourceLoader.exists(HAND_TEX):
@@ -293,14 +299,14 @@ static func handprint(parent: Node, pos: Vector3, normal: Vector3) -> void:
 		var hit := _find_surface(space, pos, -normal.normalized(), 0.35)
 		if hit.is_empty() or not _fits(space, hit["position"], hit["normal"], 0.12):
 			return
-		var print_decal := _place(parent, hit, 0.27, load(HAND_TEX), true, 0.25)
+		var print_decal := _place(parent, hit, 0.27, load(HAND_TEX), true, 0.25, persist)
 		print_decal.set_meta("story_gore", "handprint")
 	else:
-		wall_splat(parent, pos, normal, 0.26, 41, true)
+		wall_splat(parent, pos, normal, 0.26, 41, true, persist)
 
 
 ## A few alternating bare prints left on the floor from an earlier crossing.
-static func footprints(parent: Node, start: Vector3, end: Vector3, count: int) -> void:
+static func footprints(parent: Node, start: Vector3, end: Vector3, count: int, persist: bool = true) -> void:
 	if _blocked() or count < 2 or not ResourceLoader.exists(LEFT_FOOT) or not ResourceLoader.exists(RIGHT_FOOT):
 		return
 	var space := _space(parent)
@@ -320,7 +326,7 @@ static func footprints(parent: Node, start: Vector3, end: Vector3, count: int) -
 			continue
 		if not _fits(space, hit["position"], hit["normal"], 0.14):
 			continue
-		var track := _place(parent, hit, 0.30, left if is_left else right, step < 2, yaw + (0.13 if is_left else -0.13))
+		var track := _place(parent, hit, 0.30, left if is_left else right, step < 2, yaw + (0.13 if is_left else -0.13), persist)
 		track.set_meta("story_gore", "bare_footprint")
 
 

@@ -2,19 +2,28 @@ extends RefCounted
 ## DecalFallback (P2-03, 30 Nov): GL Compatibility - the phones' renderer - cannot draw Decal nodes, so blood, drag
 ## smears, handprints, footprints and grime become alpha-blended quads there. Forward+ keeps the real Decal node and
 ## adds nothing.
-##   DecalFallback.on_phone()                          # true on Compatibility (the phone path)
-##   var q := DecalFallback.quad_node(size, tex, tint)  # phones: an unattached quad; add it, then set global_transform
-##                                                      # so its local +Y is the surface normal (x / z = size.x / size.y)
-##   DecalFallback.attach(decal)                       # legacy: on phones, swaps the Decal for a quad on its surface
-## The quad sits LIFT metres off its surface (on the normal), so it never z-fights. Live phone quads are capped by
-## tier (CAP_BY_TIER: 8 / 16 / 24 / 32 for Low / Medium / High / Ultra); the oldest is freed first.
+##   DecalFallback.on_phone()                                  # true on Compatibility (the phone path)
+##   var q := DecalFallback.quad_node(size, tex, tint, true)   # phones: an unattached quad; add it, then set global_transform
+##                                                              # so its local +Y is the surface normal (x / z = size.x / size.y)
+##                                                              # persist = true for set dressing (level stains, handprints)
+##   DecalFallback.attach(decal)                               # legacy: on phones, swaps the Decal for a quad on its surface
+##                                                              # (only used for permanent dressing, so it persists by default)
+## The quad sits LIFT metres off its surface (on the normal), so it never z-fights.
+## Two separate phone budgets (2026-12-02 review fix):
+##   - transient quads (combat blood, default persist = false) are capped by tier (CAP_BY_TIER: 8 / 16 / 24 / 32 for
+##     Low / Medium / High / Ultra); the oldest transient quad is freed first.
+##   - persistent quads (set dressing, persist = true) have their own cap (STATIC_CAP_BY_TIER: 64 / 80 / 96 / 128),
+##     so a later blood splat can never free a level's kept stains. The oldest persistent quad is only freed when the
+##     level exceeds that larger cap.
 
 const GraphicsSettings := preload("res://scripts/systems/graphics_settings.gd")
 const LIFT := 0.005
 const CAP_BY_TIER := [8, 16, 24, 32]
+const STATIC_CAP_BY_TIER := [64, 80, 96, 128]
 
 static var _mats := {}
-static var _live: Array[Node3D] = []
+static var _live: Array[Node3D] = []         # transient (blood) quads
+static var _static_live: Array[Node3D] = []  # persistent set dressing quads
 
 
 static func on_phone() -> bool:
@@ -22,7 +31,8 @@ static func on_phone() -> bool:
 
 
 ## Phone path: an unattached quad (Node3D, its mesh lifted LIFT on local +Y). Caller adds it to a parent and places it.
-static func quad_node(size: Vector2, tex: Texture2D, tint: Color) -> Node3D:
+## persist = true puts it in the set-dressing budget, which transient blood cannot evict.
+static func quad_node(size: Vector2, tex: Texture2D, tint: Color, persist: bool = false) -> Node3D:
 	var w := Node3D.new()
 	w.name = "DecalQuad"
 	var mi := MeshInstance3D.new()
@@ -33,34 +43,48 @@ static func quad_node(size: Vector2, tex: Texture2D, tint: Color) -> Node3D:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = Vector3(0, LIFT, 0)
 	w.add_child(mi)
-	_track(w)
+	_track(w, persist)
 	return w
 
 
-static func attach(d: Decal) -> void:
+## Legacy path for permanent dressing: on phones, swaps the Decal for a persistent quad on its surface.
+static func attach(d: Decal, persist: bool = true) -> void:
 	if d == null or not on_phone():
 		return
-	d.tree_entered.connect(func() -> void: _place.call_deferred(d), CONNECT_ONE_SHOT)
+	d.tree_entered.connect(func() -> void: _place.call_deferred(d, persist), CONNECT_ONE_SHOT)
 	if d.is_inside_tree():
-		_place.call_deferred(d)
+		_place.call_deferred(d, persist)
 
 
 static func _cap() -> int:
 	return CAP_BY_TIER[clampi(GraphicsSettings.current_tier(), 0, CAP_BY_TIER.size() - 1)]
 
 
-## Keeps at most _cap() phone quads alive: frees the oldest in-tree quads before the new one is appended.
-static func _track(w: Node3D) -> void:
+static func _static_cap() -> int:
+	return STATIC_CAP_BY_TIER[clampi(GraphicsSettings.current_tier(), 0, STATIC_CAP_BY_TIER.size() - 1)]
+
+
+static func _prune(list: Array[Node3D]) -> Array[Node3D]:
 	var kept: Array[Node3D] = []
-	for n in _live:
+	for n in list:
 		if is_instance_valid(n) and n.is_inside_tree():
 			kept.append(n)
-	var cap := _cap()
+	return kept
+
+
+## Keeps at most the tier cap of quads per budget alive: frees the oldest in-tree quad of that budget before the new
+## one is appended. Transient and persistent quads never evict each other.
+static func _track(w: Node3D, persist: bool = false) -> void:
+	var kept := _prune(_static_live if persist else _live)
+	var cap := _static_cap() if persist else _cap()
 	while kept.size() >= cap:
 		kept[0].queue_free()
 		kept.remove_at(0)
 	kept.append(w)
-	_live = kept
+	if persist:
+		_static_live = kept
+	else:
+		_live = kept
 
 
 static func _material(tex: Texture2D, tint: Color) -> StandardMaterial3D:
@@ -86,7 +110,7 @@ static func _material(tex: Texture2D, tint: Color) -> StandardMaterial3D:
 	return m
 
 
-static func _place(d: Decal) -> void:
+static func _place(d: Decal, persist: bool = true) -> void:
 	if not is_instance_valid(d) or not d.is_inside_tree():
 		return
 	var up := d.global_basis.y.normalized()
@@ -105,7 +129,7 @@ static func _place(d: Decal) -> void:
 	var parent := d.get_parent()
 	if parent == null:
 		return
-	var w := quad_node(Vector2(d.size.x, d.size.z), d.texture_albedo, d.modulate)
+	var w := quad_node(Vector2(d.size.x, d.size.z), d.texture_albedo, d.modulate, persist)
 	w.visible = d.visible
 	parent.add_child(w)
 	w.global_transform = Transform3D(Basis(x, n, z), at)
