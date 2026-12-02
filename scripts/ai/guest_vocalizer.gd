@@ -26,6 +26,7 @@ const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
 
 const BREATH_PATH := "res://assets/audio/guest_breath.tres"
 const THUMP_PATH := "res://assets/audio/guest_thump.tres"
+const ActorFootstepsScript := preload("res://scripts/audio/actor_footsteps.gd")
 const WEEP_PATH  := "res://assets/audio/guest_weep.tres"
 const DOOR_JIGGLE_PATH := "res://assets/audio/guest_door_jiggle.tres"
 const RECOGNIZE_PATH := "res://assets/audio/guest_recognize.tres"
@@ -123,6 +124,7 @@ func _ready() -> void:
 	# Generate + load the procedural streams. Doing this in _ready (vs
 	# _init) keeps the file IO off the constructor path.
 	_ensure_generated()
+	_setup_guest_steps()
 	_breath_stream = load(BREATH_PATH) if ResourceLoader.exists(BREATH_PATH) else null
 	_thump_stream = load(THUMP_PATH) if ResourceLoader.exists(THUMP_PATH) else null
 	_weep_stream = load(WEEP_PATH) if ResourceLoader.exists(WEEP_PATH) else null
@@ -161,16 +163,7 @@ func tick(delta: float, is_moving: bool, state_name: String) -> void:
 			var k_ib: float = clampf(1.0 - (dist / breath_distance), 0.0, 1.0)
 			_play_monster_cue("monster_idle_breath", 6.5, lerpf(-22.0, -8.0, k_ib))
 
-	# Thump footsteps while moving
-	if is_moving:
-		_thump_timer += delta
-		if _thump_timer >= _thump_next:
-			_thump_timer = 0.0
-			_thump_next = randf_range(thump_min_interval, thump_max_interval)
-			_play_thump(state_name == "CHASE")
-	else:
-		_thump_timer = 0.0
-		_thump_next = randf_range(thump_min_interval, thump_max_interval)
+	# Footsteps are stride-based (ActorFootsteps child on the guest body, see _setup_guest_steps).
 
 	# DORMANT nearby search growl/weep replacement
 	_weep_timer += delta
@@ -259,14 +252,20 @@ func _play_breath(dist: float) -> void:
 	var k: float = clampf(1.0 - (dist / breath_distance), 0.0, 1.0)
 	_play_monster_cue("monster_idle_breath", 6.5, lerpf(-22.0, -8.0, k))
 
-func _play_thump(louder: bool) -> void:
-	var step_s: AudioStream = RecordedSFX.footstep("wood")
-	if step_s == null:
-		step_s = _thump_stream
-	if step_s == null:
+## Stride-based Guest steps (P1-09): a separate ActorFootsteps player on the GuestSFX bus,
+## so they are never drawn from the player's footstep pool and skip the dialogue SFX duck.
+func _setup_guest_steps() -> void:
+	if _body == null or not is_instance_valid(_body):
 		return
-	var vol: float = -6.0 if louder else -12.0
-	Audio.play_footstep(_body.global_position, step_s, vol)
+	if _body.get_node_or_null("GuestFootsteps") != null:
+		return
+	var steps: Node3D = ActorFootstepsScript.new()
+	steps.name = "GuestFootsteps"
+	steps.guest_mode = true
+	steps.bus_name = &"GuestSFX"
+	steps.stride = 0.9
+	steps.volume_db = -10.0
+	_body.add_child.call_deferred(steps)  # deferred: _ready may run while the body is still setting up
 
 func _play_weep(dist: float) -> void:
 	var k: float = clampf(1.0 - (dist / weep_distance), 0.0, 1.0)

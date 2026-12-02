@@ -921,7 +921,7 @@ func _ready() -> void:
 func _ensure_buses() -> void:
 	# Create any missing buses (idempotent). Lets the manager work even if
 	# the bus layout file wasn't loaded by the project (eg. headless tests).
-	var names: Array[String] = ["Ambient", "Music", "SFX", "Voice"]
+	var names: Array[String] = ["Ambient", "Music", "SFX", "Voice", "GuestSFX"]
 	for i in range(names.size()):
 		var n: String = names[i]
 		if AudioServer.get_bus_index(n) == -1:
@@ -7374,8 +7374,10 @@ const DUCK_AMOUNT_DB := -8.0                # music dips by 8dB during voice
 const TEXT_MODE_DUCK_DB := -3.0             # captions do not need the full voice slot
 const DUCK_FADE_SECONDS := 0.30             # fade in/out window
 const DUCK_HOLD_AFTER_END := 0.20           # brief hold after voice ends
+const SFX_DUCK_DB := -4.0                   # P1-09: SFX bus dips 4 dB under dialogue (GuestSFX is exempt)
 var _duck_target_db: float = 0.0            # target offset (0 = no duck)
 var _duck_current_db: float = 0.0           # current applied offset
+var _sfx_duck_current_db: float = 0.0       # current applied SFX dip
 var _duck_time_remaining: float = 0.0       # remaining time voice is still playing
 
 
@@ -7652,6 +7654,22 @@ func _tick_audio_ducking(delta: float) -> void:
 	var music_idx: int = AudioServer.get_bus_index("Music")
 	if music_idx >= 0:
 		_set_mix_bus(music_idx, A11y.effective_audio_db("Music", _duck_current_db))
+	# P1-09: the SFX bus dips SFX_DUCK_DB under dialogue. Guest steps sit on GuestSFX, which is
+	# never ducked but still follows the player's SFX slider.
+	var sfx_target: float = SFX_DUCK_DB if _duck_target_db < -0.1 else 0.0
+	_sfx_duck_current_db = lerp(_sfx_duck_current_db, sfx_target, step)
+	var sfx_idx: int = AudioServer.get_bus_index("SFX")
+	if sfx_idx >= 0:
+		_set_mix_bus(sfx_idx, A11y.effective_audio_db("SFX", _sfx_duck_current_db))
+	var guest_idx: int = AudioServer.get_bus_index("GuestSFX")
+	if guest_idx >= 0:
+		_set_mix_bus(guest_idx, A11y.effective_audio_db("SFX", 0.0))
+
+
+func drop_voice_cache() -> void:
+	## Frees the cached voice-line streams. The next play reloads them from disk.
+	## Call after a language or voice-set switch, or under memory pressure.
+	_voice_loaded.clear()
 
 
 func _set_mix_bus(index: int, db: float) -> void:

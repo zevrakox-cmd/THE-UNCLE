@@ -14,6 +14,8 @@ const CHACHA_STEP := "res://assets/audio/footsteps/chacha/%s/step_%02d.ogg"
 @export var stride: float = 0.84        # slower, heavier adult walk stride
 @export var volume_db: float = -9.0
 @export var max_distance: float = 26.0
+@export var bus_name: StringName = &"SFX"   # GuestSFX for Guest steps (skips the dialogue SFX duck)
+@export var guest_mode: bool = false        # Guest: recorded legacy takes, no menace scaling, own bus
 
 var _player: AudioStreamPlayer3D
 var _last: Vector3 = Vector3.INF
@@ -23,9 +25,10 @@ var _cache: Dictionary = {}
 
 
 func _ready() -> void:
-	name = "ActorFootsteps"
+	if not guest_mode:
+		name = "ActorFootsteps"
 	_player = AudioStreamPlayer3D.new()
-	_player.bus = "SFX"
+	_player.bus = String(bus_name)
 	_player.unit_size = 2.6
 	_player.max_distance = max_distance
 	_player.attenuation_filter_cutoff_hz = 4500.0
@@ -62,6 +65,8 @@ func _menace_norm(host: Node3D) -> float:
 
 
 func _is_chacha(host: Node3D) -> bool:
+	if guest_mode:
+		return false
 	var nm: String = String(host.name).to_lower()
 	return not nm.contains("officer") and not nm.contains("farhan") and not nm.contains("police")
 

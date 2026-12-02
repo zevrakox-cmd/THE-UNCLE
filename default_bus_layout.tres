@@ -6,28 +6,16 @@ gain = 2.0
 attack_us = 8.0
 release_ms = 120.0
 
-[sub_resource type="AudioEffectLowShelfFilter" id="fx_sub_bass_eq"]
-cutoff_hz = 80.0
-gain = 0.0
-
 [sub_resource type="AudioEffectLimiter" id="fx_master_limiter"]
 ceiling_db = -0.3
 threshold_db = -1.5
 soft_clip_db = 1.5
 
-[sub_resource type="AudioEffectLowShelfFilter" id="fx_chase_bass_eq"]
-cutoff_hz = 100.0
-gain = 0.0
-
-[sub_resource type="AudioEffectEQ6" id="fx_voice_clarity"]
-
 [resource]
 bus/0/effect/0/effect = SubResource("fx_master_compressor")
 bus/0/effect/0/enabled = true
-bus/0/effect/1/effect = SubResource("fx_sub_bass_eq")
+bus/0/effect/1/effect = SubResource("fx_master_limiter")
 bus/0/effect/1/enabled = true
-bus/0/effect/2/effect = SubResource("fx_master_limiter")
-bus/0/effect/2/enabled = true
 bus/1/name = &"Ambient"
 bus/1/solo = false
 bus/1/mute = false
@@ -40,8 +28,6 @@ bus/2/mute = false
 bus/2/bypass_fx = false
 bus/2/volume_db = 0.0
 bus/2/send = &"Master"
-bus/2/effect/0/effect = SubResource("fx_chase_bass_eq")
-bus/2/effect/0/enabled = true
 bus/3/name = &"SFX"
 bus/3/solo = false
 bus/3/mute = false
@@ -54,5 +40,9 @@ bus/4/mute = false
 bus/4/bypass_fx = false
 bus/4/volume_db = -1.0
 bus/4/send = &"Master"
-bus/4/effect/0/effect = SubResource("fx_voice_clarity")
-bus/4/effect/0/enabled = true
+bus/5/name = &"GuestSFX"
+bus/5/solo = false
+bus/5/mute = false
+bus/5/bypass_fx = false
+bus/5/volume_db = 0.0
+bus/5/send = &"Master"
