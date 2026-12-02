@@ -15,6 +15,8 @@ extends Node
 
 const SKY_SHADER := "res://assets/shaders/night_sky_real.gdshader"
 const GS := "res://scripts/systems/graphics_settings.gd"
+const FogCardsScript := preload("res://scripts/fx/fog_cards.gd")       # [P2-02] window/door haze sheets
+const BlobShadowScript := preload("res://scripts/fx/blob_shadow.gd")   # [P2-02] guest contact blobs
 var _view_scale := -1.0   # graphics_settings.view_scale(), read once
 const MOON_DIR := Vector3(0.36, 0.36, 0.86)   # [21 Nov] ~21 deg up (was 38): low enough to hang in the windscreen on the drive, long moon shadows
 
@@ -42,6 +44,8 @@ var _dust: Variant = null # CPUParticles3D on phones, GPUParticles3D on PC
 var _sqd_ref: Node = null
 var _sqd_at: int = -5000
 var _sun_light: DirectionalLight3D = null
+var _fog = null                # [P2-02] FogCards node (untyped: created in _build_fx)
+var _char_shadows := false     # [P2-02] real character shadows on: no guest blobs
 
 
 static func refresh(tree: SceneTree) -> void:
@@ -254,6 +258,7 @@ func _process(delta: float) -> void:
 		var indoor_now := _is_indoors()
 		_indoor = lerpf(_indoor, 1.0 if indoor_now else 0.0, 0.6)
 		_sync_moonlight(indoor_now)
+		_sync_blobs()   # [P2-02] guests can spawn at any time: checked every 0.5 s
 	var target: Dictionary = ZONES[zone]
 	# [priority 18 Nov, task 1] the first processed frame is already at this zone's settled exposure instead of ramping
 	# up from the colony value (the "ground goes black" report). Later zone changes still blend as before.
@@ -481,6 +486,11 @@ func _build_fx() -> void:
 		mi.set_instance_shader_parameter("seed", float(i) * 1.37)
 		_fx.add_child(mi)
 		_mist.append(mi)
+	# [P2-02] cheap fog sheets at the windows and doors: the stand-in for volumetric fog (see _apply_fog_tier)
+	_fog = FogCardsScript.new()
+	_fog.name = "FogCards"
+	_fx.add_child(_fog)
+	_fog.setup(FogCardsScript.anchors(get_tree(), 8))
 	_apply_fx_tier()
 
 
@@ -538,6 +548,48 @@ func _apply_fx_tier() -> void:
 	_mist_count = 0 if not mist_on else (10 if tier == 1 else 18)
 	for i in _mist.size():
 		_mist[i].visible = i < _mist_count
+	_apply_fog_tier()
+	_apply_blob_tier()
+
+
+## [P2-02] Cheap fog sheets at the windows and doors where the real volumetric fog is off. 0 on Forward+ volumetric
+## tiers, 2 / 4 / 6 sheets on Low / Medium / High. Reduce Motion stops their drift (they never flash).
+func _apply_fog_tier() -> void:
+	if _fog == null:
+		return
+	var cards := 0 if (fplus and tier >= 2) else (2 if tier == 0 else (4 if tier == 1 else 6))
+	var a11y = get_tree().root.get_node_or_null("A11y") if is_inside_tree() else null
+	var rm: bool = a11y != null and a11y.get("reduce_motion") == true
+	_fog.set_tier(cards, rm, 0.12 if mobile else 0.09)
+
+
+## [P2-02] Blob shadows under the guests, only where there are no real character shadows (phones, Compatibility,
+## shadows off). Real shadows on Forward+ High and up keep their own.
+func _apply_blob_tier() -> void:
+	var cfg: Dictionary = _gs().call("load_cfg")
+	var sh_on := int(cfg.get("shadows", 2)) > 0
+	_char_shadows = fplus and not mobile and tier >= 2 and sh_on
+	_sync_blobs()
+
+
+func _sync_blobs() -> void:
+	if _fx == null or not is_inside_tree():
+		return
+	if _char_shadows:
+		for b in _fx.get_children():
+			if b.get_script() == BlobShadowScript:
+				b.queue_free()
+		return
+	for g in get_tree().get_nodes_in_group("guest"):
+		if not (g is Node3D):
+			continue
+		var key := "Blob_%d" % g.get_instance_id()
+		if _fx.get_node_or_null(key) != null:
+			continue
+		var b = BlobShadowScript.new()
+		b.name = key
+		b.target = g
+		_fx.add_child(b)
 
 
 var _mist_t := 0.0
