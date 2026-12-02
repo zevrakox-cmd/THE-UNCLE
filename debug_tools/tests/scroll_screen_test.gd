@@ -135,5 +135,25 @@ func _initialize() -> void:
 	_check(f.scroll_vertical == 200, "manual scroll works with Reduce Motion on")
 	f.queue_free()
 
+	# --- full Reduce Motion: nothing moves, but the page reports its end once after the hold (no stranded credits)
+	var r = _make(30, 50.0)
+	await process_frame
+	await process_frame
+	r.process_mode = Node.PROCESS_MODE_DISABLED
+	r.auto_speed = 100.0
+	r.input_pause = 0.0
+	r.use_stick = false
+	r.motion_scale_override = 1.0
+	r.scroll_to(0.0)
+	var rm_ends := [0]
+	r.reached_end.connect(func() -> void: rm_ends[0] += 1)
+	r.step(3.0)
+	_check(r.scroll_vertical == 0 and rm_ends[0] == 0, "full Reduce Motion holds before the end (no movement, no signal yet)")
+	r.step(5.0)
+	_check(r.scroll_vertical == 0 and rm_ends[0] == 1, "full Reduce Motion reports reached_end after the hold (got %d)" % rm_ends[0])
+	r.step(5.0)
+	_check(rm_ends[0] == 1, "reached_end fires once under full Reduce Motion too")
+	r.queue_free()
+
 	print("Results: %d passed, %d failed" % [_pass, _fail])
 	quit(1 if _fail > 0 else 0)

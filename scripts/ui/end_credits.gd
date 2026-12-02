@@ -166,11 +166,12 @@ func _build_roll() -> void:
 	column.add_child(tail)
 	_scroll = SCROLL.new()
 	_scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER   # the roll has no visible bar
 	_scroll.auto_speed = ROLL_SPEED
 	_scroll.input_pause = 0.0            # input speeds the roll up; it never pauses it
 	_scroll.reached_end.connect(_finish)
 	_stage.add_child(_scroll)
+	# after add_child: ScrollScreen._ready() sets its own scroll mode, so this must come last to hold
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER   # the roll has no visible bar
 	_scroll.set_body(column)
 	_center(MIP.tracked("THE UNCLE", _s(44), UI.BONE, true, _s(10)))
 	_gap(30)

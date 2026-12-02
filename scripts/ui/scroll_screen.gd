@@ -15,6 +15,7 @@ signal user_scrolled      # touch, wheel or stick input reached the page
 const STICK_DEADZONE := 0.2
 const STICK_SPEED_1080 := 900.0   # px/s at full right-stick deflection, 1080p
 const FAST_MULTIPLIER := 5.0
+const REDUCED_HOLD := 7.0         # seconds a full Reduce Motion page holds before the auto-roll reports its end
 
 @export var auto_speed := 0.0     # px/s at 1080p; 0 = no auto-roll
 @export var input_pause := 2.0    # seconds the auto-roll rests after input (0 = never pauses)
@@ -28,6 +29,7 @@ var _pos := 0.0                   # float scroll position; scroll_vertical is it
 var _pause_left := 0.0
 var _auto_done := false
 var _px_scale := 1.0
+var _hold_left := REDUCED_HOLD    # Reduce Motion (full): time left before reached_end fires without any movement
 
 
 func _ready() -> void:
@@ -134,6 +136,13 @@ func step(delta: float, stick: float = 0.0) -> void:
 		dt -= rest
 		if dt <= 0.0:
 			return
+	# Full Reduce Motion: nothing moves, but the page still ends after a hold so the player is never stranded.
+	if auto_speed > 0.0 and not _auto_done and _motion() >= 1.0:
+		_hold_left -= dt
+		if _hold_left <= 0.0:
+			_auto_done = true
+			reached_end.emit()
+		return
 	if not auto_roll_allowed():
 		return
 	var speed := auto_speed * _px_scale * (1.0 - _motion()) * (FAST_MULTIPLIER if fast else 1.0)
