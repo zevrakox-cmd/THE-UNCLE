@@ -14,7 +14,7 @@ extends Node
 ##   level 2  fps cap 30                            (Engine.max_fps)
 ##   level 3  torch shadow map off                  (the torch beam stays, only its shadow goes)
 ##   level 4  rain density capped at RAIN_CAP       (storm.gd reads Engine meta "perf_rain_cap")
-##   level 5  3D scale pinned to MIN_FACTOR and never raised again while hot
+##   level 5  3D scale held at MIN_FACTOR while hot (it climbs back when calm; level drops after 60 s calm)
 ## Thermal input: Android's PowerManager.getThermalHeadroom through a plugin singleton named PowerManager, when one exists
 ## (verify the plugin name and scale on the POCO C75: 1.0 is the throttle point). Without it the frame rate alone decides,
 ## as before. The 20 s hold per step is also the "at most one change per 20 s" rule of the soak gate (G3).
@@ -138,13 +138,12 @@ func _thermal_hot() -> bool:
 
 func _evaluate_fps(fps: float) -> void:
 	var hot_sig := _thermal_hot()
+	# Hot (platform headroom, or a slow frame rate) steps the 3D scale down at every heat level, level 5 included.
 	if fps < target_fps - 3.0 or hot_sig:
 		factor = maxf(MIN_FACTOR, factor - STEP_DOWN)
 		_good = 0
-	elif heat_level >= LEVEL_SCALE and factor > MIN_FACTOR:
-		factor = maxf(MIN_FACTOR, factor - STEP_DOWN)   # pinned: one step down a second, never back up while hot
-		_good = 0
-	elif fps >= _recovery_fps() and factor < 1.0 and heat_level < LEVEL_SCALE:
+	elif fps >= _recovery_fps() and factor < 1.0:
+		# Calm at any heat level: the scale may climb back even at level 5, because only hot blocks it.
 		_good += 1
 		if _good >= GOOD_WINDOWS:
 			factor = minf(1.0, factor + STEP_UP)
@@ -170,7 +169,8 @@ func _thermal(fps: float, hot_sig: bool) -> void:
 	if (at_floor and fps < target_fps - 3.0) or hot_sig:
 		_hot_s += 1.0
 		_cool_s = 0.0
-	elif factor >= 0.999 and fps >= _recovery_fps():
+	elif fps >= _recovery_fps():
+		# Calm counts whatever the scale factor is; at level 5 it sits at the floor, so gating on factor stalled the cool-down.
 		_cool_s += 1.0
 		_hot_s = 0.0
 	else:
