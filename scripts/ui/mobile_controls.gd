@@ -27,6 +27,7 @@ const BASE_DPI := 160.0
 const REFERENCE_HEIGHT_DP := 411.0
 const SPRINT_TRAVEL := 0.85
 const TIM := preload("res://scripts/ui/touch_input_maths.gd")
+const HUD := preload("res://scripts/ui/hud_editor.gd")   # P3-01 layout overrides (touch_layout.cfg) and the editor
 ## Default vertical look ratio (P1-12). A11y.touch_look_y_ratio overrides it when that setting exists.
 const DEFAULT_LOOK_Y_RATIO := 0.8
 const TAP_SLOP_DP := 16.0
@@ -126,6 +127,15 @@ var _cache_next: float = 0.0
 var _show_interact := false
 var _last_prompt_seen := "\u0001"
 var _interact_pulse_tween: Tween = null
+# P3-01 HUD editor state. Overrides are per handedness and loaded by _ensure_overrides().
+var _layout_overrides: Dictionary = {}
+var _overrides_hand := ""
+var _stick_alpha := 1.0
+var _editing := false
+var _last_spots: Dictionary = {}
+var _last_stick: Array = []
+var _last_view := Vector2.ONE
+var _last_safe := Rect2()
 
 
 func _ready() -> void:
@@ -419,21 +429,35 @@ func _layout_touch_controls() -> void:
 	var base_dp := _dp_scale(view)
 	_dp = base_dp * (1.25 if _large_buttons else 1.0)
 	var m := _safe_margins(view)
+	var safe := Rect2(Vector2(m.x, m.y), Vector2(maxf(1.0, view.x - m.x - m.z), maxf(1.0, view.y - m.y - m.w)))
 	var spots := build_touch_layout(view, m, base_dp, _large_buttons, _left_handed)
+	_ensure_overrides()
+	_last_spots = {}
 	for action: String in _buttons:
-		var slot: Array = spots[action]
+		var ov: Dictionary = _layout_overrides.get(action, {})
+		var slot: Array = HUD.apply_override(spots[action], ov, view, safe)   # P3-01: editor overrides, default if none
+		_last_spots[action] = slot
 		_hit_radius[action] = slot[2]
 		_place_circle(_buttons[action], slot[0], slot[1])
+		(_buttons[action] as Control).modulate.a = HUD.opacity_of(ov)
 	# Look zone: the whole action-button side; buttons are hit-tested before it.
 	_right_zone.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_right_zone.anchor_left = 0.0 if _left_handed else LOOK_ZONE_X
 	_right_zone.anchor_right = 1.0 - LOOK_ZONE_X if _left_handed else 1.0
 	_right_zone.offset_left = 0.0
 	_right_zone.offset_right = 0.0
-	joystick_radius = STICK_BASE_DP * 0.5 * _dp
 	var rest := STICK_REST_DP * _dp
-	_stick_rest = Vector2(view.x - m.z - rest.x if _left_handed else m.x + rest.x, view.y - m.w - rest.y)
-	_place_circle(_stick_knob, _stick_rest, STICK_KNOB_DP * _dp)
+	var stick_def := [Vector2(view.x - m.z - rest.x if _left_handed else m.x + rest.x, view.y - m.w - rest.y),
+			STICK_BASE_DP * _dp, 0.0]
+	var stick_ov: Dictionary = _layout_overrides.get("stick", {})
+	var stick: Array = HUD.apply_override(stick_def, stick_ov, view, safe)   # P3-01: rest point and size from the editor
+	_last_stick = stick
+	_stick_alpha = HUD.opacity_of(stick_ov)
+	_stick_rest = stick[0]
+	joystick_radius = float(stick[1]) * 0.5   # the deadzone and sprint travel are relative to the radius, so they follow
+	_place_circle(_stick_knob, _stick_rest, STICK_KNOB_DP * _dp * (float(stick[1]) / float(stick_def[1])))
+	_last_view = view
+	_last_safe = safe
 	_park_stick()
 	_refresh_labels()
 	get_tree().call_group.call_deferred("story_director", "_layout_hud")
@@ -442,6 +466,38 @@ func _layout_touch_controls() -> void:
 # ---------------------------------------------------------------------------------------------------------------
 # Per-frame state
 # ---------------------------------------------------------------------------------------------------------------
+## P3-01: loads the saved editor overrides for the current handedness when it changed (or after a reload).
+func _ensure_overrides() -> void:
+	var hand := "left" if _left_handed else "right"
+	if hand != _overrides_hand:
+		_overrides_hand = hand
+		_layout_overrides = HUD.load_overrides(hand)
+
+
+## P3-01 editor entry points. The editor drives these; it never touches the buttons directly.
+func editor_snapshot() -> Dictionary:
+	return {"spots": _last_spots, "stick": _last_stick, "view": _last_view, "safe": _last_safe, "dp": _dp,
+		"hand": "left" if _left_handed else "right"}
+
+
+func preview_layout_overrides(ov: Dictionary) -> void:
+	_ensure_overrides()
+	_layout_overrides = ov.duplicate(true)
+	_layout_touch_controls()
+
+
+## Re-reads touch_layout.cfg and re-lays out. Called after Done, Cancel or any exit from the editor.
+func reload_layout_overrides() -> void:
+	_overrides_hand = ""
+	_layout_touch_controls()
+
+
+func set_editing(on: bool) -> void:
+	_editing = on
+	if on:
+		_reset_touch_input()
+
+
 func _process(delta: float) -> void:
 	if _stick_bg == null:
 		return
@@ -455,7 +511,7 @@ func _process(delta: float) -> void:
 		_cached_bag = get_tree().get_first_node_in_group("inventory_menu")
 		_cached_prompt = _game_get("_prompt") as Label
 		_cached_gun = p.get_node_or_null("GunSystem") if is_instance_valid(p) else null
-	var blocked := get_tree().paused or _game_ui_open() or p == null or bool(p.get("cine_lock")) or not p.is_physics_processing()
+	var blocked := get_tree().paused or _game_ui_open() or p == null or bool(p.get("cine_lock")) or not p.is_physics_processing() or _editing
 	visible = not blocked
 	if blocked:
 		if not _was_blocked:
@@ -548,8 +604,9 @@ func _update_interact(p: Node, shown: bool, hidden: bool, seated: bool) -> void:
 		_set_label("interact", _interact_verb)
 	if _interact_pulse_tween == null or not _interact_pulse_tween.is_valid():
 		_interact_pulse_tween = create_tween().set_loops()
-		_interact_pulse_tween.tween_property(_btn_interact, "modulate:a", 1.0, 0.5)
-		_interact_pulse_tween.tween_property(_btn_interact, "modulate:a", 0.65, 0.5)
+		var op := HUD.opacity_of(_layout_overrides.get("interact", {}))   # the pulse keeps the editor's opacity
+		_interact_pulse_tween.tween_property(_btn_interact, "modulate:a", op, 0.5)
+		_interact_pulse_tween.tween_property(_btn_interact, "modulate:a", op * 0.65, 0.5)
 
 
 func _verb_for(p: Node, hidden: bool, seated: bool) -> String:
@@ -654,8 +711,8 @@ func _handle_touch(event: InputEventScreenTouch) -> void:
 			_stick_id = event.index
 			_stick_center = _clamp_stick_centre(event.position)
 			_place_circle(_stick_bg, _stick_center, joystick_radius * 2.0)
-			_stick_bg.modulate.a = 1.0
-			_stick_knob.modulate.a = 1.0
+			_stick_bg.modulate.a = _stick_alpha
+			_stick_knob.modulate.a = _stick_alpha
 			_update_knob_pos(event.position)
 		elif _look_id == -1 and _right_zone.get_global_rect().has_point(event.position):
 			_look_id = event.index
@@ -762,8 +819,8 @@ func _park_stick() -> void:
 	_stick_center = _stick_rest
 	_place_circle(_stick_bg, _stick_rest, joystick_radius * 2.0)
 	_place_circle(_stick_knob, _stick_rest, _stick_knob.size.x)
-	_stick_bg.modulate.a = 0.6
-	_stick_knob.modulate.a = 0.6
+	_stick_bg.modulate.a = 0.6 * _stick_alpha
+	_stick_knob.modulate.a = 0.6 * _stick_alpha
 
 
 func _apply_sprint() -> void:
