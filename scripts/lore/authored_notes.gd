@@ -40,9 +40,14 @@ const PAPER_STICKY := "res://assets/props/diary/loose_note_yellow.glb"
 const STICKY_IDS := ["fridge-reminder", "grocery-list-two"]
 const DIARY := "res://assets/props/diary/diary_closed.glb"
 const DIARY_IDS := ["chachu-diary"]
+const Archive := preload("res://scripts/ui/notes_archive.gd")   # P2-06: the found-notes set lives there
 
 func _ready() -> void:
 	_director = get_parent()
+	# P2-06: a note counts as read once its reader closes (Game.note_closed carries the title it showed)
+	var game := get_node_or_null("/root/Game")
+	if game != null and game.has_signal("note_closed") and not game.is_connected("note_closed", _on_note_closed):
+		game.connect("note_closed", _on_note_closed)
 	_capture_closed_fridge()
 	var data: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/notes.json"))
 	for entry: Dictionary in data:
@@ -66,6 +71,11 @@ func _ready() -> void:
 		_notes[id] = note
 	_update_stage()
 	_settle_all.call_deferred()
+
+
+## P2-06: marks the authored note whose reader just closed as found (read). Other reader titles are ignored.
+func _on_note_closed(title: String) -> void:
+	Archive.mark_found(Archive.id_for_title(title))
 
 
 ## A flat sheet lying in the note's XZ plane, its face up (+Y), 3 mm thick for the collision-free visual.

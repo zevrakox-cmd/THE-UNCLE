@@ -11,6 +11,7 @@ const GUEST_GROUP := "guest"
 
 const SaveManager = preload("res://scripts/systems/save_manager.gd")
 const AM = preload("res://scripts/systems/achievement_manager.gd")
+const NotesArchive := preload("res://scripts/ui/notes_archive.gd")   # P2-06: note pages and the found set
 
 # --- Localization -------------------------------------------------------------
 ## Static localization utility — the script declares class_name TranslationManager
@@ -358,6 +359,12 @@ var _note_open: bool = false
 var _note_cooldown: float = 0.0
 var _note_open_tween: Tween = null
 var _note_close_tween: Tween = null
+var _note_pages: Array[String] = []   # P2-06: the note measured into pages (NotesArchive.paginate)
+var _note_spread := 0                 # the spread on screen: two pages on a wide screen, one on a phone
+var _note_per_spread := 1
+var _note_counter: Label
+var _note_prev: Button
+var _note_next: Button
 var _tutorial_shown: bool = false
 
 # --- Accessibility indicators (landline ring flash, objective arrow) -------
@@ -2409,6 +2416,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _note_open and _note_cooldown <= 0.0:
 		if event.is_action_pressed("interact") or event.is_action_pressed("ui_cancel"):
 			_close_note()
+		elif event.is_action_pressed("ui_right"):
+			_turn_note_page(1)   # P2-06: left and right turn the page
+		elif event.is_action_pressed("ui_left"):
+			_turn_note_page(-1)
 		return
 	# Esc while photo mode is active: exit photo mode (no pause menu).
 	# We check the photo-capture helper directly so this works even when
@@ -2757,6 +2768,32 @@ func _build_ui() -> void:
 		if _note_open and _note_cooldown <= 0.0:
 			_close_note())
 	_note_overlay.add_child(note_close)
+	# P2-06: the reader's pager sits inside the book's bottom edge (placed per note in _layout_note_book); touch
+	# arrows and the "1 / N" counter. Hidden for a note that fits on one spread.
+	_note_counter = _make_label(20, Control.PRESET_TOP_LEFT)
+	_note_counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_note_counter.add_theme_color_override("font_color", Color(0.35, 0.07, 0.05))
+	_note_counter.add_theme_constant_override("outline_size", 0)
+	_note_counter.visible = false
+	_note_overlay.add_child(_note_counter)
+	_note_prev = Button.new()
+	_note_prev.name = "NotePrev"
+	_note_prev.text = "‹"
+	_note_prev.focus_mode = Control.FOCUS_NONE   # keyboard and pad turn pages with left and right
+	_note_prev.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_note_prev.custom_minimum_size = Vector2(56.0, 44.0)
+	_note_prev.visible = false
+	_note_prev.pressed.connect(_turn_note_page.bind(-1))
+	_note_overlay.add_child(_note_prev)
+	_note_next = Button.new()
+	_note_next.name = "NoteNext"
+	_note_next.text = "›"
+	_note_next.focus_mode = Control.FOCUS_NONE
+	_note_next.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_note_next.custom_minimum_size = Vector2(56.0, 44.0)
+	_note_next.visible = false
+	_note_next.pressed.connect(_turn_note_page.bind(1))
+	_note_overlay.add_child(_note_next)
 
 	# Keypad overlay (front door code entry)
 	_keypad_overlay = ColorRect.new()
@@ -4225,20 +4262,12 @@ func _layout_note_book(full: String) -> void:
 	spine.size = Vector2(4.0, bh - 28.0)
 	var pad := 40.0 if vp.x >= 900.0 else 24.0
 	var page_w := (bw * 0.5 - pad * 1.5) if two else (bw - pad * 2.0)
-	var left := full
-	var right := ""
-	if two:
-		var mid := full.length() / 2
-		var cut := full.find("\n\n", mid - 120)
-		if cut < 0 or cut > mid + 260:
-			cut = full.find(". ", mid)
-			if cut >= 0:
-				cut += 1
-		if cut > 0:
-			left = full.substr(0, cut).strip_edges()
-			right = full.substr(cut).strip_edges()
-	_note_body.text = left
-	_note_body_right.text = right
+	# P2-06: measured pages instead of a fixed split at the middle, so a long note pages on and never overflows. A spread
+	# is two pages on a wide screen and one on a phone. The body keeps the book's height less the pager strip at its foot.
+	_note_per_spread = 2 if two else 1
+	_note_pages = NotesArchive.paginate(full, _note_body.get_theme_font("font"),
+			_note_body.get_theme_font_size("font_size"), page_w, (bh - 150.0) * 0.94)
+	_note_spread = 0
 	_note_body_right.visible = two
 	# the title and the left page sit on the overlay (their tweens move them), placed over the book
 	_note_title.set_anchors_preset(Control.PRESET_TOP_LEFT)
@@ -4256,9 +4285,48 @@ func _layout_note_book(full: String) -> void:
 	_note_body.offset_left = bx + pad
 	_note_body.offset_right = bx + pad + page_w
 	_note_body.offset_top = by + 90.0
-	_note_body.offset_bottom = by + bh - 30.0
+	_note_body.offset_bottom = by + bh - 60.0
 	_note_body_right.position = Vector2(bw * 0.5 + pad * 0.5, 40.0)
-	_note_body_right.size = Vector2(page_w, bh - 70.0)
+	_note_body_right.size = Vector2(page_w, bh - 150.0)
+	# P2-06: the pager strip at the book's foot: previous arrow at the left page, next at the right, "1 / N" between
+	var py := by + bh - 50.0
+	_note_prev.offset_left = bx + pad
+	_note_prev.offset_top = py
+	_note_prev.offset_right = bx + pad + 56.0
+	_note_prev.offset_bottom = py + 44.0
+	_note_next.offset_left = bx + bw - pad - 56.0
+	_note_next.offset_top = py
+	_note_next.offset_right = bx + bw - pad
+	_note_next.offset_bottom = py + 44.0
+	_note_counter.offset_left = bx + bw * 0.5 - 80.0
+	_note_counter.offset_top = py
+	_note_counter.offset_right = bx + bw * 0.5 + 80.0
+	_note_counter.offset_bottom = py + 44.0
+	_show_note_spread()
+
+
+## P2-06: shows spread `_note_spread` (clamped): the measured pages for it and the "1 / N" pager when there is more
+## than one spread.
+func _show_note_spread() -> void:
+	var spreads := maxi(1, ceili(float(_note_pages.size()) / float(_note_per_spread)))
+	_note_spread = clampi(_note_spread, 0, spreads - 1)
+	var first := _note_spread * _note_per_spread
+	_note_body.text = _note_pages[first] if first < _note_pages.size() else ""
+	var second := first + 1
+	_note_body_right.text = _note_pages[second] if (_note_per_spread == 2 and second < _note_pages.size()) else ""
+	var many := spreads > 1
+	_note_counter.visible = many
+	_note_prev.visible = many
+	_note_next.visible = many
+	_note_counter.text = "%d / %d" % [_note_spread + 1, spreads]
+
+
+## P2-06: turns the reader by `delta` spreads (left and right keys, the touch arrows), clamped at both ends.
+func _turn_note_page(delta: int) -> void:
+	if not _note_open and not _note_overlay.visible:
+		return
+	_note_spread += delta
+	_show_note_spread()
 
 
 func _close_note() -> void:

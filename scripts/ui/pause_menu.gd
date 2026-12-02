@@ -9,10 +9,12 @@ const I18N := preload("res://scripts/systems/i18n.gd")
 const MC := preload("res://scripts/ui/mobile_controls.gd")
 const PromptBar := preload("res://scripts/ui/prompt_bar.gd")   # P1-05
 const Router := preload("res://scripts/ui/screen_router.gd")   # P1-05: Settings opens and closes through it
+const NotesArchive := preload("res://scripts/ui/notes_archive.gd")   # P2-06: NOTES re-reads the notes found so far
 ## P1-05: the context line for each item (keys are the item labels above).
 const PAUSE_CONTEXT := {
 	"RESUME": "Back to the house. The night keeps moving.",
 	"SETTINGS": "Sound, light, controls and comfort options.",
+	"NOTES": "Notes you have found, to read again.",
 	"LOAD LAST CHECKPOINT": "Go back to your last saved stage. Progress since then is lost.",
 	"QUIT TO TITLE": "Leave the night. Progress since the last checkpoint is lost.",
 }
@@ -38,6 +40,7 @@ var _context: Label
 var _prompt: PromptBar
 var _router = Router.new()   # the screens this menu opens (Settings); Back closes the top one
 var _settings_ref: Control = null
+var _notes_ref: Control = null
 
 
 func _ready() -> void:
@@ -105,6 +108,7 @@ func _ready() -> void:
 
 	_add_item("RESUME", func() -> void: _game().call("_toggle_pause"))
 	_add_item("SETTINGS", _open_settings)
+	_add_item("NOTES", _open_notes)   # P2-06: index 2 (the opener for focus when the archive closes)
 	_add_item("LOAD LAST CHECKPOINT", _load_checkpoint)
 	_add_item("QUIT TO TITLE", func() -> void: _game().call("_quit_to_title"))
 
@@ -296,6 +300,25 @@ func _open_settings() -> void:
 		sp.set("back_handler", Callable(self, "back"))
 		var opener: Control = _buttons[1] if _buttons.size() > 1 else null
 		_router.push(_settings_ref, opener, Callable(sp, "close_menu"))
+
+
+## P2-06: the Notes archive, pushed through this menu's router like Settings. Back (or Esc) pops it, and the list returns.
+func _open_notes() -> void:
+	if _notes_ref == null:
+		_notes_ref = NotesArchive.new()
+		add_child(_notes_ref)
+		_notes_ref.back_requested.connect(_router.back)
+		_notes_ref.closed.connect(_on_notes_closed)
+	_column.visible = false
+	var opener: Control = _buttons[2] if _buttons.size() > 2 else null
+	_router.push(_notes_ref, opener, Callable(_notes_ref, "close_menu"))
+	_notes_ref.call_deferred("focus_list")
+
+
+func _on_notes_closed() -> void:
+	_column.visible = true
+	if _buttons.size() > 2:
+		_buttons[2].grab_focus()
 
 
 func _on_settings_closed() -> void:
