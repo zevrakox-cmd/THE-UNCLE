@@ -4031,7 +4031,9 @@ func _first_threat_spot(late: bool) -> Vector3:
 	for ang in [28.0, -28.0, 18.0, -18.0]:
 		var dir := fwd.rotated(Vector3.UP, deg_to_rad(ang))
 		var spot := here + dir * 6.5
-		spot.y = _floor_y_at(spot.x, spot.z, here.y, here.y)
+		spot.y = _floor_y_at(spot.x, spot.z, here.y, -INF)
+		if spot.y == -INF:
+			continue   # no floor under this spot (stairs, ledge): never stand him in the air; try the next angle
 		if first == Vector3.INF:
 			first = spot
 		var q := PhysicsRayQueryParameters3D.create(here + Vector3(0, 1.5, 0), spot + Vector3(0, 1.3, 0), 1)
