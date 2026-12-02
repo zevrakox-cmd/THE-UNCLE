@@ -154,6 +154,23 @@ func _test_mapping() -> void:
 	check(absf(fast.length() - Driver.ROOT_MOTION_MAX_SPEED) < 0.001 and fast.x > 0.0, "root motion above max is clamped, direction kept")
 	var slow := Vector3(0.5, 0.0, -0.5)
 	check(Driver.clamp_root_speed(slow) == slow, "root motion below max is untouched")
+	# shot travel curves: each integrates to its authored distance, peaks under the clamp, and points the right way
+	for shot in Driver.SHOT_TRAVEL.keys():
+		var dist: float = Driver.SHOT_TRAVEL[shot][0]
+		var dur: float = Driver.SHOT_TRAVEL[shot][1]
+		var sum := 0.0
+		var peak := 0.0
+		var steps := 2000
+		for i in range(steps):
+			var s := Driver.shot_travel_speed(shot, (i + 0.5) * dur / steps)
+			sum += s * dur / steps
+			peak = maxf(peak, absf(s))
+		check(absf(sum - dist) < 0.002, "%s travel integrates to %.2f m" % [shot, dist])
+		check(peak <= Driver.ROOT_MOTION_MAX_SPEED, "%s travel peak %.2f m/s is under the clamp" % [shot, peak])
+	check(Driver.shot_travel_speed(&"attack", 0.2) > 0.0, "lunge travels forward")
+	check(Driver.shot_travel_speed(&"flinch", 0.2) < 0.0, "stagger steps back")
+	check(Driver.shot_travel_speed(&"walk", 0.2) == 0.0, "a clip with no travel curve has zero travel")
+	check(Driver.shot_travel_speed(&"attack", 0.6) == 0.0, "travel is zero after the shot's duration")
 
 
 func _test_tree() -> void:
@@ -241,9 +258,14 @@ func _test_tree() -> void:
 	# stop_oneshot cuts a playing shot at once, without a finish signal
 	var before_count := done.size()
 	drv.call("play_oneshot", &"attack")
+	drv.call("advance_by", 0.1)
+	var lunge: Vector3 = drv.call("shot_travel_velocity", Vector3(1.0, 0.0, 0.0))
+	check(lunge.x > 0.0 and absf(lunge.y) < 0.0001 and lunge.length() <= Driver.ROOT_MOTION_MAX_SPEED, "lunge gives forward velocity, flat and clamped")
+	check(drv.call("shot_travel_velocity", Vector3.ZERO) == Vector3.ZERO, "no facing gives no travel")
 	_advance_until(drv, func() -> bool: return Driver.is_shot_node(pb.get_current_node()), 1.0)
 	drv.call("stop_oneshot")
 	drv.call("advance_by", 1.0 / 60.0)
+	check(drv.call("shot_travel_velocity", Vector3(1.0, 0.0, 0.0)) == Vector3.ZERO, "no travel after stop_oneshot")
 	check(pb.get_current_node() == &"Locomotion" and not bool(drv.call("is_oneshot_playing")), "stop_oneshot cuts the attack")
 	check(done.size() == before_count, "stop_oneshot emits no finish signal")
 	root.free()

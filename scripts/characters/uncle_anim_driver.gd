@@ -47,6 +47,15 @@ const ROOT_TRACK := NodePath("Armature/Skeleton3D:mixamorig_Hips")
 const ROOT_MOTION_SHOTS: Array[StringName] = []
 ## Root motion is clamped to this speed (m/s), so a bad clip can never throw the Guest across a room. Above run speed.
 const ROOT_MOTION_MAX_SPEED := 3.0
+## Authored travel for the four P1-08 one-shots: [metres along the Guest's forward axis, seconds]. Positive is forward
+## (lunge, grab reach), negative is a step back (stagger). The clips carry no net hips travel (measured above), so this
+## curve is the travel. It is applied through velocity, never through the clip's sway. The lunge peaks at 2.5 m/s.
+const SHOT_TRAVEL := {
+	&"grab": [0.25, 0.5],
+	&"attack": [0.8, 0.5],
+	&"search_door": [0.1, 0.6],
+	&"flinch": [-0.15, 0.4],
+}
 ## The state machine keeps the old node current during the cross-fade into a shot, so a one-shot counts as
 ## playing for this long after play_oneshot() even before the shot node shows up as current.
 const SHOT_PENDING_SEC := 0.6
@@ -60,6 +69,8 @@ var _scale := 1.0
 var _last_shot: StringName = &""
 var _shot_seen := false
 var _pending := 0.0
+## Seconds since play_oneshot() for the travel curve; -1 when no shot is travelling.
+var _shot_age := -1.0
 
 
 ## Pure mapping from the AI state key to a state-machine node. state_key is one of &"chase", &"search", &"patrol",
@@ -172,6 +183,7 @@ func play_oneshot(clip_name: StringName) -> bool:
 	_last_shot = clip_name
 	_shot_seen = false
 	_pending = SHOT_PENDING_SEC
+	_shot_age = 0.0
 	_target_scale = 1.0
 	tree.root_motion_track = ROOT_TRACK if ROOT_MOTION_SHOTS.has(clip_name) else NodePath()
 	return true
@@ -194,6 +206,31 @@ static func clamp_root_speed(v: Vector3, max_speed: float = ROOT_MOTION_MAX_SPEE
 	return v if l <= max_speed else v * (max_speed / l)
 
 
+## Forward speed (m/s, negative = back) of a shot's travel curve at t seconds after it started. A sine hump whose
+## integral over the duration is exactly the authored distance. Zero outside the shot, and for unknown shots.
+static func shot_travel_speed(shot: StringName, t: float) -> float:
+	if not SHOT_TRAVEL.has(shot):
+		return 0.0
+	var row: Array = SHOT_TRAVEL[shot]
+	var dist: float = row[0]
+	var dur: float = row[1]
+	if t < 0.0 or t >= dur:
+		return 0.0
+	return dist * PI * 0.5 / dur * sin(PI * t / dur)
+
+
+## Horizontal world velocity (m/s) of the playing shot's travel, for the caller to set on velocity before
+## move_and_slide. forward is the Guest's world facing (Y ignored). Clamped like root motion. Zero when no shot plays.
+func shot_travel_velocity(forward: Vector3) -> Vector3:
+	if not is_oneshot_playing() or _shot_age < 0.0:
+		return Vector3.ZERO
+	var f := Vector3(forward.x, 0.0, forward.z)
+	if f.length_squared() < 0.000001:
+		return Vector3.ZERO
+	var speed := shot_travel_speed(_last_shot, _shot_age)
+	return clamp_root_speed(f.normalized() * speed)
+
+
 ## False when p is more than max_off metres from the navmesh, or when there is no map. The caller cancels root
 ## motion that would leave the mesh (research 03 section 6: a grab must never put him off the navmesh).
 static func on_navmesh(map: RID, p: Vector3, max_off: float = 0.35) -> bool:
@@ -210,6 +247,7 @@ func stop_oneshot() -> void:
 		return
 	pb.start(LOCO)
 	_pending = 0.0
+	_shot_age = -1.0
 	_last_shot = &""
 	_shot_seen = false
 
@@ -222,6 +260,8 @@ func advance_by(dt: float) -> void:
 	_scale = lerpf(_scale, _target_scale, clampf(SCALE_EASE * dt, 0.0, 1.0))
 	tree.advance(dt * _scale)
 	_pending = maxf(_pending - dt, 0.0)
+	if _shot_age >= 0.0:
+		_shot_age += dt
 	_check_shot_done()
 
 
@@ -235,6 +275,7 @@ func _check_shot_done() -> void:
 	elif _shot_seen:
 		var done := _last_shot
 		_shot_seen = false
+		_shot_age = -1.0
 		_last_shot = &""
 		oneshot_finished.emit(done)
 	elif _pending <= 0.0:
