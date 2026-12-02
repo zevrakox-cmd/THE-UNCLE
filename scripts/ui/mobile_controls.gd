@@ -19,11 +19,16 @@ const Prefs := preload("res://scripts/ui/mobile/extra_prefs.gd")
 @export var gyro_sensitivity: float = 0.6
 @export var gyro_smoothing: float = 0.18
 @export var haptic_max_amplitude: float = 1.0
+## Vertical look speed relative to horizontal (1.0 = equal). Read from A11y.touch_look_y_ratio when present.
+var touch_look_y_ratio: float = DEFAULT_LOOK_Y_RATIO
 
 const BASE_DPI := 160.0
 ## Height of the reference phone in dp (2400x1080 @ 420 dpi landscape); desktop QA builds emulate it.
 const REFERENCE_HEIGHT_DP := 411.0
 const SPRINT_TRAVEL := 0.85
+const TIM := preload("res://scripts/ui/touch_input_maths.gd")
+## Default vertical look ratio (P1-12). A11y.touch_look_y_ratio overrides it when that setting exists.
+const DEFAULT_LOOK_Y_RATIO := 0.8
 const TAP_SLOP_DP := 16.0
 const STICK_BASE_DP := 132.0
 const STICK_KNOB_DP := 56.0
@@ -158,6 +163,9 @@ func _read_prefs() -> void:
 		if not bool(a.get("sprint_toggle")):
 			_run_latched = false
 		look_sensitivity = 0.0025 * float(a.get("touch_look_sensitivity"))
+		var yr: Variant = a.get("touch_look_y_ratio")
+		if yr != null:
+			touch_look_y_ratio = clampf(float(yr), 0.25, 1.5)
 	_left_handed = Prefs.get_bool("touch_left_handed")
 
 
@@ -678,7 +686,8 @@ func _handle_drag(event: InputEventScreenDrag) -> void:
 	elif event.index == _look_id:
 		var player: Node3D = Game.player if (typeof(Game) != TYPE_NIL and Game != null) else null
 		if is_instance_valid(player) and player.has_method("apply_look_delta"):
-			player.call("apply_look_delta", event.relative, look_sensitivity)
+			# Divide by dp so a centimetre of swipe turns the camera the same on every DPI.
+			player.call("apply_look_delta", TIM.look_delta_dp(event.relative, _dp, touch_look_y_ratio), look_sensitivity)
 		if _is_potential_tap and (event.position - _touch_start_pos).length() > TAP_SLOP_DP * _dp:
 			_is_potential_tap = false
 
@@ -726,8 +735,9 @@ func _clamp_stick_centre(pos: Vector2) -> Vector2:
 func _update_knob_pos(touch_pos: Vector2) -> void:
 	var rel := (touch_pos - _stick_center).limit_length(joystick_radius)
 	_stick_knob.position = _stick_center + rel - _stick_knob.size * 0.5
-	_stick_dir = rel / joystick_radius
-	_stick_sprint = _stick_dir.length() > SPRINT_TRAVEL
+	var raw := rel / joystick_radius
+	_stick_dir = TIM.radial_deadzone(raw, TIM.STICK_DEADZONE)
+	_stick_sprint = raw.length() > SPRINT_TRAVEL
 	# Feed physics immediately even when rendering is slower than the fixed tick.
 	if is_instance_valid(Game.player):
 		Game.player.call("_set_mobile_input", _stick_dir)

@@ -1479,11 +1479,17 @@ func _buzz() -> void:
 	elif ResourceLoader.exists(PING):
 		_play(load(PING) as AudioStream, -17.0, 1.0)
 	if OS.has_feature("mobile"):
-		var a := get_node_or_null("/root/A11y")
-		var on: Variant = a.get("haptic_enabled") if a != null else true
-		if typeof(on) != TYPE_BOOL or bool(on):
-			Input.vibrate_handheld(200)
-			get_tree().create_timer(0.32).timeout.connect(func() -> void: Input.vibrate_handheld(200))
+		_buzz_haptic(200)
+		# The second pulse re-checks the A11y toggle when it fires, so turning haptics off mid-buzz stops it.
+		get_tree().create_timer(0.32).timeout.connect(func() -> void: _buzz_haptic(200))
+
+
+## Every phone haptic goes through A11y.haptic_enabled (read at fire time, not when scheduled).
+func _buzz_haptic(ms: int) -> void:
+	var a := get_node_or_null("/root/A11y")
+	var on: Variant = a.get("haptic_enabled") if a != null else true
+	if typeof(on) != TYPE_BOOL or bool(on):
+		Input.vibrate_handheld(ms)
 
 
 ## a touch on the glass: the handset's own soft key tick (not the menu click)

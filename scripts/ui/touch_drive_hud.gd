@@ -17,6 +17,7 @@ const FILL := Color(0.05, 0.05, 0.06, 0.42)
 const MAX_TURN := 2.1           # the drawn wheel turns up to ~120 degrees each way
 const RETURN_SPEED := 7.0       # spring back to the centre (per second, exponential)
 const STEER_DRAG_MIN := 0.02    # same signal floor as action dispatch; no steering lock change
+const TIM := preload("res://scripts/ui/touch_input_maths.gd")   # P1-12: steering deadzone 0.06 + curve 1.5
 enum SteerDrag { UNDECIDED, SLIDE, RIM }
 
 var speed_source: Callable = Callable()
@@ -175,7 +176,7 @@ func read_drive_axes(physical: Vector2) -> Vector2:
 		return physical
 	var axes := physical
 	if steer_enabled and (_steer_touch >= 0 or (is_zero_approx(axes.x) and absf(_steer) > 0.01)):
-		axes.x = _steer
+		axes.x = TIM.shape_steer(_steer)
 	if not _pedal_touch.is_empty():
 		var pedals := _pedal_flags()
 		axes.y = float(pedals.y - pedals.x)
