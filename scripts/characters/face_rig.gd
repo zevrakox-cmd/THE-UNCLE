@@ -42,6 +42,22 @@ var _speech_player: AudioStreamPlayer
 var _speech_envelope: Array = []
 var _speech_hz := 50.0
 static var _envelopes: Dictionary = {}
+const ENVELOPES_PATH := "res://data/voice_envelopes.json"
+static var _env_task := -1   # WorkerThreadPool task parsing the envelopes (-1 none, -2 finished)
+
+
+## [P0-01 loading] the 1.17 MB envelope file used to be parsed on the first spoken line, a ~75 ms hitch in play.
+## Parse it on a worker thread as soon as a face is set up (under the loading screen) instead.
+static func preload_envelopes() -> void:
+	if not _envelopes.is_empty() or _env_task != -1 or not FileAccess.file_exists(ENVELOPES_PATH):
+		return
+	_env_task = WorkerThreadPool.add_task(_parse_envelopes, false, "face envelopes")
+
+
+static func _parse_envelopes() -> void:
+	var decoded = JSON.parse_string(FileAccess.get_file_as_string(ENVELOPES_PATH))
+	if decoded is Dictionary:
+		_envelopes = decoded   # read on the main thread only after wait_for_task_completion
 
 var _bs_idx := {}
 func _skin_bone(skin: Skin, bind: int) -> int:
@@ -123,11 +139,15 @@ func _prepare_jaw() -> void:
 			_jaw_meshes.append(mi)
 			jaw_vertex_count += count
 	print("[FaceRig] actual chin morph vertices=", jaw_vertex_count, " actor=", actor.name)
+	preload_envelopes()
 
 func begin_speech(player: AudioStreamPlayer, path: String) -> void:
 	_speech_player = player
-	if _envelopes.is_empty() and FileAccess.file_exists("res://data/voice_envelopes.json"):
-		var decoded = JSON.parse_string(FileAccess.get_file_as_string("res://data/voice_envelopes.json"))
+	if _env_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_env_task)   # normally long finished by the first line
+		_env_task = -2
+	if _envelopes.is_empty() and FileAccess.file_exists(ENVELOPES_PATH):
+		var decoded = JSON.parse_string(FileAccess.get_file_as_string(ENVELOPES_PATH))   # fallback: no preload ran
 		if decoded is Dictionary:
 			_envelopes = decoded
 	_speech_hz = float(_envelopes.get("hz", 50))
