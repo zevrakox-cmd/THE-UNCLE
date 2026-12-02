@@ -27,8 +27,22 @@ const ACTION_NAMES := {
 	"throw": "Throw item", "drop": "Drop item", "jump": "Jump",
 	"hold_breath": "Hold breath (hiding)", "quick_turn": "Quick turn", "lean_left": "Lean left", "lean_right": "Lean right",
 }
-const ARROW_L := "◂"
-const ARROW_R := "▸"
+const ARROW_L := "‹"   # U+2039: Inter has it; U+25C2 / U+25B8 (the old ◂ ▸) are not in Inter-Variable.ttf
+const ARROW_R := "›"   # U+203A
+const KEEP_SECONDS := 10   # P1-06: a window or resolution change reverts unless kept within this many seconds
+## P1-06 comfort presets: each sets a few accessibility options. The confirm lists every change before it applies.
+const COMFORT_PRESETS := {
+	"calm": {"title": "Calm preset", "changes": [
+		["reduce_motion", true], ["screen_shake_enabled", false], ["reduce_flashing", true],
+		["reduce_jump_scares", true], ["reduce_gore", true]]},
+	"readable": {"title": "Readable preset", "changes": [
+		["high_contrast_prompts", true], ["subtitle_size", 2], ["prompt_size", 2]]},
+}
+const PRESET_LABELS := {
+	"reduce_motion": "Reduce motion", "screen_shake_enabled": "Screen shake", "reduce_flashing": "Reduce flashing",
+	"reduce_jump_scares": "Reduce jump scares", "reduce_gore": "Reduce gore",
+	"high_contrast_prompts": "High-contrast prompts", "subtitle_size": "Subtitle size", "prompt_size": "Prompt size",
+}
 const DOT_ON := "●"
 const DOT_OFF := "○"
 static var _schema_cache: Dictionary = {}
@@ -55,6 +69,8 @@ var _wait_action: String = ""
 var _wait_button: Label = null
 var _return_focus: Control
 var _outside_focus: Dictionary = {}
+var back_handler: Callable = Callable()   # set by the pause menu: its router closes the top screen; returns true if it did
+var _confirm_first: Control = null         # the first button of the open confirm: a pad press with nothing focused lands here
 
 
 func _a11y() -> Node:
@@ -270,8 +286,10 @@ func _focus_row(id: String) -> void:
 func _tab_display(a: Node) -> void:
 	var g: Dictionary = GFX.load_cfg()
 	var dflt: Dictionary = GFX._defaults()
+	_header("View")
 	_toggle("head_bob", "Head bob", Prefs.get_bool("head_bob_enabled"), true, func(v: bool) -> void:
 		Prefs.set_pref("head_bob_enabled", v))
+	_header("Picture")
 	var on_bright := func(v: float) -> void:
 		_put(a, "brightness", v / 100.0)
 		GFX.apply_display_look(get_tree())
@@ -288,24 +306,27 @@ func _tab_display(a: Node) -> void:
 		return I18N.t("Default") if v < 60.0 else "%d°" % int(v)
 	_slider("fov", "Field of view", fov_start, 59.0, 95.0, 1.0, 59.0, "", on_fov, fov_fmt, "game's own")
 	if not GFX.is_mobile():   # window mode / resolution / vsync are PC settings; a phone is always full screen
+		_header("Window")
 		_stepper("window_mode", "Window mode", GFX.WINDOW_MODES, _seq(GFX.WINDOW_MODES.size()), int(g["window_mode"]),
-				int(dflt["window_mode"]), func(v: int) -> void: GFX.set_option("window_mode", v, get_tree()))
+				int(dflt["window_mode"]), func(v: int) -> void: _display_change("window_mode", v))
 		var res_labels: Array = []
 		for v: Vector2i in GFX.RESOLUTIONS:
 			res_labels.append("%dx%d" % [v.x, v.y])
 		_stepper("resolution", "Resolution", res_labels, _seq(res_labels.size()), int(g["resolution"]), int(dflt["resolution"]),
-				func(v: int) -> void: GFX.set_option("resolution", v, get_tree()))
+				func(v: int) -> void: _display_change("resolution", v))
 		_toggle("vsync", "VSync", bool(g["vsync"]), bool(dflt["vsync"]), func(v: bool) -> void: GFX.set_option("vsync", v, get_tree()))
 
 
 func _tab_graphics(_a: Node) -> void:
 	var g: Dictionary = GFX.load_cfg()
 	var dflt: Dictionary = GFX._defaults()
+	_header("Preset")
 	_stepper("preset", "Quality preset", GFX.PRESETS, [0, 1, 2, 3, 4], int(g["preset"]), int(dflt["preset"]),
 			func(v: int) -> void:
 				GFX.set_option("preset", v, get_tree())
 				_refill("preset"))
 	_info(GFX.recommendation_text())   # "Recommended: Medium (...)" by the preset row
+	_header("Detail")
 	_gfx_option("shadows", "Shadow quality", GFX.SHADOWS, _seq(GFX.SHADOWS.size()), "shadows", int(g["shadows"]), int(dflt["shadows"]))
 	_gfx_option("aa", "Anti-aliasing", GFX.AA, _seq(GFX.AA.size()), "aa", int(g["aa"]), int(dflt["aa"]))
 	_gfx_option("tex", "Texture filtering", GFX.TEXTURES, _seq(GFX.TEXTURES.size()), "tex", int(g["tex"]), int(dflt["tex"]))
@@ -327,6 +348,7 @@ func _tab_graphics(_a: Node) -> void:
 	var fps_now := int(g.get("fps_cap", fps_default))
 	if not fps_values.has(fps_now):
 		fps_now = 0   # a saved "40" on a screen that cannot show it falls back to the 30 option, as GFX.fps_cap_for does
+	_header("Frame rate")
 	_gfx_option("fps_cap", "Frame-rate cap", fps_labels, fps_values, "fps_cap", fps_now, fps_default)
 
 
@@ -363,6 +385,7 @@ func _tab_controls(a: Node) -> void:
 		_stepper("layout", "Controls layout", ["Right-handed", "Left-handed"], [0, 1],
 				1 if Prefs.get_bool("touch_left_handed") else 0, 0, func(v: int) -> void: Prefs.set_pref("touch_left_handed", v == 1))
 		return
+	_header("Look")
 	_slider("mouse", "Mouse sensitivity", float(a.mouse_look_sensitivity) * 100.0, 25.0, 250.0, 5.0, 100.0, "%",
 			func(v: float) -> void: _put(a, "mouse_look_sensitivity", v / 100.0))
 	_toggle("invert", "Invert look (Y)", bool(a.invert_y_axis), false, _set_cb(a, "invert_y_axis"))
@@ -372,6 +395,7 @@ func _tab_controls(a: Node) -> void:
 	_stepper("layout", "Controls layout", ["Right-handed", "Left-handed"], [0, 1],
 			1 if Prefs.get_bool("touch_left_handed") else 0, 0, func(v: int) -> void: Prefs.set_pref("touch_left_handed", v == 1))
 	_info("Q and E lean when not throwing or interacting. Controller: LB with the right stick leans. Double-tap back to turn around.")
+	_header("Keys")
 	_info("Click a key, then press the new one. Esc cancels.")
 	var remapped: Dictionary = a.remapped_keys if a.get("remapped_keys") != null else {}
 	for action: String in ACTION_NAMES.keys():
@@ -384,20 +408,27 @@ func _tab_controls(a: Node) -> void:
 
 
 func _tab_access(a: Node) -> void:
+	_header("Motion and light")
 	_toggle("reduce_gore", "Reduce gore", bool(a.get("reduce_gore")), false, _set_cb(a, "reduce_gore"))
 	_toggle("reduce_motion", "Reduce motion", bool(a.reduce_motion), false, _set_cb(a, "reduce_motion"))
 	_toggle("reduce_flashing", "Reduce flashing", bool(a.reduce_flashing), false, _set_cb(a, "reduce_flashing"))
 	_toggle("reduce_jumpscare", "Reduce jump scares", bool(a.reduce_jump_scares), false, _set_cb(a, "reduce_jump_scares"))
 	_toggle("screen_shake", "Screen shake", bool(a.screen_shake_enabled), true, _set_cb(a, "screen_shake_enabled"))
+	_header("Readability")
 	_toggle("high_contrast", "High-contrast prompts", bool(a.high_contrast_prompts), false, _set_cb(a, "high_contrast_prompts"))
 	var sizes := ["Small", "Medium", "Large"]
 	_stepper("subtitle_size", "Subtitle size", sizes, [0, 1, 2], int(a.subtitle_size), 1, _set_cb(a, "subtitle_size"))
 	_stepper("prompt_size", "Prompt size", sizes, [0, 1, 2], int(a.prompt_size), 1, _set_cb(a, "prompt_size"))
 	_stepper("colorblind", "Colour-blind mode", ["Off", "Cyan", "Deuteranopia", "Protanopia", "Tritanopia"], _seq(5),
 			int(a.color_blind_mode), 0, _set_cb(a, "color_blind_mode"))
+	_header("Scares")
 	_slider("scare_freq", "Scare frequency", float(a.horror_intensity) * 100.0, 0.0, 100.0, 5.0, 50.0, "%",
 			func(v: float) -> void: _put(a, "horror_intensity", v / 100.0))
 	_action("photo_check", "Photosensitivity check", "Open", "Shown once on first launch", func() -> void: _open_photo())
+	_header("Comfort presets")
+	_action("comfort_calm", "Calm preset", "Review", "Not applied", func() -> void: _ask_preset("calm"))
+	_action("comfort_readable", "Readable preset", "Review", "Not applied", func() -> void: _ask_preset("readable"))
+	_info("A preset lists every change before it applies. Nothing changes until you confirm.")
 
 
 func _tab_language(a: Node) -> void:
@@ -638,6 +669,18 @@ func _info(text: String) -> void:
 	_content.add_child(l)
 
 
+## P1-06: a section heading inside a long tab. Not a row: it takes no focus, so the focus walk skips it.
+func _header(text: String) -> void:
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0.0, 8.0 * _dp)
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_content.add_child(gap)
+	var l := UI.label(text.to_upper(), int(14 * _dp), UI.BLOOD_HI)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.set_meta("section", true)
+	_content.add_child(l)
+
+
 func _seq(n: int) -> Array:
 	var out: Array = []
 	for i in n:
@@ -824,7 +867,13 @@ func _input(event: InputEvent) -> void:
 		return
 	if _confirm != null:
 		if event.is_action_pressed("ui_cancel") and not event.is_echo():
-			_close_confirm()
+			if _confirm.has_meta("keep_key"):
+				_finish_keep(false)   # Esc on the Keep confirm reverts the change at once
+			else:
+				_close_confirm()
+			get_viewport().set_input_as_handled()
+		elif _confirm_first != null and get_viewport().gui_get_focus_owner() == null and _is_nav(event):
+			_confirm_first.grab_focus()   # nothing is focused in a fresh preset confirm: the first move focuses Cancel
 			get_viewport().set_input_as_handled()
 		return
 	if _photo != null:
@@ -833,7 +882,7 @@ func _input(event: InputEvent) -> void:
 		if _wait_action != "":
 			_cancel_wait()
 		else:
-			close_menu()
+			_request_back()
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
@@ -842,7 +891,7 @@ func _input(event: InputEvent) -> void:
 			if _wait_action != "":
 				_cancel_wait()
 			else:
-				close_menu()
+				_request_back()
 			get_viewport().set_input_as_handled()
 			return
 		if _wait_action != "":
@@ -901,8 +950,26 @@ func _reset_tab() -> void:
 	_fill()
 
 
+## Back for this screen: the pause menu's router closes it when it opened it through there; otherwise it just closes.
+func _request_back() -> void:
+	if back_handler.is_valid() and bool(back_handler.call()):
+		return
+	close_menu()
+
+
+func _is_nav(event: InputEvent) -> bool:
+	return event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down") or event.is_action_pressed("ui_left") \
+			or event.is_action_pressed("ui_right") or event.is_action_pressed("ui_focus_next") or event.is_action_pressed("ui_focus_prev")
+
+
 ## A confirmation with Cancel focused. Enter on Cancel, or Esc, keeps the settings.
 func _ask(question: String, ok_text: String, on_ok: Callable) -> void:
+	_ask_lines(PackedStringArray([I18N.t(question)]), ok_text, on_ok, true)
+
+
+## The confirm box for a list of lines (already translated). With focus_default false, nothing is focused when it
+## opens: a pad press (any direction or Select) moves focus onto Cancel, so Enter alone can never apply the change.
+func _ask_lines(lines: PackedStringArray, ok_text: String, on_ok: Callable, focus_default: bool) -> void:
 	if _confirm != null:
 		return
 	var o := Control.new()
@@ -923,7 +990,10 @@ func _ask(question: String, ok_text: String, on_ok: Callable) -> void:
 	box.custom_minimum_size = Vector2(minf(640.0, get_viewport_rect().size.x - 64.0), 0.0)
 	box.add_theme_constant_override("separation", 18)
 	center.add_child(box)
-	box.add_child(UI.label(question, 22, UI.BONE, true))
+	var title := UI.label("", 22, UI.BONE, true)
+	title.text = "\n".join(lines)
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	box.add_child(title)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 18)
 	box.add_child(row)
@@ -944,7 +1014,140 @@ func _ask(question: String, ok_text: String, on_ok: Callable) -> void:
 	row.add_child(ok)
 	add_child(o)
 	_confirm = o
-	cancel.call_deferred("grab_focus")
+	_confirm_first = cancel
+	if focus_default:
+		cancel.call_deferred("grab_focus")
+	else:
+		# the list keeps focus underneath otherwise; release it so nothing in the dialog is focused yet
+		get_viewport().gui_release_focus()
+
+
+## P1-06: a window or resolution change is applied now and kept only if the player confirms within KEEP_SECONDS.
+## Otherwise it reverts. Esc reverts at once; Keep is focused (Enter keeps). Closing the menu reverts too.
+func _display_change(key: String, v: int) -> void:
+	var before := int(GFX.load_cfg().get(key, v))
+	GFX.set_option(key, v, get_tree())
+	if before != v:
+		_ask_keep(key, before)
+
+
+func _ask_keep(key: String, before: int) -> void:
+	if _confirm != null:
+		# another confirm is up (it should not be possible): put the value back rather than leave an unconfirmed change
+		GFX.set_option(key, before, get_tree())
+		return
+	var o := Control.new()
+	o.name = "KeepConfirm"
+	o.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	o.mouse_filter = Control.MOUSE_FILTER_STOP
+	o.z_index = 230
+	o.set_meta("keep_key", key)
+	o.set_meta("keep_before", before)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.85)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	o.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	o.add_child(center)
+	var box := VBoxContainer.new()
+	box.custom_minimum_size = Vector2(minf(640.0, get_viewport_rect().size.x - 64.0), 0.0)
+	box.add_theme_constant_override("separation", 18)
+	center.add_child(box)
+	var title := UI.label("", 22, UI.BONE, true)
+	title.name = "KeepTitle"
+	box.add_child(title)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	box.add_child(row)
+	var revert := UI.button("REVERT", 20)
+	revert.custom_minimum_size.y = _row_h
+	revert.pressed.connect(func() -> void: _finish_keep(false))
+	row.add_child(revert)
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(sp)
+	var keep := UI.button("KEEP", 20, false)
+	keep.custom_minimum_size.y = _row_h
+	keep.add_theme_color_override("font_color", UI.BLOOD_HI)
+	keep.pressed.connect(func() -> void: _finish_keep(true))
+	row.add_child(keep)
+	add_child(o)
+	_confirm = o
+	_confirm_first = revert
+	var left := [KEEP_SECONDS]
+	title.text = _keep_text(left[0])
+	var timer := Timer.new()
+	timer.wait_time = 1.0
+	timer.process_mode = Node.PROCESS_MODE_ALWAYS
+	o.add_child(timer)
+	timer.timeout.connect(func() -> void:
+		left[0] -= 1
+		if left[0] <= 0:
+			_finish_keep(false)
+		elif is_instance_valid(title):
+			title.text = _keep_text(left[0]))
+	timer.start()
+	o.set_meta("keep_btn", keep)
+	keep.call_deferred("grab_focus")
+
+
+func _keep_text(seconds: int) -> String:
+	return I18N.tf("Keep these settings? %d s", [seconds])
+
+
+## Ends the Keep confirm. Keeping leaves the change; anything else puts the saved value back and rebuilds the tab.
+func _finish_keep(keep: bool) -> void:
+	if _confirm == null or not is_instance_valid(_confirm) or not _confirm.has_meta("keep_key"):
+		return
+	var key := String(_confirm.get_meta("keep_key"))
+	var before := int(_confirm.get_meta("keep_before"))
+	_close_confirm()
+	if not keep:
+		GFX.set_option(key, before, get_tree())
+	_refill(key)
+
+
+## P1-06: a comfort preset. The confirm lists each change ("Reduce motion: OFF -> ON"); no button is focused until
+## the player moves. Changes that would not change anything are left out.
+func _ask_preset(key: String) -> void:
+	var a := _a11y()
+	if a == null or not COMFORT_PRESETS.has(key):
+		return
+	var preset: Dictionary = COMFORT_PRESETS[key]
+	var changes: Array = []
+	var lines := PackedStringArray()
+	lines.append(I18N.tf("Apply the %s? These settings change:", [I18N.t(String(preset["title"]))]))
+	for change: Array in preset["changes"]:
+		var prop := String(change[0])
+		var new_value: Variant = change[1]
+		var old_value: Variant = a.get(prop)
+		if old_value == new_value:
+			continue
+		changes.append([prop, new_value])
+		lines.append(I18N.tf("%s: %s -> %s", [I18N.t(String(PRESET_LABELS.get(prop, prop))),
+				_preset_value_text(prop, old_value), _preset_value_text(prop, new_value)]))
+	if changes.is_empty():
+		lines.append(I18N.t("Nothing would change. Your settings already match this preset."))
+	_ask_lines(lines, "APPLY", Callable(self, "_apply_preset").bind(key, changes), false)
+
+
+func _preset_value_text(prop: String, v: Variant) -> String:
+	if v is bool:
+		return I18N.t("ON") if v else I18N.t("OFF")
+	var sizes := ["Small", "Medium", "Large"]
+	return I18N.t(sizes[clampi(int(v), 0, sizes.size() - 1)])
+
+
+func _apply_preset(key: String, changes: Array) -> void:
+	var a := _a11y()
+	if a == null:
+		return
+	for change: Array in changes:
+		_put(a, String(change[0]), change[1])
+	_refill("comfort_" + key)
 
 
 func _close_confirm() -> void:
@@ -990,9 +1193,12 @@ func show_menu() -> void:
 
 func close_menu() -> void:
 	_cancel_wait()
+	if _confirm != null and is_instance_valid(_confirm) and _confirm.has_meta("keep_key"):
+		_finish_keep(false)   # leaving during the Keep confirm is not a keep: the change reverts
 	if _confirm != null and is_instance_valid(_confirm):
 		_confirm.queue_free()
 	_confirm = null
+	_confirm_first = null
 	if _photo != null and is_instance_valid(_photo):
 		_photo.queue_free()
 	_photo = null
@@ -1061,16 +1267,24 @@ func _set_objective_hud(show: bool) -> void:
 
 
 func _rebuild_localized() -> void:
+	# A Keep confirm survives the rebuild: the window change that opened it resizes this screen, and the rebuild runs then.
+	var keep_box: Control = _confirm if _confirm != null and is_instance_valid(_confirm) and _confirm.has_meta("keep_key") else null
 	for child in get_children():
+		if child == keep_box:
+			continue
 		remove_child(child)
 		child.queue_free()
 	_tab_buttons.clear()
-	_confirm = null
+	if keep_box == null:
+		_confirm = null
+		_confirm_first = null
 	_photo = null
 	_wait_action = ""
 	_wait_button = null
 	layout_direction = Control.LAYOUT_DIRECTION_RTL if I18N.is_ur_ui() else Control.LAYOUT_DIRECTION_LTR
 	_build()
 	_fill()
-	if not _tab_buttons.is_empty():
+	if keep_box != null and keep_box.has_meta("keep_btn"):
+		(keep_box.get_meta("keep_btn") as Control).call_deferred("grab_focus")
+	elif not _tab_buttons.is_empty():
 		_tab_buttons[_tab].grab_focus()

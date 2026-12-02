@@ -9,6 +9,7 @@ const SettingsMenu := preload("res://scripts/ui/settings_menu.gd")
 const PromptBar := preload("res://scripts/ui/prompt_bar.gd")
 const Router := preload("res://scripts/ui/screen_router.gd")
 const PhotoSafety := preload("res://scripts/ui/photo_safety_screen.gd")
+const UI := preload("res://scripts/ui/chilla_ui.gd")
 const SCHEMA := "res://data/settings_schema.json"
 const SIZES := [Vector2i(1640, 720), Vector2i(1280, 720)]
 
@@ -33,12 +34,29 @@ func _ready() -> void:
 func _run() -> void:
 	await get_tree().process_frame
 	await _test_schema()
+	await _test_font()
 	await _test_prompt_bar()
 	await _test_router()
+	await _test_router_fades()
 	await _test_photo_check()
 	await _test_title_and_pause()
 	for size in SIZES:
 		await _test_settings_layout(size)
+
+
+## Waits past the longest router fade (0.18 s in, 0.16 s out) in real time.
+func _settle() -> void:
+	await get_tree().create_timer(0.3).timeout
+
+
+# ---- P1-06: Inter has every glyph the menus draw (the arrows that were missing are now ‹ and ›) -----------------------
+func _test_font() -> void:
+	var f := load(UI.FONT_UI) as Font
+	_check(f != null, "Inter font loads")
+	if f == null:
+		return
+	for ch in [SettingsMenu.ARROW_L, SettingsMenu.ARROW_R, SettingsMenu.DOT_ON, SettingsMenu.DOT_OFF, "←", "→", "↑", "↓"]:
+		_check(f.has_char(String(ch).unicode_at(0)), "Inter has the glyph %s" % String(ch))
 
 
 # ---- P1-06: every row has a description and a default --------------------------------------------------------------
@@ -98,12 +116,44 @@ func _test_router() -> void:
 	await get_tree().process_frame
 	inner.grab_focus()
 	_check(router.back(), "back closes the overlay")
-	_check(router.depth() == 0 and not overlay.visible, "back hides the overlay and empties the stack")
-	await get_tree().process_frame
+	_check(router.depth() == 0, "back empties the stack")
+	await _settle()   # the overlay fades out first, then hides
+	_check(not overlay.visible, "back hides the overlay once the fade ends")
 	_check(get_tree().root.gui_get_focus_owner() == opener, "back returns focus to the opener")
 	_check(not router.back(), "back with nothing open does nothing")
 	opener.queue_free()
 	overlay.queue_free()
+	await get_tree().process_frame
+
+
+# ---- P1-05: push and pop fade (160-200 ms); with Reduce Motion on they are a cut -------------------------------------
+func _test_router_fades() -> void:
+	var a11y := get_tree().root.get_node_or_null("A11y")
+	var was_motion: Variant = a11y.get("reduce_motion") if a11y != null else false
+	var router := Router.new()
+	var screen := Control.new()
+	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	get_tree().root.add_child(screen)
+	await get_tree().process_frame
+	if a11y != null:
+		a11y.set("reduce_motion", false)
+	router.push(screen)
+	_check(screen.modulate.a < 0.5, "push fades in from transparent (alpha %.2f)" % screen.modulate.a)
+	await _settle()
+	_check(is_equal_approx(screen.modulate.a, 1.0), "push fade ends opaque")
+	router.pop(screen)
+	_check(screen.visible, "pop keeps the screen visible while it fades out")
+	await _settle()
+	_check(not screen.visible, "pop hides the screen once the fade ends")
+	if a11y != null:
+		a11y.set("reduce_motion", true)
+	router.push(screen)
+	_check(screen.visible and is_equal_approx(screen.modulate.a, 1.0), "Reduce Motion: push is a cut")
+	router.back()
+	_check(not screen.visible, "Reduce Motion: pop hides at once")
+	if a11y != null:
+		a11y.set("reduce_motion", was_motion)
+	screen.queue_free()
 	await get_tree().process_frame
 
 
@@ -148,7 +198,7 @@ func _test_title_and_pause() -> void:
 	if photo != null:
 		photo.call("_finish")
 		await get_tree().process_frame
-		await get_tree().process_frame
+		await _settle()
 		_check(router.depth() == 0, "the check closes through the router")
 		_check(not is_instance_valid(photo) or photo.is_queued_for_deletion(), "the check is freed after Continue")
 	# an overlay opened through the router closes on Back
@@ -166,6 +216,16 @@ func _test_title_and_pause() -> void:
 	var pause_context := pause.get("_context") as Label
 	pause.call("_show_context", "RESUME")
 	_check(pause_context != null and pause_context.text != "", "pause context line explains the focused item")
+	# P1-05: the pause menu's Back closes its router's top screen, and returns false when nothing is open (then Esc resumes)
+	var pause_router = pause.get("_router")
+	_check(pause.call("back") == false, "pause Back with nothing open returns false")
+	var dummy := Control.new()
+	get_tree().root.add_child(dummy)
+	pause_router.push(dummy, null)
+	_check(pause.call("back") == true and pause_router.depth() == 0, "pause Back closes its router screen")
+	await _settle()
+	_check(not dummy.visible, "the screen the pause Back closed is hidden after the fade")
+	dummy.queue_free()
 	pause.queue_free()
 	await get_tree().process_frame
 
@@ -264,6 +324,61 @@ func _test_settings_layout(size: Vector2i) -> void:
 			recommend = true
 	_check(recommend, "%s Graphics shows the recommendation by the preset row" % tag)
 	_check(s.get("_content").find_child("Row_fps_cap", false, false) != null, "%s frame-rate cap row exists" % tag)
+	var headers := 0
+	for n in (s.get("_content") as VBoxContainer).get_children():
+		if n is Label and n.has_meta("section"):
+			headers += 1
+	_check(headers >= 3, "%s Graphics has section headers inside the long tab (%d)" % [tag, headers])
+
+	# P1-06: the window/resolution Keep confirm counts down from 10 s; each second is one tick, and at zero it reverts.
+	# (Only at the first size: the test then calls the revert path, which applies the saved window mode again.)
+	if size == SIZES[0]:
+		s.call("_select_tab", 0)
+		await get_tree().process_frame
+		s.call("_ask_keep", "window_mode", 0)
+		var keep_box: Control = s.get("_confirm") as Control
+		_check(keep_box != null and keep_box.has_meta("keep_key"), "the Keep confirm opens after a window change")
+		var keep_title: Label = null
+		var timers: Array = []
+		if keep_box != null:
+			keep_title = keep_box.find_child("KeepTitle", true, false) as Label
+			timers = keep_box.find_children("*", "Timer", true, false)
+		var shown_title := keep_title.text if keep_title != null else "-"
+		_check(shown_title == "Keep these settings? 10 s", "the Keep confirm says 10 s: %s" % shown_title)
+		if not timers.is_empty() and keep_title != null:
+			var timer: Timer = timers[0] as Timer
+			timer.timeout.emit()
+			_check(keep_title.text == "Keep these settings? 9 s", "the Keep confirm counts down one second per tick")
+			for i in 9:
+				timer.timeout.emit()   # nine more ticks: zero, so it reverts
+			_check(s.get("_confirm") == null, "the Keep confirm reverts and closes at zero")
+		# Keep closes the confirm without touching the value
+		s.call("_ask_keep", "resolution", 0)
+		s.call("_finish_keep", true)
+		_check(s.get("_confirm") == null, "Keep closes the confirm")
+
+	# P1-06: a comfort preset lists its changes and opens with nothing focused
+	if size == SIZES[0]:
+		var a: Node = s.call("_a11y")
+		if a != null:
+			a.set("reduce_motion", false)
+			a.set("screen_shake_enabled", true)
+		s.call("_select_tab", 4)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		s.call("_ask_preset", "calm")
+		var pconf := s.get("_confirm") as Control
+		_check(pconf != null, "the comfort preset opens a confirm")
+		if pconf != null:
+			var pl := pconf.find_children("*", "Label", true, false)
+			var listed := false
+			for l in pl:
+				if (l as Label).text.contains("Reduce motion: OFF -> ON"):
+					listed = true
+			_check(listed, "the comfort confirm lists each change: Reduce motion OFF -> ON")
+		_check(get_viewport().gui_get_focus_owner() == null, "no button is focused when the comfort confirm opens")
+		s.call("_close_confirm")
+		await get_tree().process_frame
 
 	s.queue_free()
 	await get_tree().process_frame

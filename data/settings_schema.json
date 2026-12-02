@@ -47,6 +47,8 @@
 		"colorblind": {"cat": "access", "desc": "Changes the colours of prompts and markers for colour-vision differences."},
 		"scare_freq": {"cat": "access", "desc": "How often random scares fire. Lower gives fewer surprises."},
 		"photo_check": {"cat": "access", "desc": "Opens the warning, the brightness calibration and the Reduce flashing offer."},
+		"comfort_calm": {"cat": "access", "desc": "Turns on reduced motion, reduced flashing, reduced jump scares and reduced gore, and turns screen shake off. The confirm lists each change first."},
+		"comfort_readable": {"cat": "access", "desc": "Turns on high-contrast prompts and sets subtitles and prompts to Large. The confirm lists each change first."},
 
 		"ui_lang": {"cat": "language", "desc": "The language of menus, objectives and prompts. Some screens change the next time they open."},
 		"spoken_lang": {"cat": "language", "desc": "The language of the spoken dialogue, or Off to read it as text."},
