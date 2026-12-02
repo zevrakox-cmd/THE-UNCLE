@@ -12,8 +12,8 @@ const I18N := preload("res://scripts/systems/i18n.gd")
 ##         a small arrow + "PRESS E" pointing at the [E] prompt
 ##   - First time the player walks near a door:
 ##         "PRESS E TO OPEN" near the [E] prompt
-##   - First time the player sees a tape pickup:
-##         "VHS TAPES — PLAY THEM ON THE TV"
+##   - [P1-11] The stray VHS-tape hint was removed. Noise, catch cost, throwing and the nights counter are taught
+##     by on_first_noise / on_first_catch / on_first_throw / on_nights_shown, and the wording is device-matched.
 ##   - First time the player opens the flashlight:
 ##         "F TO TOGGLE — BATTERY DRAINS IF OFF TOO LONG"
 ##   - First time the player enters a hiding spot:
@@ -62,23 +62,20 @@ const TranslationManager = preload("res://scripts/systems/translation_manager.gd
 # Values are *translation keys* (ui_tutorial_*); if a key is missing in the
 # active locale, TranslationManager falls back to English, then to the key.
 const TUTORIAL_PROMPTS := {
-	"first_interact": "ui_tutorial_first_interact",
-	"door_open": "ui_tutorial_door_open",
-	"tape_pickup": "ui_tutorial_tape_pickup",
-	"flashlight": "ui_tutorial_flashlight",
 	"hiding_spot": "ui_tutorial_hiding_spot",
-	"run": "ui_tutorial_run",
 }
+
+# [P1-11] Hints whose words depend on the device: a pad shows its own button glyph, a phone says "tap" and names
+# no key, a keyboard shows the bound key. See _device_text().
+const DEVICE_HINTS := ["first_interact", "door_open", "flashlight", "run", "throw"]
 
 # Hard-coded English fallbacks. Used only when the locale file does not contain
 # the key — keeps things legible if a translator missed a hint.
 const TUTORIAL_FALLBACKS := {
-	"first_interact": "PRESS E",
-	"door_open": "PRESS E TO OPEN",
-	"tape_pickup": "VHS TAPES — PLAY THEM ON THE TV",
-	"flashlight": "F TO TOGGLE — BATTERY DRAINS IF OFF TOO LONG",
 	"hiding_spot": "HOLD STILL — IT WILL PASS",
-	"run": "SHIFT TO RUN — DON'T MAKE NOISE",
+	"noise": "HE HEARS RUNNING, OPEN DOORS AND THE FLASHLIGHT CLICK — CROUCH TO STAY QUIET",
+	"catch": "A CATCH COSTS THE ITEM YOU ARE CARRYING — IT GOES BACK INTO THE HOUSE",
+	"nights": "THE NIGHTS COUNTER IS TOP LEFT — HE GETS WORSE WITH EVERY CATCH",
 }
 
 # Categories — every hint belongs to exactly one bucket. The bucket drives
@@ -88,10 +85,13 @@ enum HintCategory { MOVEMENT, ITEMS, HIDING, LORE }
 const HINT_CATEGORIES := {
 	"first_interact": HintCategory.ITEMS,
 	"door_open": HintCategory.ITEMS,
-	"tape_pickup": HintCategory.ITEMS,
 	"flashlight": HintCategory.ITEMS,
 	"hiding_spot": HintCategory.HIDING,
 	"run": HintCategory.MOVEMENT,
+	"noise": HintCategory.MOVEMENT,
+	"catch": HintCategory.ITEMS,
+	"throw": HintCategory.HIDING,
+	"nights": HintCategory.LORE,
 }
 const CATEGORY_COLORS := {
 	HintCategory.MOVEMENT: Color(0.45, 0.85, 0.55),  # green — go / move
@@ -302,9 +302,53 @@ func _build_controls_card() -> void:
 	_controls_card.add_child(_controls_label)
 
 
+## [P1-11] The device the player is using right now: a pad, a phone (touch) or a keyboard.
+enum Device { KEYBOARD, PAD, TOUCH }
+
+func current_device() -> int:
+	if Gamepad.using_pad:
+		return Device.PAD
+	if OS.has_feature("mobile"):
+		return Device.TOUCH
+	return Device.KEYBOARD
+
+
+## One action's name on the current device: the pad glyph, the touch word (no key names on a phone), or the bound key.
+func _act(action: String, touch_word: String, key_fallback: String) -> String:
+	match current_device():
+		Device.PAD:
+			return Gamepad.glyph(action, key_fallback)
+		Device.TOUCH:
+			return touch_word
+	var label := _key_label_for_action(action)
+	return label if label != "" else key_fallback
+
+
+## Words for the device-matched hints. Each hint names the control the player will actually press.
+func _device_text(key: String) -> String:
+	var touch := current_device() == Device.TOUCH
+	match key:
+		"first_interact":
+			return "TAP ACTION TO USE IT" if touch else "PRESS %s" % _act("interact", "", "E")
+		"door_open":
+			return "TAP ACTION TO OPEN" if touch else "PRESS %s TO OPEN" % _act("interact", "", "E")
+		"flashlight":
+			return ("TAP THE LIGHT BUTTON TO TOGGLE — BATTERY DRAINS IF OFF TOO LONG") if touch \
+				else "%s TO TOGGLE — BATTERY DRAINS IF OFF TOO LONG" % _act("flashlight", "", "F")
+		"run":
+			return "PUSH THE STICK FURTHER TO RUN — DON'T MAKE NOISE" if touch \
+				else "%s TO RUN — DON'T MAKE NOISE" % _act("sprint", "", "SHIFT")
+		"throw":
+			return "THE THROW BUTTON DRAWS HIM AWAY" if touch \
+				else "%s TO THROW SOMETHING — IT DRAWS HIM AWAY" % _act("throw", "", "G")
+	return String(TUTORIAL_FALLBACKS.get(key, key))
+
+
 ## Build the legend from the live InputMap so remapped keys are shown, not the
-## defaults the player no longer uses.
+## defaults the player no longer uses. On a phone it names no keys at all.
 func _controls_text() -> String:
+	if current_device() == Device.TOUCH:
+		return "MOVE: LEFT SIDE     LOOK: DRAG ANYWHERE     USE: TAP ACTION\nRUN, CROUCH, THROW: THE BUTTONS ON SCREEN"
 	var parts: Array[String] = []
 	for row in CONTROLS_BINDINGS:
 		var names: Array[String] = []
@@ -348,6 +392,7 @@ func _process(delta: float) -> void:
 	if not _controls_shown and typeof(Game) != TYPE_NIL and Game != null and Game.player != null:
 		_controls_shown = true
 		_controls_timer = 0.0
+		_controls_label.text = _controls_text()   # [P1-11] the device is known only now
 		_controls_card.visible = false
 	if _controls_card.visible:
 		if Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down").length() > 0.0:
@@ -388,7 +433,6 @@ func _process(delta: float) -> void:
 # entering a hiding spot).
 # ----------------------------------------------------------------------------
 func on_look_at_interactable() -> void:
-	# Distinguish tape pickups (special copy) from generic interactables.
 	_show("first_interact")
 
 
@@ -396,8 +440,22 @@ func on_look_at_door() -> void:
 	_show("door_open")
 
 
-func on_look_at_tape() -> void:
-	_show("tape_pickup")
+## [P1-11] Taught when the player first makes a noise, when a catch takes an item, when the nights counter matters, and
+## when a thrown object is used. Callers: guest_ai.gd / captive_chapter.gd / the throw code.
+func on_first_noise() -> void:
+	_show("noise")
+
+
+func on_first_catch() -> void:
+	_show("catch")
+
+
+func on_first_throw() -> void:
+	_show("throw")
+
+
+func on_nights_shown() -> void:
+	_show("nights")
 
 
 func on_enter_hide_spot() -> void:
@@ -438,6 +496,8 @@ func _is_seen(key: String) -> bool:
 # Multi-language hint resolution.
 # ----------------------------------------------------------------------------
 func _resolve_text(key: String) -> String:
+	if key in DEVICE_HINTS:
+		return I18N.t(_device_text(key))
 	# 1. TranslationManager (active locale -> English fallback -> key)
 	# 2. Hard-coded English literal as final safety net.
 	var tkey: String = TUTORIAL_PROMPTS.get(key, "")

@@ -651,6 +651,7 @@ func on_caught() -> void:
 	if hunter_director != null and is_instance_valid(hunter_director):
 		hunter_director.call("reset_after_catch")   # the wake-up head start stays a head start
 	_escalate()
+	_refresh_nights_label()
 	if memory != null and is_instance_valid(memory):
 		memory.call("on_night", int(sqd.get("_captive_catches")))
 
@@ -799,7 +800,36 @@ func _make_bed_hides(cells: Array[Vector3]) -> void:
 	print("[Captive] bed hides: %d" % made)
 
 
+## [P1-10] A visible nights counter for the captive night loop (matches the NIGHT n OF m card). Practice has no nights.
+var _nights_label: Label = null
+
+func _refresh_nights_label() -> void:
+	var total := int(sqd.call("captive_nights")) if sqd != null and sqd.has_method("captive_nights") else 0
+	if total <= 0:
+		if _nights_label != null and is_instance_valid(_nights_label):
+			_nights_label.visible = false
+		return
+	if _nights_label == null or not is_instance_valid(_nights_label):
+		var layer := CanvasLayer.new()
+		layer.layer = 4
+		add_child(layer)
+		_nights_label = Label.new()
+		_nights_label.position = Vector2(16.0, 12.0)
+		_nights_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_nights_label.add_theme_font_size_override("font_size", 18)
+		_nights_label.add_theme_color_override("font_color", Color(0.92, 0.88, 0.8, 0.85))
+		layer.add_child(_nights_label)
+	var n := clampi(int(sqd.get("_captive_catches")) + 1, 1, total)
+	_nights_label.text = I18N.tf("NIGHT %d OF %d", [n, total])
+	_nights_label.visible = true
+	if Game != null and Game.has_method("get_tutorial_overlay"):
+		var ov: Object = Game.call("get_tutorial_overlay")
+		if ov != null and ov.has_method("on_nights_shown"):
+			ov.call("on_nights_shown")   # [P1-11] taught once, after the counter first shows
+
+
 func _start_guest(cells: Array[Vector3]) -> void:
+	_refresh_nights_label()
 	var g = sqd.guest_stalker
 	if g == null or not is_instance_valid(g):
 		var scene: PackedScene = load("res://scenes/enemy/Guest.tscn")

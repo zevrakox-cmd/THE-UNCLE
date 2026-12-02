@@ -397,7 +397,9 @@ const STATE_NAMES := {
 # chase, catch) the Guest slows down. 10 minutes = 600 seconds.
 const FATIGUE_THRESHOLD_SEC: float = 600.0
 # Slowdown factor applied to patrol + chase speed when fatigued.
-const FATIGUE_SPEED_MULT: float = 0.75
+const FATIGUE_SPEED_MULT: float = 0.75   # retired by P1-10 (fatigue_speed_mult returns 1.0)
+## [P1-10] seconds after a catch during which he will not start a new chase from sight (see _enter_chase)
+const CATCH_MERCY_SEC: float = 10.0
 # He can be DISTRACTED â€” thrown objects send a softer impulse than real
 # "noise": the Guest walks to where the item landed but doesn't go into
 # full chase mode. Cap the loudness so the existing noise path doesn't
@@ -1504,6 +1506,17 @@ var spot_checks_log: Array = []   # debug / test evidence: [{spot, occupied, fou
 ## Called by the story hide spot the moment the player conceals themselves.
 func on_player_hide_started(_spot: Node3D) -> void:
 	_saw_hide_entry = _can_see_player_raw()
+	# [P1-10] a sound made just before the player went in (a crouch, a flashlight click, a noise) counts as heard
+	_heard_hide_entry = float(Time.get_ticks_msec()) / 1000.0 - _last_heard_t <= HIDE_ENTRY_HEARD_WINDOW
+
+
+## [P1-10] Did he watch or hear the player go into the hiding place?
+func _hide_entry_witnessed() -> bool:
+	return _saw_hide_entry or _heard_hide_entry
+
+var _heard_hide_entry: bool = false
+var _last_heard_t: float = -1000.0   # last time a crouch or noise reached him (seconds, ticks clock)
+const HIDE_ENTRY_HEARD_WINDOW := 4.0
 
 ## Sight test that ignores the hidden flag (used only to decide whether the Guest watched the player hide).
 func _can_see_player_raw() -> bool:
@@ -1586,15 +1599,11 @@ func _tick_spot_check(delta: float) -> void:
 	if _spot_wait < SPOT_CHECK_SECONDS:
 		return
 	var occupied: bool = _player_is_hidden() and _spot_current.has_method("is_player_inside") and bool(_spot_current.call("is_player_inside"))
-	# a hiding place he has learned you like (HunterMemory): he looks properly; one you used twice tonight: closer
-	var chance: float = 0.92 if _spot_current.has_meta("hunter_remembers") else (0.8 if _spot_current.has_meta("hunter_suspects") else search_check_chance)
-	# a held breath: he may stand right there and hear nothing; a gasp gives you away
+	# [P1-10] deterministic, no dice roll: he finds you if he saw or heard you go in, if he has learned this
+	# hiding place, or if your breath ran out. An unseen, unheard hider in a place he has not learned stays hidden.
 	var pl = Game.player
-	if pl != null and bool(pl.get("holding_breath")):
-		chance *= 0.35
-	elif pl != null and bool(pl.get("_breath_exhausted")):
-		chance = 1.0
-	var found: bool = occupied and randf() <= chance
+	var gasping: bool = pl != null and bool(pl.get("_breath_exhausted"))
+	var found: bool = occupied and (_hide_entry_witnessed() or _spot_current.has_meta("hunter_remembers") or gasping)
 	_spot_current.set_meta("hunter_checked_at", float(Time.get_ticks_msec()) / 1000.0)
 	if not found and _spot_current.has_meta("hunter_suspects"):
 		_spot_current.remove_meta("hunter_suspects")   # looked, nothing: the suspicion is spent
@@ -1607,6 +1616,7 @@ func _tick_spot_check(delta: float) -> void:
 		if spot.has_method("reveal_player"):
 			spot.call("reveal_player")
 		_saw_hide_entry = false
+		_heard_hide_entry = false
 		_enter_chase()
 
 func _do_search(delta: float) -> void:
@@ -2324,6 +2334,10 @@ func _catch_player() -> void:
 	# Catch is the strongest "contact" possible â€” reset the fatigue clock so
 	# the next night doesn't start with the Guest already tired.
 	_register_guest_contact()
+	# [P1-10] mercy window: after a catch he searches instead of running you down again for a few seconds
+	# (unless the player walks right back into him, see _enter_chase)
+	_quiet_until = maxf(_quiet_until, float(Time.get_ticks_msec()) / 1000.0 + CATCH_MERCY_SEC)
+	_notify_tutorial("on_first_catch")   # [P1-11] a catch costs the item in hand: taught once
 
 	# Preserve the existing tiered line and destination selection.
 	var line: String = _catch_line_for_tier(catches_per_run)
@@ -2699,10 +2713,22 @@ func _hunt_hide_next_target() -> Vector3:
 	return _clamp_outside_bedroom(spot.global_position)
 
 # --- Noise ----------------------------------------------------------------------
+## [P1-11] Forward a first-use teaching moment to the tutorial overlay (it shows each hint once).
+func _notify_tutorial(method: String) -> void:
+	if Game == null or not Game.has_method("get_tutorial_overlay"):
+		return
+	var ov: Object = Game.call("get_tutorial_overlay")
+	if ov != null and ov.has_method(method):
+		ov.call(method)
+
+
 ## Called by Game.emit_noise() â€” footprints, sprinting, loud objects.
 func on_noise(position: Vector3, loudness: float) -> void:
 	if in_safe_zone(position):
 		return
+	_last_heard_t = float(Time.get_ticks_msec()) / 1000.0   # [P1-10] heard, for the hide-entry check
+	if loudness >= 0.5:
+		_notify_tutorial("on_first_noise")   # [P1-11] a sound he can hear: taught once
 	# Always feed personality: sprint / loud objects spike curiosity to 1.0
 	# and bump aggression. Quiet footsteps only nudge curiosity.
 	if _personality:
@@ -3452,6 +3478,7 @@ func _check_hear_crouch() -> void:
 		var d: float = global_position.distance_to(player.global_position)
 		if d <= crouch_hearing_radius:
 			_register_guest_contact()
+			_last_heard_t = float(Time.get_ticks_msec()) / 1000.0   # [P1-10] heard, for the hide-entry check
 			# Treat as a soft noise â€” alert and spiral at the player's spot.
 			_target_point = player.global_position
 			_last_known_player_pos = player.global_position
@@ -3498,9 +3525,9 @@ func _update_fatigue() -> void:
 
 ## Speed multiplier stacked onto patrol + chase when fatigued. 1.0 means no
 ## slowdown; FATIGUE_SPEED_MULT (0.75) means -25% when over the threshold.
+## [P1-10] Fatigue is retired: a long session no longer makes him slower. Escalation stays readable; after a catch the
+## mercy window (CATCH_MERCY_SEC, see _catch_player) is the breather instead.
 func fatigue_speed_mult() -> float:
-	if _is_fatigued():
-		return FATIGUE_SPEED_MULT
 	return 1.0
 
 func _is_fatigued() -> bool:
@@ -3538,6 +3565,7 @@ func _update_distraction(delta: float) -> void:
 ## AI controller, or scripted scares). Routes the throw into the Guest as a
 ## distraction rather than a full noise event.
 func notify_throw_landed(position: Vector3, loudness: float = 0.5) -> void:
+	_notify_tutorial("on_first_throw")   # [P1-11]
 	if global_position.distance_to(position) > distraction_hearing_radius:
 		return
 	_distract_target = position

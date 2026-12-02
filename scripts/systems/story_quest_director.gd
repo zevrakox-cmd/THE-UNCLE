@@ -3940,6 +3940,28 @@ var _captive_catches := 0
 var _escape_committed: bool = false
 
 ## Granny-style strikes in the captive house: each catch costs a night. Normal 5, Hard 4, Nightmare 3, Practice/Easy 6.
+## [P1-15] The first telegraphed threat. Before the bedroom-handle scare (stage 12) the cold open can run past five
+## minutes with no threat at all, so a single creak behind the player fires once at FIRST_THREAT_AT_S of game time.
+## It changes no stage, starts no chase, makes no catch and adds no dialogue: the story order is untouched.
+const FIRST_THREAT_AT_S := 240.0
+var _first_threat_done: bool = false
+
+func _tick_first_threat() -> void:
+	if _first_threat_done or _game_time < FIRST_THREAT_AT_S:
+		return
+	if current_stage >= StoryStage.OVEN_RETRIEVED:
+		_first_threat_done = true   # the story has reached its own scares; nothing to add
+		return
+	if player == null or not is_instance_valid(player) or Game.is_ui_open() or bool(player.get("cine_lock")):
+		return   # wait for a free moment (cinematics and menus keep the telegraph for later, not lost)
+	_first_threat_done = true
+	# behind the player, six metres off: the sound comes from where the player is not looking
+	var behind: Vector3 = player.global_position + player.global_transform.basis.z * 6.0
+	if Audio != null and Audio.has_method("play_creak"):
+		Audio.play_creak(behind, 0.8)
+	print("[Director] first threat telegraph at %.0fs (creak only, stage %d)" % [_game_time, int(current_stage)])
+
+
 func captive_nights() -> int:
 	var g := get_node_or_null("/root/Game")
 	var d := String(g.get("selected_difficulty")) if g != null else "normal"
@@ -4272,6 +4294,7 @@ func _process(delta: float) -> void:
 		_uncle_acting.set("enabled", not _uncle_is_seated and not _uncle_pose_hold and uncle_actor.visible)
 	_update_carried_remote()
 	_game_time += delta
+	_tick_first_threat()
 	if not _voice_queue.is_empty() and _audio_dialogue != null and not _audio_dialogue.playing:
 		var nxt: Array = _voice_queue.pop_front()
 		_start_voice_line(nxt[0], nxt[1], nxt[2], nxt[3])
