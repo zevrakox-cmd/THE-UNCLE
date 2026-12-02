@@ -13,11 +13,13 @@ class_name EndCredits
 const UI := preload("res://scripts/ui/chilla_ui.gd")
 const I18N := preload("res://scripts/systems/i18n.gd")
 const MIP := preload("res://scripts/ui/made_in_pakistan.gd")
+const SCROLL := preload("res://scripts/ui/scroll_screen.gd")   # P2-07: the shared scrolling page
 const ROLL_SPEED := 42.0   # px / s at 1080p (scaled with the screen height)
 const NAME := "ABDUL MUEED LASHARY"
 
 var _root: Control
 var _stage: Control
+var _scroll   # ScrollScreen (scroll_screen.gd), untyped: it adds auto_speed and set_fast
 var _roll: VBoxContainer
 var _hint: Label
 var _rolling := false
@@ -145,9 +147,31 @@ func _build_roll() -> void:
 	_roll = VBoxContainer.new()
 	_roll.add_theme_constant_override("separation", _s(14))
 	_roll.custom_minimum_size = Vector2(w, 0)
-	_roll.position = Vector2((vp.x - w) * 0.5, vp.y + _s(40))
 	_roll.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_stage.add_child(_roll)
+	# P2-07: the roll is a ScrollScreen body. The top pad starts the text one screen below the bottom edge (as before), and
+	# the bottom pad lets the auto-roll reach its end when the last line has left the top edge.
+	var column := VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var lead := Control.new()
+	lead.custom_minimum_size = Vector2(0, vp.y + _s(40))
+	lead.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(lead)
+	var wrap := CenterContainer.new()
+	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.add_child(_roll)
+	column.add_child(wrap)
+	var tail := Control.new()
+	tail.custom_minimum_size = Vector2(0, vp.y)
+	tail.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_child(tail)
+	_scroll = SCROLL.new()
+	_scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER   # the roll has no visible bar
+	_scroll.auto_speed = ROLL_SPEED
+	_scroll.input_pause = 0.0            # input speeds the roll up; it never pauses it
+	_scroll.reached_end.connect(_finish)
+	_stage.add_child(_scroll)
+	_scroll.set_body(column)
 	_center(MIP.tracked("THE UNCLE", _s(44), UI.BONE, true, _s(10)))
 	_gap(30)
 	_section("CREATED BY")
@@ -294,12 +318,7 @@ func _row(role: String, who: String) -> void:
 
 
 func _process(delta: float) -> void:
-	_t += delta
-	if not _rolling or _roll == null:
-		return
-	_roll.position.y -= ROLL_SPEED * _scale * (5.0 if _fast else 1.0) * delta
-	if _roll.position.y + _roll.size.y < 0.0:
-		_finish()
+	_t += delta   # the roll itself is the ScrollScreen's auto-roll; it calls _finish() at its end (reached_end)
 
 
 func _finish() -> void:
@@ -324,4 +343,6 @@ func _input(e: InputEvent) -> void:
 		_finish()
 		return
 	_fast = true
+	if _scroll != null:
+		_scroll.set_fast(true)
 	create_tween().tween_property(_hint, "modulate:a", 0.8, 0.3)

@@ -6,6 +6,7 @@ extends CanvasLayer
 ##   await PoliceReport.present(parent)   # returns when the player presses a key (or after MAX_SECONDS)
 
 const I18N := preload("res://scripts/systems/i18n.gd")
+const SCROLL := preload("res://scripts/ui/scroll_screen.gd")
 const MIN_SECONDS := 4.0
 const MAX_SECONDS := 120.0
 
@@ -64,13 +65,13 @@ func _ready() -> void:
 	sb.shadow_size = 12
 	paper.add_theme_stylebox_override("panel", sb)
 	root.add_child(paper)
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	# P2-07: the file scrolls by touch drag, wheel or the right stick (ScrollScreen; no auto-roll here)
+	var scroll = SCROLL.new()
 	paper.add_child(scroll)
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 12)
-	scroll.add_child(col)
+	scroll.set_body(col)
 	var ink := Color(0.1, 0.09, 0.08)
 	var title := Label.new()
 	title.text = I18N.t(TITLE)
@@ -145,9 +146,16 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if Time.get_ticks_msec() / 1000.0 - _shown_at < MIN_SECONDS:
 		return
+	# P2-07: the scroll keys and the d-pad scroll the file, they do not close it. A touch tap arrives as an emulated
+	# mouse click (device -1): it must not close the file during a drag. The Continue button is the touch close.
+	for a: StringName in [&"ui_up", &"ui_down", &"ui_page_up", &"ui_page_down"]:
+		if event.is_action(a):
+			return
+	var click := event is InputEventMouseButton and (event as InputEventMouseButton).pressed \
+			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT \
+			and event.device != InputEvent.DEVICE_ID_EMULATION
 	var pressed := (event is InputEventKey and (event as InputEventKey).pressed and not event.is_echo()) \
-			or (event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT) \
-\
+			or click \
 			or (event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed)
 	if pressed:
 		get_viewport().set_input_as_handled()
