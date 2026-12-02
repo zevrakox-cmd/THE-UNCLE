@@ -29,6 +29,9 @@ const SPRINT_TRAVEL := 0.85
 const TIM := preload("res://scripts/ui/touch_input_maths.gd")
 ## Default vertical look ratio (P1-12). A11y.touch_look_y_ratio overrides it when that setting exists.
 const DEFAULT_LOOK_Y_RATIO := 0.8
+## dp scale of the reference phone (420 dpi / BASE_DPI 160 = 2.625). look_sensitivity was tuned in raw px on that
+## device, and look_delta_dp divides by dp, so the drag-look gain is multiplied by this to keep the reference feel.
+const LOOK_REF_DP_SCALE := 420.0 / BASE_DPI
 const TAP_SLOP_DP := 16.0
 const STICK_BASE_DP := 132.0
 const STICK_KNOB_DP := 56.0
@@ -445,7 +448,9 @@ func _layout_touch_controls() -> void:
 func _process(delta: float) -> void:
 	if _stick_bg == null:
 		return
-	var p: Node = Game.player
+	# Guarded lookup so this script also loads in --script mode, where the Game autoload is not registered.
+	var game_node := get_node_or_null("/root/Game")
+	var p: Node = game_node.get("player") as Node if game_node != null else null
 	if is_instance_valid(p):
 		p.set("_mobile_controls_active", true)
 	_cache_next -= delta
@@ -686,8 +691,9 @@ func _handle_drag(event: InputEventScreenDrag) -> void:
 	elif event.index == _look_id:
 		var player: Node3D = Game.player if (typeof(Game) != TYPE_NIL and Game != null) else null
 		if is_instance_valid(player) and player.has_method("apply_look_delta"):
-			# Divide by dp so a centimetre of swipe turns the camera the same on every DPI.
-			player.call("apply_look_delta", TIM.look_delta_dp(event.relative, _dp, touch_look_y_ratio), look_sensitivity)
+			# Divide by dp so a centimetre of swipe turns the camera the same on every DPI. The gain is re-based by the
+			# reference dp scale so the reference phone turns exactly as it did in raw px (P1-12 regression fix).
+			player.call("apply_look_delta", TIM.look_delta_dp(event.relative, _dp, touch_look_y_ratio), look_sensitivity * LOOK_REF_DP_SCALE)
 		if _is_potential_tap and (event.position - _touch_start_pos).length() > TAP_SLOP_DP * _dp:
 			_is_potential_tap = false
 

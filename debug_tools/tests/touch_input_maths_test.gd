@@ -78,5 +78,26 @@ func _initialize() -> void:
 		sprev = s
 	_check(ok_s, "steer output is monotonic")
 
+	# --- P1-12 regression: look gain re-based by the reference dp scale (mirrors mobile_controls.gd LOOK_REF_DP_SCALE).
+	# Old tuning: raw px * sens. Now: (px / dp) * (sens * REF). On the reference phone (dp == REF) that must equal px * sens.
+	var sens := 0.0025
+	var ref_dp := 420.0 / 160.0
+	for dp in [ref_dp]:
+		var old_px := Vector2(120.0, -40.0) * sens
+		var new_px := TIM.look_delta_dp(Vector2(120.0, -40.0), dp, 1.0) * (sens * ref_dp)
+		_check(_near(new_px.x, old_px.x) and _near(new_px.y, old_px.y), "reference phone look matches the old px tuning")
+	# A 1 cm swipe is the same physical distance on every DPI: px = cm * dpi / 2.54 and dp = dpi / 160, so the
+	# turn angle depends only on cm. Check two densities (1080p-ish 420 dpi, 720p-ish 320 dpi) against each other.
+	var cm := 1.0
+	var px_hi := cm * 420.0 / 2.54
+	var px_lo := cm * 320.0 / 2.54
+	var turn_hi := TIM.look_delta_dp(Vector2(px_hi, 0.0), 420.0 / 160.0, 1.0).x * (sens * ref_dp)
+	var turn_lo := TIM.look_delta_dp(Vector2(px_lo, 0.0), 320.0 / 160.0, 1.0).x * (sens * ref_dp)
+	_check(_near(turn_hi, turn_lo), "1 cm swipe turns the same on a 420 dpi and a 320 dpi phone")
+	# Doubling sensitivity doubles the turn (the re-base is linear, not clamped).
+	var t1 := TIM.look_delta_dp(Vector2(50.0, 0.0), ref_dp, 1.0).x * (sens * ref_dp)
+	var t2 := TIM.look_delta_dp(Vector2(50.0, 0.0), ref_dp, 1.0).x * (2.0 * sens * ref_dp)
+	_check(_near(t2, 2.0 * t1), "re-based gain scales linearly with sensitivity")
+
 	print("touch_input_maths_test: pass=%d fail=%d" % [_pass, _fail])
 	quit(1 if _fail > 0 else 0)
