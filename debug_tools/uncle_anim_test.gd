@@ -6,6 +6,7 @@ extends SceneTree
 
 const Driver := preload("res://scripts/characters/uncle_anim_driver.gd")
 const Lod := preload("res://scripts/systems/anim_lod.gd")
+const FootIK := preload("res://scripts/characters/foot_ik.gd")
 
 var _fails := 0
 var _passes := 0
@@ -20,22 +21,91 @@ func check(cond: bool, label: String) -> void:
 		print("FAIL ", label)
 
 
+const GUEST_RIG := "res://assets/models/enemy/guest_uncle.glb"
+
 var _frames := 0
+var _foot_scene: Node3D = null
+var _foot: Node = null
+var _foot_skel: Skeleton3D = null
 
 
 func _init() -> void:
 	_test_mapping()
 
 
-## The scene part runs from the first frame, when the root window is in the tree.
+## The scene part runs from frame 2 (root window in the tree). The foot IK ray part runs at frame 4, after the physics
+## space has stepped once, so the floor collider is registered.
 func _process(_delta: float) -> bool:
 	_frames += 1
-	if _frames < 2:
-		return false
-	_test_tree()
-	print("RESULT pass=%d fail=%d" % [_passes, _fails])
-	quit(1 if _fails > 0 else 0)
+	if _frames == 2:
+		_test_tree()
+		_build_foot()
+	elif _frames == 4:
+		_test_foot()
+		_foot_scene.free()
+		print("RESULT pass=%d fail=%d" % [_passes, _fails])
+		quit(1 if _fails > 0 else 0)
 	return false
+
+
+func _build_foot() -> void:
+	_foot_scene = Node3D.new()
+	_foot_scene.name = "FootScene"
+	get_root().add_child(_foot_scene)
+	var floor_body := StaticBody3D.new()
+	floor_body.name = "Floor"
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(40.0, 0.2, 40.0)
+	cs.shape = box
+	floor_body.add_child(cs)
+	floor_body.position = Vector3(0.0, -0.1, 0.0)
+	_foot_scene.add_child(floor_body)
+	var rig_scene := load(GUEST_RIG) as PackedScene
+	if rig_scene == null:
+		check(false, "guest rig loads for the foot IK test")
+		return
+	var rig := rig_scene.instantiate() as Node3D
+	_foot_scene.add_child(rig)
+	for s in rig.find_children("*", "Skeleton3D", true, false):
+		_foot_skel = s as Skeleton3D
+		break
+	if _foot_skel == null:
+		check(false, "guest rig has a skeleton")
+		return
+	var foot_script := load("res://scripts/characters/foot_ik.gd") as GDScript
+	_foot = foot_script.new()
+	_foot.name = "FootIK"
+	_foot_skel.add_child(_foot)
+	check(bool(_foot.call("setup", null)), "foot IK setup finds both legs and the hips")
+
+
+func _test_foot() -> void:
+	if _foot == null or _foot_skel == null:
+		return
+	# ClassDB does not list virtuals, so prove the engine calls the modifier: influence starts at 0 and only the
+	# engine's own calls (frames 2-4, before the manual calls below) can have moved it off zero.
+	var engine_w: Array = _foot.get("_leg_w")
+	check(engine_w[0] > 0.0 and engine_w[1] > 0.0, "engine calls _process_modification_with_delta between frames")
+	var ik_count := 0
+	for c in _foot_skel.get_children():
+		if c is TwoBoneIK3D:
+			ik_count += 1
+	check(ik_count >= 2, "two TwoBoneIK3D leg chains under the skeleton")
+	for i in 20:
+		_foot.call("_process_modification_with_delta", 1.0 / 60.0)
+	var goals: Array = _foot.get("_leg_goal")
+	check(goals[0] == 1.0 and goals[1] == 1.0, "both feet found the floor under the rays")
+	var pelvis: float = _foot.get("_pelvis_goal")
+	check(pelvis <= 0.0 and pelvis >= -FootIK.MAX_PELVIS_DROP, "pelvis drop stays within 0 .. -0.25 m")
+	var w: Array = _foot.get("_leg_w")
+	check(w[0] > 0.9 and w[1] > 0.9, "leg influence eases toward 1")
+	var hips_before := _foot_skel.get_bone_pose_position(_foot.get("_hips"))
+	for i in 5:
+		_foot.call("_process_modification_with_delta", 1.0 / 60.0)
+	var hips_after := _foot_skel.get_bone_pose_position(_foot.get("_hips"))
+	check(hips_after.distance_to(hips_before) < 0.25, "hips offset does not stack frame to frame")
+	check(not Driver.on_navmesh(RID(), Vector3.ZERO), "on_navmesh with no map is false (root motion cancelled)")
 
 
 func _test_mapping() -> void:
@@ -117,6 +187,8 @@ func _test_tree() -> void:
 	drv.connect("oneshot_finished", func(shot: StringName) -> void: done.append(shot))
 	check(bool(drv.call("play_oneshot", &"grab")), "grab one-shot starts")
 	check(bool(drv.call("is_oneshot_playing")), "is_oneshot_playing right after play_oneshot")
+	check(String(tree.root_motion_track) == "", "grab has no root track (no clip opted in)")
+	check(drv.call("root_motion_velocity", Basis.IDENTITY, 0.1) == Vector3.ZERO, "root motion velocity is zero for grab")
 	_advance_until(drv, func() -> bool: return Driver.is_shot_node(pb.get_current_node()), 1.0)
 	check(pb.get_current_node() == &"Grab", "playback enters the Grab state")
 	# drive() must not interrupt a playing one-shot

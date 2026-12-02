@@ -33,6 +33,12 @@ const SCALE_MIN := 0.55
 const SCALE_MAX := 1.75
 const SCALE_EASE := 6.0
 const STILL_SPEED := 0.12
+const ROOT_TRACK := NodePath("Armature/Skeleton3D:mixamorig_Hips")
+## One-shots whose clip carries authored hips translation (research 03 step 4). Empty on purpose: the bake log shows
+## the current one-shot clips move the hips 0.02-0.13 m horizontally (search_low, a stoop, 0.46 m). Their hips also
+## bob vertically, and the root track takes the vertical part too, so a clip joins this list only after it is
+## re-exported with a flat hips height. Until then the root-motion path returns zero and changes nothing.
+const ROOT_MOTION_SHOTS: Array[StringName] = []
 ## The state machine keeps the old node current during the cross-fade into a shot, so a one-shot counts as
 ## playing for this long after play_oneshot() even before the shot node shows up as current.
 const SHOT_PENDING_SEC := 0.6
@@ -159,7 +165,27 @@ func play_oneshot(clip_name: StringName) -> bool:
 	_shot_seen = false
 	_pending = SHOT_PENDING_SEC
 	_target_scale = 1.0
+	tree.root_motion_track = ROOT_TRACK if ROOT_MOTION_SHOTS.has(clip_name) else NodePath()
 	return true
+
+
+## Horizontal world velocity (m/s) of the root motion from the last advance. model_basis is the skeleton's global
+## basis and dt the time that advance covered. Y is dropped: the Guest's height comes from gravity and the floor.
+## Zero unless the playing one-shot opted in through ROOT_MOTION_SHOTS.
+func root_motion_velocity(model_basis: Basis, dt: float) -> Vector3:
+	if tree == null or dt <= 0.0 or String(tree.root_motion_track) == "":
+		return Vector3.ZERO
+	var rm: Vector3 = tree.get_root_motion_position()
+	var v := model_basis * rm / dt
+	return Vector3(v.x, 0.0, v.z)
+
+
+## False when p is more than max_off metres from the navmesh, or when there is no map. The caller cancels root
+## motion that would leave the mesh (research 03 section 6: a grab must never put him off the navmesh).
+static func on_navmesh(map: RID, p: Vector3, max_off: float = 0.35) -> bool:
+	if not map.is_valid():
+		return false
+	return NavigationServer3D.map_get_closest_point(map, p).distance_to(p) <= max_off
 
 
 ## Advances the tree by dt seconds of real time. anim_lod.gd calls this at the tier rate.
