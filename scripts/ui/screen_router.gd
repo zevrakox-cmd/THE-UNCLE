@@ -7,16 +7,23 @@ extends RefCounted
 ##   router.back()                                                  # from _unhandled_input on ui_cancel
 ## Transitions: a push fades the screen in and a pop fades it out (160-200 ms). With Reduce Motion on, both are a cut.
 ## A screen that is fading out takes no input; its hide runs when the fade ends, then focus goes to the opener.
+## While a screen fades out, Back is still consumed (back() returns true and closes nothing), so one press never closes
+## twice and never reaches the game underneath (the pause toggle). A push of a screen that is still fading out ends that
+## fade at once (its hide runs, the mouse comes back) and then opens it again.
 
 const FADE_IN := 0.18    # seconds
 const FADE_OUT := 0.16
 
 var _stack: Array = []   # [{screen, opener, hide}], bottom first
+var _leaving: Array = []  # [{screen, opener, hide, mouse}]: screens fading out after pop(), oldest first
 
 
 func push(screen: Control, opener: Control = null, hide: Callable = Callable()) -> void:
 	if screen == null or _index_of(screen) >= 0:
 		return
+	# P1-05 edge: this screen is still fading out from pop(). Finish that pop now, so its hide runs and its mouse
+	# comes back, and the new push is not undone by the old fade (its tween is killed in _kill below).
+	_cancel_leave(screen)
 	_stack.append({"screen": screen, "opener": opener, "hide": hide})
 	screen.visible = true
 	_set_live(screen, true)
@@ -71,23 +78,22 @@ func pop(screen: Control = null) -> bool:
 	var mouse_before := sc.mouse_filter
 	sc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_kill(sc)
+	_leaving.append({"screen": sc, "opener": opener, "hide": hide, "mouse": mouse_before})
 	var tw := sc.create_tween()
 	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tw.tween_property(sc, "modulate:a", 0.0, FADE_OUT)
 	tw.tween_callback(func() -> void:
-		if not is_instance_valid(sc):
-			return
-		sc.mouse_filter = mouse_before
-		sc.modulate.a = _base_alpha(sc)
-		_hide(sc, hide)
-		_set_live(sc, true)   # input is back for the next time it is shown
-		_focus_opener(opener, was_top))
+		_finish_leave(sc, was_top))
 	sc.set_meta("router_tween", tw)
 	return true
 
 
-## The one Back action: closes the top screen. Returns true when a screen was closed (the caller then consumes the event).
+## The one Back action: closes the top screen. Returns true when a screen was closed, or when a screen is still fading
+## out (the press is used up, so the caller consumes the event and nothing closes twice).
 func back() -> bool:
+	if _stack.is_empty():
+		_leaving = _leaving.filter(func(e: Dictionary) -> bool: return is_instance_valid(e["screen"]))
+		return not _leaving.is_empty()
 	return pop()
 
 
@@ -96,6 +102,39 @@ func forget(screen: Control) -> void:
 	var idx := _index_of(screen)
 	if idx >= 0:
 		_stack.remove_at(idx)
+
+
+## The fade-out ended: hide the screen, give its mouse back, run its hide and send focus to the opener.
+func _finish_leave(sc: Control, was_top: bool) -> void:
+	var entry: Dictionary = _take_leave(sc)
+	if entry.is_empty() or not is_instance_valid(sc):
+		return
+	sc.mouse_filter = int(entry["mouse"])
+	sc.modulate.a = _base_alpha(sc)
+	_hide(sc, entry["hide"])
+	_set_live(sc, true)   # input is back for the next time it is shown
+	_focus_opener(entry["opener"], was_top)
+
+
+## A push of a screen that is still fading out: end that fade now (hide runs, mouse comes back), without moving focus.
+func _cancel_leave(screen: Control) -> void:
+	var entry: Dictionary = _take_leave(screen)
+	if entry.is_empty():
+		return
+	_kill(screen)
+	if is_instance_valid(screen):
+		screen.mouse_filter = int(entry["mouse"])
+		screen.modulate.a = _base_alpha(screen)
+	_hide(screen, entry["hide"])
+
+
+func _take_leave(sc: Control) -> Dictionary:
+	for i in _leaving.size():
+		if _leaving[i]["screen"] == sc:
+			var entry: Dictionary = _leaving[i]
+			_leaving.remove_at(i)
+			return entry
+	return {}
 
 
 func _hide(sc: Control, hide: Callable) -> void:

@@ -46,6 +46,8 @@ var _window_light: ColorRect
 var _overlay_setup: Control
 var _setup_center: CenterContainer
 var _setup_rows: Array = []
+var _skip_drive_btn: Button = null   # P1-15: shown only after a finished game
+var _skip_drive := false
 var _setup_focus_modes: Dictionary = {}
 var _setup_opener := "Btn_new_game"
 var _voice_labels: Dictionary = {}
@@ -537,6 +539,13 @@ func _build_overlays() -> void:
 		sv.add_child(b)
 		_diff_buttons[d[0]] = b
 		_setup_rows.append([b])
+	# P1-15: after one finished game, the night can start at the house instead of the station and the drive
+	_skip_drive_btn = UI.button(("► " if _skip_drive else "  ") + "Skip the drive", 19)
+	_style_title_action(_skip_drive_btn, false)
+	_skip_drive_btn.pressed.connect(_toggle_skip_drive)
+	_skip_drive_btn.visible = _has_finished_game()
+	sv.add_child(_skip_drive_btn)
+	_setup_rows.append([_skip_drive_btn])
 	sv.add_child(UI.divider())
 	_build_voice_choice(sv)
 	sv.add_child(UI.divider())
@@ -768,8 +777,21 @@ func _wire_choose_night() -> void:
 	if not is_instance_valid(_overlay_setup) or not _overlay_setup.visible:
 		return
 	var count := ModalFocus.wire(_setup_rows, UI.I18N.is_ur_ui())
-	if count != 9:
-		push_warning("[ChooseNight] Expected nine visible modal actions; linked %d" % count)
+	var expected := 9 + (1 if _skip_drive_btn != null and _skip_drive_btn.visible else 0)
+	if count != expected:
+		push_warning("[ChooseNight] Expected %d visible modal actions; linked %d" % [expected, count])
+
+
+func _has_finished_game() -> bool:
+	var ng := get_node_or_null("/root/NGPlus")
+	return ng != null and ng.has_method("has_finished_game") and bool(ng.call("has_finished_game"))
+
+
+func _toggle_skip_drive() -> void:
+	_skip_drive = not _skip_drive
+	if is_instance_valid(_skip_drive_btn):
+		_skip_drive_btn.text = ("► " if _skip_drive else "  ") + UI.I18N.t("Skip the drive")
+		_skip_drive_btn.grab_focus()
 
 
 func _hide_choose_night(restore_focus: bool = true) -> void:
@@ -907,11 +929,13 @@ func _start_new_game() -> void:
 		if Engine.has_meta(k):
 			Engine.remove_meta(k)
 	# the car-arrival cinematic now plays INSIDE the house scene (IntroLauncher) - one scene load, no loading screen
+	# P1-15: "Skip the drive" (finished games only) leaves play_intro off, so the station and the drive are not played
+	var skip := _skip_drive and _has_finished_game()
 	_fade_and_go(HOUSE_SCENE, func() -> void:
 		var g := get_node_or_null("/root/Game")
 		if g != null:
 			g.set("selected_difficulty", _difficulty)
-			g.set("play_intro", true))
+			g.set("play_intro", not skip))
 
 
 func _on_continue() -> void:

@@ -214,6 +214,11 @@ func get_modifier(mod_name: String) -> float:
 func has_ending(letter: String) -> bool:
 	return letter in endings_unlocked
 
+## P1-15: true once the game has been finished at least once (an ending is recorded by on_run_end). The title then
+## offers "Skip the drive"; a first-time player never sees it.
+func has_finished_game() -> bool:
+	return not endings_unlocked.is_empty()
+
 ## True if a content unlock is active (Ending A unlocks developer commentary, etc.).
 func has_unlock(unlock_name: String) -> bool:
 	return unlocks_by_ending.get(unlock_name, false)

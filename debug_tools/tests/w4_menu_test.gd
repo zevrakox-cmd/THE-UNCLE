@@ -38,6 +38,7 @@ func _run() -> void:
 	await _test_prompt_bar()
 	await _test_router()
 	await _test_router_fades()
+	await _test_router_edges()
 	await _test_photo_check()
 	await _test_title_and_pause()
 	for size in SIZES:
@@ -154,6 +155,51 @@ func _test_router_fades() -> void:
 	if a11y != null:
 		a11y.set("reduce_motion", was_motion)
 	screen.queue_free()
+	await get_tree().process_frame
+
+
+# ---- P1-05 edges: Back during the 160 ms fade closes nothing twice; a push during the fade opens the screen clean ------
+func _test_router_edges() -> void:
+	var a11y := get_tree().root.get_node_or_null("A11y")
+	var was_motion: Variant = a11y.get("reduce_motion") if a11y != null else false
+	if a11y != null:
+		a11y.set("reduce_motion", false)
+	var hides := [0]
+	var hide := func() -> void:
+		hides[0] += 1
+	var screen := Control.new()
+	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	get_tree().root.add_child(screen)
+	await get_tree().process_frame
+	var mouse_orig := screen.mouse_filter
+	var router := Router.new()
+	router.push(screen)
+	await _settle()
+	# Back during the fade out: consumed, closes nothing a second time, and the fade's hide runs once
+	router.pop(screen)
+	_check(router.back(), "Back during the fade out is consumed")
+	_check(router.depth() == 0, "Back during the fade out closes nothing more")
+	_check(router.back(), "a second Back during the fade out is also consumed")
+	await _settle()
+	_check(not screen.visible, "fade out ends hidden")
+	_check(not router.back(), "Back after the fade with nothing open is not consumed")
+	# push during the fade out: the screen opens clean, its old fade does not hide it, its mouse comes back
+	var hide_router := Router.new()
+	hide_router.push(screen, null, hide)
+	await _settle()
+	hide_router.pop(screen)
+	_check(screen.mouse_filter == Control.MOUSE_FILTER_IGNORE, "pop blocks the mouse while it fades")
+	hide_router.push(screen, null, hide)
+	_check(screen.mouse_filter == mouse_orig, "a push during the fade gives the mouse back at once")
+	_check(hides[0] == 1, "the cancelled fade ran its hide once (%d)" % hides[0])
+	await _settle()
+	_check(screen.visible and is_equal_approx(screen.modulate.a, 1.0), "a push during the fade ends open and opaque")
+	_check(hide_router.depth() == 1 and hide_router.top() == screen, "a push during the fade leaves the screen on top")
+	hide_router.back()
+	await _settle()
+	screen.queue_free()
+	if a11y != null:
+		a11y.set("reduce_motion", was_motion)
 	await get_tree().process_frame
 
 
