@@ -90,12 +90,18 @@ static func _sprite_fallback(seed_value: int) -> Texture2D:
 	return _tex_cache[key]
 
 
-static func _decal(size: Vector2, tex: Texture2D, wet: bool) -> Decal:
+## Forward+: a real Decal. Compatibility (phones): no Decal node at all, only the capped quad from DecalFallback.
+## Either way the caller adds the node and sets global_transform (local +Y = surface normal).
+static func _decal(size: Vector2, tex: Texture2D, wet: bool) -> Node3D:
+	var tint := FRESH if wet else DRIED
+	var fallback := preload("res://scripts/fx/decal_fallback.gd")
+	if fallback.on_phone():
+		return fallback.quad_node(size, tex, tint)
 	var d := Decal.new()
 	d.name = "Blood"
 	d.size = Vector3(size.x, 0.18, size.y)
 	d.texture_albedo = tex
-	d.modulate = FRESH if wet else DRIED
+	d.modulate = tint
 	d.upper_fade = 0.25
 	d.lower_fade = 0.25
 	d.normal_fade = 0.55
@@ -103,7 +109,6 @@ static func _decal(size: Vector2, tex: Texture2D, wet: bool) -> Decal:
 	d.distance_fade_begin = 22.0
 	d.distance_fade_length = 4.0
 	d.cull_mask = 1
-	preload("res://scripts/fx/decal_fallback.gd").attach(d)   # phones (Compatibility) draw no decals: a flat quad too
 	return d
 
 
