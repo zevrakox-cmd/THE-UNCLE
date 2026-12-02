@@ -647,7 +647,6 @@ func _dismiss_active_toast() -> void:
 # Internal — main bubble show / hide
 # ----------------------------------------------------------------------------
 func _show(key: String) -> void:
-	return
 	if _is_seen(key):
 		return
 	# Stop showing after 5 distinct hints — the player has learned enough.
