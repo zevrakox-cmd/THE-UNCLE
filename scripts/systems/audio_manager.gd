@@ -4918,6 +4918,18 @@ func _process(delta: float) -> void:
 
 	# Proximity-dread mix (low binaural drone + hidden-state ducking).
 	_tick_dread_audio(delta)
+	# Single writer for the SFX bus: duck plus close boost, set once per frame.
+	_apply_sfx_bus()
+
+func _apply_sfx_bus() -> void:
+	## P1-09 fix: _tick_audio_ducking (dialogue duck) and _tick_dread_audio (close boost) used to
+	## both write the SFX bus each frame, so the later write cancelled the other. Both now only
+	## update their state, and this combines them into one bus write.
+	var sfx_idx: int = AudioServer.get_bus_index("SFX")
+	if sfx_idx < 0:
+		return
+	var combined_db: float = _sfx_duck_current_db + _sfx_bus_boost_current
+	_set_mix_bus(sfx_idx, A11y.effective_audio_db("SFX", combined_db))
 
 func play_footstep(position: Vector3, stream: AudioStream = null, volume_db: float = 0.0) -> void:
 	if stream == null:
@@ -5055,12 +5067,10 @@ func _tick_dread_audio(delta: float) -> void:
 			_amb_lpf_current = lerpf(_amb_lpf_current, lpf_target, 1.0 - exp(-delta * 2.5))
 			if absf(_amb_muffle.cutoff_hz - _amb_lpf_current) > 2.0:
 				_amb_muffle.cutoff_hz = _amb_lpf_current
-	# 3) Close sounds lift: Arham's body, Ravi's floor creaks.
-	var sfx_idx := AudioServer.get_bus_index("SFX")
-	if sfx_idx != -1:
-		var sfx_target := SFX_CLOSE_BOOST_DB * nearness if mixing else 0.0
-		_sfx_bus_boost_current = lerpf(_sfx_bus_boost_current, sfx_target, 1.0 - exp(-delta * 2.5))
-		_set_mix_bus(sfx_idx, A11y.effective_audio_db("SFX", _sfx_bus_boost_current))
+	# 3) Close sounds lift: Arham's body, Ravi's floor creaks. Only the boost state is
+	#    updated here; _apply_sfx_bus() writes the SFX bus once per frame with the duck.
+	var sfx_target := SFX_CLOSE_BOOST_DB * nearness if mixing else 0.0
+	_sfx_bus_boost_current = lerpf(_sfx_bus_boost_current, sfx_target, 1.0 - exp(-delta * 2.5))
 	# 4) Arham's muffled breathing — the ambient breath loop, pitched DOWN so
 	#    it reads as heard from inside a wardrobe / beside a bed frame.
 	var breath_player: AudioStreamPlayer = _amb_loop_players.get("breath_own")
@@ -7654,13 +7664,11 @@ func _tick_audio_ducking(delta: float) -> void:
 	var music_idx: int = AudioServer.get_bus_index("Music")
 	if music_idx >= 0:
 		_set_mix_bus(music_idx, A11y.effective_audio_db("Music", _duck_current_db))
-	# P1-09: the SFX bus dips SFX_DUCK_DB under dialogue. Guest steps sit on GuestSFX, which is
+	# P1-09: the SFX bus dips SFX_DUCK_DB under dialogue. Only the duck state is updated here;
+	# _apply_sfx_bus() writes the SFX bus once per frame. Guest steps sit on GuestSFX, which is
 	# never ducked but still follows the player's SFX slider.
 	var sfx_target: float = SFX_DUCK_DB if _duck_target_db < -0.1 else 0.0
 	_sfx_duck_current_db = lerp(_sfx_duck_current_db, sfx_target, step)
-	var sfx_idx: int = AudioServer.get_bus_index("SFX")
-	if sfx_idx >= 0:
-		_set_mix_bus(sfx_idx, A11y.effective_audio_db("SFX", _sfx_duck_current_db))
 	var guest_idx: int = AudioServer.get_bus_index("GuestSFX")
 	if guest_idx >= 0:
 		_set_mix_bus(guest_idx, A11y.effective_audio_db("SFX", 0.0))
