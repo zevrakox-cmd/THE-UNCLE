@@ -17,6 +17,13 @@ extends Node
 const PB_PREFIX := "user://pb_"
 const PB_SUFFIX := ".tres"
 
+# [RB-9] Android: personal-best and run-history files are not read or written
+# unless this is set true. Off by default; PBs then live in memory for the session.
+const ANDROID_LEADERBOARD_FILES_ENABLED := false
+
+func _files_allowed() -> bool:
+	return not (OS.get_name() == "Android" and not ANDROID_LEADERBOARD_FILES_ENABLED)
+
 # In-memory cache of "personal best per ending" — avoids hitting disk every
 # frame when the HUD refreshes. Populated on _ready() and refreshed via
 # record_pb_for_ending() at run end.
@@ -103,6 +110,8 @@ func record_pb_for_ending(letter: String, seconds: float) -> float:
 # Personal-best persistence
 # -----------------------------------------------------------------------------
 func _save_pb(letter: String, seconds: float) -> void:
+	if not _files_allowed():
+		return
 	var path := "%s%s%s" % [PB_PREFIX, letter, PB_SUFFIX]
 	var data := {
 		"seconds": seconds,
@@ -118,6 +127,8 @@ func _save_pb(letter: String, seconds: float) -> void:
 func _load_all_pb() -> void:
 	_pb_by_ending.clear()
 	_pb_recorded_iso.clear()
+	if not _files_allowed():
+		return
 	for letter in ["A", "B", "C", "D"]:
 		var path := "%s%s%s" % [PB_PREFIX, letter, PB_SUFFIX]
 		if not FileAccess.file_exists(path):
@@ -444,6 +455,8 @@ func _synthetic_pool_for_friends(count: int) -> Array:
 	return out
 
 func _save_runs() -> void:
+	if not _files_allowed():
+		return
 	var fa := FileAccess.open(LEADERBOARD_RUNS_PATH, FileAccess.WRITE)
 	if fa == null:
 		push_warning("[Leaderboard] could not write %s" % LEADERBOARD_RUNS_PATH)
@@ -453,7 +466,7 @@ func _save_runs() -> void:
 
 func _load_runs() -> void:
 	_all_runs.clear()
-	if not FileAccess.file_exists(LEADERBOARD_RUNS_PATH):
+	if not _files_allowed() or not FileAccess.file_exists(LEADERBOARD_RUNS_PATH):
 		return
 	var fa := FileAccess.open(LEADERBOARD_RUNS_PATH, FileAccess.READ)
 	if fa == null:

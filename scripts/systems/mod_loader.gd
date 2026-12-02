@@ -43,6 +43,13 @@ const RES_MODS_ROOT := "res://mods"
 # Disable / enable persistence (feature 6).
 const DISABLE_LIST_FILE := "user://mods/disabled.cfg"
 
+# [RB-9] Android: mods are off by default. Scanning user:// and res://mods and
+# writing the disable list are skipped on Android unless this is set true.
+const ANDROID_MODS_ENABLED := false
+
+func _mods_allowed() -> bool:
+	return not (OS.get_name() == "Android" and not ANDROID_MODS_ENABLED)
+
 # Hot-reload key (feature 3). F11 is the canonical debug reload key.
 const HOT_RELOAD_KEY := KEY_F11
 
@@ -677,6 +684,9 @@ func find_tape(tape_id: String) -> Dictionary:
 # ----------------------------------------------------------------------------
 
 func _run_load_all() -> void:
+	if not _mods_allowed():
+		print("[ModLoader] mods disabled on this platform (RB-9)")
+		return
 	# Clear *content* registries so a rescan picks up new JSON files. We do
 	# NOT clear the mod-id set: a re-scan shouldn't re-instantiate a mod
 	# whose Node is already parented to root. The scan helper below short-
@@ -702,6 +712,8 @@ func _run_load_all() -> void:
 	print("[ModLoader] loaded %d mod(s): %s" % [_mod_order.size(), ", ".join(_mod_order)])
 
 func _scan_all_roots() -> void:
+	if not _mods_allowed():
+		return
 	# user:// first so it wins over res:// for collisions.
 	_scan_root(USER_MODS_ROOT)
 	_scan_root(RES_MODS_ROOT)
@@ -1061,7 +1073,7 @@ func _is_disabled(mod_id: String) -> bool:
 
 func _load_disabled_list() -> void:
 	_disabled.clear()
-	if not FileAccess.file_exists(DISABLE_LIST_FILE):
+	if not _mods_allowed() or not FileAccess.file_exists(DISABLE_LIST_FILE):
 		return
 	var cfg := ConfigFile.new()
 	if cfg.load(DISABLE_LIST_FILE) != OK:
@@ -1083,6 +1095,8 @@ func _load_disabled_list() -> void:
 		}
 
 func _save_disabled_list() -> void:
+	if not _mods_allowed():
+		return
 	var cfg := ConfigFile.new()
 	for k in _disabled.keys():
 		var section: String = String(k)
