@@ -7666,10 +7666,13 @@ func _tick_audio_ducking(delta: float) -> void:
 		_set_mix_bus(guest_idx, A11y.effective_audio_db("SFX", 0.0))
 
 
-func drop_voice_cache() -> void:
+func drop_voice_cache() -> int:
 	## Frees the cached voice-line streams. The next play reloads them from disk.
 	## Call after a language or voice-set switch, or under memory pressure.
+	## Returns how many entries were dropped (game_manager logs it).
+	var n := _voice_loaded.size()
 	_voice_loaded.clear()
+	return n
 
 
 func _set_mix_bus(index: int, db: float) -> void:

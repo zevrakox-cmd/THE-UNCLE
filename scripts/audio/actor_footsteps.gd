@@ -35,6 +35,16 @@ func _ready() -> void:
 	add_child(_player)
 
 
+## Turns an existing step player into the Guest's (P1-09): legacy takes, its own bus, no double steps.
+func configure_guest(bus: StringName, new_stride: float, new_volume_db: float) -> void:
+	guest_mode = true
+	bus_name = bus
+	stride = new_stride
+	volume_db = new_volume_db
+	if _player != null:
+		_player.bus = String(bus)
+
+
 func _physics_process(_delta: float) -> void:
 	var host := get_parent() as Node3D
 	if host == null or not host.is_visible_in_tree():

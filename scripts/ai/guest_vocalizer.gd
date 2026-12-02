@@ -259,13 +259,26 @@ func _setup_guest_steps() -> void:
 		return
 	if _body.get_node_or_null("GuestFootsteps") != null:
 		return
-	var steps: Node3D = ActorFootstepsScript.new()
+	_add_guest_steps.call_deferred()  # deferred: _ready may run while the body is still setting up
+
+## Runs deferred, so it re-checks the body: captive_chapter / story_quest_director may have attached a plain
+## ActorFootsteps in the meantime. Adopt that player onto GuestSFX rather than adding a second one (double steps).
+func _add_guest_steps() -> void:
+	if _body == null or not is_instance_valid(_body):
+		return
+	if _body.get_node_or_null("GuestFootsteps") != null:
+		return
+	var existing = _body.get_node_or_null("ActorFootsteps")
+	if existing != null and existing.has_method("configure_guest"):
+		existing.configure_guest(&"GuestSFX", 0.9, -10.0)
+		return
+	var steps = ActorFootstepsScript.new()  # untyped: guest_mode/bus_name/stride/volume_db are ActorFootsteps members
 	steps.name = "GuestFootsteps"
 	steps.guest_mode = true
 	steps.bus_name = &"GuestSFX"
 	steps.stride = 0.9
 	steps.volume_db = -10.0
-	_body.add_child.call_deferred(steps)  # deferred: _ready may run while the body is still setting up
+	_body.add_child(steps)
 
 func _play_weep(dist: float) -> void:
 	var k: float = clampf(1.0 - (dist / weep_distance), 0.0, 1.0)
