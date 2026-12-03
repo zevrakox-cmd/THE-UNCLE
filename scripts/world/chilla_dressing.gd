@@ -22,6 +22,8 @@ const NODE_NAME := "ChillaDressing"
 const LOW_TIER := 0
 const FLICKER_DEPTH := 0.18
 const FLICKER_DEPTH_CALM := 0.05
+## Physics ticks the placements wait for house and cellar colliders before a spec is reported as skipped.
+const WAIT_TICKS := 120
 
 ## World-space anchors, the same frame as set_dressing.gd. Each spec is placed by a raycast on the real surface; a
 ## spec whose ray finds nothing goes into "skipped" instead of floating in the air.
@@ -51,6 +53,8 @@ var _skipped := PackedStringArray()
 var _n_lamps := 0
 var _n_knots := 0
 var _n_extra := 0               # taweez and beads, for the [Chilla] line
+var _low := false
+var _depth := FLICKER_DEPTH
 
 
 ## Adds the dressing under house_root once; a second call returns the node that is already there.
@@ -83,56 +87,73 @@ func _ready() -> void:
 func _build() -> void:
 	var tree := get_tree()
 	_mats = _make_materials()
-	var low := _low_tier()
-	var depth := _flicker_depth()
-	await Slice.step(tree)
-	var space := get_world_3d().direct_space_state
+	_low = _low_tier()
+	_depth = _flicker_depth()
+	# A body added this frame reaches the physics space only on the next physics step, and the house and cellar
+	# colliders are still being built. So each placement is retried on later physics ticks; one that still finds no
+	# surface after WAIT_TICKS goes into "skipped" instead of being dropped on the first miss.
+	var jobs: Array = []
 	for spec in LAMPS:
-		await Slice.step(tree)
-		if not is_inside_tree():
-			return
-		var hit := _ray_up(space, spec["near"])
-		if hit.is_empty():
-			_skipped.append("diya " + spec["room"])
-			continue
-		var d := Diya.new()
-		add_child(d)
-		d.setup(self, spec["room"], low, depth, _mats)
-		d.global_position = (hit["position"] as Vector3) + Vector3(0, 0.002, 0)
-		_add(_lamps, spec["room"], d)
-		_n_lamps += 1
+		jobs.append(["diya " + spec["room"], _place_lamp.bind(spec)])
 	for spec in KNOTS:
-		await Slice.step(tree)
+		jobs.append(["knot " + spec["room"], _place_knot.bind(spec)])
+	jobs.append(["taweez", _place_taweez])
+	jobs.append(["prayer beads", _place_beads])
+	for _tick in WAIT_TICKS:
+		await tree.physics_frame
 		if not is_inside_tree():
 			return
-		var pl := _wall_point(space, spec["near"], spec["dir"])
-		if pl.is_empty():
-			_skipped.append("knot " + spec["room"])
-			continue
-		var k := Knot.new()
-		add_child(k)
-		k.setup(self, spec["room"], _mats)
-		_face(k, pl)
-		_add(_knots, spec["room"], k)
-		_n_knots += 1
-	await Slice.step(tree)
-	if not is_inside_tree():
-		return
-	_add_taweez(space)
-	await Slice.step(tree)
-	if not is_inside_tree():
-		return
-	_add_beads(space)
+		var pending: Array = []
+		for job in jobs:
+			await Slice.step(tree)
+			if not is_inside_tree():
+				return
+			if not (job[1] as Callable).call():
+				pending.append(job)
+		jobs = pending
+		if jobs.is_empty():
+			break
+	for job in jobs:
+		_skipped.append(job[0])
 	remove_from_group("load_pending")
 	set_meta("setup_done", true)
-	print("[Chilla] lamps %d knots %d taweez+beads %d skipped %s" % [_n_lamps, _n_knots, _n_extra, str(_skipped)])
+	print("[Chilla] lamps %d/%d knots %d/%d taweez+beads %d/2 skipped %s" % [_n_lamps, LAMPS.size(), _n_knots, KNOTS.size(), _n_extra, str(_skipped)])
 
 
-func _add_taweez(space: PhysicsDirectSpaceState3D) -> void:
-	var pl := _wall_point(space, TAWEEZ["near"], TAWEEZ["dir"])
+func _space() -> PhysicsDirectSpaceState3D:
+	return get_world_3d().direct_space_state
+
+
+func _place_lamp(spec: Dictionary) -> bool:
+	var hit := _ray_up(_space(), spec["near"])
+	if hit.is_empty():
+		return false
+	var d := Diya.new()
+	add_child(d)
+	d.setup(self, spec["room"], _low, _depth, _mats)
+	d.global_position = (hit["position"] as Vector3) + Vector3(0, 0.002, 0)
+	_add(_lamps, spec["room"], d)
+	_n_lamps += 1
+	return true
+
+
+func _place_knot(spec: Dictionary) -> bool:
+	var pl := _wall_point(_space(), spec["near"], spec["dir"])
 	if pl.is_empty():
-		_skipped.append("taweez")
-		return
+		return false
+	var k := Knot.new()
+	add_child(k)
+	k.setup(self, spec["room"], _mats)
+	_face(k, pl)
+	_add(_knots, spec["room"], k)
+	_n_knots += 1
+	return true
+
+
+func _place_taweez() -> bool:
+	var pl := _wall_point(_space(), TAWEEZ["near"], TAWEEZ["dir"])
+	if pl.is_empty():
+		return false
 	var t := Node3D.new()
 	t.name = "Taweez"
 	add_child(t)
@@ -148,13 +169,13 @@ func _add_taweez(space: PhysicsDirectSpaceState3D) -> void:
 	t.add_child(pouch)
 	_face(t, pl)
 	_n_extra += 1
+	return true
 
 
-func _add_beads(space: PhysicsDirectSpaceState3D) -> void:
-	var pl := _ray_up(space, BEADS["near"])
+func _place_beads() -> bool:
+	var pl := _ray_up(_space(), BEADS["near"])
 	if pl.is_empty():
-		_skipped.append("prayer beads")
-		return
+		return false
 	var sm := SphereMesh.new()
 	sm.radius = 0.0075
 	sm.height = 0.015
@@ -175,6 +196,7 @@ func _add_beads(space: PhysicsDirectSpaceState3D) -> void:
 	inst.global_position = (pl["position"] as Vector3) + Vector3(0, 0.002, 0)
 	inst.rotation.y = randf() * TAU
 	_n_extra += 1
+	return true
 
 
 ## Lays a node's local +Z along the wall normal, with local +Y up, at the hit point.
