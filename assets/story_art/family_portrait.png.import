@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c06dg8o5oibva"
-path="res://.godot/imported/family_portrait.png-1a3dfcfe24697ca41c1d77262704c80f.ctex"
+path.s3tc="res://.godot/imported/family_portrait.png-1a3dfcfe24697ca41c1d77262704c80f.s3tc.ctex"
+path.etc2="res://.godot/imported/family_portrait.png-1a3dfcfe24697ca41c1d77262704c80f.etc2.ctex"
 metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/story_art/family_portrait.png"
-dest_files=["res://.godot/imported/family_portrait.png-1a3dfcfe24697ca41c1d77262704c80f.ctex"]
+dest_files=["res://.godot/imported/family_portrait.png-1a3dfcfe24697ca41c1d77262704c80f.s3tc.ctex", "res://.godot/imported/family_portrait.png-1a3dfcfe24697ca41c1d77262704c80f.etc2.ctex"]
 
 [params]
 

@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cw68r2q1da6c4"
-path="res://.godot/imported/polaroid_sana.png-6be7067ef056d4fe10a68951f7483e6d.ctex"
+path.s3tc="res://.godot/imported/polaroid_sana.png-6be7067ef056d4fe10a68951f7483e6d.s3tc.ctex"
+path.etc2="res://.godot/imported/polaroid_sana.png-6be7067ef056d4fe10a68951f7483e6d.etc2.ctex"
 metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/story_art/polaroid_sana.png"
-dest_files=["res://.godot/imported/polaroid_sana.png-6be7067ef056d4fe10a68951f7483e6d.ctex"]
+dest_files=["res://.godot/imported/polaroid_sana.png-6be7067ef056d4fe10a68951f7483e6d.s3tc.ctex", "res://.godot/imported/polaroid_sana.png-6be7067ef056d4fe10a68951f7483e6d.etc2.ctex"]
 
 [params]
 

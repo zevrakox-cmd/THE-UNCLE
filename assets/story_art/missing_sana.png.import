@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c8gqs73bbgxpe"
-path="res://.godot/imported/missing_sana.png-f46c6ea7bb58e40e6e06380066fb160e.ctex"
+path.s3tc="res://.godot/imported/missing_sana.png-f46c6ea7bb58e40e6e06380066fb160e.s3tc.ctex"
+path.etc2="res://.godot/imported/missing_sana.png-f46c6ea7bb58e40e6e06380066fb160e.etc2.ctex"
 metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/story_art/missing_sana.png"
-dest_files=["res://.godot/imported/missing_sana.png-f46c6ea7bb58e40e6e06380066fb160e.ctex"]
+dest_files=["res://.godot/imported/missing_sana.png-f46c6ea7bb58e40e6e06380066fb160e.s3tc.ctex", "res://.godot/imported/missing_sana.png-f46c6ea7bb58e40e6e06380066fb160e.etc2.ctex"]
 
 [params]
 

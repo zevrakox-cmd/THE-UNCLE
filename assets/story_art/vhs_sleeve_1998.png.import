@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bejc2p08dxot"
-path="res://.godot/imported/vhs_sleeve_1998.png-9a9c6c6a14663ea94a93ef416f9a1327.ctex"
+path.s3tc="res://.godot/imported/vhs_sleeve_1998.png-9a9c6c6a14663ea94a93ef416f9a1327.s3tc.ctex"
+path.etc2="res://.godot/imported/vhs_sleeve_1998.png-9a9c6c6a14663ea94a93ef416f9a1327.etc2.ctex"
 metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/story_art/vhs_sleeve_1998.png"
-dest_files=["res://.godot/imported/vhs_sleeve_1998.png-9a9c6c6a14663ea94a93ef416f9a1327.ctex"]
+dest_files=["res://.godot/imported/vhs_sleeve_1998.png-9a9c6c6a14663ea94a93ef416f9a1327.s3tc.ctex", "res://.godot/imported/vhs_sleeve_1998.png-9a9c6c6a14663ea94a93ef416f9a1327.etc2.ctex"]
 
 [params]
 

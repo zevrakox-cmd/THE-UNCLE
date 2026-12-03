@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://gya1y78iwlru"
-path="res://.godot/imported/newspaper_daily_awaz.png-fb568a5d504fbf44ac96220f5ec7df7c.ctex"
+path.s3tc="res://.godot/imported/newspaper_daily_awaz.png-fb568a5d504fbf44ac96220f5ec7df7c.s3tc.ctex"
+path.etc2="res://.godot/imported/newspaper_daily_awaz.png-fb568a5d504fbf44ac96220f5ec7df7c.etc2.ctex"
 metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/story_art/newspaper_daily_awaz.png"
-dest_files=["res://.godot/imported/newspaper_daily_awaz.png-fb568a5d504fbf44ac96220f5ec7df7c.ctex"]
+dest_files=["res://.godot/imported/newspaper_daily_awaz.png-fb568a5d504fbf44ac96220f5ec7df7c.s3tc.ctex", "res://.godot/imported/newspaper_daily_awaz.png-fb568a5d504fbf44ac96220f5ec7df7c.etc2.ctex"]
 
 [params]
 

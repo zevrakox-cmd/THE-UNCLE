@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cnr4ijscf4r1c"
-path="res://.godot/imported/basmati_rice_tile.png-ed9f999b815426c956fa6c90440c3618.ctex"
+path.s3tc="res://.godot/imported/basmati_rice_tile.png-ed9f999b815426c956fa6c90440c3618.s3tc.ctex"
+path.etc2="res://.godot/imported/basmati_rice_tile.png-ed9f999b815426c956fa6c90440c3618.etc2.ctex"
 metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/story_art/basmati_rice_tile.png"
-dest_files=["res://.godot/imported/basmati_rice_tile.png-ed9f999b815426c956fa6c90440c3618.ctex"]
+dest_files=["res://.godot/imported/basmati_rice_tile.png-ed9f999b815426c956fa6c90440c3618.s3tc.ctex", "res://.godot/imported/basmati_rice_tile.png-ed9f999b815426c956fa6c90440c3618.etc2.ctex"]
 
 [params]
 

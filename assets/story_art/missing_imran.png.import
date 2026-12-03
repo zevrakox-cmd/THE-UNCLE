@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b4mx2b1bdnvk"
-path="res://.godot/imported/missing_imran.png-64e98a6c3c6168feb931020b1aee24a3.ctex"
+path.s3tc="res://.godot/imported/missing_imran.png-64e98a6c3c6168feb931020b1aee24a3.s3tc.ctex"
+path.etc2="res://.godot/imported/missing_imran.png-64e98a6c3c6168feb931020b1aee24a3.etc2.ctex"
 metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/story_art/missing_imran.png"
-dest_files=["res://.godot/imported/missing_imran.png-64e98a6c3c6168feb931020b1aee24a3.ctex"]
+dest_files=["res://.godot/imported/missing_imran.png-64e98a6c3c6168feb931020b1aee24a3.s3tc.ctex", "res://.godot/imported/missing_imran.png-64e98a6c3c6168feb931020b1aee24a3.etc2.ctex"]
 
 [params]
 

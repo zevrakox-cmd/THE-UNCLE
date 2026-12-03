@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://13tohhlg2k1b"
-path="res://.godot/imported/polaroid_room.png-813f26d131260814f0c3620a2023561d.ctex"
+path.s3tc="res://.godot/imported/polaroid_room.png-813f26d131260814f0c3620a2023561d.s3tc.ctex"
+path.etc2="res://.godot/imported/polaroid_room.png-813f26d131260814f0c3620a2023561d.etc2.ctex"
 metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/story_art/polaroid_room.png"
-dest_files=["res://.godot/imported/polaroid_room.png-813f26d131260814f0c3620a2023561d.ctex"]
+dest_files=["res://.godot/imported/polaroid_room.png-813f26d131260814f0c3620a2023561d.s3tc.ctex", "res://.godot/imported/polaroid_room.png-813f26d131260814f0c3620a2023561d.etc2.ctex"]
 
 [params]
 

@@ -3,15 +3,17 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cfykqnlteb28q"
-path="res://.godot/imported/polaroid_imran.png-575f6cd8261896d8c98dbf5b8c857bf0.ctex"
+path.s3tc="res://.godot/imported/polaroid_imran.png-575f6cd8261896d8c98dbf5b8c857bf0.s3tc.ctex"
+path.etc2="res://.godot/imported/polaroid_imran.png-575f6cd8261896d8c98dbf5b8c857bf0.etc2.ctex"
 metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/story_art/polaroid_imran.png"
-dest_files=["res://.godot/imported/polaroid_imran.png-575f6cd8261896d8c98dbf5b8c857bf0.ctex"]
+dest_files=["res://.godot/imported/polaroid_imran.png-575f6cd8261896d8c98dbf5b8c857bf0.s3tc.ctex", "res://.godot/imported/polaroid_imran.png-575f6cd8261896d8c98dbf5b8c857bf0.etc2.ctex"]
 
 [params]
 
