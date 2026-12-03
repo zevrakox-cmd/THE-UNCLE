@@ -21,7 +21,14 @@ var rng := RandomNumberGenerator.new()
 
 
 ## cells: walkable floor cells (roomy); avoid: points that must stay clear (spawn, items, exits)
-func setup(p: CharacterBody3D, cells: Array, avoid: Array, seed_value: int) -> void:
+## [P3-05] critical: the item stands and the roof ladder's foot. No trap sits within CRITICAL_CLEAR of one of them.
+## ladder: the roof ladder's foot (Vector3.INF when there is no roof route). One creak board is placed 1-1.5 m from it,
+## never on it: a noise trap on the way to the roof, with no collision, so it cannot block anything.
+const CRITICAL_CLEAR := 0.8
+const LADDER_BOARD_MIN := 1.0
+const LADDER_BOARD_MAX := 1.5
+
+func setup(p: CharacterBody3D, cells: Array, avoid: Array, seed_value: int, critical: Array = [], ladder: Vector3 = Vector3.INF) -> void:
 	name = "CaptiveTraps"
 	player = p
 	rng.seed = seed_value + 7919
@@ -33,9 +40,19 @@ func setup(p: CharacterBody3D, cells: Array, avoid: Array, seed_value: int) -> v
 		pool[j] = t
 	var placed: Array = []
 	var want := {"glass": GLASS_N, "bucket": BUCKET_N, "board": BOARD_N}
+	if ladder != Vector3.INF:
+		for c in pool:
+			var cell: Vector3 = c
+			var d := cell.distance_to(ladder)
+			if d < LADDER_BOARD_MIN or d > LADDER_BOARD_MAX or _near_critical(cell, critical):
+				continue
+			placed.append(cell)
+			_make("board", cell)
+			want["board"] = int(want["board"]) - 1
+			break
 	for c in pool:
 		var cell: Vector3 = c
-		var ok := true
+		var ok := not _near_critical(cell, critical)
 		for a in avoid + placed:
 			if (a as Vector3).distance_to(cell) < 3.0:
 				ok = false
@@ -53,6 +70,14 @@ func setup(p: CharacterBody3D, cells: Array, avoid: Array, seed_value: int) -> v
 		placed.append(cell)
 		_make(kind, cell)
 	print("[Traps] %d placed" % traps.size())
+
+
+## [P3-05] True when `cell` is within CRITICAL_CLEAR of a point the player must reach (an item stand, the ladder foot).
+func _near_critical(cell: Vector3, critical: Array) -> bool:
+	for k in critical:
+		if (k as Vector3).distance_to(cell) < CRITICAL_CLEAR:
+			return true
+	return false
 
 
 func _make(kind: String, at: Vector3) -> void:

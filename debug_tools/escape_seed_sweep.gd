@@ -162,6 +162,7 @@ func _reset_layout(esc: Node, sd: int) -> void:
 	await get_tree().physics_frame   # the freed proxies leave the physics space
 	(esc.get("rng") as RandomNumberGenerator).seed = sd
 	esc.set("seed_value", sd)
+	esc.call("rebuild_roof_route", sd)   # [P3-05] the roof ladder moves with the seed (its own RNG stream)
 	esc.call("_place_items")
 	esc.call("_place_nadeem_key")
 
@@ -182,6 +183,10 @@ func _check_seed(esc: Node, sd: int) -> void:
 	if not fresh.is_empty():
 		failures.append("seed %d fresh layout: unreachable %s" % [sd, str(fresh)])
 		return
+	# [P3-05] both ways out must be solvable from the live state, and no trap may sit on the critical path
+	if not _routes_ok(esc, sd, "fresh layout"):
+		return
+	_check_traps(esc, sd)
 	var catches := 0
 	var phase1: Array = []
 	for phase in 2:
@@ -218,6 +223,39 @@ func _check_seed(esc: Node, sd: int) -> void:
 		failures.append("seed %d: walk-through ended with %s still in the house" % [sd, str(left)])
 	if sd % 20 == 0 or sd <= 2:
 		print("SWEEP seed=%d items=%d catches=%d ok" % [sd, placed.size(), catches])
+
+
+# ---- P3-05: both exits stay solvable ------------------------------------------------------------------------------------
+## The gate route (EscapeHouse.gate_route_solvable) and the roof route (roof_route_solvable) must both hold from the live
+## state. A missing roof (no ladder cell found for this seed) counts as a failure, not a skip.
+func _routes_ok(esc: Node, sd: int, when: String) -> bool:
+	if not bool(esc.get("_roof_built")):
+		failures.append("seed %d %s: no roof route built" % [sd, when])
+		return false
+	if not bool(esc.call("gate_route_solvable")):
+		failures.append("seed %d %s: gate route not solvable" % [sd, when])
+		return false
+	if not bool(esc.call("roof_route_solvable")):
+		failures.append("seed %d %s: roof route not solvable" % [sd, when])
+		return false
+	return true
+
+
+## Traps are noise-only (bucket.glb has no collision node), but none may sit on an item stand or the roof ladder foot.
+func _check_traps(esc: Node, sd: int) -> void:
+	var tr: Node = esc.get("traps")
+	if tr == null or not is_instance_valid(tr):
+		return
+	var crit: Array = [esc.get("_roof_base")]
+	for sp in (esc.get("spots") as Array):
+		crit.append(sp.stand)
+		crit.append(sp.pos)
+	for t in tr.get("traps"):
+		var tp: Vector3 = t["pos"]
+		for c in crit:
+			if tp.distance_to(c as Vector3) < 0.8:
+				failures.append("seed %d: trap %s at %s within 0.8 m of a critical point %s" % [sd, String(t["type"]), str(tp), str(c)])
+				return
 
 
 func _skipped(esc: Node, id: String) -> bool:
@@ -287,6 +325,8 @@ func _catch_holding(esc: Node, sd: int, id: String, state: String) -> bool:
 	var left: Array = esc.call("unreachable_items")
 	if not left.is_empty():
 		failures.append("seed %d: caught with %s (%s), re-hidden at spot %d (was %d): unreachable %s" % [sd, id, state, now, old, str(left)])
+		return false
+	if not _routes_ok(esc, sd, "after catch with %s (%s)" % [id, state]):
 		return false
 	# take it straight back (the walk goes on with it in the new place)
 	var p := _next_pickup(esc, not bool((esc.get("barrier_state") as Dictionary).grille), id)

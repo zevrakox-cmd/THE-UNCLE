@@ -3,9 +3,10 @@ extends Node
 ##   - Every new game hides the items in different places: some lie in the open on tables and shelves, most are inside
 ##     things you have to search (chests, boxes, wardrobes, the fridge, the washing machines). Many of those are empty.
 ##     Searching makes noise.
-##   - Two ways out, each with more than one solution:
+##   - Three ways out, each with more than one solution:
 ##       PATIO GATE   chain (bolt cutters) + padlock (brass key) + seized winch bolt (wrench)
 ##       SIDE DOOR    boards (claw hammer, from the padlocked toolbox) + lock (iron key OR screwdriver on the hinges)
+##       ROOF         [P3-05] ladder chain (bolt cutters) + hatch screws (screwdriver), then climb out and drop into the yard
 ##   - A padlocked chest (small key) holds his shotgun. Shells are rare; gunpowder + empty shells combine into two more.
 ##     A hit puts him down for a while; it never kills him.
 ##   - Caught: he takes back the last thing you found and hides it somewhere new.
@@ -154,12 +155,13 @@ func setup(captive: Node, cells: Array[Vector3], seed_in: int) -> void:
 	for c in cells:
 		if nadeem == null or not nadeem.call("contains", c):
 			open_cells.append(c)
-	_place_traps(open_cells)
-	_scatter_notes()
 	var fuse_cells: Array[Vector3] = []
 	for c in open_cells:
 		if secret == null or not secret.call("contains", c):
 			fuse_cells.append(c)
+	_build_roof_route(fuse_cells)     # [P3-05] before the traps: they keep off the ladder
+	_place_traps(open_cells)
+	_scatter_notes()
 	_build_fuse_box(fuse_cells)
 	inventory.connect("changed", _car_prompt)
 	_tag_hand_reach()
@@ -260,9 +262,21 @@ func _place_traps(cells: Array[Vector3]) -> void:
 	var avoid: Array = [cap.get("spawn_pos"), cap.get("gate_pos"), _door_pos]
 	for sp in spots:
 		avoid.append((sp.stand as Vector3))
+	# [P3-05] the roof ladder's foot and every item spot are critical: no trap may sit on them
+	var critical: Array = []
+	var ladder := Vector3.INF
+	if _roof_built:
+		avoid.append(_roof_base)
+		ladder = _roof_base
+		critical.append(_roof_base)
+	for sp in spots:
+		critical.append(sp.pos as Vector3)
 	traps = (load("res://scripts/systems/captive_traps.gd") as GDScript).new()
 	sqd.get_parent().add_child(traps)
-	traps.call("setup", sqd.player, cells, avoid, seed_value)
+	traps.call("setup", sqd.player, cells, avoid, seed_value, critical, ladder)
+	_trap_points.clear()
+	for t in traps.get("traps"):
+		_trap_points.append(t["pos"])   # [P3-05] a roof rebuild keeps off these
 
 
 # ---- inventory --------------------------------------------------------------------------------------------------------
@@ -1080,6 +1094,11 @@ func _rehide_ok(id: String, spot_i: int, baseline: int) -> bool:
 ## id to a spot index to test (-1 = the item is out of the world). Taken and dormant items are skipped; what the
 ## player carries counts as already held.
 func unreachable_items(override: Dictionary = {}) -> Array:
+	return _closure(override).pending
+
+
+## [P0-09] The lock chain played forward (see unreachable_items). Returns {pending, have, grille, planks}.
+func _closure(override: Dictionary = {}) -> Dictionary:
 	var have := {}
 	var pending: Array = []
 	for id in placed:
@@ -1123,7 +1142,7 @@ func unreachable_items(override: Dictionary = {}) -> Array:
 				grille = true
 			if id == "hammer" or id == "crowbar":
 				planks = true
-	return pending
+	return {"pending": pending, "have": have, "grille": grille, "planks": planks}
 
 
 # ---- the patio gate ---------------------------------------------------------------------------------------------------
@@ -2518,6 +2537,307 @@ var _outside_t := 0.0
 var _outside_chase_pending := false
 var _outside_token := 0
 
+# ---- the roof: the second way out (P3-05) -----------------------------------------------------------------------------------
+# A ladder stands upstairs under a loft hatch. Its chain is cut with the bolt cutters (the patio gate's tool, not used up);
+# the hatch is screwed shut from above (screwdriver). Climbing out drops you in the yard on the far side of the house, and
+# that ends as the "through the trees" escape (ENDING C). Those three steps are the whole roof lock chain.
+const ROOF_CLEAR := 2.6          # no item spot, the spawn or the side door within this many metres of the ladder
+const ROOF_SEED_SALT := 40417    # the roof's own RNG stream: the notes, traps and fuse box keep their seeded layouts
+const ROOF_TRAP_CLEAR := 1.0     # a rebuilt ladder foot stays this far from every trap
+var roof_state: Dictionary = {"ladder": false, "hatch": false}
+var _roof_built := false
+var _roof_base := Vector3.ZERO   # the ladder's foot: the player stands here to use it
+var _roof_drop := Vector3.ZERO   # the yard cell the climb drops you on
+var _roof_ia: Node = null
+var _roof_hatch: MeshInstance3D = null
+var _roof_chain: MeshInstance3D = null
+var _roof_root: Node3D = null
+var _roof_rng := RandomNumberGenerator.new()
+var _roof_pool: Array[Vector3] = []   # the walkable cells the ladder may stand on (kept for rebuild_roof_route)
+var _house_rect := Rect2()            # the house footprint on the floor plane (the roof exit is outside it)
+var _trap_points: Array = []          # the noise traps' cells, set after they are placed
+
+
+## Picks a free upstairs cell with a solid ceiling 2.2-3.4 m above it, and a yard cell 3-7.5 m away to drop onto.
+func _build_roof_route(cells: Array[Vector3]) -> void:
+	var space := (sqd.player as Node3D).get_world_3d().direct_space_state
+	var spawn_y: float = (cap.get("spawn_pos") as Vector3).y
+	var hb := _world_aabb(house.get("house_aabb"))
+	var house_rect := Rect2(hb.position.x, hb.position.z, hb.size.x, hb.size.z)
+	_house_rect = house_rect
+	var keep: Array[Vector3] = []   # a copy: a rebuild passes _roof_pool itself
+	keep.assign(cells)
+	_roof_pool = keep
+	var yard: Array = []
+	for c in house.get("reachable"):
+		var v: Vector3 = c
+		if absf(v.y - spawn_y) < 1.0 and not house_rect.has_point(Vector2(v.x, v.z)):
+			yard.append(v)
+	var pool: Array = []
+	for c in cells:
+		var v: Vector3 = c
+		var dy := v.y - spawn_y
+		if dy >= 1.5 and dy <= 4.0 and house_rect.has_point(Vector2(v.x, v.z)):
+			pool.append(v)
+	if yard.is_empty() or pool.is_empty():
+		push_warning("[Escape] no roof route: no upstairs cell or no yard cell")
+		return
+	_roof_rng.seed = seed_value + ROOF_SEED_SALT
+	for i in range(pool.size() - 1, 0, -1):   # deterministic shuffle from the run seed, on the roof's own stream
+		var j := _roof_rng.randi_range(0, i)
+		var t = pool[i]
+		pool[i] = pool[j]
+		pool[j] = t
+	for c in pool:
+		var v: Vector3 = c
+		if _near_fixed(v, ROOF_CLEAR) or _near_trap(v):
+			continue
+		var up := space.intersect_ray(PhysicsRayQueryParameters3D.create(v + Vector3(0, 0.3, 0), v + Vector3(0, 3.6, 0), 1))
+		if up.is_empty() or (up.normal as Vector3).y > -0.5:
+			continue   # no ceiling above, or the hit does not face down
+		var h := (up.position as Vector3).y - v.y
+		if h < 2.2 or h > 3.4 or not _stand_fits(v):
+			continue
+		var drop := Vector3.INF
+		var bd := INF
+		for o in yard:
+			var d := v.distance_to(o)
+			if d >= 3.0 and d <= 7.5 and d < bd:
+				bd = d
+				drop = o
+		if drop == Vector3.INF:
+			continue
+		_make_roof_route(v, h, drop)
+		return
+	push_warning("[Escape] no roof route: no cell under a clear ceiling")
+
+
+## True when `v` is within `r` of the spawn, the side door or any item spot (its stand or its target).
+func _near_fixed(v: Vector3, r: float) -> bool:
+	var spawn: Vector3 = cap.get("spawn_pos")
+	if Vector2(v.x - spawn.x, v.z - spawn.z).length() < r:
+		return true
+	if _door_pos != Vector3.ZERO and v.distance_to(_door_pos) < r:
+		return true
+	for sp in spots:
+		if v.distance_to(sp.pos as Vector3) < r or v.distance_to(sp.stand as Vector3) < r:
+			return true
+	return false
+
+
+func _near_trap(v: Vector3) -> bool:
+	for tp in _trap_points:
+		if v.distance_to(tp as Vector3) < ROOF_TRAP_CLEAR:
+			return true
+	return false
+
+
+## [P3-05] Sweep hook: drop the roof route and build it again for seed `sd`, over the same spots and cell pool.
+func rebuild_roof_route(sd: int) -> void:
+	seed_value = sd
+	if is_instance_valid(_roof_root):
+		_roof_root.queue_free()
+	if _roof_ia != null and is_instance_valid(_roof_ia):
+		(_roof_ia as Node).queue_free()
+	_roof_root = null
+	_roof_ia = null
+	_roof_hatch = null
+	_roof_chain = null
+	_roof_built = false
+	roof_state = {"ladder": false, "hatch": false}
+	_build_roof_route(_roof_pool)
+
+
+## The body fits where the player would stand: floor under it, nothing in the body's space (as _reachable checks).
+func _stand_fits(stand: Vector3) -> bool:
+	var space := (sqd.player as Node3D).get_world_3d().direct_space_state
+	var body := CapsuleShape3D.new()
+	body.radius = 0.28
+	body.height = 1.3
+	var bq := PhysicsShapeQueryParameters3D.new()
+	bq.shape = body
+	bq.collision_mask = 1
+	bq.transform = Transform3D(Basis(), stand + Vector3(0, 0.95, 0))
+	if sqd.player is CollisionObject3D:
+		bq.exclude = [(sqd.player as CollisionObject3D).get_rid()]
+	var floor_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(stand + Vector3(0, 0.6, 0), stand - Vector3(0, 0.6, 0), 1))
+	return not floor_hit.is_empty() and space.intersect_shape(bq, 1).is_empty()
+
+
+func _make_roof_route(v: Vector3, h: float, drop: Vector3) -> void:
+	_roof_built = true
+	_roof_base = v
+	_roof_drop = drop
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.32, 0.22, 0.14)
+	wood.roughness = 0.9
+	var metal := StandardMaterial3D.new()
+	metal.albedo_color = Color(0.36, 0.36, 0.38)
+	metal.roughness = 0.6
+	metal.metallic = 0.5
+	var root := Node3D.new()        # visuals only: no collision, the body can stand under it
+	root.name = "RoofLadder"
+	sqd.get_parent().add_child(root)
+	_roof_root = root
+	for x in [-0.22, 0.22]:
+		_roof_mesh(root, Vector3(0.05, h, 0.05), v + Vector3(x, h * 0.5, 0.0), wood)
+	for k in range(1, int(h / 0.3)):
+		_roof_mesh(root, Vector3(0.5, 0.035, 0.05), v + Vector3(0.0, k * 0.3, 0.0), wood)
+	_roof_hatch = _roof_mesh(root, Vector3(0.9, 0.05, 0.9), v + Vector3(0.0, h - 0.03, 0.0), wood)
+	_roof_chain = _roof_mesh(root, Vector3(0.03, 0.5, 0.03), v + Vector3(0.28, 1.2, 0.0), metal)
+	_roof_ia = sqd._create_interactable("EscRoofLadder", v + Vector3(0, 1.1, 0), Vector3(0.9, 2.2, 0.9), I18N.t("A chained ladder. Needs cutters."), _use_roof)
+	_roof_ia.remove_meta("enabled_at")   # not an objective marker target
+	_roof_prompt()
+	print("[Escape] roof route: ladder at %s, ceiling %.2f m, drop at %s" % [str(v.snapped(Vector3.ONE * 0.01)), h, str(drop.snapped(Vector3.ONE * 0.01))])
+
+
+func _roof_mesh(root: Node3D, size: Vector3, at: Vector3, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+	mi.position = at
+	return mi
+
+
+func _roof_prompt() -> void:
+	if _roof_ia == null or not is_instance_valid(_roof_ia):
+		return
+	var p := "A chained ladder. Needs cutters."
+	if roof_state.ladder and not roof_state.hatch:
+		p = "The roof hatch is screwed shut"
+	elif roof_state.hatch:
+		p = "Climb out onto the roof"
+	(_roof_ia as Node).set_meta("prompt", I18N.t(p))
+
+
+## One interactable at the ladder's foot walks the chain: cut the chain, unscrew the hatch, then climb out.
+func _use_roof() -> void:
+	if not _roof_built or outside:
+		return
+	if not roof_state.ladder:
+		if not inventory.call("has", "cutters"):
+			ItemSfx.play(get_tree(), "locked")
+			_noise(_roof_base, 0.3)
+			_say("A chain on the ladder. Need something to cut it.")
+			return
+		roof_state.ladder = true
+		ItemSfx.play(get_tree(), "unlock")
+		_noise(_roof_base, 0.5)
+		_roof_chain_off()
+		_roof_prompt()
+		refresh_guidance()
+		return
+	if not roof_state.hatch:
+		if not inventory.call("has", "screwdriver"):
+			ItemSfx.play(get_tree(), "locked")
+			_say("The hatch is screwed shut from above. Need a screwdriver.")
+			return
+		roof_state.hatch = true
+		ItemSfx.play(get_tree(), "load")
+		_noise(_roof_base, 0.6)
+		_open_roof_hatch(false)
+		_roof_prompt()
+		refresh_guidance()
+		return
+	_climb_out_roof()
+
+
+func _climb_out_roof() -> void:
+	var player := sqd.player as Node3D
+	if player == null:
+		return
+	player_left("roof")   # the outside state (refused when already outside or the night is over)
+	if not outside:
+		return
+	player.global_position = _roof_drop + Vector3(0, 0.05, 0)
+	if player is CharacterBody3D:
+		(player as CharacterBody3D).velocity = Vector3.ZERO
+	if _roof_ia != null and is_instance_valid(_roof_ia):
+		(_roof_ia as Node).call("set_enabled", false)
+	sqd.show_subtitle("Noor", I18N.t("On the roof. Then down into the yard, and the trees. Don't look back."), 3.6)
+	refresh_guidance()
+
+
+func _open_roof_hatch(silent: bool) -> void:
+	if _roof_hatch == null or not is_instance_valid(_roof_hatch):
+		return
+	var hatch := _roof_hatch
+	_roof_hatch = null
+	if silent or A11y.reduce_motion:
+		hatch.queue_free()
+		return
+	var tw := hatch.create_tween()
+	tw.tween_property(hatch, "position:y", hatch.position.y + 0.9, 0.5)
+	tw.tween_callback(hatch.queue_free)
+
+
+func _roof_chain_off() -> void:
+	if _roof_chain != null and is_instance_valid(_roof_chain):
+		_roof_chain.queue_free()
+	_roof_chain = null
+
+
+## [P3-05] Route checks for the sweep, from the live state: can this exit still be reached from here?
+func gate_route_solvable() -> bool:
+	if gate_used.chain and gate_used.padlock and gate_used.winch and bool(gate_used.get("power", false)):
+		return true
+	var cl := _closure()
+	var have: Dictionary = cl.have
+	if not gate_used.chain and not have.has("cutters"):
+		return false
+	if not gate_used.padlock and not have.has("key_padlock"):
+		return false
+	if not gate_used.winch and not have.has("wrench"):
+		return false
+	if bool(gate_used.get("power", false)):
+		return true
+	if fuse_state == 0 and not have.has("screwdriver"):
+		return false
+	if _fuse_cell == Vector3.INF:
+		return false
+	var dy := _fuse_cell.y - (cap.get("spawn_pos") as Vector3).y
+	if dy < -1.2 and not bool(cl.grille):
+		return false
+	if dy > 1.2 and not bool(cl.planks):
+		return false
+	return true
+
+
+func roof_route_solvable() -> bool:
+	if not _roof_built:
+		return false
+	if outside and _left_via == "roof":
+		return true
+	if roof_state.ladder and roof_state.hatch:
+		return true
+	var cl := _closure()
+	var have: Dictionary = cl.have
+	if not roof_state.ladder and not have.has("cutters"):
+		return false
+	if not roof_state.hatch and not have.has("screwdriver"):
+		return false
+	var dy := _roof_base.y - (cap.get("spawn_pos") as Vector3).y
+	if dy < -1.2 and not bool(cl.grille):
+		return false
+	if dy > 1.2 and not bool(cl.planks):
+		return false
+	return _stand_fits(_roof_base)
+
+
+func door_route_solvable() -> bool:
+	if door_state.open:
+		return true
+	var have: Dictionary = _closure().have
+	if not door_state.boards and not (have.has("hammer") or have.has("crowbar")):
+		return false
+	if not door_state.lock and not (have.has("key_iron") or have.has("screwdriver")):
+		return false
+	return true
+
 func player_left(via: String) -> void:
 	if outside or _done or car_state.gone:
 		return
@@ -2553,7 +2873,7 @@ func _arm_outside_chase(g: Node3D, remaining: float) -> void:
 		if is_instance_valid(g) and outside and not car_state.gone and not bool(sqd.get("_catch_active")):
 			var pp := (sqd.player as Node3D).global_position
 			if g.global_position.distance_to(pp) > 22.0:
-				var back := (cap.get("gate_pos") as Vector3) if _left_via == "gate" else _door_pos
+				var back := _roof_drop if _left_via == "roof" else ((cap.get("gate_pos") as Vector3) if _left_via == "gate" else _door_pos)
 				g.global_position = _clear_spot(back + Vector3(0, 0.05, 0))
 			g.set("state", 2)
 			sqd.show_subtitle("Chachu Nadeem", "NOOR!", 1.6))
@@ -2571,9 +2891,11 @@ func restore_outside_run(raw: Variant) -> void:
 		return
 	var state := raw as Dictionary
 	var via: Variant = state.get("via", "")
-	if not (via is String) or via not in ["gate", "door"]:
+	if not (via is String) or via not in ["gate", "door", "roof"]:
 		return
 	if (via == "gate" and not bool(cap.get("gate_open"))) or (via == "door" and not door_state.open):
+		return
+	if via == "roof" and not (_roof_built and bool(roof_state.hatch)):   # [P3-05] out by the roof only once the hatch is open
 		return
 	outside = true
 	_left_via = via
@@ -2594,6 +2916,10 @@ func _tick_outside(delta: float) -> void:
 	if _left_via == "door" and p.x > _door_pos.x + 0.8 and absf(p.z - _door_pos.z) < 3.0:
 		reset_outside()
 		return
+	# [P3-05] back inside the house after the roof: the same as walking back in through the side door
+	if _left_via == "roof" and _house_rect.has_point(Vector2(p.x, p.z)):
+		reset_outside()
+		return
 	var g = sqd.guest_stalker
 	# running off into the forest instead of the car: once, he cuts through the trees and comes out behind you
 	if not _pounced and _car_spot != Vector3.INF and p.distance_to(_car_spot) > 30.0 and _outside_t > OUTSIDE_CHASE_AFTER:
@@ -2604,10 +2930,13 @@ func _tick_outside(delta: float) -> void:
 			sqd.show_subtitle("Noor", "He's right behind me - RUN!", 2.0)
 	# [20 Nov] on foot all the way: 55 m from the way out and still free - the gate / side-door endings (they could never
 	# fire before: the five-ending gallery topped out at three)
-	var exit_at: Vector3 = (cap.get("gate_pos") as Vector3) if _left_via == "gate" else _door_pos
+	var exit_at: Vector3 = _roof_drop if _left_via == "roof" else ((cap.get("gate_pos") as Vector3) if _left_via == "gate" else _door_pos)
 	if not _done and p.distance_to(exit_at) > 55.0 and not bool(sqd.get("_catch_active")) 			and (g == null or not is_instance_valid(g) or (g as Node3D).global_position.distance_to(p) > 3.0):
 		_done = true
-		sqd.select_escape_ending("door" if _left_via == "door" else "gate")
+		# the roof is ENDING C too ("through the trees"); the night card says which way it was
+		sqd.select_escape_ending("gate" if _left_via == "gate" else "door")
+		if _left_via == "roof":
+			sqd.set("_ending_description", I18N.t("Up the ladder and over the roof. Nothing followed you into the trees."))
 		sqd._trigger_game_completion_ending()
 
 
@@ -2864,6 +3193,7 @@ var fuse_state := 0            # 0 screwed shut, 1 cover off, 2 power on
 var _fuse_ia: Node = null
 var _fuse_door: Node3D = null
 var _fuse_pos := Vector3.INF
+var _fuse_cell := Vector3.INF      # the walkable cell in front of the fuse box (its reachability counts for the gate route)
 
 
 func _build_fuse_box(cells: Array[Vector3]) -> void:
@@ -2891,6 +3221,7 @@ func _build_fuse_box(cells: Array[Vector3]) -> void:
 		gate_used["power"] = true   # nowhere sensible to mount it: the winch simply has power
 		return
 	var cc2: Vector3 = best[0]
+	_fuse_cell = cc2
 	var wall_dir: Vector3 = best[1]
 	var hitp: Vector3 = best[2]
 	var box := PropKit.piece(FUSE_PACK, ["Fusible", "Fusible_D"], 0.55)
@@ -3079,7 +3410,7 @@ func capture() -> Dictionary:
 		if containers[i].has("lock_node") and String(containers[i].get("lock", "")) == "":
 			unlocked.append(int(i))
 	return {"seed": seed_value, "taken": taken, "where": where, "searched": searched, "unlocked": unlocked, "gate": gate_used.duplicate(), "gate_inspected": _gate_inspected,
-		"power": bool(gate_used.get("power", false)), "door": door_state.duplicate(), "fuse": fuse_state, "police": police_state, "police_t": _police_t, "secret": secret != null and bool(secret.get("opened")), "chest": bool(chest_state.open), "barriers": barrier_state.duplicate(), "car": car_state.duplicate(), "inv": inventory.call("capture"), "last": last_taken, "traps": traps.call("capture") if is_instance_valid(traps) else [], "outside_run": _capture_outside_run()}
+		"power": bool(gate_used.get("power", false)), "door": door_state.duplicate(), "fuse": fuse_state, "police": police_state, "police_t": _police_t, "secret": secret != null and bool(secret.get("opened")), "chest": bool(chest_state.open), "barriers": barrier_state.duplicate(), "car": car_state.duplicate(), "inv": inventory.call("capture"), "last": last_taken, "traps": traps.call("capture") if is_instance_valid(traps) else [], "outside_run": _capture_outside_run(), "roof": roof_state.duplicate()}
 
 
 ## After setup() rebuilt the same layout from the saved seed: re-apply what had happened.
@@ -3161,6 +3492,16 @@ func restore(st: Dictionary) -> void:
 		_equip_shotgun()
 	if is_instance_valid(traps):
 		traps.call("restore", st.get("traps", []))
+	# [P3-05] the roof ladder: a save from before P3-05 has no "roof" key and gets the untouched ladder
+	if _roof_built:
+		var rs: Dictionary = st.get("roof", {})
+		if bool(rs.get("ladder", false)) and not roof_state.ladder:
+			roof_state.ladder = true
+			_roof_chain_off()
+		if bool(rs.get("hatch", false)) and roof_state.ladder:
+			roof_state.hatch = true
+			_open_roof_hatch(true)
+		_roof_prompt()
 	_progress_signature = _progress_key()
 
 
