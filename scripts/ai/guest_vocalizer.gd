@@ -2,8 +2,8 @@ extends Node
 
 ## GuestVocalizer — non-speech sounds the Guest makes while patrolling.
 ##
-## Everything here is procedural (we generate WAVs into res://assets/audio/ if
-## they're not on disk). No TTS. The 3 spoken lines are owned by guest_ai.gd
+## Sounds here are baked files (see tools/bake_generated_audio.gd) and are only loaded at runtime.
+## No TTS. The 3 spoken lines are owned by guest_ai.gd
 ## and the dialogue system — this file is strictly for non-verbal audio.
 ##
 ## Sound list:
@@ -121,9 +121,8 @@ func _init(body: Node3D) -> void:
 	_body = body
 
 func _ready() -> void:
-	# Generate + load the procedural streams. Doing this in _ready (vs
-	# _init) keeps the file IO off the constructor path.
-	_ensure_generated()
+	# Load the baked streams (committed files from tools/bake_generated_audio.gd).
+	# Runtime never writes to res://.
 	_setup_guest_steps()
 	_breath_stream = load(BREATH_PATH) if ResourceLoader.exists(BREATH_PATH) else null
 	_thump_stream = load(THUMP_PATH) if ResourceLoader.exists(THUMP_PATH) else null
@@ -295,147 +294,3 @@ func _play_ambient_vocalization(dist: float) -> void:
 	var k: float = clampf(1.0 - (dist / vocal_distance), 0.0, 1.0)
 	var vol: float = lerpf(vocal_min_volume_db, vocal_max_volume_db, k)
 	Audio.play_guest_vocalization(id, _body.global_position, vol)
-
-# ------------------------------------------------------------------------------
-# Procedural WAV generation (one-time, on disk in res://assets/audio/)
-# ------------------------------------------------------------------------------
-
-func _ensure_generated() -> void:
-	# All five aliases are packaged recordings.
-	return
-
-
-func _ensure_wav(path: String, gen: Callable) -> void:
-	if not (OS.has_feature("editor") and Engine.is_editor_hint()):
-		return
-	if not ResourceLoader.exists(path):
-		var dir_path := path.get_base_dir()
-		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir_path))
-		gen.call(path)
-
-func _save_wav(path: String, sr: int, data: PackedByteArray) -> void:
-	if not (OS.has_feature("editor") and Engine.is_editor_hint()):
-		return
-	var a := AudioStreamWAV.new()
-	a.format = AudioStreamWAV.FORMAT_16_BITS
-	a.mix_rate = sr
-	a.data = data
-	ResourceSaver.save(a, path)
-
-## Filtered noise burst 0.2s — breathing
-func _gen_breath(path: String) -> void:
-	if not (OS.has_feature("editor") and Engine.is_editor_hint()):
-		return
-	var sr := 22050
-	var dur := 0.2
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var prev_lp: float = 0.0
-	for i in range(n):
-		var t := float(i) / sr
-		# Attack 20ms, decay 180ms
-		var env: float = (t / 0.02) if t < 0.02 else exp(-(t - 0.02) * 8.0)
-		var wn: float = randf() * 2.0 - 1.0
-		# 1-pole LP to take the edge off (breath, not hiss)
-		prev_lp = prev_lp + 0.08 * (wn - prev_lp)
-		var s: float = prev_lp * 0.45 * env
-		# Tiny low-frequency breath rumble
-		s += sin(t * 130.0 * TAU) * 0.08 * env
-		var v: int = int(clampf(s, -1.0, 1.0) * 32767.0)
-		data[i * 2] = v & 0xFF
-		data[i * 2 + 1] = (v >> 8) & 0xFF
-	_save_wav(path, sr, data)
-
-## Low sine 80Hz with quick decay — footstep thump
-func _gen_thump(path: String) -> void:
-	if not (OS.has_feature("editor") and Engine.is_editor_hint()):
-		return
-	var sr := 22050
-	var dur := 0.18
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	for i in range(n):
-		var t := float(i) / sr
-		var env: float = exp(-t * 22.0)
-		var s: float = sin(t * 80.0 * TAU) * 0.7 * env
-		# Touch of noise for "weight"
-		s += (randf() * 2.0 - 1.0) * 0.15 * env
-		var v: int = int(clampf(s, -1.0, 1.0) * 32767.0)
-		data[i * 2] = v & 0xFF
-		data[i * 2 + 1] = (v >> 8) & 0xFF
-	_save_wav(path, sr, data)
-
-## 220Hz sine + vibrato, 1s — muffled weeping
-func _gen_weep(path: String) -> void:
-	if not (OS.has_feature("editor") and Engine.is_editor_hint()):
-		return
-	var sr := 22050
-	var dur := 1.0
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	for i in range(n):
-		var t := float(i) / sr
-		# Three little "breaths" inside the weep to feel human
-		var breath_lfo: float = 0.5 + 0.5 * sin(t * 2.5 * TAU)
-		var env: float = exp(-t * 1.4) * (0.4 + 0.6 * breath_lfo)
-		var vibrato: float = sin(t * 5.5 * TAU) * 8.0
-		var freq: float = 220.0 + vibrato
-		var phase: float = t * freq * TAU
-		var s: float = sin(phase) * 0.4 * env
-		# Octave-down sob
-		s += sin(phase * 0.5) * 0.12 * env
-		var v: int = int(clampf(s, -1.0, 1.0) * 32767.0)
-		data[i * 2] = v & 0xFF
-		data[i * 2 + 1] = (v >> 8) & 0xFF
-	_save_wav(path, sr, data)
-
-## Three short metallic clicks 0.05s apart — doorknob jiggle
-func _gen_door_jiggle(path: String) -> void:
-	if not (OS.has_feature("editor") and Engine.is_editor_hint()):
-		return
-	var sr := 22050
-	var dur := 0.5
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	# Click offsets: 0.05, 0.13, 0.21
-	var click_offsets: Array = [0.05, 0.13, 0.21]
-	for i in range(n):
-		var t := float(i) / sr
-		var s: float = 0.0
-		for off in click_offsets:
-			var dt: float = t - off
-			if dt >= 0.0 and dt < 0.04:
-				# Sharp metallic click — 2.4kHz sine with very fast decay
-				var cenv: float = exp(-dt * 80.0)
-				s += sin(dt * 2400.0 * TAU) * 0.5 * cenv
-				s += (randf() * 2.0 - 1.0) * 0.15 * cenv
-		var v: int = int(clampf(s, -1.0, 1.0) * 32767.0)
-		data[i * 2] = v & 0xFF
-		data[i * 2 + 1] = (v >> 8) & 0xFF
-	_save_wav(path, sr, data)
-
-## 180Hz sine, 0.4s gentle attack — recognition "oh"
-func _gen_recognize(path: String) -> void:
-	if not (OS.has_feature("editor") and Engine.is_editor_hint()):
-		return
-	var sr := 22050
-	var dur := 0.4
-	var n := int(sr * dur)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	for i in range(n):
-		var t := float(i) / sr
-		# Slow attack ~80ms, gentle decay
-		var attack: float = clampf(t / 0.08, 0.0, 1.0)
-		var env: float = attack * exp(-t * 3.0)
-		var s: float = sin(t * 180.0 * TAU) * 0.5 * env
-		# A breath of vibrato so it feels like a real "oh"
-		s += sin(t * 360.0 * TAU) * 0.12 * env
-		var v: int = int(clampf(s, -1.0, 1.0) * 32767.0)
-		data[i * 2] = v & 0xFF
-		data[i * 2 + 1] = (v >> 8) & 0xFF
-	_save_wav(path, sr, data)

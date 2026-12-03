@@ -27,6 +27,7 @@ const CREAK_PATH := "res://assets/audio/creak.tres"
 const RecordedSFX := preload("res://scripts/audio/recorded_sfx.gd")
 const RecordingLoader := preload("res://scripts/audio/recorded_sfx_loader.gd")
 const I18N := preload("res://scripts/systems/i18n.gd")
+const ExtraPrefs := preload("res://scripts/ui/mobile/extra_prefs.gd")
 var _recording_loader: ResourceFormatLoader = null
 
 
@@ -62,9 +63,35 @@ func _exit_tree() -> void:
 		ResourceLoader.remove_resource_format_loader(_recording_loader)
 
 
+## Set only by tools/bake_generated_audio.gd (headless). Runtime and editor play never
+## write to res://, so a read-only Android package and an editor session load the baked files.
+static var bake_mode: bool = false
+
 func _can_generate_audio() -> bool:
-	# Even a game run from the editor binary must use its packaged recordings.
-	return OS.has_feature("editor") and Engine.is_editor_hint()
+	return bake_mode
+
+## Autoloads are looked up at run time, not named in code: `godot --script` (the bake tool)
+## does not register autoload identifiers, so a direct `Game.` reference fails to compile there.
+func _autoload(node_name: String) -> Node:
+	if not is_inside_tree():
+		return null
+	return get_tree().root.get_node_or_null(node_name)
+
+func _game_player() -> Node3D:
+	var g: Node = _autoload("Game")
+	return g.get("player") as Node3D if g != null else null
+
+func _a11y_db(bus: String, db: float) -> float:
+	var a: Node = _autoload("A11y")
+	if a != null and a.has_method("effective_audio_db"):
+		return float(a.call("effective_audio_db", bus, db))
+	return db
+
+func _live_tension() -> float:
+	var t: Node = _autoload("Tension")
+	if t != null and t.has_method("get_tension"):
+		return clampf(float(t.call("get_tension")), 0.0, 1.0)
+	return 0.0
 
 # 5 procedural sound categories (15 one-shots total, 3 variants each).
 const SFX_DIR := "res://assets/audio/sfx/"
@@ -236,7 +263,7 @@ const STINGER_DEEP_GROAN_PATH := "res://assets/audio/stinger_deep_groan.tres"
 # Rooster crow — used by the Act 4 -> Morning transition beat (scary
 # choreographer). A single clear "cock-a-doodle-doo" so the player hears
 # the dawn breaking without it sounding like another stinger.
-const STINGER_ROOSTER_CROW_PATH := "res://assets/audio/stinger_rooster_crow.tres"
+const STINGER_ROOSTER_CROW_PATH := "res://assets/audio/generated/stinger_rooster_crow.tres"
 
 # id -> resource path. Centralised registry so play_stinger_by_id can look up
 # any procedural stinger in the set without callers caring about filenames.
@@ -759,6 +786,9 @@ func _ready() -> void:
 	_ensure_audio_files()
 	# Ensure buses exist (helps when EditorScript hasn't been run yet).
 	_ensure_buses()
+	# Restore the player's Bluetooth latency choice (set on the Audio tab of Settings).
+	# "== true" rather than bool(): the key is not in extra_prefs DEFAULTS yet, so the read can be null.
+	_bluetooth_audio = ExtraPrefs.get_pref("bluetooth_audio_enabled") == true
 	_sfx = AudioStreamPlayer.new()
 	_sfx.bus = "SFX"
 	add_child(_sfx)
@@ -1710,6 +1740,44 @@ func play_stinger_by_id(id: String, volume_db: float = 3.0) -> bool:
 	play_stinger(null, volume_db)
 	return false
 
+## --- Output latency (P2-11) ----------------------------------------------------
+## Bluetooth headsets add about 150 ms that the engine does not report, so the player can opt in.
+const BLUETOOTH_EXTRA_LATENCY_SEC := 0.15
+var _bluetooth_audio: bool = false
+
+## Seconds from the mixer producing a sound to the listener hearing it: the engine-reported
+## output latency, plus the Bluetooth allowance when the player has enabled it.
+func get_audio_latency_sec() -> float:
+	var lat: float = AudioServer.get_output_latency()
+	if _bluetooth_audio:
+		lat += BLUETOOTH_EXTRA_LATENCY_SEC
+	return maxf(lat, 0.0)
+
+## Stored by the settings screen (and restored on boot from the saved settings).
+func set_bluetooth_audio(enabled: bool) -> void:
+	_bluetooth_audio = enabled
+
+func is_bluetooth_audio() -> bool:
+	return _bluetooth_audio
+
+## Start a stinger now and run `on_visual` after the output latency, so the picture lands
+## with the sound instead of ahead of it. `on_visual` fires even when no stream was found
+## (the caller decides what the picture shows). Timer ignores time scale, so slow motion
+## does not stretch the delay.
+func play_stinger_synced(id: String, on_visual: Callable, volume_db: float = 3.0) -> bool:
+	var delay: float = get_audio_latency_sec()
+	var ok: bool = play_stinger_by_id(id, volume_db)
+	if not on_visual.is_valid():
+		return ok
+	if delay <= 0.0:
+		on_visual.call()
+		return ok
+	var fire: Callable = func() -> void:
+		if on_visual.is_valid():
+			on_visual.call()
+	get_tree().create_timer(delay, true, false, true).timeout.connect(fire, CONNECT_ONE_SHOT)
+	return ok
+
 ## Dispatch a stinger generator by id for the lazy fallback path.
 func _generate_stinger_for_id(id: String, path: String) -> void:
 	if not _can_generate_audio():
@@ -2175,8 +2243,7 @@ func _update_tension_music_layers(delta: float) -> void:
 	# Read live tension (0..1). If the autoload isn't available, treat as
 	# 0.0 (calm) so the music is at its most innocuous default.
 	var tension: float = 0.0
-	if Engine.has_singleton("Tension") or (Tension != null and Tension.has_method("get_tension")):
-		tension = clampf(float(Tension.get_tension()), 0.0, 1.0)
+	tension = _live_tension()
 	# Compute per-layer target (dB). When the silence gate is on, all 3
 	# ambient layers are forced to -80dB.
 	var target_calm: float = TENSION_CALM_DB
@@ -2367,6 +2434,7 @@ func _ensure_audio_files() -> void:
 	_ensure_wav(STINGER_GLASS_SHATTER_PATH, _generate_stinger_glass_shatter)
 	_ensure_wav(STINGER_CHILD_SCREAM_PATH, _generate_stinger_child_scream)
 	_ensure_wav(STINGER_DEEP_GROAN_PATH, _generate_stinger_deep_groan)
+	_ensure_wav(STINGER_ROOSTER_CROW_PATH, _generate_stinger_rooster_crow)
 	# Music themes — generated on first boot so .tres exist before any caller
 	# asks for them (no first-play jank).
 	if _can_generate_audio():
@@ -4851,7 +4919,7 @@ func _process(delta: float) -> void:
 		if guest:
 			_humming.global_position = guest.global_position + Vector3(0, 1.6, 0)
 	# Humming volume: louder when flashlight OFF; also Guest<->Player distance
-	var player := Game.player
+	var player: Node3D = _game_player()
 	if player and _humming_active:
 		var base_db: float = -14.0
 		if player.has_method("is_flashlight_on") and not player.is_flashlight_on():
@@ -4929,7 +4997,7 @@ func _apply_sfx_bus() -> void:
 	if sfx_idx < 0:
 		return
 	var combined_db: float = _sfx_duck_current_db + _sfx_bus_boost_current
-	_set_mix_bus(sfx_idx, A11y.effective_audio_db("SFX", combined_db))
+	_set_mix_bus(sfx_idx, _a11y_db("SFX", combined_db))
 
 func play_footstep(position: Vector3, stream: AudioStream = null, volume_db: float = 0.0) -> void:
 	if stream == null:
@@ -5031,7 +5099,7 @@ func _tick_dread_audio(delta: float) -> void:
 	## — the world stops, the hum does not.
 	var nearness := 0.0
 	var hidden := _player_is_hidden()
-	var player_var: Node3D = Game.player
+	var player_var: Node3D = _game_player()
 	if player_var != null:
 		var guest := _audio_guest()
 		if guest is Node3D:
@@ -5060,7 +5128,7 @@ func _tick_dread_audio(delta: float) -> void:
 		# 1) Room tone ducks away — the house goes quiet.
 		var amb_target := AMBIENT_DUCK_DB * nearness if mixing else 0.0
 		_amb_db_current = lerpf(_amb_db_current, amb_target, 1.0 - exp(-delta * 2.5))
-		_set_mix_bus(amb_idx, A11y.effective_audio_db("Ambient", _amb_db_current))
+		_set_mix_bus(amb_idx, _a11y_db("Ambient", _amb_db_current))
 		# 2) The remaining world arrives through wood (low-pass).
 		if _amb_muffle != null:
 			var lpf_target := AMBIENT_MUFFLE_HZ if mixing else 20000.0
@@ -5108,10 +5176,11 @@ func _tick_note_pause_watchdog() -> void:
 	## Safety valve for note.gd's world-pause: if a note initiated the pause
 	## (meta flag) but its close-listener was freed before note_closed could
 	## fire, release the pause here so the world can never dead-lock.
-	if not get_tree().paused or not Game.has_meta("note_world_pause"):
+	var game: Node = _autoload("Game")
+	if game == null or not get_tree().paused or not game.has_meta("note_world_pause"):
 		return
-	if Game.has_method("is_note_open") and not Game.is_note_open():
-		Game.remove_meta("note_world_pause")
+	if game.has_method("is_note_open") and not game.is_note_open():
+		game.remove_meta("note_world_pause")
 		get_tree().paused = false
 
 
@@ -6276,8 +6345,9 @@ func play_stinger_with_reflection(volume_db: float = 3.0) -> void:
 	# Place the stinger reflection at the player so the echo still feels
 	# "in the room" rather than from a random external location.
 	var pos: Vector3 = Vector3.ZERO
-	if Game and Game.player:
-		pos = Game.player.global_position
+	var stinger_player: Node3D = _game_player()
+	if stinger_player:
+		pos = stinger_player.global_position
 	play_sound_with_reflection(stream, pos, volume_db, 1.0, "stinger")
 
 
@@ -7480,8 +7550,7 @@ func _tick_dynamic_music_layers(delta: float) -> void:
 	## crossfades are time-based (DYN_CROSSFADE_SECONDS) so transitions feel
 	## smooth rather than stepped.
 	var tension: float = 0.0
-	if Engine.has_singleton("Tension") or (Tension != null and Tension.has_method("get_tension")):
-		tension = clampf(float(Tension.get_tension()), 0.0, 1.0)
+	tension = _live_tension()
 	# pulse_pad — dominant in the mid-tension range (0.20..0.65)
 	var target_pulse: float = DYN_MUSIC_SILENCE_DB
 	if tension >= DYN_PULSE_RAMP_IN and tension <= DYN_PULSE_RAMP_OUT:
@@ -7663,7 +7732,7 @@ func _tick_audio_ducking(delta: float) -> void:
 	_duck_current_db = lerp(_duck_current_db, _duck_target_db, step)
 	var music_idx: int = AudioServer.get_bus_index("Music")
 	if music_idx >= 0:
-		_set_mix_bus(music_idx, A11y.effective_audio_db("Music", _duck_current_db))
+		_set_mix_bus(music_idx, _a11y_db("Music", _duck_current_db))
 	# P1-09: the SFX bus dips SFX_DUCK_DB under dialogue. Only the duck state is updated here;
 	# _apply_sfx_bus() writes the SFX bus once per frame. Guest steps sit on GuestSFX, which is
 	# never ducked but still follows the player's SFX slider.
@@ -7671,7 +7740,7 @@ func _tick_audio_ducking(delta: float) -> void:
 	_sfx_duck_current_db = lerp(_sfx_duck_current_db, sfx_target, step)
 	var guest_idx: int = AudioServer.get_bus_index("GuestSFX")
 	if guest_idx >= 0:
-		_set_mix_bus(guest_idx, A11y.effective_audio_db("SFX", 0.0))
+		_set_mix_bus(guest_idx, _a11y_db("SFX", 0.0))
 
 
 func drop_voice_cache() -> int:
