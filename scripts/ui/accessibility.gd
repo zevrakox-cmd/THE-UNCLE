@@ -181,6 +181,200 @@ var audio_descriptions_volume: float = 1.0
 func audio_descriptions_active() -> bool:
 	return audio_descriptions and audio_descriptions_volume > 0.0
 
+
+# --- P2-08 accessibility depth ----------------------------------------------
+## Subtitle background opacity: 0 = no box, 1 = solid black. The subtitle renderer reads subtitle_bg_color().
+var subtitle_bg_alpha: float = 0.6:
+	set(v):
+		subtitle_bg_alpha = clampf(v, 0.0, 1.0)
+## Global UI text scale (0.85 to 1.4), applied to the default theme font size by apply_ui_text_scale().
+var ui_text_scale: float = 1.0:
+	set(v):
+		ui_text_scale = clampf(v, 0.85, 1.4)
+		if settings_loaded:
+			apply_ui_text_scale()
+## Extra size for Urdu on top of the global scale. Menus 1.0-1.5 (default 1.2); subtitles 1.0-1.6 (default 1.35).
+var urdu_ui_multiplier: float = 1.2:
+	set(v):
+		urdu_ui_multiplier = clampf(v, 1.0, 1.5)
+var urdu_subtitle_multiplier: float = 1.35:
+	set(v):
+		urdu_subtitle_multiplier = clampf(v, 1.0, 1.6)
+## Sound captions for deaf and hard-of-hearing players: key sounds show a caption with a direction arrow.
+var sound_captions: bool = false
+## Joypad buttons the player moved (action -> JoyButton index, -1 = unbound). Actions not listed keep the default.
+var pad_remapped: Dictionary = {}
+## Actions whose pad button can be moved. Throw stays on the LB chord in gamepad.gd.
+const PAD_REMAP_ACTIONS := ["interact", "jump", "sprint", "crouch", "drop"]
+const PAD_DEFAULTS := {"interact": JOY_BUTTON_A, "jump": JOY_BUTTON_X, "sprint": JOY_BUTTON_LEFT_STICK, "crouch": JOY_BUTTON_RIGHT_STICK, "drop": JOY_BUTTON_RIGHT_SHOULDER}
+const PAD_BUTTON_NAMES := ["A", "B", "X", "Y", "View", "Guide", "Menu", "L3", "R3", "LB", "RB", "D-Up", "D-Down", "D-Left", "D-Right"]
+const SOUND_CAPTION_SECONDS := 2.5
+var _caption_box: PanelContainer = null
+var _caption_label: Label = null
+var _caption_token := 0
+var _pad_clock := 0.0
+
+
+func _process(delta: float) -> void:
+	# Gamepad.install() puts an action's project-default pad button back every 2 s when it is missing, so the chosen
+	# button is enforced here every quarter second.
+	_pad_clock += delta
+	if _pad_clock < 0.25:
+		return
+	_pad_clock = 0.0
+	apply_pad_remaps()
+
+
+## Font size for text at base_px. kind is "ui" or "subtitle"; Urdu adds its multiplier on top of the global scale.
+func font_size_for(base_px: int, kind: String = "ui", urdu: bool = false) -> int:
+	var mult := 1.0
+	if urdu:
+		mult = urdu_subtitle_multiplier if kind == "subtitle" else urdu_ui_multiplier
+	return maxi(8, roundi(float(base_px) * ui_text_scale * mult))
+
+
+## Urdu buttons get a taller minimum height so the joined script is not clipped.
+func urdu_min_button_height(base_h: float) -> float:
+	return base_h * urdu_ui_multiplier
+
+
+func subtitle_bg_color() -> Color:
+	return Color(0.0, 0.0, 0.0, subtitle_bg_alpha)
+
+
+## Sets the default theme font size for controls without their own size. Controls with a theme override keep it.
+func apply_ui_text_scale() -> void:
+	ThemeDB.fallback_font_size = maxi(8, roundi(16.0 * ui_text_scale))
+
+
+## The caption line for a sound: an arrow for where it came from, relative to where the listener faces. offset is the
+## sound position minus the listener position; listener_yaw is the listener rotation about Y in radians.
+## Returns "" when sound captions are off.
+func sound_caption_text(text: String, offset: Vector3, listener_yaw: float) -> String:
+	if not sound_captions or text == "":
+		return ""
+	var flat := Vector3(offset.x, 0.0, offset.z)
+	if flat.length() < 0.5:
+		return text
+	var fwd := Vector3(-sin(listener_yaw), 0.0, -cos(listener_yaw))
+	var right := Vector3(cos(listener_yaw), 0.0, -sin(listener_yaw))
+	var ang := atan2(flat.dot(right), flat.dot(fwd))   # 0 = ahead, positive = to the right
+	var arrow := "↑"
+	if absf(ang) > 3.0 * PI / 4.0:
+		arrow = "↓"
+	elif absf(ang) > PI / 4.0:
+		arrow = "→" if ang > 0.0 else "←"
+	return "%s %s" % [arrow, text]
+
+
+## Shows a sound caption on screen: a plain label, no motion and no flashing, so Reduce Motion and Reduce Flashing
+## do not change it. The scare and Uncle sounds call it with the sound position relative to the listener.
+func show_sound_caption(text: String, offset: Vector3 = Vector3.ZERO, listener_yaw: float = 0.0) -> void:
+	var line := sound_caption_text(text, offset, listener_yaw)
+	if line == "" or not is_inside_tree():
+		return
+	if _caption_label == null or not is_instance_valid(_caption_label):
+		var layer := CanvasLayer.new()
+		layer.name = "SoundCaptions"
+		layer.layer = 110
+		add_child(layer)
+		_caption_box = PanelContainer.new()
+		_caption_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_caption_box.anchor_left = 0.2
+		_caption_box.anchor_right = 0.8
+		_caption_box.anchor_top = 0.8
+		_caption_box.anchor_bottom = 0.9
+		_caption_box.visible = false
+		layer.add_child(_caption_box)
+		_caption_label = Label.new()
+		_caption_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_caption_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_caption_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_caption_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_caption_label.add_theme_font_size_override("font_size", font_size_for(22))
+		_caption_label.add_theme_color_override("font_color", Color.WHITE)
+		_caption_box.add_child(_caption_label)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = subtitle_bg_color()
+	sb.set_content_margin_all(10.0)
+	_caption_box.add_theme_stylebox_override("panel", sb)
+	_caption_label.text = line
+	_caption_box.visible = true
+	_caption_token += 1
+	var token := _caption_token
+	get_tree().create_timer(SOUND_CAPTION_SECONDS).timeout.connect(func() -> void:
+		if token == _caption_token and _caption_box != null and is_instance_valid(_caption_box):
+			_caption_box.visible = false)
+
+
+## The joypad button an action uses (its first button binding), or -1 when it has none.
+func pad_button_for(action: String) -> int:
+	if not InputMap.has_action(action):
+		return -1
+	for ev in InputMap.action_get_events(action):
+		if ev is InputEventJoypadButton:
+			return (ev as InputEventJoypadButton).button_index
+	return -1
+
+
+func pad_default_button(action: String) -> int:
+	return int(PAD_DEFAULTS.get(action, -1))
+
+
+func pad_button_name(button: int) -> String:
+	if button < 0 or button >= PAD_BUTTON_NAMES.size():
+		return "Unassigned"
+	return PAD_BUTTON_NAMES[button]
+
+
+## Moves an action to another pad button. If another remappable action already has that button, the two swap, so one
+## button never does two jobs. Returns the swapped action, or "" when nothing was swapped or the action is not remappable.
+func remap_pad_action(action: String, button: int) -> String:
+	if not (action in PAD_REMAP_ACTIONS) or not InputMap.has_action(action):
+		return ""
+	var old := pad_button_for(action)
+	var swapped := ""
+	if button >= 0:
+		for other: String in PAD_REMAP_ACTIONS:
+			if other != action and pad_button_for(other) == button:
+				swapped = other
+	if swapped != "":
+		_set_pad_button(swapped, old)
+		pad_remapped[swapped] = old
+	_set_pad_button(action, button)
+	pad_remapped[action] = button
+	mark_dirty()
+	return swapped
+
+
+func apply_pad_remaps() -> void:
+	for action: String in pad_remapped.keys():
+		var want := int(pad_remapped[action])
+		if (action in PAD_REMAP_ACTIONS) and InputMap.has_action(action) and not _pad_matches(action, want):
+			_set_pad_button(action, want)
+
+
+func _pad_matches(action: String, button: int) -> bool:
+	var found := 0
+	for ev in InputMap.action_get_events(action):
+		if ev is InputEventJoypadButton:
+			found += 1
+			if (ev as InputEventJoypadButton).button_index != button:
+				return false
+	return found == (1 if button >= 0 else 0)
+
+
+func _set_pad_button(action: String, button: int) -> void:
+	for ev in InputMap.action_get_events(action):
+		if ev is InputEventJoypadButton:
+			InputMap.action_erase_event(action, ev)
+	if button >= 0:
+		var jb := InputEventJoypadButton.new()
+		jb.device = -1
+		jb.button_index = button as JoyButton
+		InputMap.action_add_event(action, jb)
+
+
 # --- Input remapping -------------------------------------------------------
 # Each action stores the chosen physical keycode (or 0 for unset / gamepad).
 var remapped_keys: Dictionary = {
@@ -233,6 +427,7 @@ func _ready() -> void:
 	var pad := Gamepad.new()   # controller: every action, right-stick look, glyphs, rumble (lives as long as the game)
 	pad.name = "Gamepad"
 	add_child(pad)
+	apply_pad_remaps()
 	# Cache the platform's TTS capability so narrate_scene() can skip work
 	# without re-querying OS.has_feature() every frame.
 	_detect_tts_support()
@@ -307,6 +502,17 @@ func load_settings() -> void:
 	letter_spacing_em = cf.get_value("accessibility", "letter_spacing_em", letter_spacing_em)
 	reduce_motion_strength = cf.get_value("accessibility", "reduce_motion_strength", reduce_motion_strength)
 	audio_descriptions_volume = cf.get_value("accessibility", "audio_descriptions_volume", audio_descriptions_volume)
+
+	# P2-08 accessibility depth
+	subtitle_bg_alpha = cf.get_value("accessibility", "subtitle_bg_alpha", subtitle_bg_alpha)
+	ui_text_scale = cf.get_value("accessibility", "ui_text_scale", ui_text_scale)
+	urdu_ui_multiplier = cf.get_value("accessibility", "urdu_ui_multiplier", urdu_ui_multiplier)
+	urdu_subtitle_multiplier = cf.get_value("accessibility", "urdu_subtitle_multiplier", urdu_subtitle_multiplier)
+	sound_captions = cf.get_value("accessibility", "sound_captions", sound_captions)
+	pad_remapped.clear()
+	for pad_action: String in PAD_REMAP_ACTIONS:
+		if cf.has_section_key("input_pad", pad_action):
+			pad_remapped[pad_action] = int(cf.get_value("input_pad", pad_action, -1))
 	# Remapped keys
 	for action in remapped_keys.keys():
 		remapped_keys[action] = cf.get_value("input", action, DEFAULT_KEYCODES.get(action, 0))
@@ -369,6 +575,14 @@ func save_settings() -> void:
 	cf.set_value("accessibility", "letter_spacing_em", letter_spacing_em)
 	cf.set_value("accessibility", "reduce_motion_strength", reduce_motion_strength)
 	cf.set_value("accessibility", "audio_descriptions_volume", audio_descriptions_volume)
+
+	cf.set_value("accessibility", "subtitle_bg_alpha", subtitle_bg_alpha)
+	cf.set_value("accessibility", "ui_text_scale", ui_text_scale)
+	cf.set_value("accessibility", "urdu_ui_multiplier", urdu_ui_multiplier)
+	cf.set_value("accessibility", "urdu_subtitle_multiplier", urdu_subtitle_multiplier)
+	cf.set_value("accessibility", "sound_captions", sound_captions)
+	for pad_action: String in pad_remapped.keys():
+		cf.set_value("input_pad", pad_action, pad_remapped[pad_action])
 	for action in remapped_keys.keys():
 		cf.set_value("input", action, remapped_keys[action])
 	var err := cf.save(SAVE_PATH)
@@ -491,6 +705,10 @@ func remap_action(action: String, keycode: int) -> void:
 	_apply_action_remap(action, keycode)
 
 func reset_remappings() -> void:
+	pad_remapped.clear()
+	for pad_action: String in PAD_REMAP_ACTIONS:
+		_set_pad_button(pad_action, pad_default_button(pad_action))
+
 	for action in remapped_keys.keys():
 		remapped_keys[action] = DEFAULT_KEYCODES.get(action, 0)
 		_apply_action_remap(action, remapped_keys[action])

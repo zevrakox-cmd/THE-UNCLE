@@ -34,6 +34,7 @@ func _ready() -> void:
 func _run() -> void:
 	await get_tree().process_frame
 	await _test_schema()
+	await _test_accessibility_depth()
 	await _test_font()
 	await _test_prompt_bar()
 	await _test_router()
@@ -430,6 +431,99 @@ func _test_settings_layout(size: Vector2i) -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 
+
+# ---- P2-08: accessibility depth (subtitle box, text scale, Urdu sizes, sound captions, pad remap, save) -------------
+func _test_accessibility_depth() -> void:
+	var a = get_node_or_null("/root/A11y")
+	_check(a != null, "the A11y autoload is registered")
+	if a == null:
+		return
+	var keep := {"ui_text_scale": a.ui_text_scale, "urdu_ui_multiplier": a.urdu_ui_multiplier,
+			"urdu_subtitle_multiplier": a.urdu_subtitle_multiplier, "sound_captions": a.sound_captions}
+	var rows := SettingsMenu.schema_rows()
+	for id: String in ["subtitle_bg", "ui_text_scale", "sound_captions", "urdu_ui", "urdu_sub", "padmap"]:
+		_check(rows.has(id) and String(rows[id].get("desc", "")) != "", "schema has a description for %s" % id)
+	# clamps
+	a.ui_text_scale = 2.0
+	_check(is_equal_approx(a.ui_text_scale, 1.4), "text scale clamps to 1.4 (got %s)" % str(a.ui_text_scale))
+	a.ui_text_scale = 0.1
+	_check(is_equal_approx(a.ui_text_scale, 0.85), "text scale clamps to 0.85 (got %s)" % str(a.ui_text_scale))
+	a.ui_text_scale = 1.2
+	_check(ThemeDB.fallback_font_size == roundi(16.0 * 1.2), "text scale sets the default theme font size (got %d)" % ThemeDB.fallback_font_size)
+	a.subtitle_bg_alpha = 3.0
+	_check(is_equal_approx(a.subtitle_bg_color().a, 1.0), "subtitle background clamps to opacity 1")
+	a.urdu_ui_multiplier = 0.5
+	_check(is_equal_approx(a.urdu_ui_multiplier, 1.0), "Urdu menu multiplier clamps to 1.0")
+	a.urdu_subtitle_multiplier = 9.0
+	_check(is_equal_approx(a.urdu_subtitle_multiplier, 1.6), "Urdu subtitle multiplier clamps to 1.6")
+	a.urdu_ui_multiplier = 1.2
+	a.urdu_subtitle_multiplier = 1.35
+	a.ui_text_scale = 1.0
+	_check(a.font_size_for(20, "subtitle", true) == roundi(20.0 * 1.35), "Urdu subtitles take their multiplier")
+	_check(a.font_size_for(20, "ui", false) == 20, "English text keeps its base size at scale 1")
+	_check(a.urdu_min_button_height(44.0) >= 52.8 - 0.01, "Urdu buttons get a taller minimum height")
+	# sound captions: the arrow points where the sound is, relative to the way the listener faces
+	a.sound_captions = false
+	_check(a.sound_caption_text("Door", Vector3(0, 0, -5), 0.0) == "", "no caption while sound captions are off")
+	a.sound_captions = true
+	_check(a.sound_caption_text("Door", Vector3(0, 0, -5), 0.0) == "↑ Door", "a sound ahead gets an up arrow")
+	_check(a.sound_caption_text("Door", Vector3(0, 0, 5), 0.0) == "↓ Door", "a sound behind gets a down arrow")
+	_check(a.sound_caption_text("Door", Vector3(5, 0, 0), 0.0) == "→ Door", "a sound on the right gets a right arrow")
+	_check(a.sound_caption_text("Door", Vector3(-5, 0, 0), 0.0) == "← Door", "a sound on the left gets a left arrow")
+	_check(a.sound_caption_text("Door", Vector3(-5, 0, 0), PI / 2.0) == "↑ Door", "the arrow turns with the listener")
+	_check(a.sound_caption_text("Door", Vector3.ZERO, 0.0) == "Door", "a sound at the listener has no arrow")
+	# joypad remap: a used button swaps with the other action, and the swap can be undone
+	var b_int: int = a.pad_button_for("interact")
+	var b_jump: int = a.pad_button_for("jump")
+	_check(b_int >= 0 and b_jump >= 0 and b_int != b_jump, "interact and jump start on different pad buttons")
+	_check(a.pad_button_name(0) == "A" and a.pad_button_name(-1) == "Unassigned", "pad button names")
+	_check(a.remap_pad_action("hold_breath", 0) == "", "a trigger action is not remappable here")
+	var swapped: String = a.remap_pad_action("jump", b_int)
+	_check(swapped == "interact", "taking a used button swaps the other action (got '%s')" % swapped)
+	_check(a.pad_button_for("jump") == b_int and a.pad_button_for("interact") == b_jump, "the swap moves both buttons")
+	a.remap_pad_action("jump", b_jump)
+	a.remap_pad_action("interact", b_int)
+	_check(a.pad_button_for("jump") == b_jump and a.pad_button_for("interact") == b_int, "the swap can be undone")
+	# save and load round trip (APPDATA is a scratch folder when the test runs)
+	a.ui_text_scale = 1.25
+	a.subtitle_bg_alpha = 0.3
+	a.urdu_ui_multiplier = 1.4
+	a.sound_captions = true
+	a.remap_pad_action("crouch", JOY_BUTTON_Y)
+	a.save_settings()
+	a.ui_text_scale = 1.0
+	a.subtitle_bg_alpha = 0.6
+	a.urdu_ui_multiplier = 1.2
+	a.sound_captions = false
+	a.load_settings()
+	a.apply_pad_remaps()
+	_check(is_equal_approx(a.ui_text_scale, 1.25) and is_equal_approx(a.subtitle_bg_alpha, 0.3),
+			"text scale and subtitle background survive a save and load")
+	_check(is_equal_approx(a.urdu_ui_multiplier, 1.4) and a.sound_captions, "Urdu size and sound captions survive a save and load")
+	_check(a.pad_button_for("crouch") == JOY_BUTTON_Y, "the pad remap survives a save and load")
+	# restore
+	a.remap_pad_action("crouch", a.pad_default_button("crouch"))
+	a.ui_text_scale = keep["ui_text_scale"]
+	a.urdu_ui_multiplier = keep["urdu_ui_multiplier"]
+	a.urdu_subtitle_multiplier = keep["urdu_subtitle_multiplier"]
+	a.sound_captions = keep["sound_captions"]
+	a.apply_ui_text_scale()
+	# the new rows sit on their tabs
+	var s := SettingsMenu.new()
+	s.name = "SettingsA11yRows"
+	get_tree().root.add_child(s)
+	await get_tree().process_frame
+	s.call("show_menu")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	for pair in [[3, ["padmap_interact", "padmap_jump"]], [4, ["subtitle_bg", "ui_text_scale", "sound_captions"]], [5, ["urdu_ui", "urdu_sub"]]]:
+		s.call("_select_tab", pair[0])
+		await get_tree().process_frame
+		await get_tree().process_frame
+		for id: String in pair[1]:
+			_check(s.find_child("Row_" + id, true, false) != null, "tab %d has the row %s" % [pair[0], id])
+	s.queue_free()
+	await get_tree().process_frame
 
 ## Visible controls outside any ScrollContainer that extend past the viewport.
 func _offscreen(root_ctl: Control, vp: Vector2) -> Array:

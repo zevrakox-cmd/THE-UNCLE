@@ -43,6 +43,7 @@ const PRESET_LABELS := {
 	"reduce_jump_scares": "Reduce jump scares", "reduce_gore": "Reduce gore",
 	"high_contrast_prompts": "High-contrast prompts", "subtitle_size": "Subtitle size", "prompt_size": "Prompt size",
 }
+const PAD_ACTIONS := ["interact", "jump", "sprint", "crouch", "drop"]   # the same list as A11y.PAD_REMAP_ACTIONS
 const DOT_ON := "●"
 const DOT_OFF := "○"
 static var _schema_cache: Dictionary = {}
@@ -406,6 +407,14 @@ func _tab_controls(a: Node) -> void:
 		var lbl := row.get_meta("value") as Label
 		row.set_meta("activate", Callable(self, "_begin_wait").bind(action, lbl))
 
+	_header("Controller")
+	_info("Click a button, then press the new one. A button already in use swaps with the other action. B or Esc cancels.")
+	for action: String in PAD_ACTIONS:
+		var pad_row := _action("padmap_" + action, String(ACTION_NAMES[action]), _pad_text(a, action),
+				a.pad_button_name(a.pad_default_button(action)), Callable())
+		var pad_lbl := pad_row.get_meta("value") as Label
+		pad_row.set_meta("activate", Callable(self, "_begin_pad_wait").bind(action, pad_lbl))
+
 
 func _tab_access(a: Node) -> void:
 	_header("Motion and light")
@@ -415,6 +424,12 @@ func _tab_access(a: Node) -> void:
 	_toggle("reduce_jumpscare", "Reduce jump scares", bool(a.reduce_jump_scares), false, _set_cb(a, "reduce_jump_scares"))
 	_toggle("screen_shake", "Screen shake", bool(a.screen_shake_enabled), true, _set_cb(a, "screen_shake_enabled"))
 	_header("Readability")
+
+	_slider("subtitle_bg", "Subtitle background", float(a.subtitle_bg_alpha) * 100.0, 0.0, 100.0, 10.0, 60.0, "%",
+			func(v: float) -> void: _put(a, "subtitle_bg_alpha", v / 100.0))
+	_slider("ui_text_scale", "Text size", float(a.ui_text_scale) * 100.0, 85.0, 140.0, 5.0, 100.0, "%",
+			func(v: float) -> void: _put(a, "ui_text_scale", v / 100.0))
+	_toggle("sound_captions", "Sound captions", bool(a.sound_captions), false, _set_cb(a, "sound_captions"))
 	_toggle("high_contrast", "High-contrast prompts", bool(a.high_contrast_prompts), false, _set_cb(a, "high_contrast_prompts"))
 	var sizes := ["Small", "Medium", "Large"]
 	_stepper("subtitle_size", "Subtitle size", sizes, [0, 1, 2], int(a.subtitle_size), 1, _set_cb(a, "subtitle_size"))
@@ -445,12 +460,18 @@ func _tab_language(a: Node) -> void:
 	_stepper("subtitles", "Subtitles", ["English", "Urdu", "Off"], subs, String(a.subtitle_language), "en",
 			func(v: String) -> void: _put(a, "subtitle_language", v))
 
+	_header("Urdu text")
+	_slider("urdu_ui", "Urdu menu text", float(a.urdu_ui_multiplier) * 100.0, 100.0, 150.0, 5.0, 120.0, "%",
+			func(v: float) -> void: _put(a, "urdu_ui_multiplier", v / 100.0))
+	_slider("urdu_sub", "Urdu subtitle text", float(a.urdu_subtitle_multiplier) * 100.0, 100.0, 160.0, 5.0, 135.0, "%",
+			func(v: float) -> void: _put(a, "urdu_subtitle_multiplier", v / 100.0))
+
 
 # ---- row builders -----------------------------------------------------------------------------------------------------
 ## One settings row. The panel is the focus target; its line holds the title, then the control (added by the caller).
 func _row(id: String, title: String, default_text: String) -> PanelContainer:
 	# each key to rebind is its own row (remap_<action>) but shares one schema entry
-	var schema_id := "remap" if id.begins_with("remap_") else id
+	var schema_id := "remap" if id.begins_with("remap_") else ("padmap" if id.begins_with("padmap_") else id)
 	var entry: Dictionary = schema_rows().get(schema_id, {})
 	var p := PanelContainer.new()
 	p.name = "Row_" + id
@@ -829,9 +850,35 @@ func _cancel_wait() -> void:
 	if _wait_button != null and is_instance_valid(_wait_button) and _wait_action != "":
 		var a := _a11y()
 		if a != null:
-			_wait_button.text = _key_text(a, _wait_action)
+			if _wait_action.begins_with("pad:"):
+				_wait_button.text = a.pad_button_name(a.pad_button_for(_wait_action.substr(4)))
+			else:
+				_wait_button.text = _key_text(a, _wait_action)
 	_wait_action = ""
 	_wait_button = null
+
+
+func _begin_pad_wait(action: String, b: Label) -> void:
+	_cancel_wait()
+	_wait_action = "pad:" + action
+	_wait_button = b
+	b.text = I18N.t("PRESS A BUTTON...")
+
+
+## The captured pad button goes to the action. A button another action uses swaps with it, and the rows are rebuilt.
+func _finish_pad_wait(button: int) -> void:
+	var action := _wait_action.substr(4)
+	_wait_action = ""
+	_wait_button = null
+	var a := _a11y()
+	if a == null:
+		return
+	a.remap_pad_action(action, button)
+	_refill("padmap_" + action)
+
+
+func _pad_text(a: Node, action: String) -> String:
+	return a.pad_button_name(a.pad_button_for(action))
 
 
 func _open_language_tab() -> void:
@@ -877,6 +924,20 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	if _photo != null:
+		return
+
+	if _wait_action.begins_with("pad:"):
+		if event is InputEventJoypadButton and event.is_pressed():
+			var pb := (event as InputEventJoypadButton).button_index
+			if pb == JOY_BUTTON_B:
+				_cancel_wait()
+			else:
+				_finish_pad_wait(pb)
+			get_viewport().set_input_as_handled()
+		elif event is InputEventKey and event.is_pressed() and not event.is_echo():
+			if (event as InputEventKey).physical_keycode == KEY_ESCAPE:
+				_cancel_wait()
+			get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("ui_cancel") and not event.is_echo():
 		if _wait_action != "":

@@ -2,6 +2,12 @@
 	"version": 1,
 	"note": "One entry per settings row (P1-06). desc is the note-pane purpose line (English keys, translated through I18N.t). cost is the 0-3 dot meter for Graphics rows only. The Default line is computed from the live default value in settings_menu.gd, and the schema test fails on any row with no desc.",
 	"rows": {
+		"subtitle_bg": {"cat": "access", "desc": "The dark box behind subtitles. Higher is easier to read on a bright screen. Zero removes it."},
+		"ui_text_scale": {"cat": "access", "desc": "Makes menus, notes and prompts bigger or smaller. Applies at once."},
+		"sound_captions": {"cat": "access", "desc": "Shows a caption with an arrow for sounds you cannot hear, such as a door behind you."},
+		"urdu_ui": {"cat": "language", "desc": "Extra size for Urdu menu text, on top of Text size. Raise it if Urdu looks cramped."},
+		"urdu_sub": {"cat": "language", "desc": "Extra size for Urdu subtitles, on top of the subtitle size."},
+		"padmap": {"cat": "controls", "desc": "Choose the controller button for each action. A button already in use swaps with the other action."},
 		"head_bob": {"cat": "display", "desc": "The camera dips with each step. Turn it off if the motion makes you feel unwell."},
 		"brightness": {"cat": "display", "desc": "Raise it if the night is too dark to read the room. The calibration square shows the level."},
 		"fov": {"cat": "display", "desc": "Wider shows more of the room. Default is the field of view the game was made with."},
