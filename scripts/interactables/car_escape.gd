@@ -31,7 +31,7 @@ func _ensure_visual() -> void:
 		mi.scale = Vector3(1.65, 1.65, 1.65)
 		mi.position = Vector3(0.0, -0.6, 0.0)
 		var car_mat := StandardMaterial3D.new()
-		car_mat.albedo_texture = load("res://assets/models/vehicles/Texture Black.png")
+		car_mat.albedo_texture = load("res://assets/models/vehicles/Texture.png")
 		car_mat.roughness = 0.4
 		car_mat.metallic = 0.3
 		mi.material_override = car_mat

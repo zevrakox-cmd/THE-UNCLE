@@ -37,7 +37,7 @@ const BASE := [
 	"res://assets/player/flashlight/FlashLight_001.glb",
 	"res://assets/player/flashlight/FlashLight_001_PsxFlashlight_Flashlight001_BaseColor.png",
 	"res://assets/models/vehicles/Suspicious Car.obj",
-	"res://assets/models/vehicles/Texture Black.png",
+	"res://assets/models/vehicles/Texture.png",
 	"res://scripts/audio/ambience_beds.gd",
 	"res://scripts/audio/audio_director.gd",
 	"res://scripts/ui/objective_marker.gd",
