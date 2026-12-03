@@ -13,6 +13,8 @@ const HOLD_AFTER := {"res://scenes/environment/house.tscn": 1.4}   # [21 Nov loa
 ## otherwise. No sub-threads, nothing kept past this screen, and the switch never waits more than WARM_WAIT_S for them.
 const WARM_LIST := {"res://scenes/environment/house.tscn": "res://scripts/systems/house_preload_list.gd"}
 const WARM_WAIT_S := 8.0
+## [P1-03] the New Game opening scene: its own threaded request (not in the warm list), taken by IntroLauncher in its _begin
+const INTRO_SCENE := "res://scenes/cinematics/intro_embedded.tscn"
 static var last_load_s := 0.0
 const TIPS := [
 	"Headphones help. He is quieter than you think.",
@@ -101,6 +103,11 @@ func _print_mem() -> void:
 ## [Enter House stutter] the house's _ready chain, its staged builders, the intro and the petrol station load() ~390
 ## models, sounds, textures and scripts on the main thread: each a file read inside a frame. Request them here instead.
 func _request_warm() -> void:
+	# [P1-03] the intro scene loads on its own thread while the house starts; a request already made (or cached) is left alone
+	var g0 := get_node_or_null("/root/Game")
+	if g0 != null and bool(g0.get("play_intro")) and not ResourceLoader.has_cached(INTRO_SCENE) \
+			and ResourceLoader.load_threaded_get_status(INTRO_SCENE) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		ResourceLoader.load_threaded_request(INTRO_SCENE, "PackedScene", false)
 	var list_path := String(WARM_LIST.get(_path, ""))
 	if list_path.is_empty() or not ResourceLoader.exists(list_path):
 		return

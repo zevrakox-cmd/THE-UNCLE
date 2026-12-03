@@ -56,8 +56,9 @@ func _begin() -> void:
 	await Slice.step(get_tree())
 	if not is_inside_tree():
 		return
+	# [P1-03] the scene comes from the loader's own threaded request (loading_screen.gd), made while the house started
+	var packed := await _take_intro_scene()
 	var lt0 := Time.get_ticks_msec()
-	var packed := load(INTRO_SCENE) as PackedScene
 	var candidate: Node = null
 	if packed != null and packed.can_instantiate():
 		# [P0-01] instanced on a worker thread, outside the tree (~30-80 ms on the main thread headless), as the station
@@ -109,6 +110,8 @@ func _begin() -> void:
 		remove_from_group("load_pending")
 		return
 	print("[LoadPart] intro _ready (route, forest road, UI) %d ms over frames" % (Time.get_ticks_msec() - lt1))
+	# [P1-03] static memory with the intro in the house: the "before" side of the intro's release
+	print("[LoadMem] intro start: %.0f MB with the intro's route, forest road and car resident" % _mem_mb())
 	# phones: the light / shadow budget from the very first frame (not after the 2.5 s tuner)
 	var GS := load("res://scripts/systems/graphics_settings.gd") as GDScript
 	if bool(GS.call("is_mobile")):
@@ -208,7 +211,34 @@ func _restore_uncle() -> void:
 	_uncle_saved = {}
 
 
+## [P1-03] static memory in MB (Performance.MEMORY_STATIC), for the [LoadMem] lines around the intro's release.
+static func _mem_mb() -> float:
+	return Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
+
+
+## [P1-03] the intro scene: the loader requested it on its own thread while the house started (loading_screen.gd). Every
+## request is taken with exactly one load_threaded_get, so nothing stays resident un-collected. A direct launch (tests,
+## no loader) has no request and loads it here.
+func _take_intro_scene() -> PackedScene:
+	var st := ResourceLoader.load_threaded_get_status(INTRO_SCENE)
+	if st == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		return load(INTRO_SCENE) as PackedScene
+	while st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		await get_tree().process_frame
+		st = ResourceLoader.load_threaded_get_status(INTRO_SCENE)
+	var res := ResourceLoader.load_threaded_get(INTRO_SCENE) as PackedScene
+	if res == null:
+		push_warning("[Intro] threaded load failed (%d); loading it directly" % st)
+		return load(INTRO_SCENE) as PackedScene
+	return res
+
+
 func _on_finished() -> void:
+	# [P1-03] the intro's road, forest, car and headlights are freed by the intro node itself, at the end of its own
+	# tween (after the night card and the place card); the station in chunks below. The lines log the memory at the
+	# intro's end and once the intro node has actually left the tree.
+	var mem_end := _mem_mb()
+	print("[LoadMem] intro end: %.0f MB before the intro's release" % mem_end)
 	_restore_uncle()
 	if _car != null and is_instance_valid(_car):
 		# the player parks where they like now (free driving): the parked copy takes the cinematic car's exact pose
@@ -239,6 +269,15 @@ func _on_finished() -> void:
 	# node outlives the batches (a coroutine of a freed node stops, leaving the station in the tree).
 	if _station != null and is_instance_valid(_station):
 		await _free_in_chunks(_station)
+		print("[LoadMem] station freed: %.0f MB" % _mem_mb())
+	# [P1-03] stay until the intro has left the tree (its own tween frees it at the end of the place card), then log the
+	# memory once it is gone. This node waits for the intro's release; it does not free it.
+	if _intro != null and is_instance_valid(_intro) and is_inside_tree():
+		await _intro.tree_exited
+		if is_inside_tree():   # quitting mid-intro: the tree is already gone, nothing to log
+			await get_tree().process_frame
+		if is_inside_tree():
+			print("[LoadMem] intro released: %.0f MB (%.0f MB at the intro end)" % [_mem_mb(), mem_end])
 	queue_free()
 
 ## [priority 18 Nov, task 2] the station is hundreds of nodes (its own models, lights, colliders): freeing it whole put

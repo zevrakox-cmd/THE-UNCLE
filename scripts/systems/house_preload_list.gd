@@ -233,7 +233,6 @@ const BASE := [
 
 ## New Game only: the opening (intro drive, forest road, petrol station).
 const NEW_GAME := [
-	"res://scenes/cinematics/intro_embedded.tscn",
 	"res://scripts/cinematics/intro_director.gd",
 	"res://assets/shaders/roadside_ground.gdshader",
 	"res://assets/ground/mud/Ground054_1K-JPG_Color.jpg",
