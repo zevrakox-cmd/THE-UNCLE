@@ -28,20 +28,20 @@ const FLICKER_DEPTH_CALM := 0.05
 const LAMPS := [
 	{"room": "kitchen", "near": Vector3(7.6, 1.3, -10.2)},
 	{"room": "hall", "near": Vector3(3.2, 1.05, -7.0)},
-	{"room": "upstairs", "near": Vector3(4.0, 2.9, -7.0)},
-	{"room": "bedroom", "near": Vector3(0.8, 2.9, -2.2)},
+	{"room": "upstairs", "near": Vector3(5.4, 4.3, -9.5)},
+	{"room": "bedroom", "near": Vector3(0.8, 3.7, -2.2)},
 	{"room": "bathroom", "near": Vector3(1.6, 2.9, -10.2)},
-	{"room": "cellar", "near": Vector3(0.0, -1.0, 0.0)},
+	{"room": "cellar", "near": Vector3(2.6, -1.8, -23.9)},
 ]
 ## "near" sits on the frame or bar; "dir" points into the wall the thread is tied to.
 const KNOTS := [
 	{"room": "hall", "near": Vector3(3.0, 1.4, -5.8), "dir": Vector3(0, 0, -1)},
-	{"room": "kitchen", "near": Vector3(6.2, 1.4, -8.8), "dir": Vector3(0, 0, -1)},
-	{"room": "bedroom", "near": Vector3(-0.5, 2.4, -4.2), "dir": Vector3(1, 0, 0)},
+	{"room": "kitchen", "near": Vector3(6.2, 1.4, -7.5), "dir": Vector3(0, 0, 1)},
+	{"room": "bedroom", "near": Vector3(0.9, 4.3, -4.2), "dir": Vector3(1, 0, 0)},
 	{"room": "bathroom", "near": Vector3(1.4, 2.4, -9.5), "dir": Vector3(0, 0, 1)},
 ]
 const TAWEEZ := {"room": "hall", "near": Vector3(2.4, 1.6, -5.2), "dir": Vector3(0, 0, 1)}
-const BEADS := {"room": "bedroom", "near": Vector3(0.3, 2.9, -3.0)}
+const BEADS := {"room": "bedroom", "near": Vector3(0.3, 3.7, -3.0)}
 const BEAD_COUNT := 33
 
 var _lamps: Dictionary = {}     # room (String) -> Array of Diya
@@ -50,6 +50,7 @@ var _mats: Dictionary = {}
 var _skipped := PackedStringArray()
 var _n_lamps := 0
 var _n_knots := 0
+var _n_extra := 0               # taweez and beads, for the [Chilla] line
 
 
 ## Adds the dressing under house_root once; a second call returns the node that is already there.
@@ -124,7 +125,7 @@ func _build() -> void:
 	_add_beads(space)
 	remove_from_group("load_pending")
 	set_meta("setup_done", true)
-	print("[Chilla] lamps %d knots %d skipped %s" % [_n_lamps, _n_knots, str(_skipped)])
+	print("[Chilla] lamps %d knots %d taweez+beads %d skipped %s" % [_n_lamps, _n_knots, _n_extra, str(_skipped)])
 
 
 func _add_taweez(space: PhysicsDirectSpaceState3D) -> void:
@@ -146,6 +147,7 @@ func _add_taweez(space: PhysicsDirectSpaceState3D) -> void:
 	pouch.position = Vector3(0, -0.014, 0.0065)
 	t.add_child(pouch)
 	_face(t, pl)
+	_n_extra += 1
 
 
 func _add_beads(space: PhysicsDirectSpaceState3D) -> void:
@@ -172,6 +174,7 @@ func _add_beads(space: PhysicsDirectSpaceState3D) -> void:
 	add_child(inst)
 	inst.global_position = (pl["position"] as Vector3) + Vector3(0, 0.002, 0)
 	inst.rotation.y = randf() * TAU
+	_n_extra += 1
 
 
 ## Lays a node's local +Z along the wall normal, with local +Y up, at the hit point.
