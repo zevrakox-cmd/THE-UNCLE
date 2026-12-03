@@ -462,6 +462,18 @@ func _test_accessibility_depth() -> void:
 	_check(a.font_size_for(20, "subtitle", true) == roundi(20.0 * 1.35), "Urdu subtitles take their multiplier")
 	_check(a.font_size_for(20, "ui", false) == 20, "English text keeps its base size at scale 1")
 	_check(a.urdu_min_button_height(44.0) >= 52.8 - 0.01, "Urdu buttons get a taller minimum height")
+	_check(a.font_size_for(18, "ui", true) == roundi(18.0 * 1.2), "Urdu menu text grows by the Urdu menu multiplier")
+	# Sound caption box renders with the subtitle opacity (a real node, not just the colour helper).
+	var kept_caps: bool = a.sound_captions
+	var kept_alpha: float = a.subtitle_bg_alpha
+	a.sound_captions = true
+	a.subtitle_bg_alpha = 0.3
+	a.show_sound_caption("Noise")
+	var cap_box := a.get("_caption_box") as PanelContainer
+	var cap_sb = cap_box.get_theme_stylebox("panel") as StyleBoxFlat if cap_box != null else null
+	_check(cap_sb != null and is_equal_approx(cap_sb.bg_color.a, 0.3), "sound caption box uses subtitle_bg_alpha")
+	a.sound_captions = kept_caps
+	a.subtitle_bg_alpha = kept_alpha
 	# sound captions: the arrow points where the sound is, relative to the way the listener faces
 	a.sound_captions = false
 	_check(a.sound_caption_text("Door", Vector3(0, 0, -5), 0.0) == "", "no caption while sound captions are off")

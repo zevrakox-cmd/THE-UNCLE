@@ -242,6 +242,15 @@ func subtitle_bg_color() -> Color:
 	return Color(0.0, 0.0, 0.0, subtitle_bg_alpha)
 
 
+## Applies the subtitle box opacity and the subtitle font size to a subtitle renderer's panel and label.
+## Call from the subtitle renderer (intro_director.gd subtitle path) after its text is set; lang is "ur" or "en".
+func style_subtitle(box: PanelContainer, label: Label, base_px: int, lang: String) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = subtitle_bg_color()
+	box.add_theme_stylebox_override("panel", sb)
+	label.add_theme_font_size_override("font_size", font_size_for(base_px, "subtitle", lang == "ur"))
+
+
 ## Sets the default theme font size for controls without their own size. Controls with a theme override keep it.
 func apply_ui_text_scale() -> void:
 	ThemeDB.fallback_font_size = maxi(8, roundi(16.0 * ui_text_scale))
@@ -431,6 +440,23 @@ func _ready() -> void:
 	# Cache the platform's TTS capability so narrate_scene() can skip work
 	# without re-querying OS.has_feature() every frame.
 	_detect_tts_support()
+	# Sound captions hook into the game's existing noise signal. Deferred: the Game autoload may not be ready yet.
+	call_deferred("_connect_sound_sources")
+
+func _connect_sound_sources() -> void:
+	if Game != null and Game.has_signal("noise_emitted") and not Game.noise_emitted.is_connected(_on_noise_emitted):
+		Game.noise_emitted.connect(_on_noise_emitted)
+
+func _on_noise_emitted(at: Vector3, _loudness: float) -> void:
+	if not sound_captions:
+		return
+	var cam := get_viewport().get_camera_3d()
+	var offset := at
+	var yaw := 0.0
+	if cam != null:
+		offset = at - cam.global_position
+		yaw = cam.global_rotation.y
+	show_sound_caption("Noise", offset, yaw)
 
 # ----------------------------------------------------------------------------
 # Persistence

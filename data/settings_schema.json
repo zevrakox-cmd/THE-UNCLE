@@ -1,5 +1,5 @@
 {
-	"version": 1,
+	"version": 2,
 	"note": "One entry per settings row (P1-06). desc is the note-pane purpose line (English keys, translated through I18N.t). cost is the 0-3 dot meter for Graphics rows only. The Default line is computed from the live default value in settings_menu.gd, and the schema test fails on any row with no desc.",
 	"rows": {
 		"subtitle_bg": {"cat": "access", "desc": "The dark box behind subtitles. Higher is easier to read on a bright screen. Zero removes it."},

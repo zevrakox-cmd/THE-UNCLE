@@ -409,6 +409,8 @@ func _tab_controls(a: Node) -> void:
 
 	_header("Controller")
 	_info("Click a button, then press the new one. A button already in use swaps with the other action. B or Esc cancels.")
+	if Input.get_connected_joypads().is_empty():
+		_info("No controller is connected. Connect one to remap these buttons.")
 	for action: String in PAD_ACTIONS:
 		var pad_row := _action("padmap_" + action, String(ACTION_NAMES[action]), _pad_text(a, action),
 				a.pad_button_name(a.pad_default_button(action)), Callable())
@@ -478,6 +480,8 @@ func _row(id: String, title: String, default_text: String) -> PanelContainer:
 	p.focus_mode = Control.FOCUS_ALL
 	p.mouse_filter = Control.MOUSE_FILTER_STOP
 	p.custom_minimum_size.y = _row_h
+	if I18N.is_ur_ui():   # Urdu rows get the configurable taller minimum height
+		p.custom_minimum_size.y = maxf(_row_h, _a11y().urdu_min_button_height(_row_h))
 	p.add_theme_stylebox_override("panel", _row_style(false))
 	p.set_meta("row_id", id)
 	p.set_meta("desc", String(entry.get("desc", "")))
@@ -639,6 +643,7 @@ func _slider(id: String, title: String, value: float, lo: float, hi: float, coar
 	s.add_theme_stylebox_override("grabber_area_highlight", UI.flat(UI.BLOOD_HI, Color(0, 0, 0, 0), 0, Vector2(0, 2)))
 	_line(row).add_child(s)
 	var val := UI.label(_fmt_slider(s.value, unit, fmt), int(18 * _dp), UI.BONE)
+	_size_label(val, int(18 * _dp))
 	val.custom_minimum_size = Vector2(88.0, 0.0)
 	val.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_line(row).add_child(val)
@@ -651,6 +656,15 @@ func _slider(id: String, title: String, value: float, lo: float, hi: float, coar
 	row.set_meta("step", func(dir: int) -> void: s.value = s.value + float(dir) * coarse)
 	row.set_meta("reset", func() -> void: s.value = default_value)
 	return s
+
+
+## Sets a menu label's size from the accessibility text scale and the Urdu menu multiplier. UI.label() sets its own
+## Urdu size first, so this runs after it and wins.
+func _size_label(l: Label, base_px: int) -> void:
+	var a := _a11y()
+	if a == null:
+		return
+	l.add_theme_font_size_override("font_size", a.font_size_for(base_px, "ui", I18N.is_ur_ui()))
 
 
 func _fmt_slider(v: float, unit: String, fmt: Callable) -> String:
@@ -686,6 +700,7 @@ func _action(id: String, title: String, value_text: String, default_text: String
 
 func _info(text: String) -> void:
 	var l := UI.label(text, int(14 * _dp), UI.DIM)
+	_size_label(l, int(14 * _dp))
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_content.add_child(l)
 
