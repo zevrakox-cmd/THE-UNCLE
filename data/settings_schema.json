@@ -29,6 +29,7 @@
 		"sfx": {"cat": "audio", "desc": "Doors, footsteps, impacts and the house itself."},
 		"voice": {"cat": "audio", "desc": "Spoken dialogue. Set Spoken language to Off under Language to hide it."},
 		"ambience": {"cat": "audio", "desc": "Rain, wind and the room tone."},
+		"output_latency": {"cat": "audio", "desc": "Delays the picture on scares and stingers to match sound from Bluetooth or another slow output. Raise it until the sound and the picture line up."},
 
 		"mouse": {"cat": "controls", "desc": "How fast the camera turns with the mouse."},
 		"invert": {"cat": "controls", "desc": "Flips the vertical look. Pushing forward looks down."},

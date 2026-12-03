@@ -792,6 +792,7 @@ func _ready() -> void:
 	# Restore the player's Bluetooth latency choice (set on the Audio tab of Settings).
 	# "== true" rather than bool(): the key is not in extra_prefs DEFAULTS yet, so the read can be null.
 	_bluetooth_audio = ExtraPrefs.get_pref("bluetooth_audio_enabled") == true
+	_load_output_latency_ms()
 	_sfx = AudioStreamPlayer.new()
 	_sfx.bus = "SFX"
 	add_child(_sfx)
@@ -1754,6 +1755,7 @@ func get_audio_latency_sec() -> float:
 	var lat: float = AudioServer.get_output_latency()
 	if _bluetooth_audio:
 		lat += BLUETOOTH_EXTRA_LATENCY_SEC
+	lat += float(_output_latency_ms) / 1000.0
 	return maxf(lat, 0.0)
 
 ## Stored by the settings screen (and restored on boot from the saved settings).
@@ -1762,6 +1764,28 @@ func set_bluetooth_audio(enabled: bool) -> void:
 
 func is_bluetooth_audio() -> bool:
 	return _bluetooth_audio
+
+## Player-set extra output delay (Settings v2, Audio tab): 0-300 ms in 10 ms steps, added on
+## top of the engine-reported latency. Saved to its own file so it survives a settings rewrite.
+const OUTPUT_LATENCY_MAX_MS := 300
+const OUTPUT_LATENCY_STEP_MS := 10
+const OUTPUT_LATENCY_PATH := "user://audio_latency.cfg"
+var _output_latency_ms: int = 0
+
+func get_output_latency_ms() -> int:
+	return _output_latency_ms
+
+func set_output_latency_ms(ms: int) -> void:
+	var snapped_ms := clampi(roundi(float(ms) / OUTPUT_LATENCY_STEP_MS) * OUTPUT_LATENCY_STEP_MS, 0, OUTPUT_LATENCY_MAX_MS)
+	_output_latency_ms = snapped_ms
+	var cf := ConfigFile.new()
+	cf.set_value("audio", "output_latency_ms", snapped_ms)
+	cf.save(OUTPUT_LATENCY_PATH)
+
+func _load_output_latency_ms() -> void:
+	var cf := ConfigFile.new()
+	if cf.load(OUTPUT_LATENCY_PATH) == OK:
+		_output_latency_ms = clampi(int(cf.get_value("audio", "output_latency_ms", 0)), 0, OUTPUT_LATENCY_MAX_MS)
 
 ## Start a stinger now and run `on_visual` after the output latency, so the picture lands
 ## with the sound instead of ahead of it. `on_visual` fires even when no stream was found

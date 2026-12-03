@@ -374,6 +374,18 @@ func _tab_audio(a: Node) -> void:
 		language_button.pressed.connect(_open_language_tab)
 		_content.add_child(language_button)
 	_slider("ambience", "Ambience", _db_pct(a.ambient_volume_db), 0.0, 100.0, 5.0, 100.0, "%", _vol_cb(a, "ambient_volume_db", "Ambient"))
+	# Extra output delay for Bluetooth or other slow outputs: 0-300 ms in 10 ms steps, applied by Audio.
+	var audio_node := (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Audio")
+	var latency_values: Array = []
+	var latency_labels: Array = []
+	for ms in range(0, 301, 10):
+		latency_values.append(ms)
+		latency_labels.append("%d ms" % ms)
+	var latency_now: int = audio_node.get_output_latency_ms() if audio_node != null else 0
+	_stepper("output_latency", "Output latency", latency_labels, latency_values, latency_now, 0,
+			func(v: int) -> void:
+				if audio_node != null:
+					audio_node.set_output_latency_ms(v))
 
 
 func _tab_controls(a: Node) -> void:

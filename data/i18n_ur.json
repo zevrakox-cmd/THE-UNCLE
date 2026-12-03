@@ -540,6 +540,8 @@
   "Effects": "اثرات",
   "Voices": "آوازیں",
   "Ambience": "ماحول",
+  "Output latency": "آؤٹ پٹ تاخیر",
+  "Delays the picture on scares and stingers to match sound from Bluetooth or another slow output. Raise it until the sound and the picture line up.": "ڈراؤنے لمحات اور اسٹنگرز پر تصویر کو تاخیر دیتا ہے تاکہ بلوٹوتھ یا کسی سست آؤٹ پٹ کی آواز سے ملے۔ جب تک آواز اور تصویر ایک ساتھ نہ ہوں، اسے بڑھاتے رہیں۔",
   "Invert look (Y)": "اوپر نیچے الٹا",
   "Toggle sprint": "دوڑنا ٹوگل",
   "Toggle crouch": "جھکنا ٹوگل",
