@@ -111,6 +111,16 @@ static func reachable(seeds: Array, edges: Array, door_open: Dictionary) -> Dict
 	return seen
 
 
+## True when every named door of the layout was found in the house. Guards against the wrong house (for example the
+## captive house, which also runs perf_tuner): door_found maps door name -> found-and-placed-right.
+static func layout_matches(edges: Array, door_found: Dictionary) -> bool:
+	for e in edges:
+		var door := String(e.get("door", ""))
+		if door != "" and not bool(door_found.get(door, false)):
+			return false
+	return true
+
+
 ## Returns the failure messages from the logic checks. Empty means every check passed. Uses synthetic data only, so it
 ## runs whether or not the real layout is measured.
 static func self_test() -> PackedStringArray:
@@ -156,6 +166,14 @@ static func self_test() -> PackedStringArray:
 	if not outside.is_empty():
 		fails.append("a point in no room must return no rooms (fail open): got %s" % [outside])
 
+	var doors_here := {"d1": true}
+	if not layout_matches(edges, doors_here):
+		fails.append("layout whose doors are all in the house must match")
+	if layout_matches(edges, {}):
+		fails.append("layout with a door missing from the house must not match (wrong-house guard)")
+	if not layout_matches([{"a": "A", "b": "B", "door": ""}], {}):
+		fails.append("permanent openings need no door and must match")
+
 	if enabled_for(false, "forward_plus", true, true):
 		fails.append("PC Forward+ with occlusion and the HouseOccluder must be off")
 	if not enabled_for(true, "forward_plus", true, true):
@@ -192,6 +210,9 @@ var _timer := 0.0
 var _built := false
 var _active := false
 var _phone := false
+var _batches_at_build := false       # StaticBatches existed when the nodes were scanned
+var _door_now: Dictionary = {}       # reused every frame (no per-frame allocation)
+var _door_last: Dictionary = {}
 
 
 func _ready() -> void:
@@ -201,11 +222,14 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_timer -= delta
+	if _house == null or not is_instance_valid(_house) or not _house.is_inside_tree():
+		return
+	# Door states are read every frame, so a door that starts to swing re-runs the search at once: no pop at the doorway.
+	if _built and _active and _poll_doors():
+		_timer = 0.0
 	if _timer > 0.0:
 		return
 	_timer = TICK
-	if _house == null or not is_instance_valid(_house) or not _house.is_inside_tree():
-		return
 	var vp := get_viewport()
 	var occluder_built := _house.get_node_or_null("HouseOccluder") != null
 	if not enabled_for(_phone, RenderingServer.get_current_rendering_method(), vp.use_occlusion_culling, occluder_built):
@@ -215,6 +239,11 @@ func _process(delta: float) -> void:
 		if not get_tree().get_nodes_in_group("load_pending").is_empty():
 			return
 		_build()
+	elif _active and not _batches_at_build and _house.get_node_or_null("StaticBatches") != null:
+		# the batcher merged its meshes after the first scan: restore what we hid, then rescan once
+		_show_all()
+		_scan_nodes()
+		_batches_at_build = true
 	if not _active:
 		return
 	var cam := vp.get_camera_3d()
@@ -239,7 +268,7 @@ func _process(delta: float) -> void:
 		for r in guest_rooms:
 			if not seeds.has(r):
 				seeds.append(r)
-	_apply(reachable(seeds, _edges, _door_states()))
+	_apply(reachable(seeds, _edges, _door_now))
 
 
 func _build() -> void:
@@ -249,10 +278,31 @@ func _build() -> void:
 	_active = LAYOUT_MEASURED and not _boxes.is_empty() and _house != null
 	if not _active:
 		return
+	var inv := _house.global_transform.affine_inverse()
+	var found := {}
 	for e in _edges:
 		var door := String(e.get("door", ""))
-		if door != "" and not _door_nodes.has(door):
+		if door == "":
+			continue
+		if not _door_nodes.has(door):
 			_door_nodes[door] = _house.find_child(door, true, false)
+		var dn = _door_nodes[door]
+		var placed: bool = is_instance_valid(dn)
+		if placed and e.has("at"):
+			# the house-local door centre must match too, so a same-named door in another house does not pass
+			placed = (inv * (dn as Node3D).global_position).distance_to(e["at"]) <= 0.75
+		found[door] = placed
+	if not layout_matches(_edges, found):
+		_active = false   # not this house: do nothing
+		return
+	_scan_nodes()
+	_batches_at_build = _house.get_node_or_null("StaticBatches") != null
+
+
+func _scan_nodes() -> void:
+	_room_nodes.clear()
+	if _house == null or _boxes.is_empty():
+		return
 	var inv := _house.global_transform.affine_inverse()
 	for n in _house.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
@@ -294,17 +344,28 @@ static func _hideable(mi: MeshInstance3D, house: Node3D) -> bool:
 	return true
 
 
-func _door_states() -> Dictionary:
-	var states := {}
+## Reads every door's state into out (cleared first). A door counts as open from the moment it starts to open.
+func _door_states(out: Dictionary) -> void:
+	out.clear()
 	for door in _door_nodes.keys():
-		var dn := _door_nodes[door] as Node
-		var body: Node = dn.get_node_or_null("HouseDoor") if dn != null and is_instance_valid(dn) else null
+		var dn = _door_nodes[door]
+		var body: Node = null
+		if is_instance_valid(dn):
+			body = (dn as Node).get_node_or_null("HouseDoor")
 		if body == null:
-			states[door] = true   # no interactable door: treat as open so nothing is blocked by mistake
+			out[door] = true   # no interactable door: treat as open so nothing is blocked by mistake
 		else:
 			var ratio: Variant = body.get("_open_ratio")
-			states[door] = bool(body.get("is_open")) or (ratio != null and float(ratio) > 0.001)
-	return states
+			out[door] = bool(body.get("is_open")) or (ratio != null and float(ratio) > 0.001)
+
+
+## True when any door state changed since the last poll (the dictionaries are compared, not reallocated per frame).
+func _poll_doors() -> bool:
+	_door_states(_door_now)
+	if _door_now == _door_last:
+		return false
+	_door_last = _door_now.duplicate()
+	return true
 
 
 func _show_all() -> void:
