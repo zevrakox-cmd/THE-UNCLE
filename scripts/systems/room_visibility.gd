@@ -24,6 +24,11 @@ extends Node
 ## nothing and every room stays drawn. To fill them: run measure_layout(house) once on the real House.fbx (it prints door
 ## and wall boxes in house-local space), write the room boxes and door edges, then set LAYOUT_MEASURED to true and check
 ## a doorway capture on the POCO. Guessing these boxes is unsafe: a wrong box can hide the room the player is standing in.
+## Headless measurement (2026-12-03, House.fbx at identity): the model holds the whole colony and only a shell of the
+## house. The door mesh origins are in house-local space (Door (2.49,1.70,-1.66), Door_001 (5.86,4.99,-4.65), Door_008
+## (1.88,1.66,-7.82), Door_009 (0.82,1.18,-13.75), garden_gate (6.18,1.73,-13.75), ...), but there are no interior
+## partition walls on the ground floor, so the room boxes cannot be read from the meshes. They need the authored layout
+## (for example Area3D room volumes placed in the editor). Until then the node stays inert.
 
 const NODE_NAME := "RoomVisibility"
 const LAYOUT_MEASURED := false
