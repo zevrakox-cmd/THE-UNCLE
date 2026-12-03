@@ -79,7 +79,10 @@ func _autoload(node_name: String) -> Node:
 
 func _game_player() -> Node3D:
 	var g: Node = _autoload("Game")
-	return g.get("player") as Node3D if g != null else null
+	if g == null:
+		return null
+	var p: Variant = g.get("player")
+	return p as Node3D if is_instance_valid(p) else null   # the player is freed across scene reloads
 
 func _a11y_db(bus: String, db: float) -> float:
 	var a: Node = _autoload("A11y")
