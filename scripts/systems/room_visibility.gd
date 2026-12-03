@@ -21,14 +21,22 @@ extends Node
 ## (see enabled_for()).
 ##
 ## DATA NOT MEASURED YET: layout_boxes() and layout_edges() are empty and LAYOUT_MEASURED is false, so the node does
-## nothing and every room stays drawn. To fill them: run measure_layout(house) once on the real House.fbx (it prints door
-## and wall boxes in house-local space), write the room boxes and door edges, then set LAYOUT_MEASURED to true and check
-## a doorway capture on the POCO. Guessing these boxes is unsafe: a wrong box can hide the room the player is standing in.
-## Headless measurement (2026-12-03, House.fbx at identity): the model holds the whole colony and only a shell of the
-## house. The door mesh origins are in house-local space (Door (2.49,1.70,-1.66), Door_001 (5.86,4.99,-4.65), Door_008
-## (1.88,1.66,-7.82), Door_009 (0.82,1.18,-13.75), garden_gate (6.18,1.73,-13.75), ...), but there are no interior
-## partition walls on the ground floor, so the room boxes cannot be read from the meshes. They need the authored layout
-## (for example Area3D room volumes placed in the editor). Until then the node stays inert.
+## nothing and every room stays drawn. Guessing these boxes is unsafe: a wrong box can hide the room the player is standing in.
+## Why no layout can be derived yet (re-checked 2026-12-03 by a headless run of the real house.tscn after load_pending
+## cleared; evidence/verify/rv_dump.log, not committed):
+##  - house_builder.gd builds the procedural rooms (_build_ground_floor, _build_upstairs, _build_basement,
+##    _place_exterior_walls, _place_furniture, _place_story_details, _place_hidden_details, _place_interactive_props)
+##    but none of them has a live caller. _ready() only places lights, the visual helpers and the lighting. At runtime
+##    RoomBuilder holds 8 OmniLight3D and 0 StaticBody3D, so there are no room walls to read.
+##  - House.fbx has no ground-floor partition geometry: no wall-named mesh other than wallLight, and no thin tall box
+##    collision inside the ground floor. The thin tall boxes nearby are the cellar walls (y -0.65..-1.35, z -21..-26) and
+##    perimeter or colony walls, and none of them is a room edge with a rigged door.
+##  - The door origins in house-local space (house_door_rig.gd, 10 HouseDoor nodes: Door (2.49,1.94,-1.66), Door_008
+##    (1.88,1.90,-7.82), Door_009 (0.82,1.42,-13.75), garden_gate (6.18,1.97,-13.75), upstairs Door_002..Door_006 at
+##    y 5.23, ...) give door positions only, not room extents. Boxes built around them would be a guess.
+## So the room boxes need the authored floor plan (for example Area3D room volumes placed in the editor), checked
+## against the rigged door names by layout_matches(). Then set LAYOUT_MEASURED to true and check a doorway capture on the
+## POCO. Until then the node stays inert.
 
 const NODE_NAME := "RoomVisibility"
 const LAYOUT_MEASURED := false

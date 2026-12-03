@@ -6,6 +6,8 @@ extends SceneTree
 ## empty, so the node stays inert and every room stays drawn.
 
 const RV := preload("res://scripts/systems/room_visibility.gd")
+## The room name the measured layout must use for the living room (the start point of the all-doors-open check).
+const LIVING_ROOM := "living_room"
 
 var _fail := 0
 var _pass := 0
@@ -85,16 +87,33 @@ func _initialize() -> void:
 		for room in boxes.keys():
 			var box: AABB = boxes[room]
 			_check(box.size.x > 0.0 and box.size.y > 0.0 and box.size.z > 0.0, "room %s box must not be empty" % [room])
-		# With every door open the whole house is one piece: nothing is cut off from the start room.
+		# With every door open nothing is hidden from the living room: the whole house is one piece from there.
 		if not boxes.is_empty():
-			var first: String = boxes.keys()[0]
-			var all_reached: Dictionary = RV.reachable([first], real_edges, all_doors_open)
-			_check(all_reached.size() == boxes.size(), "every room must be reachable from %s with all doors open" % [first])
-			# With every door closed, any player/Guest pair is still visible.
+			_check(boxes.has(LIVING_ROOM), "measured layout must name its living room %s" % [LIVING_ROOM])
+			var all_reached: Dictionary = RV.reachable([LIVING_ROOM], real_edges, all_doors_open)
+			_check(all_reached.size() == boxes.size(), "with all doors open nothing may be hidden from %s" % [LIVING_ROOM])
+			# With every door closed, any player/Guest pair is still visible (the player's room is never hidden).
 			for p in boxes.keys():
 				for g in boxes.keys():
 					var seen_real: Dictionary = RV.reachable([p, g], real_edges, all_doors_closed)
 					_check(seen_real.has(p) and seen_real.has(g), "real layout: %s and %s visible with doors closed" % [p, g])
+			# A closed door hides the far room, unless another open route from the near room still reaches it.
+			for cd_edge in real_edges:
+				var cd_door := String(cd_edge.get("door", ""))
+				if cd_door == "":
+					continue
+				var cd_near := String(cd_edge["a"])
+				var cd_far := String(cd_edge["b"])
+				var cd_others: Array = []
+				for cd_o in real_edges:
+					if cd_o != cd_edge:
+						cd_others.append(cd_o)
+				var cd_alt: Dictionary = RV.reachable([cd_near], cd_others, all_doors_open)
+				var cd_state: Dictionary = all_doors_open.duplicate()
+				cd_state[cd_door] = false
+				var cd_seen: Dictionary = RV.reachable([cd_near], real_edges, cd_state)
+				if not cd_alt.has(cd_far):
+					_check(not cd_seen.has(cd_far), "closed door %s must hide %s from %s" % [cd_door, cd_far, cd_near])
 
 	print("room_visibility_test: pass=%d fail=%d" % [_pass, _fail])
 	quit(1 if _fail > 0 else 0)
