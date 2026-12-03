@@ -15,6 +15,10 @@ const SKIP := ["door", "window", "glass", "curtain", "plant", "tree", "leaf", "f
 
 
 static func apply(house: Node3D) -> Dictionary:
+	# P2-01: the phone stand-in for occlusion (room_visibility.gd). Attached before the mobile early return below, so
+	# phones get it; idempotent, and it decides on its own whether to hide anything.
+	if house != null:
+		(load("res://scripts/systems/room_visibility.gd") as GDScript).call("attach", house)
 	# Android: the engine crashed (SIGSEGV on the GL thread) on the frame after this occluder was built - reproduced on
 	# the MuMu emulator 2026-11-14, the same "crash after Start" the POCO C75 had. Occlusion culling stays PC-only.
 	if OS.has_feature("mobile") or OS.get_name() == "Android" or OS.get_name() == "iOS":
