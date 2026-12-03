@@ -76,11 +76,96 @@ func _ready() -> void:
 		_check_seed(esc, sd)
 		if failures.size() > before:
 			bad_seeds += 1
+	# [P2-05] runs after the seed loop: the noise it makes would otherwise change check 10's personality inputs
+	_chilla_asserts(g)
 	print("SWEEP done seeds=%d bad_seeds=%d failures=%d ms=%d" % [n_seeds, bad_seeds, failures.size(), Time.get_ticks_msec() - t0])
 	for f in failures.slice(0, 40):
 		print("SWEEP FAIL " + f)
 	print("SWEEP RESULT " + ("PASS" if failures.is_empty() else "FAIL"))
 	get_tree().quit(0 if failures.is_empty() else 1)
+
+
+# ---- P2-05 Chilla mechanic: noise event, multiplier, refresh, use cap and expiry --------------------------------------
+var _chilla_noises: Array = []
+
+
+func _chilla_ok() -> bool:
+	return true
+
+
+func _chilla_refuse() -> bool:
+	return false
+
+
+func _chilla_heard(at: Vector3, loudness: float) -> void:
+	_chilla_noises.append([at, loudness])
+
+
+func _chilla_mult(m: Node, at: Vector3) -> float:
+	return float(m.call("senses_mult", at))
+
+
+func _chilla_asserts(g: Node) -> void:
+	# the real house now attaches its own ChillaMechanic; take it out of the group so the Guest's hook sees this test one
+	for other in get_tree().get_nodes_in_group("chilla_mechanic"):
+		other.remove_from_group("chilla_mechanic")
+	var m = (load("res://scripts/systems/chilla_mechanic.gd") as GDScript).new()
+	add_child(m)
+	var game := get_node_or_null("/root/Game")
+	if game == null or not game.has_signal("noise_emitted"):
+		failures.append("chilla: no Game.noise_emitted signal")
+		m.queue_free()
+		return
+	game.connect("noise_emitted", _chilla_heard)
+	var hall := Vector3(0.0, 0.0, -2.0)        # room_of -> hall
+	var kitchen := Vector3(0.0, 0.0, -10.0)    # room_of -> kitchen
+	var mult_want: float = (load("res://scripts/systems/chilla_mechanic.gd") as GDScript).get_script_constant_map()["SENSE_MULT"]
+	var snuff_want: float = (load("res://scripts/systems/chilla_mechanic.gd") as GDScript).get_script_constant_map()["SNUFF_LOUDNESS"]
+	# 1. noise event: a snuff in the hall reaches Game.noise_emitted once, at the snuff loudness and the lamp's position
+	_chilla_noises.clear()
+	if not bool(m.call("use", &"snuff", &"hall", hall, Callable(self, "_chilla_ok"))):
+		failures.append("chilla: first snuff refused")
+	if _chilla_noises.size() != 1 or absf(float(_chilla_noises[0][1]) - snuff_want) > 0.001 or not (_chilla_noises[0][0] as Vector3).is_equal_approx(hall):
+		failures.append("chilla: snuff did not make one noise at SNUFF_LOUDNESS on the lamp")
+	# 2. multiplier: dulled in the hall for the mechanic and for the real Guest's hook, not in the kitchen
+	if absf(_chilla_mult(m, hall) - mult_want) > 0.001:
+		failures.append("chilla: hall not dulled after snuff (mechanic)")
+	if absf(_chilla_mult(m, kitchen) - 1.0) > 0.001:
+		failures.append("chilla: kitchen dulled by a hall snuff")
+	if g != null and is_instance_valid(g) and absf(float(g.call("_senses_mult", hall)) - mult_want) > 0.001:
+		failures.append("chilla: guest_ai _senses_mult did not pick up the dulled hall")
+	# 3. a refused action spends nothing
+	var left: int = m.get("uses_left")
+	if bool(m.call("use", &"cut", &"hall", hall, Callable(self, "_chilla_refuse"))) or int(m.get("uses_left")) != left:
+		failures.append("chilla: a refused action spent a use")
+	# 4. refresh, not stack: a second cut 50 s in restarts the 90 s; 89 s later it still holds, 2 s more it is over
+	m.call("tick", 50.0)
+	if not bool(m.call("use", &"cut", &"hall", hall, Callable(self, "_chilla_ok"))):
+		failures.append("chilla: second cut refused")
+	m.call("tick", 89.0)
+	if absf(_chilla_mult(m, hall) - mult_want) > 0.001:
+		failures.append("chilla: dulling ended early after a refresh")
+	m.call("tick", 2.0)
+	if absf(_chilla_mult(m, hall) - 1.0) > 0.001:
+		failures.append("chilla: dulling outlived 90 s after a refresh")
+	# 5. the use cap: 3 a night, the fourth is refused and makes no noise
+	if not bool(m.call("use", &"snuff", &"hall", hall, Callable(self, "_chilla_ok"))):
+		failures.append("chilla: third use refused")
+	var noises_before := _chilla_noises.size()
+	if int(m.get("uses_left")) != 0 or bool(m.call("use", &"snuff", &"kitchen", kitchen, Callable(self, "_chilla_ok"))):
+		failures.append("chilla: fourth use allowed or uses_left not 0")
+	if _chilla_noises.size() != noises_before:
+		failures.append("chilla: refused fourth use still made a noise")
+	# 6. the countdown stops processing once nothing is dulled (phone path), and reset_uses restores the night
+	m.call("tick", 91.0)
+	if bool(m.is_processing()):
+		failures.append("chilla: still processing with no room dulled")
+	m.call("reset_uses")
+	if int(m.get("uses_left")) != 3:
+		failures.append("chilla: reset_uses did not restore 3")
+	game.disconnect("noise_emitted", _chilla_heard)
+	m.queue_free()
+	print("SWEEP chilla checks done, noises=%d" % _chilla_noises.size())
 
 
 func _fail_exit(why: String) -> void:

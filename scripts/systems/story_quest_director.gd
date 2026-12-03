@@ -5102,6 +5102,10 @@ func _late_passes() -> void:
 		return
 	var t0 := Time.get_ticks_msec()
 	print("[Dress] set: ", (load("res://scripts/world/set_dressing.gd") as GDScript).call("apply", get_parent()))
+	# chilla layer (P2-04 art, P2-05 mechanic): diyas, knotted threads, taweez; snuff/cut dulls the Uncle's senses
+	# in that room. Both stage their own work over frames and are idempotent.
+	(load("res://scripts/world/chilla_dressing.gd") as GDScript).call("attach", get_parent())
+	(load("res://scripts/systems/chilla_mechanic.gd") as GDScript).call("attach_to_house", get_parent())
 	var t1 := Time.get_ticks_msec()
 	await get_tree().process_frame
 	if not is_inside_tree() or get_parent() == null:

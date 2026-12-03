@@ -2020,7 +2020,7 @@ func _can_see_player() -> bool:
 		return false   # C.4: hidden in a closet - cannot be seen
 	var to_player: Vector3 = player.global_position - global_position
 	var dist: float = to_player.length()
-	if dist > view_distance * stealth_mult:
+	if dist > view_distance * stealth_mult * _senses_mult(global_position):
 		return false
 	# Field of view
 	var fwd := -global_transform.basis.z
@@ -2034,6 +2034,14 @@ func _can_see_player() -> bool:
 		1 | Interactable.SOLID_BLOCK_LAYER)
 	var hit := space.intersect_ray(query)
 	return hit.is_empty()
+
+## [P2-05] The one hook for the Chilla dulling: 1.0 unless a ChillaMechanic is in the tree and this Guest stands in a room
+## where a diya was snuffed or a knot cut. Scales sight range and hearing radius only.
+func _senses_mult(at: Vector3) -> float:
+	if not is_inside_tree():
+		return 1.0
+	var m := get_tree().get_first_node_in_group("chilla_mechanic")
+	return 1.0 if m == null else float(m.call("senses_mult", at))
 
 ## C.4: crouching / hiding shrink how far away the player can be noticed.
 func _player_stealth_mult(player: Node) -> float:
@@ -2758,6 +2766,7 @@ func on_noise(position: Vector3, loudness: float) -> void:
 	# Persona hearing: the Long Shadow leans over doors; the Older Memory
 	# misses what every outsider catches; the Mourned hears everything.
 	hear *= _variant_hearing_mult()
+	hear *= _senses_mult(global_position)
 	var dist := global_position.distance_to(position)
 	var effective := hear * loudness
 	if dist <= effective:
